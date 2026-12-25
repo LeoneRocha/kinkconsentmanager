@@ -113,4 +113,10 @@
   <data name="Checklist.ShareProfileExcluded" xml:space="preserve">
     <value>Profile interests excluded from the sharing link.</value>
   </data>
+  <data name="Checklist.SharePartnerExportAllowed" xml:space="preserve">
+    <value>Anyone with the link can now export or print the checklist.</value>
+  </data>
+  <data name="Checklist.SharePartnerExportBlocked" xml:space="preserve">
+    <value>Export and print options were turned off for this link.</value>
+  </data>
 </root>

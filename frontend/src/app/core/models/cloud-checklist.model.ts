@@ -33,6 +33,8 @@ export interface CloudChecklistDto {
   readonly shareExpiresAtUtc?: string | null;
   readonly canEditShareMetadata?: boolean;
   readonly shareIncludeProfile?: boolean;
+  /** Indica se o link ativo permite que quem o abrir exporte ou imprima; ausente equivale a permitido (`true`). */
+  readonly shareAllowPartnerExport?: boolean;
 }
 
 /** Corpo do salvamento do checklist; `expectedVersion` ativa a concorrência otimista. */
@@ -65,6 +67,8 @@ export interface GenerateChecklistShareRequest {
   /** Data UTC opcional de expiração deste link. */
   readonly expiresAtUtc?: string | null;
   readonly includeProfile?: boolean;
+  /** Quando informado, define se quem abrir o link pode exportar ou imprimir. */
+  readonly allowPartnerExport?: boolean;
 }
 
 /** Corpo da atualização de rótulo e expiração do link ativo. */
@@ -84,6 +88,8 @@ export interface ChecklistShareDto {
   readonly expiresAtUtc: string | null;
   readonly canEditShareMetadata: boolean;
   readonly includeProfile?: boolean;
+  /** Indica se quem abrir o link pode exportar ou imprimir; ausente equivale a permitido (`true`). */
+  readonly allowPartnerExport?: boolean;
 }
 
 /** Checklist compartilhado visto publicamente, sem dados pessoais. */
@@ -101,6 +107,8 @@ export interface SharedChecklistPublicDto {
   readonly profile?: SharedProfilePublicDto | null;
   /** Data UTC opcional de expiração do link de compartilhamento. */
   readonly expiresAtUtc?: string | null;
+  /** Indica se quem abrir o link pode exportar ou imprimir; ausente equivale a permitido (`true`). */
+  readonly allowPartnerExport?: boolean;
 }
 
 /** Respostas restauradas de uma fonte persistida, com idioma, data e versão. */

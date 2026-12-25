@@ -1,9 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { AuthUser, CloudChecklistDto } from '../models';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
@@ -14,6 +18,7 @@ import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
+  CLEAR_WAIT_MS,
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
   ChecklistAutosaveService,
@@ -70,6 +75,8 @@ function authenticateInMemory(httpMock: HttpTestingController): void {
     },
   });
 }
+
+import { ACCOUNT_WAIT_MS } from './checklist-cloud-autosave.service';
 
 describe('ChecklistAutosaveService', () => {
   let service: ChecklistAutosaveService;
@@ -372,7 +379,8 @@ describe('ChecklistAutosaveService', () => {
     expect(service.syncError()).toBe(false);
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
 
-    // Limpar tudo dispara DELETE /api/v1/checklists/current
+    // Limpar tudo dispara DELETE /api/v1/checklists/current, já sem envio em curso
+    await jest.advanceTimersByTimeAsync(0);
     const clearPromise = service.clearAutosave();
     const deleteReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(deleteReq.request.method).toBe('DELETE');
@@ -637,5 +645,525 @@ describe('ChecklistAutosaveService', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(service.remoteVersion()).toBe(5);
     service.stop();
+  });
+
+  describe('restore without a new account lookup', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+
+    async function restoreAccount(): Promise<void> {
+      authenticateInMemory(httpMock);
+      loadRopeCatalog();
+      const restore = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 4,
+          schemaVersion: '2.0',
+          language: 'pt-BR',
+          answersJson: '{"item_rope":{"primaryScale":"favorite"}}',
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 2,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      await restore;
+    }
+
+    // Cenário: há uma resposta ainda não enviada quando o autosave reinicia noutra tela.
+    // Objetivo: ela continua pendente, em vez de ser dada como salva.
+    it('should keep unsaved answers pending', async () => {
+      // Arrange
+      await restoreAccount();
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.HardLimit,
+      });
+
+      // Act
+      const restored = await service.restoreFromAutosave();
+
+      // Assert
+      expect(restored).toBe(true);
+      expect(service.hasUnsavedChanges()).toBe(true);
+    });
+
+    // Cenário: a memória já está salva quando o autosave reinicia.
+    // Objetivo: nenhum PUT redundante.
+    it('should not send a redundant PUT when memory is already saved', async () => {
+      // Arrange
+      jest.useFakeTimers();
+      await restoreAccount();
+
+      // Act
+      service.start();
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
+
+      // Assert
+      expect(service.hasUnsavedChanges()).toBe(false);
+      httpMock.expectNone(CURRENT_URL);
+      service.stop();
+      jest.useRealTimers();
+    });
+  });
+
+  describe('account record: clear all and login upload', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const COLLECTION_URL = 'https://api.example.test/api/v1/checklists';
+
+    const dto = (answersJson: string, version: number): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 4,
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+        version,
+        createdAt: '2026-12-20T12:00:00.000Z',
+        updatedAt: '2026-12-20T12:00:00.000Z',
+      },
+    });
+
+    const answer = (scale: ChecklistScaleLevelType): void =>
+      checklistState.setItemAnswer('item_rope', { primaryScale: scale });
+
+    async function signedIn(): Promise<void> {
+      authenticateInMemory(httpMock);
+      loadRopeCatalog();
+      const restore = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(dto('{}', 2));
+      await restore;
+      service.start();
+      TestBed.tick();
+      answer(ChecklistScaleLevelType.Favorite);
+    }
+
+    const isDelete = { url: CURRENT_URL, method: 'DELETE' };
+    const deleted = { isSuccess: true, statusCode: 200, data: true };
+
+    // Cenário: "Limpar tudo" com o PUT das respostas ainda em voo.
+    // Objetivo: o DELETE só sai depois dele, é o último efeito e a próxima gravação sai sem versão antiga.
+    it('should delete only after the save in flight and send nothing else', async () => {
+      // Arrange
+      await signedIn();
+      const saving = service.saveNow();
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      const clearing = service.clearAutosave();
+      await settle();
+      httpMock.expectNone(isDelete);
+      put.flush(dto(put.request.body.answersJson as string, 3));
+      await settle();
+      httpMock.expectOne(isDelete).flush(deleted);
+      const cleared = await clearing;
+      await saving;
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
+
+      // Assert
+      expect(cleared).toBe(true);
+      expect(checklistState.answers()).toEqual({});
+      expect(service.hasUnsavedChanges()).toBe(false);
+      httpMock.expectNone(CURRENT_URL);
+      answer(ChecklistScaleLevelType.Curious);
+      const next = service.saveNow();
+      await settle();
+      const nextPut = httpMock.expectOne(CURRENT_URL);
+      expect(nextPut.request.body.expectedVersion).toBeNull();
+      expect(nextPut.request.body.versionType).toBe(0);
+      nextPut.flush(dto(nextPut.request.body.answersJson as string, 1));
+      await next;
+    });
+
+    // Cenário: "Limpar tudo" com um salvamento apenas agendado pelo debounce.
+    // Objetivo: nada recria o registro depois da exclusão.
+    it('should drop the scheduled save when clearing', async () => {
+      // Arrange
+      await signedIn();
+      TestBed.tick();
+
+      // Act
+      const clearing = service.clearAutosave();
+      httpMock.expectOne(isDelete).flush(deleted);
+      await clearing;
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+
+      // Assert
+      expect(checklistState.answers()).toEqual({});
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: o DELETE falha e a pessoa tenta de novo.
+    // Objetivo: nada é apagado nem anunciado como apagado, e a nova tentativa funciona.
+    it('should keep the answers when the delete fails and allow a retry', async () => {
+      // Arrange
+      await signedIn();
+      service.stop();
+
+      // Act
+      const first = service.clearAutosave();
+      httpMock.expectOne(isDelete).flush({}, { status: 500, statusText: 'Server Error' });
+      const firstResult = await first;
+      const kept = Object.keys(checklistState.answers());
+      await settle();
+      const retry = service.clearAutosave();
+      httpMock.expectOne(isDelete).flush(deleted);
+
+      // Assert
+      expect(firstResult).toBe(false);
+      expect(kept).toEqual(['item_rope']);
+      expect(await retry).toBe(true);
+      expect(checklistState.answers()).toEqual({});
+    });
+
+    // Cenário: o PUT em voo nunca responde.
+    // Objetivo: a limpeza não fica presa; avisa a falha sem excluir, para o DELETE nunca anteceder o PUT.
+    it('should give up clearing when the save in flight never ends', async () => {
+      // Arrange
+      await signedIn();
+      const saving = service.saveNow();
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      const clearing = service.clearAutosave();
+      await jest.advanceTimersByTimeAsync(CLEAR_WAIT_MS);
+      const cleared = await clearing;
+
+      // Assert
+      expect(cleared).toBe(false);
+      expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+      httpMock.expectNone(isDelete);
+      put.flush(dto(put.request.body.answersJson as string, 3));
+      await saving;
+    });
+
+    // Cenário: o DELETE nunca responde.
+    // Objetivo: a limpeza termina como falha depois do limite.
+    it('should report the failure when the delete never answers', async () => {
+      // Arrange
+      await signedIn();
+      service.stop();
+
+      // Act
+      const clearing = service.clearAutosave();
+      const request = httpMock.expectOne(isDelete);
+      await jest.advanceTimersByTimeAsync(CLEAR_WAIT_MS);
+
+      // Assert
+      expect(await clearing).toBe(false);
+      expect(request.cancelled).toBe(true);
+      expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+    });
+
+    // Cenário: a consulta à conta não responde.
+    // Objetivo: termina como falha no limite e nada é enviado automaticamente sobre a conta desconhecida.
+    it('should give up the restore and not upload over an unknown account', async () => {
+      // Arrange
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const restore = service.restoreFromAutosave();
+      await settle();
+      const request = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      await jest.advanceTimersByTimeAsync(ACCOUNT_WAIT_MS);
+      await restore;
+      answer(ChecklistScaleLevelType.Favorite);
+      const saved = await service.saveIfDirty();
+
+      // Assert
+      expect(request.cancelled).toBe(true);
+      expect(service.isRestoringRemote()).toBe(false);
+      expect(service.hasAccountLoadFailed()).toBe(true);
+      expect(saved).toBe(false);
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: "Limpar tudo" enquanto a conta ainda está sendo consultada.
+    // Objetivo: o DELETE só sai depois da restauração e nada volta.
+    it('should delete only after the account restore in flight', async () => {
+      // Arrange
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const restore = service.restoreFromAutosave();
+      await settle();
+      const request = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      const clearing = service.clearAutosave();
+      await settle();
+      httpMock.expectNone(isDelete);
+      request.flush(dto('{"item_rope":{"primaryScale":"favorite"}}', 3));
+      await restore;
+      await settle();
+      httpMock.expectOne(isDelete).flush(deleted);
+
+      // Assert
+      expect(await clearing).toBe(true);
+      expect(checklistState.answers()).toEqual({});
+    });
+
+    /** Rascunho em memória enviado no login: a conta não tem registro e o PUT fica retido. */
+    async function loginUploadInFlight(): Promise<{
+      readonly syncing: Promise<boolean>;
+      readonly shared: Promise<boolean>;
+      readonly put: TestRequest;
+    }> {
+      loadRopeCatalog();
+      answer(ChecklistScaleLevelType.Favorite);
+      authenticateInMemory(httpMock);
+      const syncing = service.syncOnSessionStarted();
+      const shared = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      return { syncing, shared, put: httpMock.expectOne(CURRENT_URL) };
+    }
+
+    // Cenário: a pessoa muda uma resposta enquanto o PUT do login está em voo (restauração compartilhada).
+    // Objetivo: só o enviado conta como salvo; a mudança é reenviada sozinha.
+    it('should keep an edit made during the login upload pending and resend it', async () => {
+      // Arrange
+      const { syncing, shared, put } = await loginUploadInFlight();
+      service.start();
+      answer(ChecklistScaleLevelType.HardLimit);
+
+      // Act
+      put.flush(dto(put.request.body.answersJson as string, 1));
+      await syncing;
+      await shared;
+      const pending = service.hasUnsavedChanges();
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+      const resend = httpMock.expectOne(CURRENT_URL);
+      resend.flush(dto(resend.request.body.answersJson as string, 2));
+      await settle();
+
+      // Assert
+      expect(pending).toBe(true);
+      expect(resend.request.body.expectedVersion).toBe(1);
+      expect(resend.request.body.answersJson).not.toBe(put.request.body.answersJson);
+      expect(service.hasUnsavedChanges()).toBe(false);
+    });
+
+    // Cenário: o PUT do login termina sem nenhuma mudança no meio.
+    // Objetivo: fica salvo, sem PUT redundante.
+    it('should treat the login upload as saved when nothing changed', async () => {
+      // Arrange
+      const { syncing, shared, put } = await loginUploadInFlight();
+      service.start();
+
+      // Act
+      put.flush(dto(put.request.body.answersJson as string, 1));
+      await syncing;
+      await shared;
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+
+      // Assert
+      expect(service.hasUnsavedChanges()).toBe(false);
+      httpMock.expectNone(CURRENT_URL);
+      httpMock.expectNone(COLLECTION_URL);
+    });
+
+    // Cenário: a resposta muda enquanto a conta, com o mesmo conteúdo do rascunho, ainda está sendo consultada.
+    // Objetivo: a comparação não marca a mudança como salva.
+    it('should keep an edit made during an equal content lookup pending', async () => {
+      // Arrange
+      loadRopeCatalog();
+      answer(ChecklistScaleLevelType.Favorite);
+      authenticateInMemory(httpMock);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+
+      // Act
+      answer(ChecklistScaleLevelType.HardLimit);
+      httpMock.expectOne(CURRENT_URL).flush(dto('{"item_rope":{"primaryScale":"favorite"}}', 3));
+      await syncing;
+
+      // Assert
+      expect(service.hasUnsavedChanges()).toBe(true);
+    });
+  });
+
+  describe('session boundaries and unknown account', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const ACCOUNT_A = '{"item_rope":{"primaryScale":"favorite"}}';
+    const ACCOUNT_B = '{"item_rope":{"primaryScale":"hard_limit"}}';
+
+    const dto = (answersJson: string, version: number): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 4,
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+        version,
+        createdAt: '2026-12-20T12:00:00.000Z',
+        updatedAt: '2026-12-20T12:00:00.000Z',
+      },
+    });
+    const answer = (scale: ChecklistScaleLevelType): void =>
+      checklistState.setItemAnswer('item_rope', { primaryScale: scale });
+    /** Mesmo caminho das telas de saída: limpa os caches e encerra a sessão. */
+    const logout = (): void => {
+      service.handleLogoutCleanup();
+      TestBed.inject(AuthService).clearSession();
+    };
+    const savedVersion = (): number | null => service.remoteVersion();
+
+    // Cenário: a pessoa sai (ou exclui a conta) com a consulta à conta em curso.
+    // Objetivo: nada da conta chega à memória nem aos sinais, e nada é enviado.
+    it('should discard an account lookup that ends after the logout', async () => {
+      // Arrange
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const restore = service.restoreFromAutosave();
+      await settle();
+      const request = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      logout();
+      request.flush(dto(ACCOUNT_A, 3));
+      const restored = await restore;
+
+      // Assert
+      expect(restored).toBe(false);
+      expect(checklistState.answers()).toEqual({});
+      expect(savedVersion()).toBeNull();
+      expect(service.isRestoringRemote()).toBe(false);
+      expect(service.hasAccountLoadFailed()).toBe(false);
+      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    });
+
+    // Cenário: outra conta entra enquanto a consulta da anterior ainda não respondeu.
+    // Objetivo: a segunda faz o próprio GET e só os dados dela são aplicados.
+    it('should not share the lookup of the previous session', async () => {
+      // Arrange
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const first = service.restoreFromAutosave();
+      await settle();
+      const firstRequest = httpMock.expectOne(CURRENT_URL);
+      logout();
+      authenticateInMemory(httpMock);
+
+      // Act
+      const second = service.syncOnSessionStarted();
+      await settle();
+      const secondRequest = httpMock.expectOne(CURRENT_URL);
+      firstRequest.flush(dto(ACCOUNT_A, 7));
+      await first;
+      const stillRestoring = service.isRestoringRemote();
+      secondRequest.flush(dto(ACCOUNT_B, 2));
+      await second;
+
+      // Assert
+      expect(stillRestoring).toBe(true);
+      expect(savedVersion()).toBe(2);
+      expect(checklistState.answers()['item_rope']?.primaryScale).toBe(
+        ChecklistScaleLevelType.HardLimit,
+      );
+    });
+
+    // Cenário: a sessão termina com o diálogo de conflito aberto e ele é respondido depois.
+    // Objetivo: nem o rascunho nem a conta são aplicados ou enviados.
+    it('should ignore a conflict answered after the logout', async () => {
+      // Arrange
+      loadRopeCatalog();
+      answer(ChecklistScaleLevelType.Curious);
+      authenticateInMemory(httpMock);
+      const choice = new Subject<boolean>();
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(choice);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(dto(ACCOUNT_A, 3));
+      await settle();
+
+      // Act
+      logout();
+      choice.next(false);
+      choice.complete();
+      await syncing;
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(checklistState.answers()).toEqual({});
+      expect(savedVersion()).toBeNull();
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: um PUT comum está em voo no logout e a resposta (sucesso ou 409) chega depois.
+    // Objetivo: não grava versão, não marca erro, não abre diálogo nem recarrega.
+    it.each([200, 409])(
+      'should ignore the save response %s that arrives after the logout',
+      async (status) => {
+        // Arrange
+        loadRopeCatalog();
+        authenticateInMemory(httpMock);
+        answer(ChecklistScaleLevelType.Favorite);
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
+        const saving = service.saveNow();
+        await settle();
+        const put = httpMock.expectOne(CURRENT_URL);
+
+        // Act
+        logout();
+        if (status === 200) {
+          put.flush(dto(ACCOUNT_A, 9));
+        } else {
+          put.flush({}, { status, statusText: 'Conflict' });
+        }
+        const saved = await saving;
+
+        // Assert
+        expect(saved).toBe(false);
+        expect(savedVersion()).toBeNull();
+        expect(service.syncError()).toBe(false);
+        expect(confirmSpy).not.toHaveBeenCalled();
+        httpMock.expectNone(CURRENT_URL);
+      },
+    );
+
+    // Cenário: visitante com respostas entra, a consulta falha e o "Salvar" da exportação é acionado.
+    // Objetivo: nenhum PUT sem versão, erro visível e nada marcado como salvo; depois de reconsultar, o envio sai.
+    it('should not upload over an account that could not be loaded', async () => {
+      // Arrange
+      loadRopeCatalog();
+      answer(ChecklistScaleLevelType.Favorite);
+      authenticateInMemory(httpMock);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await syncing;
+
+      // Act
+      const saved = await service.saveNow();
+      httpMock.expectNone(CURRENT_URL);
+      const failedError = service.syncError();
+      const pending = service.hasUnsavedChanges();
+      const retry = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(dto(ACCOUNT_A, 3));
+      await retry;
+
+      // Assert
+      expect(saved).toBe(false);
+      expect(failedError).toBe(true);
+      expect(pending).toBe(true);
+      expect(service.syncError()).toBe(false);
+      expect(savedVersion()).toBe(3);
+    });
   });
 });

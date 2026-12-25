@@ -113,4 +113,10 @@
   <data name="Checklist.ShareProfileExcluded" xml:space="preserve">
     <value>Los intereses del perfil se quitaron del enlace compartido.</value>
   </data>
+  <data name="Checklist.SharePartnerExportAllowed" xml:space="preserve">
+    <value>Quien abra el enlace ya puede exportar o imprimir el checklist.</value>
+  </data>
+  <data name="Checklist.SharePartnerExportBlocked" xml:space="preserve">
+    <value>Las opciones de exportar e imprimir se desactivaron en este enlace.</value>
+  </data>
 </root>

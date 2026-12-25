@@ -125,6 +125,58 @@ public sealed class SharedChecklistCacheServiceTests
     }
 
     [Test]
+    public async Task SetAndTryGet_WhenAllowPartnerExportIsFalse_ShouldRoundTripFalse()
+    {
+        // Cenário: BE-T07 — Link bloqueado (AllowPartnerExport = false) gravado no cache.
+        // Objetivo: Garantir que AllowPartnerExport = false seja copiado na ida e na volta do cache.
+        var token = Guid.NewGuid();
+        var entity = new UserKinkCheclist
+        {
+            Id = 12,
+            UserKinkId = 44,
+            AnswersJsonProtected = "\"KCM1:checklist-envelope\"",
+            IsActive = true,
+            UserKink = new UserKink { Id = 44, PayloadId = Guid.NewGuid(), PasswordHash = "hash", IsActive = true }
+        };
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = entity.UserKinkId,
+            ShareToken = token,
+            Label = "share",
+            AllowPartnerExport = false,
+            IsActive = true
+        });
+
+        await _sut.SetAsync(entity, token);
+        var cached = await _sut.TryGetAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            cached.Should().NotBeNull();
+            cached!.Shares.Should().ContainSingle(s => s.ShareToken == token && !s.AllowPartnerExport);
+        }
+    }
+
+    [Test]
+    public async Task CacheEntry_WhenSerializedWithoutAllowPartnerExport_ShouldReadAsTrue()
+    {
+        // Cenário: BE-T08 — Entrada de cache gravada antes do campo AllowPartnerExport existir.
+        // Objetivo: Entrada antiga sem o campo é lida como AllowPartnerExport = true.
+        var token = Guid.NewGuid();
+        var oldJson = $"{{\"Id\":10,\"UserKinkId\":42,\"SchemaVersion\":\"3.0\",\"Language\":\"pt-BR\",\"IsActive\":true,\"ShareToken\":\"{token}\"}}";
+        _cacheService.SeedRawJson($"checklist:share:{token:N}", oldJson);
+
+        var cached = await _sut.TryGetAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            cached.Should().NotBeNull();
+            cached!.Shares.Should().ContainSingle(s => s.ShareToken == token && s.AllowPartnerExport);
+        }
+    }
+
+    [Test]
     public async Task InvalidateAsync_WhenTokenCached_ShouldRemoveEntry()
     {
         // Cenário: Token público já aquecido no cache em memória.

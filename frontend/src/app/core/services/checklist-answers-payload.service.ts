@@ -8,7 +8,11 @@ import {
   ChecklistSchema,
   ChecklistViewModePreference,
 } from '../models';
-import { ChecklistQuestionType } from '../models/enums';
+import {
+  ChecklistItemOriginType,
+  ChecklistQuestionType,
+  ChecklistReviewStatusType,
+} from '../models/enums';
 import {
   canonicalOption,
   clampOtherText,
@@ -23,6 +27,14 @@ import { ChecklistCatalogService } from './checklist-catalog.service';
 
 /** Prefixo dos UIDs de pergunta, usado para reconhecer chaves que não são IDs legados. */
 const QUESTION_UID_PREFIX = 'question_';
+
+/** Campos de uma entrada armazenada que só a identificam ou classificam, sem serem resposta. */
+const STORED_META_KEYS: ReadonlySet<string> = new Set([
+  'questionUid',
+  'legacyId',
+  'origin',
+  'reviewStatus',
+]);
 
 /** Opções de uma resposta já reconciliadas entre ID legado e UID. */
 interface ReconciledOptions {
@@ -165,6 +177,26 @@ export class ChecklistAnswersPayloadService {
       }
     }
     return result;
+  }
+
+  /**
+   * Indica se o JSON armazenado guarda respostas da pessoa, sem depender do catálogo. Vazio e só pré-preenchimento não
+   * contam; JSON ilegível ou fora de forma conta, porque não dá para afirmar que está vazio.
+   */
+  hasStoredUserAnswers(rawJson: string | null | undefined): boolean {
+    if (!rawJson) {
+      return false;
+    }
+    const parsed = this.deserialize(rawJson);
+    if (!isPlainObject(parsed)) {
+      return true;
+    }
+    return Object.values(this.extractEntries(parsed)).some(
+      (entry) =>
+        isPlainObject(entry) &&
+        Object.keys(entry).some((key) => !STORED_META_KEYS.has(key)) &&
+        sanitizeResponseFields(entry).reviewStatus !== ChecklistReviewStatusType.Prefilled,
+    );
   }
 
   /**
@@ -461,7 +493,11 @@ export class ChecklistAnswersPayloadService {
     this.assignDefined(entry, 'otherText', sanitized.otherText);
     this.assignDefined(entry, 'customText', sanitized.customText);
     this.assignDefined(entry, 'optOut', sanitized.optOut);
-    this.assignDefined(entry, 'origin', sanitized.origin);
+    // Origem ausente é a base (a API a grava assim), então a base não distingue conteúdos. `reviewStatus` ausente tem
+    // sentido próprio (resposta da pessoa) e é comparado como está.
+    if (sanitized.origin !== ChecklistItemOriginType.Base) {
+      this.assignDefined(entry, 'origin', sanitized.origin);
+    }
     this.assignDefined(entry, 'reviewStatus', sanitized.reviewStatus);
     return entry;
   }

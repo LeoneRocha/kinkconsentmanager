@@ -14,6 +14,8 @@
     "exportSuccess": "File exported successfully.",
     "exportError": "Could not complete the export.",
     "importSuccess": "Backup restored. Your answers are back.",
+    "importSavingToAccount": "Your answers are back and are still being saved to your account.",
+    "importKeptAccount": "We kept the answers in your account. The file was not applied.",
     "importErrorInvalidJson": "Invalid file: this backup could not be read. Use a backup file downloaded from Kink Consent Manager.",
     "importErrorIncompatibleVersion": "This backup was made with a checklist version that does not match the current one.",
     "previewHeading": "Checklist",
@@ -24,7 +26,7 @@
     "exportStep1Hint": "Select Modern View or Classic View to preview the summary and unlock the export buttons.",
     "exportStep2Title": "2. Export your checklist",
     "exportStep3Title": "3. Backup",
-    "exportStep3Hint": "Download your answers as a backup file (JSON) to keep a copy. To go back to it later without signing in, restore the file on the checklist start screen.",
+    "exportStep3Hint": "Download your answers as a backup file (JSON) to keep a copy. To go back to it later, restore the file on the checklist start screen. If you are signed in, this option only appears while your account has no answers.",
     "exportStep4Title": "4. Share read-only link",
     "exportStep4Hint": "Available after you complete and save all questions to your online account. Anyone with the link can view your checklist without an account. The link always shows your display name or, if you have no profile, your login nickname.",
     "shareRequiresAuthHint": "Sign in to your account to save online and generate a sharing link.",
@@ -95,6 +97,11 @@
     "exportProfileSheetName": "Profile",
     "exportProfileFieldHeader": "Field",
     "exportProfileValueHeader": "Preference",
-    "exportProfileNotInformed": "Not informed"
+    "exportProfileNotInformed": "Not informed",
+    "shareAllowPartnerExportLabel": "Allow anyone with the link to export or print",
+    "shareAllowPartnerExportHint": "If you turn this off, downloading, printing, and copying text are disabled. This makes copying harder, but it does not prevent screenshots.",
+    "sharePartnerExportAllowedBadge": "Anyone with this link can export and print",
+    "sharePartnerExportBlockedBadge": "This link is for on-screen reading only",
+    "sharePartnerExportUpdateError": "We could not change this option. Try again."
   }
 }

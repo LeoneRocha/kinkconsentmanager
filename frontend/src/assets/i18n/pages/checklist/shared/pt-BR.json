@@ -12,6 +12,10 @@
     "sharedPageErrorMessage": "Não foi possível carregar o checklist compartilhado. Tente novamente.",
     "sharedPageCreateOwnCta": "Criar meu próprio checklist",
     "sharedExpiresAtLabel": "Expira em",
-    "sharedExpiresCountdown": "({{days}}d {{hours}}h restantes)"
+    "sharedExpiresCountdown": "({{days}}d {{hours}}h restantes)",
+    "sharedExportBlockedNotice": "Quem compartilhou este checklist escolheu não permitir exportar, imprimir ou copiar.",
+    "sharedPrintBlockedNotice": "A impressão deste checklist foi desligada por quem o compartilhou.",
+    "sharedPageSubtitleReadOnly": "Escolha entre Visualização Moderna ou Clássica para ler as preferências compartilhadas.",
+    "sharedStyleStepTitleReadOnly": "Escolha o estilo de leitura"
   }
 }

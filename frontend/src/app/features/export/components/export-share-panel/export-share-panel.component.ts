@@ -21,6 +21,7 @@ export interface ShareGeneratePayload {
   readonly expiresPreset: ChecklistShareExpiresPreset;
   readonly expiresAtUtc: string | null;
   readonly includeProfile: boolean;
+  readonly allowPartnerExport: boolean;
 }
 
 /**
@@ -49,6 +50,8 @@ export class ExportSharePanelComponent {
   readonly hasProfile = input<boolean>(false);
   readonly shareIncludeProfile = input<boolean>(false);
   readonly defaultIncludeProfile = input<boolean>(false);
+  readonly shareAllowPartnerExport = input<boolean>(true);
+  readonly allowPartnerExportErrorNonce = input<number>(0);
 
   readonly sectionLabel = input.required<string>();
   readonly sectionHint = input.required<string>();
@@ -83,6 +86,10 @@ export class ExportSharePanelComponent {
   readonly includeProfileSnapshotHint = input<string>('');
   readonly goToProfileLabel = input<string>('');
   readonly updateIncludeProfileLabel = input<string>('');
+  readonly allowPartnerExportLabel = input<string>('');
+  readonly allowPartnerExportHint = input<string>('');
+  readonly partnerExportAllowedBadge = input<string>('');
+  readonly partnerExportBlockedBadge = input<string>('');
 
   readonly generateShare = output<ShareGeneratePayload>();
   readonly regenerateShare = output<ShareGeneratePayload>();
@@ -93,6 +100,7 @@ export class ExportSharePanelComponent {
   readonly savePendingFirst = output<void>();
   readonly saveShareMetadata = output<ShareMetadataSavePayload>();
   readonly updateIncludeProfile = output<boolean>();
+  readonly updateAllowPartnerExport = output<boolean>();
   readonly goToProfile = output<void>();
 
   protected readonly draftLabel = signal<string>('');
@@ -101,6 +109,7 @@ export class ExportSharePanelComponent {
   protected readonly draftCreateExpiresPreset = signal<ChecklistShareExpiresPreset>('none');
   protected readonly draftCreateCustomExpires = signal<string>('');
   protected readonly draftIncludeProfile = signal<boolean>(false);
+  protected readonly draftAllowPartnerExport = signal<boolean>(true);
   private hasUserTouchedIncludeProfile = false;
 
   protected readonly hasActiveShare = computed<boolean>(
@@ -168,6 +177,15 @@ export class ExportSharePanelComponent {
     });
 
     effect(() => {
+      if (this.hasActiveShare()) {
+        this.allowPartnerExportErrorNonce();
+        this.draftAllowPartnerExport.set(this.shareAllowPartnerExport());
+      } else {
+        this.draftAllowPartnerExport.set(true);
+      }
+    });
+
+    effect(() => {
       if (!this.showMetadataEditor()) {
         return;
       }
@@ -224,6 +242,7 @@ export class ExportSharePanelComponent {
           expiresPreset: 'none' as const,
           expiresAtUtc: null,
           includeProfile: this.hasProfile() && this.draftIncludeProfile(),
+          allowPartnerExport: this.draftAllowPartnerExport(),
         };
     this.regenerateShare.emit(payload);
   }
@@ -233,19 +252,28 @@ export class ExportSharePanelComponent {
     customLocal: string,
   ): ShareGeneratePayload {
     const includeProfile = this.hasProfile() && this.draftIncludeProfile();
+    const allowPartnerExport = this.draftAllowPartnerExport();
     if (preset === 'none') {
-      return { expiresPreset: 'none', expiresAtUtc: null, includeProfile };
+      return { expiresPreset: 'none', expiresAtUtc: null, includeProfile, allowPartnerExport };
     }
     return {
       expiresPreset: preset,
       expiresAtUtc: preset === 'custom' ? fromDatetimeLocalValue(customLocal) : null,
       includeProfile,
+      allowPartnerExport,
     };
   }
 
   protected onIncludeProfileToggle(checked: boolean): void {
     this.hasUserTouchedIncludeProfile = true;
     this.draftIncludeProfile.set(checked);
+  }
+
+  protected onAllowPartnerExportToggle(checked: boolean): void {
+    this.draftAllowPartnerExport.set(checked);
+    if (this.hasActiveShare() && !this.isBusy()) {
+      this.updateAllowPartnerExport.emit(checked);
+    }
   }
 
   protected onUpdateIncludeProfileClick(): void {

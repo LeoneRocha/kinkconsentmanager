@@ -88,7 +88,7 @@ export class ChecklistCloudApiService {
     regenerate = false,
     options?: Pick<
       GenerateChecklistShareRequest,
-      'expiresPreset' | 'expiresAtUtc' | 'includeProfile'
+      'expiresPreset' | 'expiresAtUtc' | 'includeProfile' | 'allowPartnerExport'
     >,
   ): Observable<ChecklistShareDto> {
     const body: GenerateChecklistShareRequest = {
@@ -96,6 +96,9 @@ export class ChecklistCloudApiService {
       expiresPreset: options?.expiresPreset,
       expiresAtUtc: options?.expiresAtUtc,
       ...(options?.includeProfile !== undefined ? { includeProfile: options.includeProfile } : {}),
+      ...(options?.allowPartnerExport !== undefined
+        ? { allowPartnerExport: options.allowPartnerExport }
+        : {}),
     };
     return this.http
       .post<ApiServiceResponse<ChecklistShareDto>>(this.buildShareUrl(), body, {

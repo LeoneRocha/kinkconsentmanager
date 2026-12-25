@@ -22,6 +22,8 @@
     "clearConfirmTitle": "Erase your responses?",
     "clearConfirmMessage": "All your selections and notes will be erased from this device. If you are signed in, the copy saved in your account and the active link will be erased too. This cannot be undone.",
     "clearConfirmYes": "Yes, erase",
+    "accountLoadError": "We could not load the answers in your account. Filling is paused so they are not overwritten.",
+    "clearError": "We could not clear it right now. Your answers are still here; please try again.",
     "nextCategory": "Next Category",
     "finishAndExport": "Finish & Export",
     "noResults": "No items matched your current filters.",

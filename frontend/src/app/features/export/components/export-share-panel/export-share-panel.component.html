@@ -72,6 +72,41 @@
         }
       </div>
     }
+    @if (allowPartnerExportLabel()) {
+      <div
+        class="export-share__profile-optin"
+        [class.export-share__profile-optin--included]="draftAllowPartnerExport()"
+        data-section="share-create-allow-partner-export"
+      >
+        <label class="export-share__toggle-row" [attr.title]="allowPartnerExportLabel()">
+          <input
+            type="checkbox"
+            [disabled]="isBusy()"
+            [ngModel]="draftAllowPartnerExport()"
+            (ngModelChange)="onAllowPartnerExportToggle($event)"
+            data-testid="share-allow-partner-export-toggle"
+            [attr.aria-describedby]="
+              allowPartnerExportHint() ? 'share-allow-partner-export-create-hint' : null
+            "
+            [attr.title]="allowPartnerExportLabel()"
+          />
+          <span>{{ allowPartnerExportLabel() }}</span>
+        </label>
+        @if (allowPartnerExportHint()) {
+          <p
+            id="share-allow-partner-export-create-hint"
+            class="export-share__profile-hint"
+            [attr.title]="allowPartnerExportHint()"
+          >
+            <i
+              class="fa-solid fa-circle-info export-share__profile-hint-icon"
+              aria-hidden="true"
+            ></i>
+            <span>{{ allowPartnerExportHint() }}</span>
+          </p>
+        }
+      </div>
+    }
     @if (includeProfileLabel()) {
       <div
         class="export-share__profile-optin"
@@ -195,6 +230,61 @@
     <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
       {{ includeLayoutHint() }}
     </p>
+    @if (allowPartnerExportLabel()) {
+      <div
+        class="export-share__profile-optin"
+        [class.export-share__profile-optin--included]="shareAllowPartnerExport()"
+        data-section="share-active-allow-partner-export"
+      >
+        @if (partnerExportAllowedBadge() || partnerExportBlockedBadge()) {
+          <p
+            class="export-share__profile-status"
+            [class.export-share__profile-status--active]="shareAllowPartnerExport()"
+            data-testid="share-partner-export-status-badge"
+            [attr.title]="
+              shareAllowPartnerExport() ? partnerExportAllowedBadge() : partnerExportBlockedBadge()
+            "
+          >
+            <i
+              class="fa-solid"
+              [class.fa-download]="shareAllowPartnerExport()"
+              [class.fa-shield-halved]="!shareAllowPartnerExport()"
+              aria-hidden="true"
+            ></i>
+            <span>{{
+              shareAllowPartnerExport() ? partnerExportAllowedBadge() : partnerExportBlockedBadge()
+            }}</span>
+          </p>
+        }
+        <label class="export-share__toggle-row" [attr.title]="allowPartnerExportLabel()">
+          <input
+            type="checkbox"
+            [disabled]="isBusy()"
+            [ngModel]="draftAllowPartnerExport()"
+            (ngModelChange)="onAllowPartnerExportToggle($event)"
+            data-testid="share-allow-partner-export-toggle"
+            [attr.aria-describedby]="
+              allowPartnerExportHint() ? 'share-allow-partner-export-active-hint' : null
+            "
+            [attr.title]="allowPartnerExportLabel()"
+          />
+          <span>{{ allowPartnerExportLabel() }}</span>
+        </label>
+        @if (allowPartnerExportHint()) {
+          <p
+            id="share-allow-partner-export-active-hint"
+            class="export-share__profile-hint"
+            [attr.title]="allowPartnerExportHint()"
+          >
+            <i
+              class="fa-solid fa-circle-info export-share__profile-hint-icon"
+              aria-hidden="true"
+            ></i>
+            <span>{{ allowPartnerExportHint() }}</span>
+          </p>
+        }
+      </div>
+    }
     @if (includeProfileLabel()) {
       <div
         class="export-share__profile-optin"

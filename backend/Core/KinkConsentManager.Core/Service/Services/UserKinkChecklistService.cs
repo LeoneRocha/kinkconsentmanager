@@ -903,57 +903,96 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 cancellationToken);
         }
 
-        if (request.IncludeProfile.HasValue && activeOnChecklist.IncludeProfile != request.IncludeProfile.Value)
-        {
-            return await UpdateExistingShareIncludeProfileAsync(
-                activeOnChecklist,
-                existing.Status,
-                request.IncludeProfile.Value,
-                canEditMetadata,
-                userKinkId,
-                cancellationToken);
-        }
-
-        return BuildShareEnabledOk(activeOnChecklist, existing.Status, canEditMetadata);
+        return await UpdateExistingShareOptionsAsync(
+            activeOnChecklist,
+            existing.Status,
+            request,
+            canEditMetadata,
+            userKinkId,
+            cancellationToken);
     }
 
     /// <summary>
-    /// Alterna a inclusão do perfil em um link ativo, regravando o snapshot protegido e invalidando o cache do token.
+    /// Atualiza inclusão de perfil e/ou permissão de exportação em um link ativo sem trocar o token, gravando e invalidando o cache uma única vez.
+    /// Só recaptura o snapshot do perfil quando a inclusão dele muda; sem mudança nas opções, devolve o link atual sem gravar.
     /// </summary>
-    private async Task<ServiceResponse<ChecklistShareDto>> UpdateExistingShareIncludeProfileAsync(
+    private async Task<ServiceResponse<ChecklistShareDto>> UpdateExistingShareOptionsAsync(
         UserKinkChecklistShare activeOnChecklist,
         ChecklistCompletionStatusType status,
-        bool requestedInclude,
+        GenerateChecklistShareRequestDto request,
         bool canEditMetadata,
         long userKinkId,
         CancellationToken cancellationToken)
     {
-        var (snapshot, snapshotError) = await ResolveProfileSnapshotForShareAsync(
-            userKinkId,
-            requestedInclude,
-            cancellationToken);
-        if (snapshotError is not null)
+        var includeProfileChanged = request.IncludeProfile.HasValue
+            && activeOnChecklist.IncludeProfile != request.IncludeProfile.Value;
+        var allowPartnerExportChanged = request.AllowPartnerExport.HasValue
+            && activeOnChecklist.AllowPartnerExport != request.AllowPartnerExport.Value;
+
+        if (!includeProfileChanged && !allowPartnerExportChanged)
         {
-            return snapshotError;
+            return BuildShareEnabledOk(activeOnChecklist, status, canEditMetadata);
         }
 
-        ApplyShareProfileSnapshot(activeOnChecklist, requestedInclude, snapshot);
+        if (includeProfileChanged)
+        {
+            var requestedInclude = request.IncludeProfile!.Value;
+            var (snapshot, snapshotError) = await ResolveProfileSnapshotForShareAsync(
+                userKinkId,
+                requestedInclude,
+                cancellationToken);
+            if (snapshotError is not null)
+            {
+                return snapshotError;
+            }
+
+            ApplyShareProfileSnapshot(activeOnChecklist, requestedInclude, snapshot);
+        }
+
+        if (allowPartnerExportChanged)
+        {
+            activeOnChecklist.AllowPartnerExport = request.AllowPartnerExport!.Value;
+        }
+
         activeOnChecklist.UpdateTimestamp();
 
         var updated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
         await _sharedChecklistCache.InvalidateAsync(updated.ShareToken, cancellationToken);
 
-        var toggleKey = updated.IncludeProfile
-            ? ChecklistMessageKeys.ChecklistShareProfileIncluded
-            : ChecklistMessageKeys.ChecklistShareProfileExcluded;
-        var toggleFallback = updated.IncludeProfile
-            ? "Profile interests included in the sharing link."
-            : "Profile interests excluded from the sharing link.";
+        var (messageKey, fallback) = ResolveShareOptionsUpdateMessage(
+            updated,
+            includeProfileChanged,
+            allowPartnerExportChanged);
 
         return ServiceResponse<ChecklistShareDto>.Ok(
             MapShareDto(updated, status, canEditMetadata),
-            _validationMessages.GetMessage(toggleKey, toggleFallback),
-            toggleKey);
+            _validationMessages.GetMessage(messageKey, fallback),
+            messageKey);
+    }
+
+    /// <summary>
+    /// Escolhe a chave de mensagem após atualizar perfil e/ou permissão de exportação em link ativo.
+    /// </summary>
+    private static (string Key, string Fallback) ResolveShareOptionsUpdateMessage(
+        UserKinkChecklistShare updated,
+        bool includeProfileChanged,
+        bool allowPartnerExportChanged)
+    {
+        if (includeProfileChanged && allowPartnerExportChanged)
+        {
+            return (ChecklistMessageKeys.ChecklistShareEnabled, "Checklist sharing link generated successfully.");
+        }
+
+        if (includeProfileChanged)
+        {
+            return updated.IncludeProfile
+                ? (ChecklistMessageKeys.ChecklistShareProfileIncluded, "Profile interests included in the sharing link.")
+                : (ChecklistMessageKeys.ChecklistShareProfileExcluded, "Profile interests excluded from the sharing link.");
+        }
+
+        return updated.AllowPartnerExport
+            ? (ChecklistMessageKeys.ChecklistSharePartnerExportAllowed, "Anyone with the link can now export or print the checklist.")
+            : (ChecklistMessageKeys.ChecklistSharePartnerExportBlocked, "Export and print options were turned off for this link.");
     }
 
     /// <summary>
@@ -982,6 +1021,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         var previousToken = activeOnChecklist.ShareToken;
         activeOnChecklist.ShareToken = Guid.NewGuid();
+        if (request.AllowPartnerExport.HasValue)
+        {
+            activeOnChecklist.AllowPartnerExport = request.AllowPartnerExport.Value;
+        }
         ApplyShareProfileSnapshot(activeOnChecklist, regenIncludeProfile, regenSnapshot);
         ApplyExpirationIfAllowed(activeOnChecklist, request);
         activeOnChecklist.UpdateTimestamp();
@@ -1026,6 +1069,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         long userKinkId,
         CancellationToken cancellationToken)
     {
+        var allowPartnerExport = request.AllowPartnerExport ?? true;
         var includeProfile = await ResolveEffectiveIncludeProfileAsync(
             userKinkId,
             request.IncludeProfile,
@@ -1066,6 +1110,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 latestFreeShare.Label = UserKinkChecklistShare.CreateDefaultLabel(DateTime.UtcNow);
                 latestFreeShare.ExpiresAtUtc = ResolveExpirationIfAllowed(request);
                 latestFreeShare.RevokedAtUtc = null;
+                latestFreeShare.AllowPartnerExport = allowPartnerExport;
                 ApplyShareProfileSnapshot(latestFreeShare, includeProfile, snapshot);
 
                 latestFreeShare.IsActive = true;
@@ -1103,6 +1148,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             Label = UserKinkChecklistShare.CreateDefaultLabel(createdAtUtc),
             ExpiresAtUtc = ResolveExpirationIfAllowed(request),
             IncludeProfile = includeProfile,
+            AllowPartnerExport = allowPartnerExport,
             IsActive = true
         };
         if (includeProfile)
@@ -1370,7 +1416,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     owner,
                     publicProfile,
                     activeShare.ExpiresAtUtc,
-                    existing.VersionType),
+                    existing.VersionType,
+                    activeShare.AllowPartnerExport),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistSharedRetrieved,
                     "Shared checklist retrieved successfully."),
@@ -1762,7 +1809,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             shareStatus,
             expiredAt,
             utcNow,
-            entity.VersionType);
+            entity.VersionType,
+            activeShare?.AllowPartnerExport ?? true);
     }
 
     /// <summary>
@@ -1861,7 +1909,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             share.Label,
             share.ExpiresAtUtc,
             canEditMetadata,
-            share.IncludeProfile);
+            share.IncludeProfile,
+            share.AllowPartnerExport);
 
     /// <summary>
     /// Converte o preset de expiração em data UTC; <c>null</c> para sem expiração ou preset personalizado sem data.

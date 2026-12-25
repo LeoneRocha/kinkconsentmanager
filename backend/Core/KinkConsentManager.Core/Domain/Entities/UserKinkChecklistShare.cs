@@ -55,6 +55,9 @@ public class UserKinkChecklistShare : LongEntityBase
     /// <summary>Indica se o dono optou por anexar snapshot do perfil a este link.</summary>
     public bool IncludeProfile { get; set; }
 
+    /// <summary>Indica se quem abrir o link pode exportar ou imprimir o checklist (padrão <c>true</c>).</summary>
+    public bool AllowPartnerExport { get; set; } = true;
+
     /// <summary>Identificador estável usado no AAD de <see cref="ProfileSnapshotProtected"/> (Onda 3).</summary>
     public Guid PayloadId { get; set; } = Guid.NewGuid();
 

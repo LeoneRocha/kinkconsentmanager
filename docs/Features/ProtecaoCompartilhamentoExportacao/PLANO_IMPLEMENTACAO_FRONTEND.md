@@ -2,7 +2,7 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
 **Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
-**Status:** Planejado, aguardando decisões. **Nada implementado.**  
+**Status:** Implementado em 24/12/2026. Validação e fechamento no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 > O frontend dá ao dono a opção por link e aplica o bloqueio na página compartilhada. Regras (RN), decisões (D) e critérios de aceite (CA) estão no [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#7-decisões) e não são repetidos aqui.

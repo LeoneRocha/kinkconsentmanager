@@ -186,15 +186,17 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(host().textContent).not.toContain('Em uso');
   });
 
-  // Cenário: visitante e, depois, pessoa com sessão na mesma tela.
-  // Objetivo: o passo 0 vem antes da edição e só existe sem login, pois a conta já guarda as respostas.
-  it('should offer the backup restore as step 0 only when signed out', async () => {
+  // Cenário: visitante; depois, conta ainda não consultada, conta vazia, só com pré-preenchimento e com resposta.
+  // Objetivo: com conta, o passo 0 só existe quando se sabe que ela não tem respostas da pessoa.
+  it('should offer the backup restore signed out or when the account has no answers', async () => {
     // Arrange
     const signedIn = signal(false);
+    const accountChecked = signal(false);
     await setup({
       beforeCreate: () =>
-        Object.defineProperty(TestBed.inject(ChecklistAutosaveService), 'isOnlineMode', {
-          value: signedIn.asReadonly(),
+        Object.defineProperties(TestBed.inject(ChecklistAutosaveService), {
+          isOnlineMode: { value: signedIn.asReadonly() },
+          isAccountChecked: { value: accountChecked.asReadonly() },
         }),
     });
     const restore = (): Element | null => host().querySelector('[data-action="import-json"]');
@@ -207,13 +209,28 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(restore()).not.toBeNull();
     expect(badges()).toEqual(['0', '1', '2']);
 
-    // Act
+    // Act & Assert — com conta, ainda sem saber o que há nela (consulta em andamento ou com falha)
     signedIn.set(true);
     await render();
-
-    // Assert
     expect(restore()).toBeNull();
     expect(badges()).toEqual(['1', '2']);
+
+    // Act & Assert — conta sem respostas
+    accountChecked.set(true);
+    await render();
+    expect(restore()).not.toBeNull();
+    expect(badges()).toEqual(['0', '1', '2']);
+
+    // Act & Assert — só o pré-preenchimento do perfil não conta como checklist da pessoa
+    checklistState.applyPrefill({
+      [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy },
+    });
+    await render();
+    expect(restore()).not.toBeNull();
+
+    // Act & Assert — a pessoa já respondeu
+    await answerShared();
+    expect(restore()).toBeNull();
   });
 
   // Cenário: escolha de um checklist no passo 1, fora do celular.

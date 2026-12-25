@@ -14,6 +14,8 @@
     "exportSuccess": "Arquivo exportado com sucesso.",
     "exportError": "Não foi possível concluir a exportação.",
     "importSuccess": "Backup restaurado. Suas respostas voltaram.",
+    "importSavingToAccount": "Suas respostas voltaram e ainda estão sendo salvas na sua conta.",
+    "importKeptAccount": "Mantivemos as respostas da sua conta. O arquivo não foi aplicado.",
     "importErrorInvalidJson": "Arquivo inválido: não foi possível ler este backup. Use um arquivo de backup baixado do Kink Consent Manager.",
     "importErrorIncompatibleVersion": "Este backup foi feito com uma versão do checklist que não combina com a atual.",
     "previewHeading": "Checklist",
@@ -24,7 +26,7 @@
     "exportStep1Hint": "Selecione Visualização Moderna ou Visualização Clássica para ver o resumo e liberar os botões de exportação.",
     "exportStep2Title": "2. Exporte seu checklist",
     "exportStep3Title": "3. Backup",
-    "exportStep3Hint": "Baixe suas respostas em um arquivo de backup (JSON) para guardar uma cópia. Para voltar a ela depois, sem entrar na conta, restaure o arquivo na tela inicial do checklist.",
+    "exportStep3Hint": "Baixe suas respostas em um arquivo de backup (JSON) para guardar uma cópia. Para voltar a ela depois, restaure o arquivo na tela inicial do checklist. Se você estiver na sua conta, essa opção só aparece enquanto ela não tiver respostas.",
     "exportStep4Title": "4. Compartilhar link somente leitura",
     "exportStep4Hint": "Disponível depois que você preencher e salvar todas as perguntas na sua conta on-line. Quem tiver o link poderá ver seu checklist, sem precisar de conta. O link sempre mostra seu nome de exibição ou, se você não tiver perfil, seu apelido de login.",
     "shareRequiresAuthHint": "Entre na sua conta para salvar on-line e gerar um link de compartilhamento.",
@@ -95,6 +97,11 @@
     "exportProfileSheetName": "Perfil",
     "exportProfileFieldHeader": "Campo",
     "exportProfileValueHeader": "Preferência",
-    "exportProfileNotInformed": "Não informado"
+    "exportProfileNotInformed": "Não informado",
+    "shareAllowPartnerExportLabel": "Permitir que quem abrir o link exporte ou imprima",
+    "shareAllowPartnerExportHint": "Se você desmarcar, as opções de baixar, imprimir e copiar o texto são desligadas. Isso dificulta a cópia, mas não impede uma captura de tela.",
+    "sharePartnerExportAllowedBadge": "Quem abrir este link pode exportar e imprimir",
+    "sharePartnerExportBlockedBadge": "Este link é só para leitura na tela",
+    "sharePartnerExportUpdateError": "Não foi possível mudar esta opção. Tente novamente."
   }
 }

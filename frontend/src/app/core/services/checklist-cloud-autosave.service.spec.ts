@@ -13,6 +13,7 @@ import {
   EDITION_COMPLETE_ONLY_ITEM_ID,
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
+import { settle } from '../testing/settle';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -20,6 +21,7 @@ import {
   CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
   ChecklistCloudAutosaveService,
 } from './checklist-cloud-autosave.service';
+import { AuthService } from './auth.service';
 import {
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   ChecklistLocalAutosaveService,
@@ -257,7 +259,7 @@ describe('ChecklistCloudAutosaveService', () => {
 
       checklistState.resetAllAnswers();
       checklistState.initializeSchema(buildSchema({ groups: [...groups].reverse() }));
-      service['ensureDraftAppliedToState'](draft!);
+      service['ensureDraftAppliedToState'](draft!, TestBed.inject(AuthService).sessionVersion);
 
       expect(checklistState.activeCategoryIndex()).toBe(0);
       expect(checklistState.state().activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
@@ -796,6 +798,30 @@ describe('ChecklistCloudAutosaveService', () => {
       expect(checklistState.answers()).toEqual({});
     });
 
+    // Cenário: consulta à conta em andamento, com falha, repetida com sucesso e fim da sessão.
+    // Objetivo: `isAccountChecked` só é verdadeiro depois de uma consulta concluída sem falha.
+    it('should report the account as checked only after a successful lookup', async () => {
+      loadRopeCatalog();
+      expect(service.isAccountChecked()).toBe(false);
+
+      const failedRestore = service.restore({ force: true });
+      expect(service.isAccountChecked()).toBe(false);
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await failedRestore;
+      expect(service.isAccountChecked()).toBe(false);
+
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(service.isAccountChecked()).toBe(false);
+      httpMock.expectOne(COLLECTION_URL).flush(dto(PREFILLED_V2, 1));
+      await restorePromise;
+      expect(service.isAccountChecked()).toBe(true);
+
+      service.resetSessionState();
+      expect(service.isAccountChecked()).toBe(false);
+    });
+
     // Cenário: checklist já existe na nuvem.
     // Objetivo: nunca chama o POST nem pré-preenche; vale o conteúdo salvo.
     it('should not POST nor prefill when a checklist already exists', async () => {
@@ -810,6 +836,379 @@ describe('ChecklistCloudAutosaveService', () => {
         ChecklistScaleLevelType.Favorite,
       );
       expect(checklistState.answers()['item_rope'].reviewStatus).toBeUndefined();
+    });
+  });
+
+  describe('account answers not applied to the state', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const ANSWERS = '{"item_rope":{"primaryScale":"favorite"}}';
+
+    function remoteDto(answersJson: string, schemaVersion = '2.0'): Record<string, unknown> {
+      return {
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 7,
+          schemaVersion,
+          language: 'pt-BR',
+          answersJson,
+          clientUpdatedAtUtc: '2026-12-14T12:00:00.000Z',
+          version: 3,
+          createdAt: '2026-12-14T12:00:00.000Z',
+          updatedAt: '2026-12-14T12:00:00.000Z',
+        },
+      };
+    }
+
+    async function restoreWith(answersJson: string, schemaVersion?: string): Promise<void> {
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+      checklistState.initializeSchema(schema);
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush(remoteDto(answersJson, schemaVersion));
+      await restorePromise;
+    }
+
+    // Cenário: a conta tem respostas que o app não consegue aplicar (schema não aceito, JSON ilegível ou chaves
+    // desconhecidas).
+    // Objetivo: a conta não é dada como consultada, para o estado vazio não passar por conta sem respostas.
+    it.each([
+      ['unaccepted schema version', ANSWERS, '9.9'],
+      ['unreadable JSON', '{"item_rope":', '2.0'],
+      ['unrecognized keys', '{"item_unknown":{"primaryScale":"favorite"}}', '2.0'],
+    ])(
+      'should not report the account as checked with %s',
+      async (_label, answersJson, schemaVersion) => {
+        // Act
+        await restoreWith(answersJson, schemaVersion);
+
+        // Assert
+        expect(checklistState.hasUserContent()).toBe(false);
+        expect(service.isAccountChecked()).toBe(false);
+      },
+    );
+
+    // Cenário: registro remoto sem respostas ou só com o pré-preenchimento do perfil.
+    // Objetivo: continua contando como conta sem respostas.
+    it.each([
+      ['an empty record', '{"formatVersion":3,"answers":{}}'],
+      [
+        'a prefill only record',
+        '{"formatVersion":2,"answers":{"item_rope":{"primaryScale":"enjoy","reviewStatus":"prefilled"}}}',
+      ],
+    ])('should report the account as checked with %s', async (_label, answersJson) => {
+      // Act
+      await restoreWith(answersJson);
+
+      // Assert
+      expect(checklistState.hasUserContent()).toBe(false);
+      expect(service.isAccountChecked()).toBe(true);
+    });
+
+    // Cenário: depois de uma consulta com respostas não aplicadas, o registro remoto é excluído.
+    // Objetivo: a marca é zerada junto com o registro.
+    it('should clear the unapplied mark when the remote checklist is deleted', async () => {
+      // Arrange
+      await restoreWith(ANSWERS, '9.9');
+
+      // Act
+      const deletion = service.deleteRemote();
+      httpMock.expectOne(CURRENT_URL).flush({ isSuccess: true, statusCode: 200, data: true });
+      await deletion;
+
+      // Assert
+      expect(service.isAccountChecked()).toBe(true);
+    });
+
+    // Cenário: nova consulta traz o registro em um formato que o app aplica.
+    // Objetivo: a marca da consulta anterior não permanece.
+    it('should clear the unapplied mark on a new lookup', async () => {
+      // Arrange
+      await restoreWith(ANSWERS, '9.9');
+
+      // Act
+      await restoreWith(ANSWERS);
+
+      // Assert
+      expect(checklistState.hasUserContent()).toBe(true);
+      expect(service.isAccountChecked()).toBe(true);
+    });
+  });
+
+  // Cenário: "Iniciar novo" adota a versão do registro criado.
+  // Objetivo: a conta conta como consultada e uma nova restauração não faz outra consulta.
+  it('should treat the account as checked after adopting a started version', async () => {
+    // Act
+    service.adoptStartedVersion(1);
+    const result = await service.restore();
+
+    // Assert
+    expect(service.isAccountChecked()).toBe(true);
+    expect(service.remoteVersion()).toBe(1);
+    expect(result.fromMemory).toBe(true);
+    httpMock.expectNone(() => true);
+  });
+
+  describe('stored draft equal to the account record', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const ROPE = '{"item_rope":{"primaryScale":"favorite"}}';
+
+    beforeEach(() => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      jest.spyOn(catalog, 'ensureEditionActive').mockImplementation((versionType) => {
+        catalog['currentSignal'].set(editionSchema(versionType));
+        catalog.activate(versionType);
+        return Promise.resolve();
+      });
+    });
+
+    function editionSchema(versionType: ChecklistVersionType) {
+      return versionType === ChecklistVersionType.Complete
+        ? buildCompleteEditionSchema()
+        : buildMinimalEditionSchema();
+    }
+
+    async function openEdition(versionType: ChecklistVersionType): Promise<void> {
+      await TestBed.inject(ChecklistCatalogService).ensureEditionActive(versionType);
+      checklistState.initializeSchema(editionSchema(versionType));
+      checklistState.setVersionType(versionType);
+    }
+
+    /** Grava o rascunho cifrado do visitante e volta ao estado de um app recém-aberto, sem respostas em memória. */
+    async function storeDraft(versionType: ChecklistVersionType): Promise<void> {
+      await openEdition(versionType);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      await localAutosave.save();
+      checklistState.resetAllAnswers();
+      await openEdition(ChecklistVersionType.Minimal);
+    }
+
+    function flushRemote(
+      versionType: ChecklistVersionType,
+      answersJson = ROPE,
+      schemaVersion = '3.1',
+    ): void {
+      httpMock.expectOne(CURRENT_URL).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion,
+          versionType,
+          language: 'pt-BR',
+          answersJson,
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 6,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+    }
+
+    async function restoreRemote(
+      versionType: ChecklistVersionType,
+      answersJson?: string,
+      schemaVersion?: string,
+    ): Promise<boolean> {
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      flushRemote(versionType, answersJson, schemaVersion);
+      return (await restorePromise).restored;
+    }
+
+    // Cenário: rascunho cifrado de visitante igual ao registro da conta, com o estado sem respostas.
+    // Objetivo: as respostas vão para o estado, a versão remota é adotada e só então o rascunho é apagado.
+    it.each([
+      ['Minimal', ChecklistVersionType.Minimal],
+      ['Complete', ChecklistVersionType.Complete],
+    ])('should apply the equal content to an empty state (%s)', async (_label, versionType) => {
+      // Arrange
+      await storeDraft(versionType);
+
+      // Act
+      const restored = await restoreRemote(versionType);
+
+      // Assert
+      expect(restored).toBe(true);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(
+        ChecklistScaleLevelType.Favorite,
+      );
+      expect(checklistState.versionType()).toBe(versionType);
+      expect(service.remoteVersion()).toBe(6);
+      expect(service.isAccountChecked()).toBe(true);
+      expect(localAutosave.hasStoredDraft()).toBe(false);
+    });
+
+    // Cenário: o visitante já tinha subido para a Completa e a conta ainda está na Mínima, com as mesmas respostas.
+    // Objetivo: a edição do rascunho não é rebaixada.
+    it('should keep the higher draft edition when applying the equal content', async () => {
+      // Arrange
+      await storeDraft(ChecklistVersionType.Complete);
+
+      // Act
+      await restoreRemote(ChecklistVersionType.Minimal);
+
+      // Assert
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+      expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+    });
+
+    // Cenário: depois de adotar o conteúdo igual, a pessoa responde outra pergunta.
+    // Objetivo: o PUT leva todas as respostas, e não só a nova.
+    it('should send every answer on the next save', async () => {
+      // Arrange
+      await storeDraft(ChecklistVersionType.Complete);
+      await restoreRemote(ChecklistVersionType.Complete);
+      checklistState.initializeSchema(buildCompleteEditionSchema());
+      checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Curious,
+      });
+
+      // Act
+      const savePromise = service.save();
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush({}, { status: 500, statusText: 'Server Error' });
+      await savePromise;
+
+      // Assert
+      expect(put.request.body.expectedVersion).toBe(6);
+      expect(Object.keys(JSON.parse(put.request.body.answersJson).answers)).toEqual([
+        fixtureUid('question', 'item_rope'),
+        fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID),
+      ]);
+    });
+
+    // Cenário: as respostas já estão em memória e são iguais às da conta.
+    // Objetivo: o estado não é reescrito.
+    it('should not rewrite answers that are already in memory', async () => {
+      // Arrange
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      const before = checklistState.answers();
+
+      // Act
+      const restored = await restoreRemote(ChecklistVersionType.Minimal);
+
+      // Assert
+      expect(restored).toBe(true);
+      expect(checklistState.answers()).toBe(before);
+      expect(service.remoteVersion()).toBe(6);
+    });
+
+    // Cenário: o registro da conta tem um schema que o app não aplica.
+    // Objetivo: nada chega ao estado, então o rascunho local é mantido.
+    it('should keep the stored draft when the content cannot be applied', async () => {
+      // Arrange
+      await storeDraft(ChecklistVersionType.Minimal);
+
+      // Act
+      const restored = await restoreRemote(ChecklistVersionType.Minimal, ROPE, '9.9');
+
+      // Assert
+      expect(restored).toBe(false);
+      expect(checklistState.answers()).toEqual({});
+      expect(localAutosave.hasStoredDraft()).toBe(true);
+      expect(service.isAccountChecked()).toBe(false);
+    });
+
+    // Cenário: conflito 409 e a versão on-line escolhida só tem chaves que o app não reconhece.
+    // Objetivo: a recarga recalcula a marca de respostas não aplicadas.
+    it('should not report the account as checked after reloading unapplied answers', async () => {
+      // Arrange
+      await restoreRemote(ChecklistVersionType.Minimal);
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
+      const unknown = '{"item_unknown":{"primaryScale":"favorite"}}';
+
+      // Act
+      const savePromise = service.save();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 409, statusText: 'Conflict' });
+      await settle();
+      flushRemote(ChecklistVersionType.Minimal, unknown);
+      await settle();
+      flushRemote(ChecklistVersionType.Minimal, unknown);
+      await savePromise;
+
+      // Assert
+      expect(checklistState.answers()).toEqual({});
+      expect(service.isAccountChecked()).toBe(false);
+    });
+  });
+
+  describe('equal content with the base origin only on the account', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+
+    async function restoreAgainst(
+      edition: ChecklistVersionType,
+      remoteEntry: Record<string, unknown>,
+    ): Promise<jest.SpyInstance> {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      jest.spyOn(catalog, 'ensureEditionActive').mockImplementation(() => {
+        catalog['currentSignal'].set(buildMinimalEditionSchema());
+        return Promise.resolve();
+      });
+      catalog['currentSignal'].set(buildMinimalEditionSchema());
+      checklistState.initializeSchema(buildMinimalEditionSchema());
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      checklistState.setVersionType(edition);
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
+
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion: '3.1',
+          versionType: ChecklistVersionType.Minimal,
+          language: 'pt-BR',
+          answersJson: JSON.stringify({ item_rope: remoteEntry }),
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 6,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      await restorePromise;
+      return confirmSpy;
+    }
+
+    // Cenário: o rascunho não tem `origin` e a conta tem a origem base, na mesma edição e com o rascunho na Completa.
+    // Objetivo: conteúdo igual não abre conflito.
+    it.each([
+      ['same edition', ChecklistVersionType.Minimal],
+      ['Complete draft over a Minimal account', ChecklistVersionType.Complete],
+    ])('should not open a conflict for equal content (%s)', async (_label, edition) => {
+      // Act
+      const confirmSpy = await restoreAgainst(edition, { primaryScale: 'favorite', origin: 0 });
+
+      // Assert
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(service.remoteVersion()).toBe(6);
+    });
+
+    // Cenário: a conta difere de fato: outra resposta, pré-preenchimento ou outra origem.
+    // Objetivo: continua abrindo o conflito.
+    it.each([
+      ['another answer', { primaryScale: 'hard_limit', origin: 0 }],
+      ['a prefilled entry', { primaryScale: 'favorite', origin: 0, reviewStatus: 'prefilled' }],
+      ['a custom origin', { primaryScale: 'favorite', origin: 'custom' }],
+    ])('should still open a conflict for %s', async (_label, remoteEntry) => {
+      // Act
+      const confirmSpy = await restoreAgainst(ChecklistVersionType.Minimal, remoteEntry);
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -1160,5 +1559,52 @@ describe('ChecklistCloudAutosaveService', () => {
         expect(service.syncError()).toBe(true);
       });
     });
+  });
+
+  // Cenário: FE-T15 — Estado remoto sem shareAllowPartnerExport e revogação/limpeza de link.
+  // Objetivo: Nunca tratar campo ausente como bloqueado; padrão e retorno após revogar são sempre true.
+  it('should default shareAllowPartnerExport to true when missing from remote or after revoke', async () => {
+    // Arrange
+    const remoteWithoutField: CloudChecklistDto = {
+      id: 99,
+      schemaVersion: '1.0.0',
+      language: 'pt-BR',
+      answersJson: '{}',
+      clientUpdatedAtUtc: '2026-12-24T12:00:00.000Z',
+      version: 1,
+      status: 'Completed',
+      isComplete: true,
+      completedAtUtc: '2026-12-24T12:00:00.000Z',
+      isShareEnabled: true,
+      shareToken: '11111111-1111-4111-8111-111111111111',
+      sharedAtUtc: '2026-12-24T12:00:00.000Z',
+      createdAt: '2026-12-24T12:00:00.000Z',
+      updatedAt: '2026-12-24T12:00:00.000Z',
+    };
+
+    // Act & Assert — campo ausente
+    service['applyShareState'](remoteWithoutField);
+    expect(service.shareAllowPartnerExport()).toBe(true);
+
+    // Act & Assert — bloqueio explícito via DTO
+    service['applyShareDto']({
+      shareToken: '11111111-1111-4111-8111-111111111111',
+      isShareEnabled: true,
+      sharedAtUtc: '2026-12-24T12:00:00.000Z',
+      status: 'Completed',
+      label: 'link',
+      expiresAtUtc: null,
+      canEditShareMetadata: false,
+      allowPartnerExport: false,
+    });
+    expect(service.shareAllowPartnerExport()).toBe(false);
+
+    // Act & Assert — revogação volta para true
+    const revokePromise = service.revokeShareToken();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current/share')
+      .flush({ isSuccess: true, statusCode: 200, data: true });
+    await revokePromise;
+    expect(service.shareAllowPartnerExport()).toBe(true);
   });
 });

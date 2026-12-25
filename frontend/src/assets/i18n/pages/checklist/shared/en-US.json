@@ -12,6 +12,10 @@
     "sharedPageErrorMessage": "Could not load the shared checklist. Please try again.",
     "sharedPageCreateOwnCta": "Create my own checklist",
     "sharedExpiresAtLabel": "Expires on",
-    "sharedExpiresCountdown": "({{days}}d {{hours}}h remaining)"
+    "sharedExpiresCountdown": "({{days}}d {{hours}}h remaining)",
+    "sharedExportBlockedNotice": "The person who shared this checklist chose not to allow exporting, printing, or copying.",
+    "sharedPrintBlockedNotice": "The person who shared this checklist turned off printing.",
+    "sharedPageSubtitleReadOnly": "Switch between Modern or Classic view to read the shared preferences.",
+    "sharedStyleStepTitleReadOnly": "Choose a reading style"
   }
 }

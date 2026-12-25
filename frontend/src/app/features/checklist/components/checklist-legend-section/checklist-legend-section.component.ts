@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { ScaleOption } from '../../../../core/models';
 import { LegendBarComponent } from '../../../../shared/components';
 import { HeaderToggleDirective } from '../../../../shared/directives';
@@ -30,7 +30,7 @@ export class ChecklistLegendSectionComponent {
   readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
   readonly labels = input<ChecklistLegendSectionLabels>(DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS);
 
-  protected readonly expanded = signal<boolean>(true);
+  readonly expanded = model<boolean>(true);
 
   protected readonly toggleLabel = computed<string>(() =>
     this.expanded() ? this.labels().hideLabel : this.labels().showLabel,

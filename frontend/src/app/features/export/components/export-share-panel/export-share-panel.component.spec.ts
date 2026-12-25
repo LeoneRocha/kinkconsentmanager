@@ -74,6 +74,7 @@ describe('ExportSharePanelComponent', () => {
       expiresPreset: 'none',
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: true,
     });
   });
 
@@ -94,6 +95,7 @@ describe('ExportSharePanelComponent', () => {
       expiresPreset: 'none',
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: true,
     });
   });
 
@@ -226,6 +228,7 @@ describe('ExportSharePanelComponent', () => {
       expiresPreset: 'none',
       expiresAtUtc: null,
       includeProfile: true,
+      allowPartnerExport: true,
     });
   });
 
@@ -285,6 +288,7 @@ describe('ExportSharePanelComponent', () => {
       expiresPreset: 'none',
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: true,
     });
   });
 
@@ -309,6 +313,111 @@ describe('ExportSharePanelComponent', () => {
       expiresPreset: '7',
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: true,
     });
   });
+
+  // Cenário: FE-T01 e FE-T02 — Criação sem link ativo começa marcada e emite allowPartnerExport: false ao desmarcar.
+  // Objetivo: Garantir valor padrão true e envio explícito de false ao gerar.
+  it('should default allowPartnerExport to checked on create and emit false when unchecked', async () => {
+    // Arrange
+    const generateSpy = jest.fn();
+    component.generateShare.subscribe(generateSpy);
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('allowPartnerExportLabel', 'Allow export');
+    fixture.componentRef.setInput('allowPartnerExportHint', 'Hint');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="share-allow-partner-export-toggle"]',
+    ) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+
+    // Act
+    toggle.click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[data-action="generate"]').click();
+
+    // Assert
+    expect(generateSpy).toHaveBeenCalledWith({
+      expiresPreset: 'none',
+      expiresAtUtc: null,
+      includeProfile: false,
+      allowPartnerExport: false,
+    });
+  });
+
+  // Cenário: FE-T03 e FE-T14 — Alternância em link ativo e reversão visual quando a API falha.
+  // Objetivo: Emitir imediatamente o novo valor, atualizar o selo e reverter o checkbox se o nonce de erro incrementar.
+  it('should emit updateAllowPartnerExport on active share and revert checkbox on error nonce', async () => {
+    // Arrange
+    const updateSpy = jest.fn();
+    component.updateAllowPartnerExport.subscribe(updateSpy);
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.componentRef.setInput('shareAllowPartnerExport', true);
+    fixture.componentRef.setInput('allowPartnerExportLabel', 'Allow export');
+    fixture.componentRef.setInput('partnerExportAllowedBadge', 'Allowed badge');
+    fixture.componentRef.setInput('partnerExportBlockedBadge', 'Blocked badge');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="share-allow-partner-export-toggle"]',
+    ) as HTMLInputElement;
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="share-partner-export-status-badge"]')
+        ?.textContent,
+    ).toContain('Allowed badge');
+
+    // Act — usuário desmarca e a API falha (nonce sobe sem mudar input salvo)
+    toggle.click();
+    fixture.detectChanges();
+    expect(updateSpy).toHaveBeenCalledWith(false);
+    expect(toggle.checked).toBe(false);
+
+    fixture.componentRef.setInput('allowPartnerExportErrorNonce', 1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Assert
+    expect(toggle.checked).toBe(true);
+  });
+
+  // Cenário: FE-T16 — Regenerar mantendo allowPartnerExport=false em plano gratuito e pago.
+  // Objetivo: Garantir que ambos os ramos de onRegenerateClick enviem allowPartnerExport: false.
+  it.each([false, true])(
+    'should emit allowPartnerExport=false on regenerate when canEditShareMetadata=%s',
+    async (canEdit) => {
+      // Arrange
+      const regenSpy = jest.fn();
+      component.regenerateShare.subscribe(regenSpy);
+      fixture.componentRef.setInput('isAuthenticated', true);
+      fixture.componentRef.setInput('isServerCompleted', true);
+      fixture.componentRef.setInput('isShareEnabled', true);
+      fixture.componentRef.setInput(
+        'shareUrl',
+        'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+      );
+      fixture.componentRef.setInput('canEditShareMetadata', canEdit);
+      fixture.componentRef.setInput('shareLabel', 'Partner');
+      fixture.componentRef.setInput('shareAllowPartnerExport', false);
+      fixture.componentRef.setInput('allowPartnerExportLabel', 'Allow export');
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      // Act
+      fixture.nativeElement.querySelector('[data-action="regenerate"]').click();
+
+      // Assert
+      expect(regenSpy).toHaveBeenCalledWith(expect.objectContaining({ allowPartnerExport: false }));
+    },
+  );
 });

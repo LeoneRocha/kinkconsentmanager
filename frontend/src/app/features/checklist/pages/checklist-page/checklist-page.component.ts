@@ -25,7 +25,11 @@ import {
   ResolvedPreviewTexts,
   SupportedLanguage,
 } from '../../../../core/models';
-import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import {
+  CHECKLIST_CATALOG_DEFAULT_REQUEST,
+  DEFAULT_CHECKLIST_CHROME_PREFERENCES,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../../../../core/repositories';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
@@ -107,8 +111,23 @@ export class ChecklistPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+  private readonly initialChromePrefs =
+    this.userPreferences.getChecklistChrome() ?? DEFAULT_CHECKLIST_CHROME_PREFERENCES;
+
+  /** Estado expandido da seção de modo de visualização, persistido no navegador. */
+  protected readonly viewSectionExpanded = signal<boolean>(
+    this.initialChromePrefs.viewSectionExpanded,
+  );
+  /** Modo compacto da barra de progresso (inverso de `progressExpanded`), persistido no navegador. */
+  protected readonly progressCompactMode = signal<boolean>(
+    !this.initialChromePrefs.progressExpanded,
+  );
+  /** Estado expandido da legenda da escala, persistido no navegador. */
+  protected readonly legendExpanded = signal<boolean>(this.initialChromePrefs.legendExpanded);
 
   /** Referência ao contêiner de conteúdo da página. */
+  private readonly pageRoot = viewChild.required<ElementRef<HTMLElement>>('pageRoot');
   private readonly contentContainer = viewChild<ElementRef<HTMLElement>>('contentContainer');
   /** Referência ao stepper, quando renderizado. */
   protected readonly stepperRef = viewChild(ChecklistStepperComponent);
@@ -469,6 +488,12 @@ export class ChecklistPageComponent implements OnInit {
     return this.i18n.translateUi('loadingSchema');
   });
 
+  /** Aviso de que as respostas da conta não puderam ser carregadas. */
+  protected readonly accountLoadErrorText = computed<string>(() => {
+    this.i18n.currentLang();
+    return this.i18n.translateUi('accountLoadError');
+  });
+
   /** Rótulo acessível do botão de leitura em voz alta. */
   protected readonly readAloudLabel = computed<string>(() => {
     this.i18n.currentLang();
@@ -615,6 +640,13 @@ export class ChecklistPageComponent implements OnInit {
       });
   }
 
+  /** Consulta a conta de novo depois de uma falha. */
+  protected onRetryAccountLoad(): void {
+    // O botão sai da tela com o carregamento; o foco vai para o contêiner da página, que permanece.
+    this.pageRoot().nativeElement.focus({ preventScroll: true });
+    void this.autosave.restoreFromAutosave();
+  }
+
   /** Salva imediatamente e anuncia o resultado (sucesso ou erro on-line) por acessibilidade. */
   protected async onSaveNow(): Promise<void> {
     const isOnline = this.autosave.isOnlineMode();
@@ -650,6 +682,32 @@ export class ChecklistPageComponent implements OnInit {
   /** Depois de escolher o Preenchimento Rápido com ponteiro, as setas devem agir no assistente, não no seletor. */
   protected onQuickFillPointerSelected(): void {
     afterNextRender(() => this.quickFillRef()?.focusQuestion(), { injector: this.injector });
+  }
+
+  /** Atualiza e persiste o estado expandido/oculto da seção de modo de visualização. */
+  protected onViewSectionExpandedChange(expanded: boolean): void {
+    this.viewSectionExpanded.set(expanded);
+    this.persistChecklistChromePreferences();
+  }
+
+  /** Atualiza e persiste o estado compacto/expandido da barra de progresso. */
+  protected onProgressCompactModeChange(compact: boolean): void {
+    this.progressCompactMode.set(compact);
+    this.persistChecklistChromePreferences();
+  }
+
+  /** Atualiza e persiste o estado expandido/oculto da legenda da escala. */
+  protected onLegendExpandedChange(expanded: boolean): void {
+    this.legendExpanded.set(expanded);
+    this.persistChecklistChromePreferences();
+  }
+
+  private persistChecklistChromePreferences(): void {
+    this.userPreferences.saveChecklistChrome({
+      viewSectionExpanded: this.viewSectionExpanded(),
+      progressExpanded: !this.progressCompactMode(),
+      legendExpanded: this.legendExpanded(),
+    });
   }
 
   /** Abre a revisão sobre o modo atual (no stepper, vai ao passo final) e registra a telemetria. */
@@ -820,20 +878,29 @@ export class ChecklistPageComponent implements OnInit {
         if (!confirmed) {
           return;
         }
-        const clearedCount = this.checklistState.answeredItemsCount();
-        this.hasStepperUserNavigated = false;
-        this.reviewStepActive.set(false);
-        this.reviewPanelActive.set(false);
-        this.checklistState.resetAllAnswers();
-        void this.autosave.clearAutosave();
-        this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });
-        this.accessibility.announce(
-          this.translateWithFallback(
-            'accessibilityClearedStatus',
-            'Todas as respostas foram limpas.',
-          ),
-        );
+        void this.clearAllAnswers();
       });
+  }
+
+  /** Limpa tudo pelo autosave; a tela só é zerada e o sucesso só é anunciado quando a exclusão é confirmada. */
+  private async clearAllAnswers(): Promise<void> {
+    const clearedCount = this.checklistState.answeredItemsCount();
+    if (!(await this.autosave.clearAutosave())) {
+      this.feedbackHost.error(
+        this.translateWithFallback(
+          'clearError',
+          'Não foi possível apagar agora. Suas respostas continuam aqui; tente de novo.',
+        ),
+      );
+      return;
+    }
+    this.hasStepperUserNavigated = false;
+    this.reviewStepActive.set(false);
+    this.reviewPanelActive.set(false);
+    this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });
+    this.accessibility.announce(
+      this.translateWithFallback('accessibilityClearedStatus', 'Todas as respostas foram limpas.'),
+    );
   }
 
   /** Ativa ou desativa o salvamento automático. */

@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { ExternalIdentityRegistry } from '../../../../core/external-identity';
 import { AccountApiError, DeleteAccountRequest } from '../../../../core/models';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -41,6 +42,7 @@ export class DeleteAccountPanelComponent {
   private readonly accountApi = inject(AccountApiService);
   private readonly auth = inject(AuthService);
   private readonly checklistSession = inject(ChecklistSessionService);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -166,6 +168,7 @@ export class DeleteAccountPanelComponent {
           this.isModalOpen.set(false);
           this.reauthToken.set(null);
           this.checklistSession.clearSessionCaches();
+          this.userPreferences.clearChecklistChrome();
           this.auth.clearSession();
           this.feedback.success(this.i18n.translateProfile('account.delete.success'));
           void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });

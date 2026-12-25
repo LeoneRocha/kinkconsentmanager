@@ -21,7 +21,18 @@ import {
 } from '../../../../core/models/enums';
 import { ChecklistCatalogRequest } from '../../../../core/repositories';
 import { ChecklistSchema, SupportedLanguage } from '../../../../core/models';
-import { API_BASE_URL, ChecklistCatalogService, I18nService } from '../../../../core/services';
+import {
+  API_BASE_URL,
+  BackgroundTaskWorkerService,
+  ChecklistCatalogService,
+  I18nService,
+} from '../../../../core/services';
+import {
+  CsvExportService,
+  PdfExportService,
+  PngExportService,
+  XlsxExportService,
+} from '../../../export/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
 
 const MOCK_SCHEMA = buildSchema({
@@ -157,6 +168,7 @@ describe('SharedChecklistPageComponent', () => {
       loadLocaleBundle('pt-BR').mergedUi as never,
       true,
     );
+    TestBed.inject(TranslateService).use('pt-BR');
     fixture.detectChanges();
 
     // Act
@@ -484,5 +496,146 @@ describe('SharedChecklistPageComponent', () => {
     expect(meta.getTag('name="referrer"')?.getAttribute('content')).toBe(
       'strict-origin-when-cross-origin',
     );
+  });
+
+  // Cenário: FE-T04 — Link com allowPartnerExport=true ou ausente.
+  // Objetivo: Etapa de exportação e cópia fora da tela permanecem presentes e eventos ficam livres.
+  it.each([true, undefined])(
+    'should keep export step and offscreen host when allowPartnerExport is %s',
+    (allowPartnerExport) => {
+      // Arrange
+      fixture.detectChanges();
+      const req = httpMock.expectOne(
+        '/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+      );
+      req.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          schemaVersion: '1.0.0',
+          language: 'pt-BR',
+          answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+          completedAtUtc: '2026-11-28T12:00:00.000Z',
+          updatedAt: '2026-11-28T12:00:00.000Z',
+          owner: 'Luna',
+          ...(allowPartnerExport !== undefined ? { allowPartnerExport } : {}),
+        },
+      });
+      fixture.detectChanges();
+
+      // Assert
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('[data-testid="shared-export-step-toggle"]')).not.toBeNull();
+      expect(hostEl.querySelector('.shared-page__offscreen-host')).not.toBeNull();
+      expect(hostEl.querySelector('[data-testid="shared-export-blocked-notice"]')).toBeNull();
+      expect(hostEl.querySelector('[data-testid="shared-print-blocked-notice"]')).toBeNull();
+
+      const preview = hostEl.querySelector('.shared-page__preview-scroll') as HTMLElement;
+      const copyEvent = new Event('copy', { bubbles: true, cancelable: true });
+      preview.dispatchEvent(copyEvent);
+      expect(copyEvent.defaultPrevented).toBe(false);
+
+      const printKey = new KeyboardEvent('keydown', {
+        key: 'p',
+        ctrlKey: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(printKey);
+      expect(printKey.defaultPrevented).toBe(false);
+    },
+  );
+
+  // Cenário: FE-T05, FE-T06, FE-T07, FE-T08, FE-T10 e FE-T13 — Link com allowPartnerExport=false.
+  // Objetivo: Ocultar exportação e cópia fora da tela, mostrar avisos, bloquear métodos, atalhos e eventos, e limpar listener ao destruir.
+  it('should hide export, show notices, block methods, shortcuts and events when allowPartnerExport is false', async () => {
+    // Arrange
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    TestBed.inject(TranslateService).use('pt-BR');
+    const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+    const exported = { success: true } as never;
+    const exportSpies = [
+      jest.spyOn(TestBed.inject(BackgroundTaskWorkerService), 'runTrackedTask'),
+      jest.spyOn(TestBed.inject(PngExportService), 'exportElementAsPng'),
+      jest.spyOn(TestBed.inject(PdfExportService), 'exportPdf'),
+      jest.spyOn(TestBed.inject(CsvExportService), 'exportCsvInBackground'),
+      jest.spyOn(TestBed.inject(XlsxExportService), 'exportXlsx'),
+    ].map((spy) => (spy as jest.SpyInstance).mockResolvedValue(exported));
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '1.0.0',
+        language: 'pt-BR',
+        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'Luna',
+        allowPartnerExport: false,
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert — DOM (FE-T05, FE-T13)
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('[data-testid="shared-export-step-toggle"]')).toBeNull();
+    expect(hostEl.querySelector('.shared-page__offscreen-host')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="shared-export-blocked-notice"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="shared-print-blocked-notice"]')).not.toBeNull();
+    expect(hostEl.querySelector('.shared-page__step-badge')).toBeNull();
+    expect(hostEl.querySelector('.shared-page__step-title')?.textContent?.trim()).toBe(
+      'Escolha o estilo de leitura',
+    );
+    expect(hostEl.querySelector('.shared-page__subtitle')?.textContent).not.toContain('exportar');
+
+    // Assert — métodos protegidos (FE-T06)
+    await fixture.componentInstance['onExportPng']();
+    await fixture.componentInstance['onExportPdf']();
+    fixture.componentInstance['onPrint']();
+    await fixture.componentInstance['onExportCsv']();
+    await fixture.componentInstance['onExportXlsx']();
+    expect(printSpy).not.toHaveBeenCalled();
+    exportSpies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+
+    // Assert — eventos na pré-visualização (FE-T08)
+    const preview = hostEl.querySelector('.shared-page__preview-scroll') as HTMLElement;
+    expect(preview.classList.contains('shared-page__preview-scroll--protected')).toBe(true);
+    for (const eventName of ['copy', 'contextmenu', 'dragstart']) {
+      const event = new Event(eventName, { bubbles: true, cancelable: true });
+      preview.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+
+    // Assert — atalho Ctrl+P e Cmd+P (FE-T07)
+    const ctrlP = new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, cancelable: true });
+    document.dispatchEvent(ctrlP);
+    expect(ctrlP.defaultPrevented).toBe(true);
+    const metaP = new KeyboardEvent('keydown', { key: 'P', metaKey: true, cancelable: true });
+    document.dispatchEvent(metaP);
+    expect(metaP.defaultPrevented).toBe(true);
+    // Ctrl+Shift+P abre a impressão do sistema no Chrome.
+    const ctrlShiftP = new KeyboardEvent('keydown', {
+      key: 'P',
+      ctrlKey: true,
+      shiftKey: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(ctrlShiftP);
+    expect(ctrlShiftP.defaultPrevented).toBe(true);
+
+    // Assert — sair da página libera o atalho (FE-T10)
+    fixture.destroy();
+    const afterDestroyCtrlP = new KeyboardEvent('keydown', {
+      key: 'p',
+      ctrlKey: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(afterDestroyCtrlP);
+    expect(afterDestroyCtrlP.defaultPrevented).toBe(false);
   });
 });

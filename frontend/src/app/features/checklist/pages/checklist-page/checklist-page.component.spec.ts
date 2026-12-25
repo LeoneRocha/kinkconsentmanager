@@ -12,6 +12,7 @@ import { ChecklistSchema, ChecklistViewMode, ItemResponseValue } from '../../../
 import {
   ChecklistCatalogRequest,
   DEFAULT_CHECKLIST_CATALOG_REQUEST,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../../../../core/repositories';
 import {
   API_BASE_URL,
@@ -282,7 +283,7 @@ describe('ChecklistPageComponent', () => {
 
   const createTestModule = async (
     schemaFactory: () => Observable<ChecklistSchema>,
-    options?: { authenticated?: boolean },
+    options?: { authenticated?: boolean; beforeCreate?: () => void },
   ): Promise<void> => {
     localStorage.clear();
     sessionStorage.clear();
@@ -339,6 +340,7 @@ describe('ChecklistPageComponent', () => {
     feedbackHost = TestBed.inject(UiFeedbackHostService);
     router = TestBed.inject(Router);
     httpMock = TestBed.inject(HttpTestingController);
+    options?.beforeCreate?.();
     fixture = TestBed.createComponent(ChecklistPageComponent);
   };
 
@@ -701,6 +703,30 @@ describe('ChecklistPageComponent', () => {
     expect(clearAutosaveSpy).toHaveBeenCalledTimes(1);
   });
 
+  // Cenário: a exclusão do registro falha em "Limpar tudo".
+  // Objetivo: avisa o erro, mantém as respostas e não anuncia que apagou.
+  it('should report the failure and keep the answers when clearing fails', async () => {
+    // Arrange
+    await createTestModule(() => of(MOCK_SCHEMA));
+    const hostEl = await startInMode('stepper');
+    checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+    jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
+    const errorSpy = jest.spyOn(feedbackHost, 'error').mockReturnValue();
+    jest.spyOn(autosaveService, 'clearAutosave').mockResolvedValue(false);
+    const announceSpy = jest.spyOn(TestBed.inject(AccessibilityService), 'announce');
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
+    await fixture.whenStable();
+
+    // Act
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__clear-btn')!.click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(announceSpy).not.toHaveBeenCalled();
+    expect(Object.keys(checklistState.answers())).toEqual(['item_safeword']);
+  });
+
   it('should render QuickFillWizardModalComponent inline when selected from start screen and propagate keyboard answers', async () => {
     await createTestModule(() => of(MOCK_SCHEMA));
     const hostEl = await startInMode('quick_fill');
@@ -819,6 +845,9 @@ describe('ChecklistPageComponent', () => {
     const prefillReq = await awaitRequest('POST', 'https://api.example.test/api/v1/checklists');
     prefillReq.flush({}, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
+    // A tela só libera o preenchimento quando a restauração da conta termina.
+    await new Promise<void>((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
 
     hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
     await fixture.whenStable();
@@ -867,6 +896,101 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
 
     expect(checklistState.answers()).toEqual({});
+  });
+
+  describe('account restore', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const ACCOUNT = {
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 1,
+        schemaVersion: '1.0.0',
+        language: 'pt-BR',
+        answersJson: '{"item_safeword":{"selectedOption":"opt_traffic"}}',
+        clientUpdatedAtUtc: '2026-11-27T14:00:00.000Z',
+        version: 2,
+        createdAt: '2026-11-27T14:00:00.000Z',
+        updatedAt: '2026-11-27T14:00:00.000Z',
+      },
+    };
+
+    const openSignedIn = async (): Promise<HTMLElement> => {
+      await createTestModule(() => of(MOCK_SCHEMA), { authenticated: true });
+      return startInMode('stepper');
+    };
+    const settleView = async (): Promise<void> => {
+      await new Promise<void>((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    };
+
+    // Cenário: a consulta à conta está em curso.
+    // Objetivo: não há como responder, o carregamento é anunciado e a resposta da conta aparece ao terminar.
+    it('should not accept answers while the account is being restored', async () => {
+      // Arrange
+      const hostEl = await openSignedIn();
+      const request = httpMock.expectOne(CURRENT_URL);
+
+      // Act
+      const inputsDuringRestore = hostEl.querySelectorAll('app-checklist-stepper').length;
+      const loading = hostEl.querySelector('.checklist-page__loading[role="status"]');
+      const announced = loading?.querySelector('.sr-only')?.textContent?.trim();
+      request.flush(ACCOUNT);
+      await settleView();
+
+      // Assert
+      expect(inputsDuringRestore).toBe(0);
+      expect(announced).toBeTruthy();
+      expect(hostEl.querySelector('app-checklist-stepper')).not.toBeNull();
+      expect(Object.keys(checklistState.answers())).toEqual(['item_safeword']);
+    });
+
+    // Cenário: a consulta à conta falha e a pessoa tenta de novo.
+    // Objetivo: o preenchimento fica pausado com aviso, sem prender a tela, e volta quando a conta responde.
+    it('should pause filling when the account cannot be loaded and allow a retry', async () => {
+      // Arrange
+      const hostEl = await openSignedIn();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await settleView();
+      const inputsAfterFailure = hostEl.querySelectorAll('app-checklist-stepper').length;
+      const alert = hostEl.querySelector('[data-state="account-load-failed"][role="alert"]');
+
+      // Act
+      hostEl.querySelector<HTMLButtonElement>('[data-action="retry-account-load"]')?.click();
+      await fixture.whenStable();
+      httpMock.expectOne(CURRENT_URL).flush(ACCOUNT);
+      await settleView();
+
+      // Assert
+      expect(inputsAfterFailure).toBe(0);
+      expect(alert).not.toBeNull();
+      expect(hostEl.querySelector('[data-state="account-load-failed"]')).toBeNull();
+      expect(hostEl.querySelector('app-checklist-stepper')).not.toBeNull();
+    });
+
+    // Cenário: a pessoa aciona "Tentar novamente" e o botão sai da tela.
+    // Objetivo: o foco vai para o contêiner da página, que permanece; sem clique, o foco não se move.
+    it('should keep the focus on a stable element after the retry', async () => {
+      // Arrange
+      const hostEl = await openSignedIn();
+      document.body.appendChild(hostEl);
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await settleView();
+      const focusBeforeClick = document.activeElement;
+      const button = hostEl.querySelector<HTMLButtonElement>('[data-action="retry-account-load"]')!;
+      button.focus();
+
+      // Act
+      button.click();
+      await fixture.whenStable();
+      httpMock.expectOne(CURRENT_URL).flush(ACCOUNT);
+      await settleView();
+
+      // Assert
+      expect(focusBeforeClick).toBe(document.body);
+      expect(document.activeElement).toBe(hostEl.querySelector('.checklist-page'));
+      hostEl.remove();
+    });
   });
 
   describe('answer announcements', () => {
@@ -1096,6 +1220,51 @@ describe('ChecklistPageComponent', () => {
 
       // Assert
       expect(announce).toHaveBeenCalledWith(expect.stringMatching(expected));
+    });
+  });
+
+  describe('checklist chrome preferences persistence', () => {
+    // Cenário: Usuário abre o checklist com preferências previamente salvas e alterna as 3 seções recolhíveis.
+    // Objetivo: Restaurar os estados salvos do navegador e persistir cada alteração em kcm_checklist_chrome_v1.
+    it('should restore and persist view, progress, and legend expand/collapse states', async () => {
+      // Arrange
+      await createTestModule(() => of(MOCK_SCHEMA), {
+        beforeCreate: () => {
+          TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).saveChecklistChrome({
+            viewSectionExpanded: true,
+            progressExpanded: true,
+            legendExpanded: false,
+          });
+        },
+      });
+      const hostEl = await startInMode('stepper');
+
+      const viewBody = hostEl.querySelector<HTMLElement>('.checklist-view-section__body')!;
+      const progressDetails = hostEl.querySelector<HTMLElement>(
+        '.checklist-progress-bar__details',
+      )!;
+      const legendBody = hostEl.querySelector<HTMLElement>('.checklist-legend-section__body')!;
+
+      // Assert — restaurado das preferências salvas
+      expect(viewBody.hidden).toBe(false);
+      expect(progressDetails.hidden).toBe(false);
+      expect(legendBody.hidden).toBe(true);
+
+      // Act — alternar as três seções
+      hostEl.querySelector<HTMLButtonElement>('.checklist-view-section__toggle')!.click();
+      hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')!.click();
+      hostEl.querySelector<HTMLButtonElement>('.checklist-legend-section__toggle')!.click();
+      await fixture.whenStable();
+
+      // Assert — invertido no DOM e persistido
+      expect(viewBody.hidden).toBe(true);
+      expect(progressDetails.hidden).toBe(true);
+      expect(legendBody.hidden).toBe(false);
+      expect(TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).getChecklistChrome()).toEqual({
+        viewSectionExpanded: false,
+        progressExpanded: false,
+        legendExpanded: true,
+      });
     });
   });
 });

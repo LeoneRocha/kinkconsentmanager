@@ -222,6 +222,53 @@ public sealed class ShareProfileApiIntegrationTests
         publicAfterOptOut!.Data!.Profile.Should().BeNull();
     }
 
+    [Test]
+    public async Task ShareAllowPartnerExportLifecycle_ShouldPersistToggleAndExposeInPublicEndpoint()
+    {
+        // Cenário: Criação com allowPartnerExport=false, leitura pública e alternância para true sem trocar token.
+        // Objetivo: Validar contrato HTTP completo de AllowPartnerExport no POST autenticado e no GET público.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"exp_{suffix}", $"exp_{suffix}@secret.example", "Str0ng!Password1");
+
+        var completePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", BuildCompleteAnswersJson(), DateTime.UtcNow));
+        completePut.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var createBlocked = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(Regenerate: false, AllowPartnerExport: false));
+        createBlocked.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdBody = await createBlocked.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        createdBody!.Data!.AllowPartnerExport.Should().BeFalse();
+
+        var token = createdBody.Data.ShareToken;
+        var publicBlocked = await _client.GetFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(
+            $"/api/v1/shared-checklists/{token}",
+            JsonOptions);
+        publicBlocked!.Data!.AllowPartnerExport.Should().BeFalse();
+
+        var toggleAllowed = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(Regenerate: false, AllowPartnerExport: true));
+        toggleAllowed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var toggledBody = await toggleAllowed.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        toggledBody!.Data!.ShareToken.Should().Be(token);
+        toggledBody.Data.AllowPartnerExport.Should().BeTrue();
+        toggledBody.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharePartnerExportAllowed);
+
+        var publicAllowed = await _client.GetFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(
+            $"/api/v1/shared-checklists/{token}",
+            JsonOptions);
+        publicAllowed!.Data!.AllowPartnerExport.Should().BeTrue();
+    }
+
     private static UpsertUserKinkProfileRequestDto CreateProfileRequest(
         string displayName,
         IReadOnlyList<string> roles,

@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { AccountApiError, AuthUser } from '../../../../core/models';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -102,6 +103,7 @@ describe('DeleteAccountPanelComponent', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).clearChecklistChrome();
     jest.restoreAllMocks();
   });
 
@@ -159,6 +161,15 @@ describe('DeleteAccountPanelComponent', () => {
   });
 
   it('should call deleteAccount, clear storage/session, and navigate to landing on confirm (CA-07)', async () => {
+    // Cenário: Usuário com preferência do checklist salva confirma a exclusão da conta (CA-07).
+    // Objetivo: Garantir a chamada à API, a limpeza da preferência e da sessão e o retorno à landing.
+    // Arrange
+    const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+    preferences.saveChecklistChrome({
+      viewSectionExpanded: false,
+      progressExpanded: false,
+      legendExpanded: false,
+    });
     const fixture = TestBed.createComponent(DeleteAccountPanelComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -175,15 +186,18 @@ describe('DeleteAccountPanelComponent', () => {
     });
     fixture.detectChanges();
 
+    // Act
     el.querySelector<HTMLButtonElement>('[data-testid="delete-account-confirm-btn"]')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
+    // Assert
     expect(accountApi.deleteAccount).toHaveBeenCalledWith({
       currentPassword: 'Str0ng!Password1',
       confirmation: 'DELETE',
     });
     expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
+    expect(preferences.getChecklistChrome()).toBeNull();
     expect(authService.clearSession).toHaveBeenCalled();
     expect(feedback.success).toHaveBeenCalledWith('Account deleted.');
     expect(router.navigate).toHaveBeenCalledWith([...APP_ROUTE_COMMANDS.landing], {

@@ -7,6 +7,7 @@ import { BROWSER_STORAGE_REPOSITORY_TOKEN } from './browser-storage.repository';
 export const PREF_THEME_KEY = 'kcm_theme_v1';
 export const PREF_LANGUAGE_KEY = 'kcm_lang_v1';
 export const PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
+export const PREF_CHECKLIST_CHROME_KEY = 'kcm_checklist_chrome_v1';
 
 export type ThemeMode = ThemeId;
 export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
@@ -37,6 +38,18 @@ export interface AccessibilityPreferences {
   readonly fontScalePercent: number;
   readonly reducedMotion: boolean;
 }
+
+export interface ChecklistChromePreferences {
+  readonly viewSectionExpanded: boolean;
+  readonly progressExpanded: boolean;
+  readonly legendExpanded: boolean;
+}
+
+export const DEFAULT_CHECKLIST_CHROME_PREFERENCES: ChecklistChromePreferences = {
+  viewSectionExpanded: false,
+  progressExpanded: false,
+  legendExpanded: true,
+};
 
 export interface UserPreferencesSnapshot {
   readonly theme: ThemeMode | null;
@@ -107,6 +120,28 @@ function sanitizeAccessibility(raw: unknown): AccessibilityPreferences | null {
   };
 }
 
+function sanitizeChecklistChrome(raw: unknown): ChecklistChromePreferences | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  return {
+    viewSectionExpanded:
+      typeof record['viewSectionExpanded'] === 'boolean'
+        ? record['viewSectionExpanded']
+        : DEFAULT_CHECKLIST_CHROME_PREFERENCES.viewSectionExpanded,
+    progressExpanded:
+      typeof record['progressExpanded'] === 'boolean'
+        ? record['progressExpanded']
+        : DEFAULT_CHECKLIST_CHROME_PREFERENCES.progressExpanded,
+    legendExpanded:
+      typeof record['legendExpanded'] === 'boolean'
+        ? record['legendExpanded']
+        : DEFAULT_CHECKLIST_CHROME_PREFERENCES.legendExpanded,
+  };
+}
+
 /**
  * Repository contract managing browser-persisted user preferences (theme, language, accessibility, and custom keys).
  */
@@ -120,6 +155,9 @@ export interface IUserPreferencesRepository {
   getAccessibility(): AccessibilityPreferences | null;
   saveAccessibility(preferences: AccessibilityPreferences): boolean;
   clearAccessibility(): void;
+  getChecklistChrome(): ChecklistChromePreferences | null;
+  saveChecklistChrome(preferences: ChecklistChromePreferences): boolean;
+  clearChecklistChrome(): void;
   getPreference<T>(key: string): T | null;
   savePreference<T>(key: string, value: T, options?: StorageOptions): boolean;
   removePreference(key: string): void;
@@ -178,6 +216,19 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.storageRepo.remove(PREF_ACCESSIBILITY_KEY, 'local');
   }
 
+  getChecklistChrome(): ChecklistChromePreferences | null {
+    const raw = this.storageRepo.get<unknown>(PREF_CHECKLIST_CHROME_KEY, 'local');
+    return sanitizeChecklistChrome(raw);
+  }
+
+  saveChecklistChrome(preferences: ChecklistChromePreferences): boolean {
+    return this.storageRepo.set(PREF_CHECKLIST_CHROME_KEY, preferences, undefined, 'local');
+  }
+
+  clearChecklistChrome(): void {
+    this.storageRepo.remove(PREF_CHECKLIST_CHROME_KEY, 'local');
+  }
+
   getPreference<T>(key: string): T | null {
     return this.storageRepo.get<T>(key, 'local');
   }
@@ -202,6 +253,7 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.clearTheme();
     this.clearLanguage();
     this.clearAccessibility();
+    this.clearChecklistChrome();
   }
 }
 

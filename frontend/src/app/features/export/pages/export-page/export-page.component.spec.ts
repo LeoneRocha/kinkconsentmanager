@@ -132,6 +132,11 @@ const PT_BR_TRANSLATIONS = {
       'O link de compartilhamento ativo ainda não inclui as informações do seu perfil.',
     exportShareSyncProfileButton: 'Atualizar link com perfil',
     shareIncludeProfileLabel: 'Incluir interesses do perfil no link',
+    shareAllowPartnerExportLabel: 'Permitir exportar ou imprimir',
+    shareAllowPartnerExportHint: 'Desmarque para dificultar cópia.',
+    sharePartnerExportAllowedBadge: 'Exportação permitida',
+    sharePartnerExportBlockedBadge: 'Só leitura',
+    sharePartnerExportUpdateError: 'Erro ao atualizar permissão.',
     exportProfileSectionTitle: 'Interesses',
     exportProfileSheetName: 'Perfil',
     exportProfileFieldHeader: 'Campo',
@@ -732,5 +737,55 @@ describe('ExportPageComponent', () => {
     await fixture.whenStable();
 
     expect(generateShareSpy).toHaveBeenCalledWith(false, { includeProfile: true });
+  });
+
+  // Cenário: FE-T03 e FE-T14 na export-page — alternar exportação em link ativo e tratar falha.
+  // Objetivo: Enviar só allowPartnerExport e incrementar nonce de erro quando a API falhar.
+  it('should send only allowPartnerExport on toggle and bump error nonce on failure', async () => {
+    // Arrange
+    const authService = TestBed.inject(AuthService);
+    jest.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
+    const autosaveService = TestBed.inject(ChecklistAutosaveService);
+    jest.spyOn(autosaveService, 'isShareEnabled').mockReturnValue(true);
+    jest
+      .spyOn(autosaveService, 'shareToken')
+      .mockReturnValue('11111111-1111-4111-8111-111111111111');
+    const generateShareSpy = jest
+      .spyOn(autosaveService, 'generateShareToken')
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    const errorSpy = jest.spyOn(feedbackHost, 'error');
+
+    await createPage();
+
+    // Act — sucesso
+    await fixture.componentInstance['onUpdateShareAllowPartnerExport'](false);
+    // Act — falha
+    await fixture.componentInstance['onUpdateShareAllowPartnerExport'](true);
+
+    // Assert
+    expect(generateShareSpy).toHaveBeenNthCalledWith(1, false, { allowPartnerExport: false });
+    expect(generateShareSpy).toHaveBeenNthCalledWith(2, false, { allowPartnerExport: true });
+    expect(fixture.componentInstance['allowPartnerExportErrorNonce']()).toBe(1);
+    expect(errorSpy).toHaveBeenCalledWith('Erro ao atualizar permissão.', expect.any(Object));
+  });
+
+  // Cenário: FE-T11 — Dono continua podendo imprimir em /checklist/export mesmo com link bloqueado.
+  // Objetivo: Confirmar que shareAllowPartnerExport=false não bloqueia as ações do dono.
+  it('should still allow owner print on export page when shareAllowPartnerExport is false', async () => {
+    // Arrange
+    const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+    const autosaveService = TestBed.inject(ChecklistAutosaveService);
+    jest.spyOn(autosaveService, 'shareAllowPartnerExport').mockReturnValue(false);
+
+    await createPage();
+    fixture.componentInstance['previewLayout'].set('modern');
+    fixture.detectChanges();
+
+    // Act
+    await fixture.componentInstance['onPrint']();
+
+    // Assert
+    expect(printSpy).toHaveBeenCalledTimes(1);
   });
 });

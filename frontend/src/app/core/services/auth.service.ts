@@ -114,6 +114,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     () => this.termsConfig.enabled && this.isAuthenticated() && !this.hasAcceptedTerms(),
   );
 
+  /** Identifica a sessão atual: quem faz trabalho assíncrono compara o valor antes de aplicar o resultado. */
+  get sessionVersion(): number {
+    return this.sessionEpoch;
+  }
+
   /** `true` quando a conta possui ao menos um dos papéis informados. */
   hasAnyRole(...roles: readonly AppRole[]): boolean {
     const current = this.roles();
@@ -121,7 +126,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   private refreshInFlight$: Observable<string> | null = null;
-  /** Época da sessão: incrementada em login, login externo e logout para invalidar refreshes em andamento. */
+  /** Época da sessão: muda em login, login externo, logout e limpeza da sessão, para invalidar trabalho em andamento. */
   private sessionEpoch = 0;
   private initSessionPromise: Promise<void> | null = null;
 
@@ -467,6 +472,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
    */
   private clearLocalSession(clearHint = true, expired = false): void {
     const wasAuthenticated = this.isAuthenticated();
+    this.sessionEpoch++;
     this.purgeLegacyPersistedSession();
     if (clearHint) {
       this.storage.removeLocal(SESSION_HINT_STORAGE_KEY);

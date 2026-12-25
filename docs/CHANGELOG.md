@@ -6,6 +6,45 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Backup com conta vazia e seções do preenchimento (`2026-12-24`)
+
+- **Restaurar backup com conta:** o passo 0 de `/checklist` também aparece para quem está na conta e ainda não tem respostas (o pré-preenchimento do perfil não conta). Some quando há respostas e enquanto a conta não foi consultada sem falha, para não substituir um checklist salvo. Sem conta, nada muda. Texto `exportStep3Hint` ajustado nos 3 idiomas.
+- **Importar sem respostas:** se ainda não há respostas suas, o backup entra direto. Um arquivo da Completa não pede confirmação, e um arquivo da Mínima com a Completa aberta começa um novo checklist da Mínima antes de importar. Se isso não for possível (falha, sincronização em erro ou respostas salvas na conta por outro aparelho), aparece um aviso e nada muda. Com respostas suas, nada muda no comportamento.
+- **Respostas da conta que o app não consegue abrir:** nesse caso a opção de restaurar backup continua oculta, para não substituir o checklist salvo.
+- **Entrar na conta com o mesmo conteúdo do navegador:** quando o rascunho guardado neste navegador é igual ao checklist da conta, as respostas agora aparecem na tela antes de o rascunho ser apagado. Antes a tela podia ficar vazia, e uma edição substituiria o que estava salvo.
+- **Importação com envio lento ou com falha:** a tela de preenchimento só abre depois do envio (no máximo 15 segundos de espera), sem aviso de conflito falso. Se o envio falhar, aparece o aviso de falha, as respostas continuam na tela e são reenviadas. Se o envio ainda não terminou quando a tela abre, o aviso diz que as respostas estão sendo salvas na conta, e o que for alterado nesse meio tempo é enviado em seguida. Alterações ainda não enviadas deixaram de ser dadas como salvas ao trocar de tela.
+- **Seções do preenchimento:** modo de visualização, progresso e legenda continuam abertos ou fechados ao voltar à tela (`kcm_checklist_chrome_v1`, só neste navegador). A chave é apagada na exclusão da conta (`R-GOV-ACCOUNT-DELETION`).
+
+---
+
+## Importação, limpeza e novo preenchimento com conta (`2026-12-25`)
+
+- **Conflito falso:** conteúdo igual ao da conta não abre mais "duas versões" quando o rascunho não tem `origin`; a importação JSON passou a preservar `origin` e `reviewStatus`.
+- **Importação descartada:** quem mantém as respostas da conta vê que o arquivo não foi aplicado, em vez de "Backup restaurado".
+- **"Limpar tudo":** espera o envio em curso, só anuncia depois da exclusão confirmada e avisa a falha.
+- **Login:** resposta alterada durante o envio continua pendente e é reenviada.
+- **"Iniciar novo":** consulta a conta antes de substituir o registro e não apaga em silêncio respostas que a tela não mostrou.
+- **Preenchimento durante a restauração:** as perguntas só aparecem depois que a conta responde; se a consulta falhar ou passar de 15 s, o preenchimento fica pausado com "Tentar novamente".
+- **Conta desconhecida:** com a consulta em falha, nenhum envio de respostas sobrescreve o registro.
+- **Saída da conta:** consulta ou salvamento em curso é descartado no logout ou na troca de conta.
+- **Backup JSON:** entrada só com `origin`/`reviewStatus` não conta como resposta.
+- **i18n:** `accountLoadError`, `importKeptAccount`, `clearError` e `checklistStartNewUnseenMessage` nos 3 idiomas.
+- **Baseline (frontend):** Jest 268 suítes / 2547 testes (92,80% Statements / 81,03% Branches / 93,28% Functions / 92,68% Lines); 931 chaves i18n. Backend inalterado nesta rodada.
+- **QA:** a rodada de 25/12/2026 reprovou; a reexecução está pendente. O cenário 9 (mudança feita menos de 2,5 s antes de sair da tela) é comportamento aceito pelo PO.
+
+---
+
+## Proteção no compartilhamento do checklist (`2026-12-24`)
+
+- **Controle por link (`allowPartnerExport`):** o dono pode desligar exportação, impressão e seleção/cópia de texto para quem abrir cada link compartilhado (padrão `true`, inclusive em links existentes e quando o campo está ausente). A escolha pertence ao link e não afeta `/checklist/export` do próprio dono.
+- **Backend:** coluna `AllowPartnerExport` em `kink_consent.UserKinkChecklistShares` (`HasDefaultValue(true)` + `HasSentinel(true)`), migration `AddShareAllowPartnerExport` (aplicada em 24/12/2026 com `dotnet ef database update`); campo em `GenerateChecklistShareRequestDto`, `ChecklistShareDto`, `SharedChecklistPublicDto` e `UserKinkChecklistDto`; propagação em `SharedChecklistCacheService`/`SharedChecklistCacheEntry`; alternância sem trocar token, sem recapturar perfil quando só a exportação muda e com reset explícito no reaproveitamento de linha do plano gratuito; chaves `Checklist.SharePartnerExportAllowed`/`Blocked` nos 3 `.resx`.
+- **Frontend:** opção na criação e no link ativo em `ExportSharePanelComponent` (efeito imediato, reversão visual em falha e selo de estado); `SharedChecklistPageComponent` com `partnerExportBlocked`, remoção da etapa de exportação e `.shared-page__offscreen-host`, proteção dos 5 métodos, `@media print` com aviso, atalho `Ctrl+P`/`Cmd+P`, diretiva `appContentProtection` (`copy`, `contextmenu`, `dragstart`) e `user-select: none` na pré-visualização; 9 chaves i18n novas e frase em `helpSecShareBody` nos 3 idiomas.
+- **Limitação explícita:** proteção de dissuasão; não impede captura de tela nem leitura via DevTools.
+- **Baseline:** Jest 267 suítes / 2507 testes (92,72% Statements / 80,84% Branches / 93,24% Functions / 92,59% Lines); NUnit 1149 Core + 154 API; 927 chaves i18n.
+- **Pendente manual/externo:** testes manuais em desktop/mobile/PWA/leitor de tela (`PCE-41`, `PCE-42`) e revisão/stage/movimentação para `done/` (`PCE-52`).
+
+---
+
 ## Alinhamento das perguntas, Sonar e pastas de `docs/` (`2026-12-24`)
 
 - **Perguntas de escolha:** as opções começam na mesma coluna das perguntas de escala e de texto. Em espaço estreito, o título continua acima. Escala e texto não mudaram.

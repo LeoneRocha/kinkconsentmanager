@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   ElementRef,
+  HostListener,
   inject,
   OnDestroy,
   OnInit,
@@ -44,6 +45,7 @@ import {
   FullGridPreviewComponent,
   ProfileInterestsPreviewComponent,
 } from '../../../../shared/components';
+import { ContentProtectionDirective } from '../../../../shared/directives';
 import { ExportActionsToolbarComponent } from '../../../export/components/export-actions-toolbar';
 import { buildProfileExportSection } from '../../../export/utils';
 import {
@@ -69,6 +71,7 @@ const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
     ExportActionsToolbarComponent,
     FullGridPreviewComponent,
     ProfileInterestsPreviewComponent,
+    ContentProtectionDirective,
   ],
   templateUrl: './shared-checklist-page.component.html',
   styleUrl: './shared-checklist-page.component.scss',
@@ -119,6 +122,28 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
   /** Indica se a página está pronta para exportar. */
   protected readonly exportReady = computed<boolean>(() => this.status() === 'ready');
+  /** Indica se quem compartilhou desligou exportação, impressão e cópia neste link. */
+  protected readonly partnerExportBlocked = computed<boolean>(
+    () => this.sharedMeta()?.allowPartnerExport === false,
+  );
+  /** Título exibido na etapa de escolha de estilo (sem numeração quando só leitura). */
+  protected readonly styleStepTitle = computed<string>(() =>
+    this.partnerExportBlocked()
+      ? this.t('sharedStyleStepTitleReadOnly')
+      : this.t('exportStep1Title'),
+  );
+  /** Rótulo de acessibilidade do grupo de escolha de estilo. */
+  protected readonly styleStepGroupAriaLabel = computed<string>(() =>
+    this.partnerExportBlocked()
+      ? this.t('sharedStyleStepTitleReadOnly')
+      : this.t('exportStep1Hint'),
+  );
+  /** Subtítulo da página, trocado apenas após os dados chegarem com bloqueio ativo. */
+  protected readonly pageSubtitle = computed<string>(() =>
+    this.status() === 'ready' && this.partnerExportBlocked()
+      ? this.t('sharedPageSubtitleReadOnly')
+      : this.t('sharedPageSubtitle'),
+  );
 
   /** Nome do proprietário do checklist, sem espaços nas extremidades. */
   protected readonly owner = computed<string>(() => (this.sharedMeta()?.owner ?? '').trim());
@@ -273,8 +298,26 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.exportStepExpanded.update((open) => !open);
   }
 
+  /**
+   * Intercepta Ctrl+P / Cmd+P quando a exportação está bloqueada pelo dono do link. Shift e Alt entram de propósito:
+   * Ctrl+Shift+P e Cmd+Option+P abrem a impressão do sistema em alguns navegadores.
+   */
+  @HostListener('document:keydown', ['$event'])
+  protected onDocumentKeyDown(event: KeyboardEvent): void {
+    if (
+      this.partnerExportBlocked() &&
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === 'p'
+    ) {
+      event.preventDefault();
+    }
+  }
+
   /** Exporta a pré-visualização como PNG em tarefa de segundo plano. */
   protected async onExportPng(): Promise<void> {
+    if (this.partnerExportBlocked()) {
+      return;
+    }
     const captureElement = this.pngCaptureContainer()?.nativeElement;
     if (!captureElement || !this.hasSchema() || this.busyFormat() !== null) {
       return;
@@ -299,6 +342,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Exporta o checklist em PDF no layout selecionado. */
   protected async onExportPdf(): Promise<void> {
+    if (this.partnerExportBlocked()) {
+      return;
+    }
     const activeSchema = this.schema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {
@@ -323,7 +369,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Imprime a página usando o nome de exportação como título temporário. */
   protected onPrint(): void {
-    if (!this.hasSchema() || this.busyFormat() !== null) {
+    if (this.partnerExportBlocked() || !this.hasSchema() || this.busyFormat() !== null) {
       return;
     }
 
@@ -346,6 +392,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Exporta o checklist em CSV em segundo plano. */
   protected async onExportCsv(): Promise<void> {
+    if (this.partnerExportBlocked()) {
+      return;
+    }
     const activeSchema = this.schema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {
@@ -370,6 +419,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Exporta o checklist em XLSX no layout selecionado. */
   protected async onExportXlsx(): Promise<void> {
+    if (this.partnerExportBlocked()) {
+      return;
+    }
     const activeSchema = this.schema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {

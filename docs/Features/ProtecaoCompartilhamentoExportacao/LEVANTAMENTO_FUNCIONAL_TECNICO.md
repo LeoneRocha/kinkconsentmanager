@@ -2,7 +2,7 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
 **Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
-**Status:** Levantamento revisado, aguardando as decisões do PO (seção 7). **Nada implementado.**  
+**Status:** Decisões confirmadas pelo PO em 24/12/2026 (padrões assumidos aprovados). Código implementado; validação e fechamento no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).  
 **Base da revisão:** código em `main`, commit `207d293b` (24/12/2026)  
 **Planos:** [Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Features relacionadas:** [LinksCompartilhamento](../done/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [CompartilhamentoChecklist](../done/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PerfilNoShareExport](../done/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [ProtecaoDadosPerfilChecklistLogin](../done/ProtecaoDadosPerfilChecklistLogin/LEVANTAMENTO_FUNCIONAL_TECNICO.md)
@@ -186,32 +186,32 @@ Antes de desenhar, o PO define contra quem quer proteger (D11).
 
 ## 7. Decisões
 
-O PO ainda não respondeu. O **padrão assumido** permite planejar e pode mudar antes da implementação. A coluna "Confirmado" é o único lugar em que a resposta deve ser marcada.
+Decisões confirmadas pelo PO em 24/12/2026: todos os padrões assumidos foram aprovados.
 
-### 7.1. Precisam de resposta antes de começar
+### 7.1. Respondidas antes de começar
 
 | # | Pergunta | Padrão assumido | Motivo | Confirmado |
 |---|---|---|---|:---:|
-| D1 | Links antigos continuam permitindo exportar? | Sim | Não muda o combinado com quem já tem o link | ⬜ |
-| D2 | Link novo nasce permitindo exportar? | Sim | Mantém o comportamento atual. A alternativa, nascer bloqueado, protege mais e combina com o produto *privacy-first* | ⬜ |
-| D4 | Uma opção só para exportar, imprimir e selecionar texto? | Sim | Mais simples de entender. Bloquear só o PDF e deixar imprimir não faria sentido | ⬜ |
-| D8 | Mostrar aviso a quem abre o link bloqueado? | Sim, discreto | Sem aviso, a falta dos botões parece defeito | ⬜ |
-| D13 | Com link ativo, mudar a opção vale na hora ou exige "Salvar"? | Na hora | Igual à opção de perfil visível hoje na mesma tela | ⬜ |
+| D1 | Links antigos continuam permitindo exportar? | Sim | Não muda o combinado com quem já tem o link | ✅ |
+| D2 | Link novo nasce permitindo exportar? | Sim | Mantém o comportamento atual. A alternativa, nascer bloqueado, protege mais e combina com o produto *privacy-first* | ✅ |
+| D4 | Uma opção só para exportar, imprimir e selecionar texto? | Sim | Mais simples de entender. Bloquear só o PDF e deixar imprimir não faria sentido | ✅ |
+| D8 | Mostrar aviso a quem abre o link bloqueado? | Sim, discreto | Sem aviso, a falta dos botões parece defeito | ✅ |
+| D13 | Com link ativo, mudar a opção vale na hora ou exige "Salvar"? | Na hora | Igual à opção de perfil visível hoje na mesma tela | ✅ |
 
 ### 7.2. Podem seguir o padrão
 
 | # | Assunto | Padrão assumido | Confirmado |
 |---|---|---|:---:|
-| D3 | Escopo | Só a página compartilhada. O dono exporta normalmente em `/checklist/export` | ⬜ |
-| D5 | Botão Imprimir | Tratado como exportação | ⬜ |
-| D6 | Como alterar depois | `POST .../current/share` com `regenerate: false`, sem trocar o token. Não usar o `PATCH` | ⬜ |
-| D7 | Planos | Todos | ⬜ |
-| D9 | Marca d'água | Fora desta entrega | ⬜ |
-| D10 | Captura de tela | Aceitar o limite da web | ⬜ |
-| D11 | Ponta a ponta | Futuro; definir antes contra quem proteger | ⬜ |
-| D12 | Idiomas | `pt-BR`, `en-US` e `es-ES`, regra do projeto | ⬜ |
-| D14 | Dono que abre o próprio link | Vê o mesmo que as outras pessoas, inclusive o bloqueio. Serve para conferir | ⬜ |
-| D15 | Termos e Política de Privacidade | Não mudam. Só a Ajuda é atualizada (seção 9) | ⬜ |
+| D3 | Escopo | Só a página compartilhada. O dono exporta normalmente em `/checklist/export` | ✅ |
+| D5 | Botão Imprimir | Tratado como exportação | ✅ |
+| D6 | Como alterar depois | `POST .../current/share` com `regenerate: false`, sem trocar o token. Não usar o `PATCH` | ✅ |
+| D7 | Planos | Todos | ✅ |
+| D9 | Marca d'água | Fora desta entrega | ✅ |
+| D10 | Captura de tela | Aceitar o limite da web | ✅ |
+| D11 | Ponta a ponta | Futuro; definir antes contra quem proteger | ✅ |
+| D12 | Idiomas | `pt-BR`, `en-US` e `es-ES`, regra do projeto | ✅ |
+| D14 | Dono que abre o próprio link | Vê o mesmo que as outras pessoas, inclusive o bloqueio. Serve para conferir | ✅ |
+| D15 | Termos e Política de Privacidade | Não mudam. Só a Ajuda é atualizada (seção 9) | ✅ |
 
 ---
 

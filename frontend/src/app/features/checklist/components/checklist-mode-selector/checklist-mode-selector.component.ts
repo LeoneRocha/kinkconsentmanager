@@ -41,7 +41,7 @@ export class ChecklistModeSelectorComponent {
   readonly totalCount = input<number>(0);
   readonly progressPercentage = input<number>(0);
   readonly isImporting = input<boolean>(false);
-  /** Mostra o passo 0, de restaurar um backup; com conta, as respostas já estão salvas nela. */
+  /** Mostra o passo 0, de restaurar um backup; quem usa o componente decide quando ele é seguro. */
   readonly canImport = input<boolean>(true);
   /** Sem checklist escolhido no passo 1, o passo 2 mostra só o título e a dica. */
   readonly isEditionChosen = input<boolean>(true);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChecklistViewMode } from '../../../../core/models';
 import { HeaderToggleDirective } from '../../../../shared/directives';
@@ -46,7 +46,7 @@ export class ChecklistViewSectionComponent {
   /** Preenchimento Rápido escolhido com ponteiro (clique ou toque), não pelo teclado. */
   readonly quickFillPointerSelected = output<void>();
 
-  protected readonly expanded = signal<boolean>(false);
+  readonly expanded = model<boolean>(false);
 
   protected readonly toggleLabel = computed<string>(() =>
     this.expanded() ? this.labels().hideLabel : this.labels().showLabel,

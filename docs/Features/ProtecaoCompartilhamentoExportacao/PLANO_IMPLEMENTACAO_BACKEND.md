@@ -2,7 +2,7 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
 **Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
-**Status:** Planejado, aguardando decisões. **Nada implementado.**  
+**Status:** Implementado em 24/12/2026. Validação e fechamento no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 > O backend guarda a escolha do dono em cada link e a informa na leitura pública. Regras (RN), decisões (D) e critérios de aceite (CA) estão no [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#7-decisões) e não são repetidos aqui.

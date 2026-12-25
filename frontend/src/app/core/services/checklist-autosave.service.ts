@@ -14,12 +14,16 @@ import {
   UpdateChecklistShareMetadataRequest,
 } from '../models';
 import { AuthService } from './auth.service';
-import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
+import {
+  ChecklistCloudAutosaveService,
+  ChecklistCloudRestoreResult,
+} from './checklist-cloud-autosave.service';
 import {
   ChecklistEncryptedAutosavePayload,
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
+import { checklistFingerprint } from '../utils/checklist-fingerprint.helper';
 import { CryptoService } from './crypto.service';
 import { I18nService } from './i18n.service';
 import { StorageService } from './storage.service';
@@ -35,6 +39,9 @@ export type { ChecklistEncryptedAutosavePayload };
 export const DEFAULT_AUTOSAVE_INTERVAL_MS = 60_000;
 /** Espera padrão, em milissegundos, do debounce do salvamento on-line após uma alteração. */
 export const DEFAULT_ONLINE_DEBOUNCE_MS = 2_500;
+
+/** Espera máxima, em milissegundos, do "Limpar tudo" pelo envio em voo e pela exclusão na conta. */
+export const CLEAR_WAIT_MS = 15_000;
 
 /** Token do intervalo do salvamento periódico; pode ser sobrescrito em testes. */
 export const CHECKLIST_AUTOSAVE_INTERVAL_MS = new InjectionToken<number>(
@@ -87,6 +94,9 @@ export class ChecklistAutosaveService {
    */
   private lastSavedHadAnswers = false;
 
+  /** Vezes em que o conteúdo local foi trocado pelo da conta num conflito de salvamento. */
+  private readonly accountReloadCountSignal = signal<number>(0);
+
   /** Identificador do timer periódico. */
   private intervalHandle: ReturnType<typeof setInterval> | null = null;
   /** Identificador do timer de debounce do modo on-line. */
@@ -110,6 +120,8 @@ export class ChecklistAutosaveService {
   readonly lastAutosavedAt = this.lastAutosavedAtSignal.asReadonly();
   /** Indica salvamento em andamento (somente leitura). */
   readonly isSaving = this.isSavingSignal.asReadonly();
+  /** Vezes em que um conflito de salvamento manteve o conteúdo da conta (somente leitura). */
+  readonly accountReloadCount = this.accountReloadCountSignal.asReadonly();
   /** Indica se o rascunho local é gravado cifrado. */
   readonly isEncrypted = this.localAutosave.isEncrypted;
   /** Indica timers ativos (somente leitura). */
@@ -120,6 +132,10 @@ export class ChecklistAutosaveService {
   readonly syncError = this.cloudAutosave.syncError;
   /** Indica restauração remota em andamento. */
   readonly isRestoringRemote = this.cloudAutosave.isRestoring;
+  /** Indica que a consulta da conta falhou: o preenchimento fica pausado para não sobrescrevê-la. */
+  readonly hasAccountLoadFailed = this.cloudAutosave.hasRestoreFailed;
+  /** Indica que a conta já foi consultada nesta sessão, sem falha. */
+  readonly isAccountChecked = this.cloudAutosave.isAccountChecked;
   /** Indica checklist concluído no servidor. */
   readonly isServerCompleted = this.cloudAutosave.isServerCompleted;
   /** Indica compartilhamento ativo. */
@@ -136,6 +152,8 @@ export class ChecklistAutosaveService {
   readonly canEditShareMetadata = this.cloudAutosave.canEditShareMetadata;
   /** Indica se o link inclui o perfil. */
   readonly shareIncludeProfile = this.cloudAutosave.shareIncludeProfile;
+  /** Indica se quem abrir o link pode exportar ou imprimir. */
+  readonly shareAllowPartnerExport = this.cloudAutosave.shareAllowPartnerExport;
   /** Indica alterações ainda não gravadas, comparando as impressões digitais do estado atual e do último salvo. */
   readonly hasUnsavedChanges = computed<boolean>(
     () => this.computeStateFingerprint() !== this.lastSavedFingerprintSignal(),
@@ -234,7 +252,9 @@ export class ChecklistAutosaveService {
    * Persiste alterações pendentes apenas quando o switch automático está ativo e houve mudanças.
    */
   async saveIfDirty(): Promise<boolean> {
-    if (!this.isEnabled() || (this.isOnlineMode() && this.isRestoringRemote())) {
+    // Sem saber o que a conta tem (consulta em curso ou com falha), o envio automático poderia sobrescrevê-la.
+    const isAccountUnknown = this.isRestoringRemote() || this.hasAccountLoadFailed();
+    if (!this.isEnabled() || (this.isOnlineMode() && isAccountUnknown)) {
       return false;
     }
 
@@ -305,6 +325,7 @@ export class ChecklistAutosaveService {
       if (result.reloadedFromCloud) {
         this.lastAutosavedAtSignal.set(result.savedAt);
         this.markCurrentAsSaved();
+        this.accountReloadCountSignal.update((count) => count + 1);
       }
       return false;
     }
@@ -323,10 +344,7 @@ export class ChecklistAutosaveService {
   async restoreFromAutosave(): Promise<boolean> {
     if (this.isOnlineMode()) {
       const result = await this.cloudAutosave.restore();
-      if (result.restored) {
-        this.lastAutosavedAtSignal.set(result.savedAt);
-        this.markCurrentAsSaved();
-      }
+      this.markRestored(result);
       return result.restored;
     }
 
@@ -343,11 +361,25 @@ export class ChecklistAutosaveService {
    */
   async syncOnSessionStarted(): Promise<boolean> {
     const result = await this.cloudAutosave.restore({ force: true });
-    if (result.restored) {
-      this.lastAutosavedAtSignal.set(result.savedAt);
+    this.markRestored(result);
+    return result.restored;
+  }
+
+  /**
+   * Marca o que a restauração deixou sincronizado. Sem consulta nova, nada é marcado, para não esconder um envio em voo
+   * ou que falhou; quando houve envio ou comparação, vale só a impressão digital do que foi enviado, e uma alteração
+   * feita no meio continua pendente.
+   */
+  private markRestored(result: ChecklistCloudRestoreResult): void {
+    if (!result.restored || result.fromMemory) {
+      return;
+    }
+    this.lastAutosavedAtSignal.set(result.savedAt);
+    if (result.synced) {
+      this.markSaved(result.synced.fingerprint, result.synced.hadAnswers);
+    } else {
       this.markCurrentAsSaved();
     }
-    return result.restored;
   }
 
   /**
@@ -368,22 +400,58 @@ export class ChecklistAutosaveService {
   }
 
   /**
-   * Remove os dados salvos localmente e, se autenticado, também exclui o registro remoto no banco.
+   * "Limpar tudo": espera o envio em voo (ou a restauração), exclui o registro da conta e só então apaga as respostas em
+   * memória e o rascunho local, tudo sob a mesma trava, para nada recriar o que foi excluído.
+   * @returns `false` quando não foi possível garantir a exclusão; nesse caso as respostas continuam em memória.
    */
-  async clearAutosave(): Promise<void> {
+  async clearAutosave(): Promise<boolean> {
     this.clearDebounceTimer();
-    this.localAutosave.clear();
-    this.lastAutosavedAtSignal.set(null);
-    // Antes do DELETE: o vazio desta limpeza não pode virar um PUT concorrente, que recriaria o registro.
-    this.lastSavedHadAnswers = false;
-
-    if (this.isOnlineMode()) {
-      await this.cloudAutosave.deleteRemote();
-    } else {
-      this.cloudAutosave.resetSessionState();
+    if (this.isBusy() && !(await this.waitForIdle())) {
+      return false;
     }
 
-    this.markCurrentAsSaved();
+    return this.runExclusive(async () => {
+      if (this.isOnlineMode()) {
+        if (!(await this.cloudAutosave.deleteRemote(CLEAR_WAIT_MS))) {
+          return false;
+        }
+      } else {
+        this.cloudAutosave.resetSessionState();
+      }
+      this.checklistState.resetAllAnswers();
+      this.localAutosave.clear();
+      this.lastAutosavedAtSignal.set(null);
+      this.markCurrentAsSaved();
+      return true;
+    });
+  }
+
+  /** Há salvamento sob a trava ou restauração da conta em curso. */
+  private isBusy(): boolean {
+    return this.activeRun !== null || this.isRestoringRemote();
+  }
+
+  /** Espera a trava e a restauração ficarem livres, até `CLEAR_WAIT_MS`; `false` quando o limite vence. */
+  private async waitForIdle(): Promise<boolean> {
+    let expired = false;
+    let handle: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<boolean>((resolve) => {
+      handle = setTimeout(() => {
+        expired = true;
+        resolve(false);
+      }, CLEAR_WAIT_MS);
+    });
+    const idle = (async (): Promise<boolean> => {
+      while (!expired && this.isBusy()) {
+        await (this.activeRun?.catch(() => undefined) ?? this.cloudAutosave.restore());
+      }
+      return !expired;
+    })();
+    try {
+      return await Promise.race([idle, limit]);
+    } finally {
+      clearTimeout(handle);
+    }
   }
 
   /**
@@ -400,11 +468,32 @@ export class ChecklistAutosaveService {
   }
 
   /**
-   * Alinha o fingerprint de “salvo” ao estado atual após um reset em memória.
+   * Acompanha um envio feito fora de `persistCurrent` (subida de edição), marcando como salvo só o que foi enviado: a
+   * impressão digital é a de antes do envio. `upload` devolve `null` em falha, ou a função que aplica ao estado o que
+   * o servidor acrescentou. Sem alteração durante o envio, o estado já com esse acréscimo fica salvo; com alteração,
+   * continua pendente e é reenviado. Só roda dentro de `runExclusive`.
    */
-  markCleanAfterLocalReset(): void {
-    this.lastAutosavedAtSignal.set(null);
-    this.markCurrentAsSaved();
+  async trackUpload(
+    upload: () => Promise<{
+      readonly savedAt: string | null;
+      readonly applyServerData: () => void;
+    } | null>,
+  ): Promise<boolean> {
+    const sentFingerprint = this.computeStateFingerprint();
+    const hadAnswers = this.hasAnswers();
+    const uploaded = await upload();
+    if (uploaded === null) {
+      return false;
+    }
+    const isUnchanged = this.computeStateFingerprint() === sentFingerprint;
+    uploaded.applyServerData();
+    this.lastAutosavedAtSignal.set(uploaded.savedAt);
+    if (isUnchanged) {
+      this.markCurrentAsSaved();
+    } else {
+      this.markSaved(sentFingerprint, hadAnswers);
+    }
+    return true;
   }
 
   /**
@@ -414,7 +503,7 @@ export class ChecklistAutosaveService {
     regenerate = false,
     options?: Pick<
       GenerateChecklistShareRequest,
-      'expiresPreset' | 'expiresAtUtc' | 'includeProfile'
+      'expiresPreset' | 'expiresAtUtc' | 'includeProfile' | 'allowPartnerExport'
     >,
   ): Promise<boolean> {
     if (!this.isOnlineMode()) {
@@ -486,7 +575,7 @@ export class ChecklistAutosaveService {
 
   /** Serializa respostas, navegação e idioma para detectar alterações pendentes. */
   private computeStateFingerprint(): string {
-    return JSON.stringify({
+    return checklistFingerprint({
       answers: this.checklistState.answers(),
       viewMode: this.checklistState.viewMode(),
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),

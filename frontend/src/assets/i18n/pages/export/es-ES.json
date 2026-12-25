@@ -14,6 +14,8 @@
     "exportSuccess": "Archivo exportado correctamente.",
     "exportError": "No se pudo completar la exportación.",
     "importSuccess": "Copia de seguridad restaurada. Tus respuestas han vuelto.",
+    "importSavingToAccount": "Tus respuestas han vuelto y todavía se están guardando en tu cuenta.",
+    "importKeptAccount": "Mantuvimos las respuestas de tu cuenta. El archivo no se aplicó.",
     "importErrorInvalidJson": "Archivo no válido: no se pudo leer esta copia de seguridad. Usa un archivo de copia descargado de Kink Consent Manager.",
     "importErrorIncompatibleVersion": "Esta copia de seguridad se hizo con una versión del checklist que no coincide con la actual.",
     "previewHeading": "Checklist",
@@ -24,7 +26,7 @@
     "exportStep1Hint": "Selecciona Vista Moderna o Vista Clásica para ver el resumen y habilitar los botones de exportación.",
     "exportStep2Title": "2. Exporta tu checklist",
     "exportStep3Title": "3. Copia de seguridad",
-    "exportStep3Hint": "Descarga tus respuestas en un archivo de copia de seguridad (JSON) para guardar una copia. Para volver a ella más tarde, sin iniciar sesión, restaura el archivo en la pantalla inicial del checklist.",
+    "exportStep3Hint": "Descarga tus respuestas en un archivo de copia de seguridad (JSON) para guardar una copia. Para volver a ella más tarde, restaura el archivo en la pantalla inicial del checklist. Si has iniciado sesión, esta opción solo aparece mientras tu cuenta no tenga respuestas.",
     "exportStep4Title": "4. Compartir enlace de solo lectura",
     "exportStep4Hint": "Disponible después de completar y guardar todas las preguntas en tu cuenta en línea. Quien tenga el enlace podrá ver tu checklist sin necesitar una cuenta. El enlace siempre muestra tu nombre para mostrar o, si no tienes perfil, tu apodo de inicio de sesión.",
     "shareRequiresAuthHint": "Inicia sesión en tu cuenta para guardar en línea y generar un enlace para compartir.",
@@ -95,6 +97,11 @@
     "exportProfileSheetName": "Perfil",
     "exportProfileFieldHeader": "Campo",
     "exportProfileValueHeader": "Preferencia",
-    "exportProfileNotInformed": "No informado"
+    "exportProfileNotInformed": "No informado",
+    "shareAllowPartnerExportLabel": "Permitir que quien abra el enlace exporte o imprima",
+    "shareAllowPartnerExportHint": "Si la desmarcas, se desactivan las opciones de descargar, imprimir y copiar el texto. Esto dificulta la copia, pero no impide una captura de pantalla.",
+    "sharePartnerExportAllowedBadge": "Quien abra este enlace puede exportar e imprimir",
+    "sharePartnerExportBlockedBadge": "Este enlace es solo para leer en pantalla",
+    "sharePartnerExportUpdateError": "No se pudo cambiar esta opción. Inténtalo de nuevo."
   }
 }

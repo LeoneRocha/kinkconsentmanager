@@ -4,6 +4,8 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
   parseOptOut,
+  parseOrigin,
+  parseReviewStatus,
   parseScaleLevel,
 } from '../models/enums';
 import { isFillableVersion, resolveVersionType } from '../utils/checklist-version.helper';
@@ -127,6 +129,14 @@ function sanitizeAnswerEntry(
   }
 
   sanitizeOptionUids(itemId, raw['selectedOptionUids'], cleaned, errors);
+  // Origem e revisão voltam com o backup: sem elas o pré-preenchimento passaria a valer como resposta da pessoa.
+  const origin = parseOrigin(raw['origin']);
+  const reviewStatus = parseReviewStatus(raw['reviewStatus']);
+  Object.assign(
+    cleaned,
+    origin === null ? {} : { origin },
+    reviewStatus === null ? {} : { reviewStatus },
+  );
 
   return hasAnswerValue(cleaned) ? (cleaned as DraftAnswerEntry) : null;
 }
@@ -200,9 +210,17 @@ function sanitizeOptionUids(
   }
 }
 
-/** Uma entrada só conta se trouxer valor de resposta; as chaves de identificação sozinhas não bastam. */
+/** Chaves que identificam ou qualificam uma entrada, sem serem valor de resposta. */
+const ENTRY_METADATA_KEYS: ReadonlySet<string> = new Set([
+  'questionUid',
+  'legacyId',
+  'origin',
+  'reviewStatus',
+]);
+
+/** Uma entrada só conta se trouxer valor de resposta; identificação, origem e revisão sozinhas não bastam. */
 function hasAnswerValue(entry: Record<string, unknown>): boolean {
-  return Object.keys(entry).some((key) => key !== 'questionUid' && key !== 'legacyId');
+  return Object.keys(entry).some((key) => !ENTRY_METADATA_KEYS.has(key));
 }
 
 /** Extrai a versão principal de um `schemaVersion` (aceita prefixo `v`); `null` se não reconhecer. */

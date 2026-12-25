@@ -144,6 +144,7 @@
     "checklistImportEditionUnsupported": "Este archivo es de una edición que la app aún no abre. No se importó nada.",
     "checklistImportUpgradeConfirmMessage": "Este archivo es de la Edición Completa. Al importarlo, tus respuestas actuales se reemplazarán por las del archivo y no podrás volver a la Mínima.",
     "checklistStartNewConfirmMessage": "Las respuestas actuales se borrarán de este dispositivo. Si has iniciado sesión en tu cuenta, la copia guardada en línea también se borrará y el enlace compartido dejará de funcionar. Para conservar una copia, descarga una copia de seguridad (JSON) antes de continuar.",
+    "checklistStartNewUnseenMessage": "Tu cuenta tiene respuestas guardadas que no aparecen en esta pantalla. Si empiezas un checklist nuevo, se borrarán y el enlace compartido dejará de funcionar. Para verlas antes, cancela y recarga la página.",
     "checklistUpgradeConfirmMessage": "Respuestas que se mantienen: {{answered}}. Preguntas nuevas sin responder: {{newCount}}. Después no podrás volver a la Mínima.",
     "checklistUpgradeSuccess": "Edición {{edition}} activada. Tus respuestas se han mantenido.",
     "checklistUpgradeError": "No se pudo cambiar la edición. Inténtalo de nuevo.",

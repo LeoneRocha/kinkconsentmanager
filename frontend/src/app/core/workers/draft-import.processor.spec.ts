@@ -304,4 +304,51 @@ describe('draft-import.processor', () => {
       expect(result.errors).toEqual(['Incompatible formatVersion "4".']);
     });
   });
+
+  // Cenário: backup com origem e revisão, inclusive um pré-preenchimento, e um valor desconhecido.
+  // Objetivo: a importação mantém os dois campos, sem os quais o pré-preenchimento viraria resposta da pessoa.
+  it('should keep origin and review status from the backup', () => {
+    // Arrange
+    const json = JSON.stringify({
+      formatVersion: 3,
+      schemaVersion: '3.0',
+      exportedAt: '2026-12-25T00:00:00.000Z',
+      language: 'pt-BR',
+      answers: {
+        item_a: { primaryScale: 1, origin: 0, reviewStatus: 0 },
+        item_b: { primaryScale: 1, origin: 'unknown', reviewStatus: null },
+      },
+    });
+
+    // Act
+    const answers = parseAndValidateDraftContent(json, '3.0').draft?.answers;
+
+    // Assert
+    expect(answers?.['item_a']).toEqual({ primaryScale: 1, origin: 0, reviewStatus: 0 });
+    expect(answers?.['item_b']).toEqual({ primaryScale: 1 });
+  });
+
+  // Cenário: entradas do backup que só trazem origem e/ou revisão.
+  // Objetivo: não contam como resposta.
+  it('should drop entries that only carry origin or review status', () => {
+    // Arrange
+    const json = JSON.stringify({
+      formatVersion: 3,
+      schemaVersion: '3.0',
+      exportedAt: '2026-12-25T00:00:00.000Z',
+      language: 'pt-BR',
+      answers: {
+        item_a: { origin: 0 },
+        item_b: { reviewStatus: 0 },
+        item_c: { questionUid: 'uid-c', origin: 0, reviewStatus: 0 },
+        item_d: { primaryScale: 1, origin: 0 },
+      },
+    });
+
+    // Act
+    const answers = parseAndValidateDraftContent(json, '3.0').draft?.answers;
+
+    // Assert
+    expect(Object.keys(answers ?? {})).toEqual(['item_d']);
+  });
 });

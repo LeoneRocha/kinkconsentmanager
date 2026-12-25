@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, take } from 'rxjs';
-import { ChecklistDraft, ChecklistSchema } from '../models';
+import { firstValueFrom, take, timeout } from 'rxjs';
+import { ChecklistDraft, ChecklistSchema, CloudChecklistDto } from '../models';
 import { ChecklistVersionType } from '../models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import {
@@ -15,7 +15,7 @@ import { ChecklistAnswersPayloadService } from './checklist-answers-payload.serv
 import { ChecklistAutosaveService } from './checklist-autosave.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
-import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
+import { ACCOUNT_WAIT_MS, ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService } from './i18n.service';
 import { TelemetryService } from './telemetry.service';
@@ -26,8 +26,23 @@ import { UserProfileStateService } from './user-profile-state.service';
 export type ChecklistUpgradeResult = 'upgraded' | 'cancelled' | 'refused' | 'failed';
 /** Resultado do início de um novo preenchimento com confirmação; `unsynced` = recusado por sincronização em erro. */
 export type ChecklistStartNewResult = 'started' | 'cancelled' | 'failed' | 'unsynced';
-/** Resultado da importação de um rascunho JSON: importada, cancelada na confirmação ou recusada pela regra. */
-export type ChecklistImportResult = 'imported' | 'cancelled' | 'refused';
+/**
+ * Resultado da importação de um rascunho JSON: importada, cancelada na confirmação, recusada pela regra ou descartada
+ * porque, num conflito, a pessoa manteve as respostas da conta.
+ */
+export type ChecklistImportResult = 'imported' | 'cancelled' | 'refused' | 'discarded';
+
+/** Espera máxima, em milissegundos, pela gravação do arquivo importado antes de liberar a tela. */
+export const IMPORT_SAVE_WAIT_MS = 15_000;
+
+/** Respostas da pessoa na conta, consultadas antes de substituir o registro. */
+type AccountAnswers =
+  | { readonly status: 'empty' }
+  | { readonly status: 'answers'; readonly version: number }
+  | { readonly status: 'unavailable' };
+
+/** Por que o registro da conta não pode ser substituído. */
+type ReplaceRefusal = 'cancelled' | 'unavailable';
 
 /** Ícone dos diálogos de confirmação de edição. */
 const EDITION_CONFIRM_ICON = 'fa-solid fa-layer-group';
@@ -71,7 +86,8 @@ export class ChecklistSessionService {
     if (this.autosave.syncError()) {
       return 'unsynced';
     }
-    if (this.checklistState.hasUserContent()) {
+    const hadContent = this.checklistState.hasUserContent();
+    if (hadContent) {
       const confirmed = await this.confirm({
         title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
         message: this.startNewMessage(versionType),
@@ -83,7 +99,49 @@ export class ChecklistSessionService {
         return 'cancelled';
       }
     }
-    return (await this.startNew(versionType)) ? 'started' : 'failed';
+    const hasSeenAccount = hadContent && this.autosave.isAccountChecked();
+    const reloadsBefore = this.autosave.accountReloadCount();
+    let refusal: ReplaceRefusal | null = null;
+    const started = await this.startSession(versionType, async () => {
+      // Versão da conta que a pessoa viu; lida já com a trava, para o envio desta própria aba não contar como mudança
+      // alheia. Sem conteúdo na tela, ou com a conta recarregada depois da confirmação, ela não viu a atual.
+      const seenVersion =
+        hasSeenAccount && this.autosave.accountReloadCount() === reloadsBefore
+          ? this.autosave.remoteVersion()
+          : null;
+      refusal = await this.refuseReplace(seenVersion);
+      return refusal === null;
+    });
+    if (started) {
+      return 'started';
+    }
+    if (refusal === null) {
+      return 'failed';
+    }
+    return refusal === 'cancelled' ? 'cancelled' : 'unsynced';
+  }
+
+  /**
+   * Antes de substituir o registro da conta: se ela tem respostas que a tela não mostrou (outro aparelho, versão
+   * diferente ou conteúdo ilegível), pede uma confirmação própria; depois do sim, confere se a conta não mudou.
+   * `null` = pode substituir.
+   */
+  private async refuseReplace(seenVersion: number | null): Promise<ReplaceRefusal | null> {
+    const account = await this.lookupAccountAnswers();
+    if (account.status === 'unavailable') {
+      return 'unavailable';
+    }
+    if (account.status === 'empty' || account.version === seenVersion) {
+      return null;
+    }
+    const confirmed = await this.confirm({
+      title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
+      message: this.i18n.translateUi('checklistStartNewUnseenMessage'),
+      confirmLabel: this.i18n.translateUi('checklistStartNewConfirmYes'),
+      cancelLabel: this.i18n.translateUi('confirmNo'),
+      danger: true,
+    });
+    return confirmed ? this.refuseReplace(account.version) : 'cancelled';
   }
 
   /** Aviso de perda das respostas; trocando de edição, a mensagem diz em qual o novo preenchimento começa. */
@@ -108,13 +166,29 @@ export class ChecklistSessionService {
    * @returns `true` quando a sessão ficou pronta para um novo preenchimento.
    */
   async startNew(versionType: ChecklistVersionType): Promise<boolean> {
+    return this.startSession(versionType);
+  }
+
+  /**
+   * Corpo de `startNew`. `canReplace`, quando informado, roda sob a trava, imediatamente antes de criar o novo
+   * preenchimento; `false` cancela sem mudar nada.
+   */
+  private async startSession(
+    versionType: ChecklistVersionType,
+    canReplace?: () => Promise<boolean>,
+  ): Promise<boolean> {
     // Só carrega o catálogo quando a edição muda; falha de carga não altera nada.
     const switching = versionType !== this.checklistState.versionType();
     const targetSchema = switching ? await this.loadSchema(versionType) : null;
     if (switching && targetSchema === null) {
       return false;
     }
-    return this.autosave.runExclusive(() => this.replaceSession(versionType, targetSchema));
+    return this.autosave.runExclusive(async () => {
+      if (canReplace && !(await canReplace())) {
+        return false;
+      }
+      return this.replaceSession(versionType, targetSchema);
+    });
   }
 
   /** Troca a sessão atual por uma vazia; só roda dentro de `runExclusive`. */
@@ -123,11 +197,10 @@ export class ChecklistSessionService {
     targetSchema: ChecklistSchema | null,
   ): Promise<boolean> {
     const mode = this.auth.isAuthenticated() ? 'online' : 'local';
-    let createdAnswersJson: string | null = null;
+    let created: CloudChecklistDto | null = null;
     if (mode === 'online') {
       try {
-        const created = await firstValueFrom(this.cloudApi.startNewChecklist({ versionType }));
-        createdAnswersJson = created.answersJson;
+        created = await firstValueFrom(this.cloudApi.startNewChecklist({ versionType }));
       } catch {
         this.telemetry.trackEvent('checklist_started_new', {
           mode,
@@ -142,10 +215,14 @@ export class ChecklistSessionService {
     // O reset volta a edição para a Mínima: redefine a pedida mesmo quando ela não muda.
     this.checklistState.setVersionType(versionType);
     this.activateTargetEdition(versionType, targetSchema);
-    if (createdAnswersJson !== null) {
-      this.applyPrefillFromCreated(createdAnswersJson);
+    if (created !== null) {
+      this.applyPrefillFromCreated(created.answersJson);
     }
     await this.autosave.clearLocalOnly();
+    if (created !== null) {
+      // Depois da limpeza (que zera a versão): a primeira gravação já leva a versão do registro recém-criado.
+      this.cloudAutosave.adoptStartedVersion(created.version);
+    }
     this.telemetry.trackEvent('checklist_started_new', { mode, versionType });
     return true;
   }
@@ -199,8 +276,10 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Importa um rascunho JSON respeitando a regra de edições: Completa sobre Mínima passa pela confirmação de subida
-   * (cancelar não muda nada) e Mínima sobre Completa é recusada com aviso, sem chegar ao PUT.
+   * Importa um rascunho JSON respeitando a regra de edições. Com respostas da pessoa, Completa sobre Mínima passa pela
+   * confirmação de subida (cancelar não muda nada) e Mínima sobre Completa é recusada com aviso, sem chegar ao PUT. Sem
+   * respostas da pessoa (o pré-preenchimento do perfil não conta), não há o que perder: a subida dispensa a confirmação
+   * e a Mínima sobre a Completa começa um novo preenchimento na Mínima antes de importar.
    */
   async importDraft(draft: ChecklistDraft): Promise<ChecklistImportResult> {
     const draftVersion = resolveVersionType(draft.versionType);
@@ -209,26 +288,95 @@ export class ChecklistSessionService {
       return 'refused';
     }
     const currentVersion = this.checklistState.versionType();
-    if (
+    const hasContent = this.checklistState.hasUserContent();
+    const isDowngradeImport =
       currentVersion === ChecklistVersionType.Complete &&
-      draftVersion === ChecklistVersionType.Minimal
-    ) {
+      draftVersion === ChecklistVersionType.Minimal;
+    if (isDowngradeImport && hasContent) {
       this.feedbackHost.error(this.i18n.translateUi('checklistImportDowngradeRefused'));
       return 'refused';
     }
     const isUpgradeImport =
       currentVersion === ChecklistVersionType.Minimal &&
       draftVersion === ChecklistVersionType.Complete;
-    if (isUpgradeImport && !(await this.confirmImportUpgrade())) {
+    if (isUpgradeImport && hasContent && !(await this.confirmImportUpgrade())) {
       return 'cancelled';
+    }
+    if (isDowngradeImport && !(await this.restartAsMinimal())) {
+      return 'refused';
     }
     await this.checklistState.importDraftWithEdition(draft);
     if (isUpgradeImport) {
       // O PUT só sai com o schema da edição ativo no state (o efeito de recarga do state é assíncrono).
       this.activateLoadedEdition(draftVersion);
     }
+    let isDiscarded = false;
+    const save = this.saveImportedUnlessDiscarded(isUpgradeImport, () => {
+      isDiscarded = true;
+    });
+    await this.waitForSave(save);
+    return isDiscarded ? 'discarded' : 'imported';
+  }
+
+  /**
+   * Troca a Completa sem respostas da pessoa por um novo preenchimento na Mínima, para receber o arquivo. Com a
+   * sincronização em erro, recusa (como em `startNewWithConfirmation`); avisa o motivo quando nada muda.
+   */
+  private async restartAsMinimal(): Promise<boolean> {
+    if (this.autosave.syncError()) {
+      this.feedbackHost.error(this.i18n.translateUi('checklistStartNewSyncError'));
+      return false;
+    }
+    let isBlockedByAccount = false;
+    const started = await this.startSession(ChecklistVersionType.Minimal, async () => {
+      isBlockedByAccount = (await this.lookupAccountAnswers()).status !== 'empty';
+      return !isBlockedByAccount;
+    });
+    if (!started) {
+      this.feedbackHost.error(
+        this.i18n.translateUi(
+          isBlockedByAccount ? 'checklistStartNewSyncError' : 'modePickerStartNewError',
+        ),
+      );
+    }
+    return started;
+  }
+
+  /**
+   * Consulta a conta de novo antes de substituir o registro: outro aparelho pode ter respondido depois da última
+   * consulta desta aba. Conteúdo ilegível conta como "há respostas". Visitante não consulta.
+   */
+  private async lookupAccountAnswers(): Promise<AccountAnswers> {
+    if (!this.auth.isAuthenticated()) {
+      return { status: 'empty' };
+    }
+    try {
+      const remote = await firstValueFrom(
+        this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+      );
+      return remote !== null && this.answersPayload.hasStoredUserAnswers(remote.answersJson)
+        ? { status: 'answers', version: remote.version }
+        : { status: 'empty' };
+    } catch {
+      return { status: 'unavailable' };
+    }
+  }
+
+  /**
+   * Salva o importado e, se um conflito tiver mantido as respostas da conta, avisa que o arquivo não foi aplicado. O
+   * aviso sai mesmo que a resposta ao conflito chegue depois do limite de espera.
+   */
+  private async saveImportedUnlessDiscarded(
+    isUpgradeImport: boolean,
+    onDiscarded: () => void,
+  ): Promise<void> {
+    const reloadsBefore = this.autosave.accountReloadCount();
     await this.saveImported(isUpgradeImport);
-    return 'imported';
+    // Com erro de sincronização a recarga falhou: o conteúdo da conta não chegou a ser aplicado.
+    if (this.autosave.accountReloadCount() !== reloadsBefore && !this.autosave.syncError()) {
+      onDiscarded();
+      this.feedbackHost.info(this.i18n.translateUi('importKeptAccount'));
+    }
   }
 
   /**
@@ -242,7 +390,23 @@ export class ChecklistSessionService {
         return;
       }
     }
-    void this.autosave.saveNow();
+    await this.autosave.saveNow();
+  }
+
+  /**
+   * Espera a gravação terminar, para a tela de preenchimento não consultar a conta com o envio em voo, mas nunca além
+   * de `IMPORT_SAVE_WAIT_MS`: passado o limite, a gravação segue sozinha, com as respostas em memória.
+   */
+  private async waitForSave(save: Promise<void>): Promise<void> {
+    let handle: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((resolve) => {
+      handle = setTimeout(resolve, IMPORT_SAVE_WAIT_MS);
+    });
+    try {
+      await Promise.race([save, limit]);
+    } finally {
+      clearTimeout(handle);
+    }
   }
 
   /** Confirmação da importação de uma Completa sobre a Mínima: as respostas atuais são trocadas pelas do arquivo. */
@@ -352,17 +516,25 @@ export class ChecklistSessionService {
     if (!this.auth.isAuthenticated()) {
       return persist();
     }
-    const saved = await this.cloudAutosave.upgradeEditionOnCloud();
-    if (saved === null) {
-      return false;
-    }
+    return this.autosave.trackUpload(async () => {
+      const saved = await this.cloudAutosave.upgradeEditionOnCloud();
+      if (saved === null) {
+        return null;
+      }
+      return {
+        savedAt: saved.updatedAt || saved.clientUpdatedAtUtc || null,
+        applyServerData: () => this.mergeServerPrefill(saved.answersJson),
+      };
+    });
+  }
+
+  /** Acrescenta o pré-preenchimento que o servidor criou na subida de edição; falhas não bloqueiam. */
+  private mergeServerPrefill(answersJson: string): void {
     try {
-      this.checklistState.mergePrefill(this.answersPayload.parse(saved.answersJson));
+      this.checklistState.mergePrefill(this.answersPayload.parse(answersJson));
     } catch {
-      // Sem o pré-preenchimento do servidor: as respostas mantidas já estão salvas.
+      // Sem o pré-preenchimento do servidor: as respostas enviadas já estão salvas.
     }
-    this.autosave.markCleanAfterLocalReset();
-    return true;
   }
 
   /**

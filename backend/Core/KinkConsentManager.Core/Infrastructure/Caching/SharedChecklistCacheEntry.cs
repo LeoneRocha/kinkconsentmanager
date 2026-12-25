@@ -73,6 +73,9 @@ internal sealed class SharedChecklistCacheEntry
     /// <summary>Indica se o link inclui o snapshot público do perfil.</summary>
     public bool IncludeProfile { get; set; }
 
+    /// <summary>Indica se quem abrir o link pode exportar ou imprimir; entrada antiga sem o campo é lida como <c>true</c>.</summary>
+    public bool AllowPartnerExport { get; set; } = true;
+
     /// <summary>Identificador do payload do snapshot de perfil, usado no AAD.</summary>
     public Guid ProfileSnapshotPayloadId { get; set; }
 

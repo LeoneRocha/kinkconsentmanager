@@ -137,6 +137,10 @@ export class ExportPageComponent implements OnInit {
   protected readonly shareExpiresAtUtc = this.autosave.shareExpiresAtUtc;
   /** Indica se o link compartilhado inclui o perfil. */
   protected readonly shareIncludeProfile = this.autosave.shareIncludeProfile;
+  /** Indica se quem abrir o link compartilhado pode exportar ou imprimir. */
+  protected readonly shareAllowPartnerExport = this.autosave.shareAllowPartnerExport;
+  /** Incrementado quando a atualização de permissão falha, para restaurar o checkbox no painel. */
+  protected readonly allowPartnerExportErrorNonce = signal<number>(0);
   /** Perfil do proprietário, quando carregado. */
   protected readonly ownerProfile = signal<UserProfileDto | null>(null);
   /** Indica se o proprietário possui perfil. */
@@ -332,6 +336,7 @@ export class ExportPageComponent implements OnInit {
       expiresPreset: 'none' as const,
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: true,
     };
     const includeProfile = this.hasProfile() && this.includeProfileInExport();
     if (this.isShareBusy()) {
@@ -343,6 +348,7 @@ export class ExportPageComponent implements OnInit {
         expiresPreset: resolvedPayload.expiresPreset,
         expiresAtUtc: resolvedPayload.expiresAtUtc,
         includeProfile,
+        allowPartnerExport: resolvedPayload.allowPartnerExport,
       });
       if (ok) {
         this.feedbackHost.success(this.t('shareGenerateButton'), {
@@ -394,6 +400,7 @@ export class ExportPageComponent implements OnInit {
       expiresPreset: 'none' as const,
       expiresAtUtc: null,
       includeProfile: false,
+      allowPartnerExport: this.shareAllowPartnerExport(),
     };
     this.feedbackHost
       .confirm({
@@ -416,11 +423,42 @@ export class ExportPageComponent implements OnInit {
               expiresPreset: resolvedPayload.expiresPreset,
               expiresAtUtc: resolvedPayload.expiresAtUtc,
               includeProfile,
+              allowPartnerExport: resolvedPayload.allowPartnerExport,
             }),
           this.t('shareRegenerateButton'),
           this.t('shareRequiresCompleteHint'),
         );
       });
+  }
+
+  /** Atualiza imediatamente no link ativo se quem abrir pode exportar ou imprimir. */
+  protected async onUpdateShareAllowPartnerExport(allowPartnerExport: boolean): Promise<void> {
+    if (this.isShareBusy()) {
+      return;
+    }
+    this.isShareBusy.set(true);
+    try {
+      const ok = await this.autosave.generateShareToken(false, { allowPartnerExport });
+      if (ok) {
+        this.feedbackHost.success(
+          allowPartnerExport
+            ? this.t('sharePartnerExportAllowedBadge')
+            : this.t('sharePartnerExportBlockedBadge'),
+          {
+            actionLabel: this.t('notificationOkAction'),
+            duration: 3000,
+          },
+        );
+      } else {
+        this.allowPartnerExportErrorNonce.update((n) => n + 1);
+        this.feedbackHost.error(this.t('sharePartnerExportUpdateError'), {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+      }
+    } finally {
+      this.isShareBusy.set(false);
+    }
   }
 
   /** Atualiza no link compartilhado a inclusão do perfil. */

@@ -22,6 +22,8 @@
     "clearConfirmTitle": "Apagar o preenchimento?",
     "clearConfirmMessage": "Todas as suas marcações e anotações serão apagadas deste aparelho. Se você estiver conectado à sua conta, a cópia salva nela e o link ativo também serão apagados. Não dá para desfazer.",
     "clearConfirmYes": "Sim, apagar",
+    "accountLoadError": "Não foi possível carregar as respostas da sua conta. O preenchimento fica pausado para não sobrescrevê-las.",
+    "clearError": "Não foi possível apagar agora. Suas respostas continuam aqui; tente de novo.",
     "nextCategory": "Próxima Categoria",
     "finishAndExport": "Finalizar e Exportar",
     "noResults": "Nenhum item encontrado para os filtros aplicados.",

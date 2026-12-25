@@ -22,6 +22,8 @@
     "clearConfirmTitle": "¿Borrar las respuestas?",
     "clearConfirmMessage": "Todas tus selecciones y notas se borrarán de este dispositivo. Si has iniciado sesión, también se borrarán la copia guardada en tu cuenta y el enlace activo. No se puede deshacer.",
     "clearConfirmYes": "Sí, borrar",
+    "accountLoadError": "No pudimos cargar las respuestas de tu cuenta. El llenado queda en pausa para no sobrescribirlas.",
+    "clearError": "No se pudo borrar ahora. Tus respuestas siguen aquí; inténtalo de nuevo.",
     "nextCategory": "Siguiente Categoría",
     "finishAndExport": "Finalizar y Exportar",
     "noResults": "No se encontraron ítems con los filtros aplicados.",

@@ -274,6 +274,8 @@
       [canEditShareMetadata]="canEditShareMetadata()"
       [shareLabel]="shareLabel()"
       [shareExpiresAtUtc]="shareExpiresAtUtc()"
+      [shareAllowPartnerExport]="shareAllowPartnerExport()"
+      [allowPartnerExportErrorNonce]="allowPartnerExportErrorNonce()"
       [sectionLabel]="t('exportStep4Title')"
       [sectionHint]="t('exportStep4Hint')"
       [requiresAuthHint]="t('shareRequiresAuthHint')"
@@ -299,6 +301,10 @@
       [expires90Label]="t('shareExpires90')"
       [expiresCustomLabel]="t('shareExpiresCustom')"
       [saveMetadataLabel]="t('shareSaveMetadata')"
+      [allowPartnerExportLabel]="t('shareAllowPartnerExportLabel')"
+      [allowPartnerExportHint]="t('shareAllowPartnerExportHint')"
+      [partnerExportAllowedBadge]="t('sharePartnerExportAllowedBadge')"
+      [partnerExportBlockedBadge]="t('sharePartnerExportBlockedBadge')"
       (generateShare)="onGenerateShare($event)"
       (regenerateShare)="onRegenerateShare($event)"
       (revokeShare)="onRevokeShare()"
@@ -307,6 +313,7 @@
       (openPreview)="onOpenSharePreview()"
       (savePendingFirst)="onSavePendingBeforeShare()"
       (saveShareMetadata)="onSaveShareMetadata($event)"
+      (updateAllowPartnerExport)="onUpdateShareAllowPartnerExport($event)"
     />
   </section>
 

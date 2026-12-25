@@ -1,15 +1,19 @@
 <div
+  #pageRoot
+  tabindex="-1"
   class="checklist-page"
   [class.checklist-page--classic]="viewMode() === 'classic'"
   [class.checklist-page--quick-fill]="viewMode() === 'quick_fill' && !reviewPanelActive()"
 >
-  @if (isLoading()) {
+  @if (isLoading() || autosave.isRestoringRemote()) {
     <div
       class="checklist-page__loading"
+      role="status"
       aria-busy="true"
       [attr.aria-label]="loadingSchemaLabel()"
       [attr.title]="loadingSchemaLabel()"
     >
+      <span class="sr-only">{{ loadingSchemaLabel() }}</span>
       <div class="kcm-skeleton" style="height: 8rem"></div>
       <div class="kcm-skeleton" style="height: 3.5rem"></div>
       <div class="kcm-skeleton" style="height: 14rem"></div>
@@ -31,6 +35,24 @@
         class="checklist-page__retry-btn"
         [attr.title]="retryLabel()"
         (click)="loadSchema()"
+      >
+        <i class="fa-solid fa-arrows-rotate" [attr.title]="retryLabel()" aria-hidden="true"></i>
+        <span>{{ retryLabel() }}</span>
+      </button>
+    </div>
+  } @else if (autosave.isOnlineMode() && autosave.hasAccountLoadFailed()) {
+    <div class="checklist-page__error" role="alert" data-state="account-load-failed">
+      <i class="fa-solid fa-circle-exclamation checklist-page__error-icon" aria-hidden="true"></i>
+      <p class="checklist-page__error-text" [attr.title]="accountLoadErrorText()">
+        {{ accountLoadErrorText() }}
+      </p>
+      <button
+        mat-flat-button
+        type="button"
+        class="checklist-page__retry-btn"
+        data-action="retry-account-load"
+        [attr.title]="retryLabel()"
+        (click)="onRetryAccountLoad()"
       >
         <i class="fa-solid fa-arrows-rotate" [attr.title]="retryLabel()" aria-hidden="true"></i>
         <span>{{ retryLabel() }}</span>
@@ -63,6 +85,8 @@
         <app-checklist-view-section
           [viewMode]="viewMode()"
           [labels]="viewSectionLabels()"
+          [expanded]="viewSectionExpanded()"
+          (expandedChange)="onViewSectionExpandedChange($event)"
           (viewModeChange)="onViewModeChange($event)"
           (quickFillPointerSelected)="onQuickFillPointerSelected()"
         />
@@ -79,6 +103,8 @@
           [isOnlineAutosave]="autosave.isOnlineMode()"
           [hasAnswers]="hasAnswers()"
           [labels]="progressBarLabels()"
+          [compactMode]="progressCompactMode()"
+          (compactModeChange)="onProgressCompactModeChange($event)"
           (saveNow)="onSaveNow()"
           (goToExport)="onFinishChecklist()"
           (clearAll)="onClearAll()"
@@ -129,6 +155,8 @@
           [scales]="activeSchema.scales"
           [scaleLabels]="texts.scales"
           [labels]="legendSectionLabels()"
+          [expanded]="legendExpanded()"
+          (expandedChange)="onLegendExpandedChange($event)"
         />
       </div>
 

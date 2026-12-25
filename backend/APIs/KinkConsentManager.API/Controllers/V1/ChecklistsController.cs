@@ -132,7 +132,7 @@ public sealed class ChecklistsController : BaseApiController
     /// <summary>
     /// Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo do usuário autenticado.
     /// </summary>
-    /// <param name="request">Opções de geração; quando <c>Regenerate</c> for true, invalida o token anterior.</param>
+    /// <param name="request">Opções de geração; quando <c>Regenerate</c> for true, invalida o token anterior. Também permite alternar <c>IncludeProfile</c> e <c>AllowPartnerExport</c> sem trocar o token.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope com o <see cref="ChecklistShareDto"/> gerado ou erros de completude/inexistência.</returns>
     /// <response code="200">Token de compartilhamento gerado ou retornado com sucesso.</response>

@@ -164,6 +164,27 @@ describe('ChecklistAnswersPayloadService', () => {
     },
   );
 
+  it.each([
+    [null, false],
+    ['', false],
+    ['{}', false],
+    ['{"formatVersion":3,"answers":{}}', false],
+    ['{"formatVersion":3,"answers":{"uid":{"legacyId":"q_scale","reviewStatus":1}}}', false],
+    [
+      '{"formatVersion":2,"answers":{"uid":{"primaryScale":"x","reviewStatus":"prefilled"}}}',
+      false,
+    ],
+    ['{', true],
+    ['[]', true],
+    ['{"item_unknown":{"primaryScale":"favorite"}}', true],
+    ['{"formatVersion":3,"answers":{"uid":{"selectedOptionUid":"option"}}}', true],
+    ['{"formatVersion":3,"answers":{"uid":{"optOut":0}}}', true],
+  ])('should tell whether %p stores user answers', (raw, expected) => {
+    // Cenário: JSON armazenado nos formatos v1, v2 e v3, vazio, só pré-preenchido ou ilegível.
+    // Objetivo: só respostas da pessoa (ou conteúdo que não dá para ler) contam.
+    expect(service.hasStoredUserAnswers(raw)).toBe(expected);
+  });
+
   it('should let the UID prevail when UID and legacy id diverge', () => {
     // Cenário: questionUid aponta para q_single e legacyId para q_scale.
     // Objetivo: a resposta vai para q_single.

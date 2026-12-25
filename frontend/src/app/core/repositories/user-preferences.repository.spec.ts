@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  DEFAULT_CHECKLIST_CHROME_PREFERENCES,
   PREF_ACCESSIBILITY_KEY,
+  PREF_CHECKLIST_CHROME_KEY,
   PREF_LANGUAGE_KEY,
   PREF_THEME_KEY,
   USER_PREFERENCES_REPOSITORY_TOKEN,
@@ -126,5 +128,50 @@ describe('UserPreferencesRepository', () => {
 
     expect(repository.saveTheme('dark-mono')).toBe(true);
     expect(repository.getTheme()).toBe('dark-mono');
+  });
+
+  // Cenário: Persistência e sanitização das preferências de ocultar/mostrar do topo do checklist.
+  // Objetivo: Gravar/ler kcm_checklist_chrome_v1, sanitizar campos inválidos/parciais e limpar em clearAll().
+  it('should persist, sanitize, and clear checklist chrome preferences', () => {
+    // Arrange & Act
+    expect(repository.getChecklistChrome()).toBeNull();
+    expect(
+      repository.saveChecklistChrome({
+        viewSectionExpanded: true,
+        progressExpanded: true,
+        legendExpanded: false,
+      }),
+    ).toBe(true);
+
+    // Assert
+    expect(repository.getChecklistChrome()).toEqual({
+      viewSectionExpanded: true,
+      progressExpanded: true,
+      legendExpanded: false,
+    });
+
+    // Act — dado parcial/inválido
+    localStorage.setItem(
+      PREF_CHECKLIST_CHROME_KEY,
+      JSON.stringify({ viewSectionExpanded: 'yes', legendExpanded: false }),
+    );
+    expect(repository.getChecklistChrome()).toEqual({
+      viewSectionExpanded: DEFAULT_CHECKLIST_CHROME_PREFERENCES.viewSectionExpanded,
+      progressExpanded: DEFAULT_CHECKLIST_CHROME_PREFERENCES.progressExpanded,
+      legendExpanded: false,
+    });
+
+    // Act — valor não objeto
+    localStorage.setItem(PREF_CHECKLIST_CHROME_KEY, '[]');
+    expect(repository.getChecklistChrome()).toBeNull();
+
+    // Act — clearAll
+    repository.saveChecklistChrome({
+      viewSectionExpanded: true,
+      progressExpanded: true,
+      legendExpanded: false,
+    });
+    repository.clearAll();
+    expect(repository.getChecklistChrome()).toBeNull();
   });
 });

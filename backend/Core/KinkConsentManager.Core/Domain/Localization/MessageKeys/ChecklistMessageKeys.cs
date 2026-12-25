@@ -58,4 +58,10 @@ public static class ChecklistMessageKeys
 
     /// <summary>Snapshot do perfil removido do link de compartilhamento.</summary>
     public const string ChecklistShareProfileExcluded = "Checklist.ShareProfileExcluded";
+
+    /// <summary>Exportação e impressão permitidas para quem abrir o link.</summary>
+    public const string ChecklistSharePartnerExportAllowed = "Checklist.SharePartnerExportAllowed";
+
+    /// <summary>Exportação e impressão desligadas para quem abrir o link.</summary>
+    public const string ChecklistSharePartnerExportBlocked = "Checklist.SharePartnerExportBlocked";
 }

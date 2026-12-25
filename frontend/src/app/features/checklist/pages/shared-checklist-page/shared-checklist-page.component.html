@@ -7,8 +7,8 @@
       <h1 class="shared-page__title" [attr.title]="t('sharedPageTitle')">
         {{ t('sharedPageTitle') }}
       </h1>
-      <p class="shared-page__subtitle" [attr.title]="t('sharedPageSubtitle')">
-        {{ t('sharedPageSubtitle') }}
+      <p class="shared-page__subtitle" [attr.title]="pageSubtitle()">
+        {{ pageSubtitle() }}
       </p>
     </div>
   </header>
@@ -74,7 +74,7 @@
     <section
       class="shared-page__step-section"
       [class.shared-page__step-section--collapsed]="!styleStepExpanded()"
-      [attr.aria-label]="t('exportStep1Title')"
+      [attr.aria-label]="styleStepTitle()"
     >
       <button
         type="button"
@@ -82,24 +82,26 @@
         data-testid="shared-style-step-toggle"
         [attr.aria-expanded]="styleStepExpanded()"
         aria-controls="shared-style-step-panel"
-        [attr.aria-label]="t('exportStep1Title') + ' — ' + styleStepToggleLabel()"
-        [attr.title]="t('exportStep1Title') + ' — ' + styleStepToggleLabel()"
+        [attr.aria-label]="styleStepTitle() + ' — ' + styleStepToggleLabel()"
+        [attr.title]="styleStepTitle() + ' — ' + styleStepToggleLabel()"
         (click)="toggleStyleStep()"
       >
         <span class="shared-page__step-header">
-          <span
-            class="shared-page__step-badge"
-            [class.shared-page__step-badge--done]="styleStepExpanded()"
-            aria-hidden="true"
-          >
-            @if (styleStepExpanded()) {
-              <i class="fa-solid fa-check" [attr.title]="t('exportStep1Title')"></i>
-            } @else {
-              1
-            }
-          </span>
-          <span class="shared-page__step-title" [attr.title]="t('exportStep1Title')">
-            {{ t('exportStep1Title') }}
+          @if (!partnerExportBlocked()) {
+            <span
+              class="shared-page__step-badge"
+              [class.shared-page__step-badge--done]="styleStepExpanded()"
+              aria-hidden="true"
+            >
+              @if (styleStepExpanded()) {
+                <i class="fa-solid fa-check" [attr.title]="styleStepTitle()"></i>
+              } @else {
+                1
+              }
+            </span>
+          }
+          <span class="shared-page__step-title" [attr.title]="styleStepTitle()">
+            {{ styleStepTitle() }}
           </span>
         </span>
         <span class="shared-page__expand-hint">
@@ -118,7 +120,7 @@
           id="shared-style-step-panel"
           class="shared-page__layout-grid"
           role="group"
-          [attr.aria-label]="t('exportStep1Hint')"
+          [attr.aria-label]="styleStepGroupAriaLabel()"
         >
           <button
             type="button"
@@ -171,67 +173,86 @@
       }
     </section>
 
-    <section
-      class="shared-page__step-section"
-      [class.shared-page__step-section--collapsed]="!exportStepExpanded()"
-      [attr.aria-label]="t('exportStep2Title')"
-    >
-      <button
-        type="button"
-        class="shared-page__step-toggle"
-        data-testid="shared-export-step-toggle"
-        [attr.aria-expanded]="exportStepExpanded()"
-        aria-controls="shared-export-step-panel"
-        [attr.aria-label]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
-        [attr.title]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
-        (click)="toggleExportStep()"
+    @if (!partnerExportBlocked()) {
+      <section
+        class="shared-page__step-section"
+        [class.shared-page__step-section--collapsed]="!exportStepExpanded()"
+        [attr.aria-label]="t('exportStep2Title')"
       >
-        <span class="shared-page__step-header">
-          <span
-            class="shared-page__step-badge"
-            [class.shared-page__step-badge--done]="exportStepExpanded()"
-            [attr.title]="t('exportStep2Title')"
-            aria-hidden="true"
-          >
-            2
+        <button
+          type="button"
+          class="shared-page__step-toggle"
+          data-testid="shared-export-step-toggle"
+          [attr.aria-expanded]="exportStepExpanded()"
+          aria-controls="shared-export-step-panel"
+          [attr.aria-label]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
+          [attr.title]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
+          (click)="toggleExportStep()"
+        >
+          <span class="shared-page__step-header">
+            <span
+              class="shared-page__step-badge"
+              [class.shared-page__step-badge--done]="exportStepExpanded()"
+              [attr.title]="t('exportStep2Title')"
+              aria-hidden="true"
+            >
+              2
+            </span>
+            <span class="shared-page__step-title" [attr.title]="t('exportStep2Title')">
+              {{ t('exportStep2Title') }}
+            </span>
           </span>
-          <span class="shared-page__step-title" [attr.title]="t('exportStep2Title')">
-            {{ t('exportStep2Title') }}
+          <span class="shared-page__expand-hint">
+            <span>{{ exportStepToggleLabel() }}</span>
+            <i
+              class="fa-solid shared-page__toggle-icon"
+              [class.fa-angles-up]="exportStepExpanded()"
+              [class.fa-angles-down]="!exportStepExpanded()"
+              aria-hidden="true"
+            ></i>
           </span>
-        </span>
-        <span class="shared-page__expand-hint">
-          <span>{{ exportStepToggleLabel() }}</span>
-          <i
-            class="fa-solid shared-page__toggle-icon"
-            [class.fa-angles-up]="exportStepExpanded()"
-            [class.fa-angles-down]="!exportStepExpanded()"
-            aria-hidden="true"
-          ></i>
-        </span>
-      </button>
+        </button>
 
-      @if (exportStepExpanded()) {
-        <div id="shared-export-step-panel">
-          <app-export-actions-toolbar
-            [busyFormat]="busyFormat()"
-            [hasSchema]="hasSchema()"
-            [exportReady]="exportReady()"
-            [showBackButton]="false"
-            [backLabel]="t('backToChecklist')"
-            [pngLabel]="t('downloadPng')"
-            [pdfLabel]="t('downloadPdf')"
-            [printLabel]="t('printSummary')"
-            [csvLabel]="t('exportCsv')"
-            [xlsxLabel]="t('exportXlsx')"
-            (exportPng)="onExportPng()"
-            (exportPdf)="onExportPdf()"
-            (printChecklist)="onPrint()"
-            (exportCsv)="onExportCsv()"
-            (exportXlsx)="onExportXlsx()"
-          />
-        </div>
-      }
-    </section>
+        @if (exportStepExpanded()) {
+          <div id="shared-export-step-panel">
+            <app-export-actions-toolbar
+              [busyFormat]="busyFormat()"
+              [hasSchema]="hasSchema()"
+              [exportReady]="exportReady()"
+              [showBackButton]="false"
+              [backLabel]="t('backToChecklist')"
+              [pngLabel]="t('downloadPng')"
+              [pdfLabel]="t('downloadPdf')"
+              [printLabel]="t('printSummary')"
+              [csvLabel]="t('exportCsv')"
+              [xlsxLabel]="t('exportXlsx')"
+              (exportPng)="onExportPng()"
+              (exportPdf)="onExportPdf()"
+              (printChecklist)="onPrint()"
+              (exportCsv)="onExportCsv()"
+              (exportXlsx)="onExportXlsx()"
+            />
+          </div>
+        }
+      </section>
+    }
+
+    @if (partnerExportBlocked()) {
+      <p
+        class="shared-page__export-blocked-notice"
+        data-testid="shared-export-blocked-notice"
+        [attr.title]="t('sharedExportBlockedNotice')"
+      >
+        <i
+          class="fa-solid fa-shield-halved shared-page__export-blocked-icon"
+          aria-hidden="true"
+        ></i>
+        <span>{{ t('sharedExportBlockedNotice') }}</span>
+      </p>
+      <div class="shared-page__print-blocked-notice" data-testid="shared-print-blocked-notice">
+        <p>{{ t('sharedPrintBlockedNotice') }}</p>
+      </div>
+    }
 
     @if (schema(); as activeSchema) {
       @if (previewTexts(); as texts) {
@@ -239,7 +260,11 @@
           <h2 class="shared-page__preview-heading" [attr.title]="t('previewHeading')">
             {{ t('previewHeading') }}
           </h2>
-          <div class="shared-page__preview-scroll">
+          <div
+            class="shared-page__preview-scroll"
+            [class.shared-page__preview-scroll--protected]="partnerExportBlocked()"
+            [appContentProtection]="partnerExportBlocked()"
+          >
             <app-full-grid-preview
               [schema]="activeSchema"
               [answers]="answers()"
@@ -255,25 +280,27 @@
           </div>
         </section>
 
-        <div class="shared-page__offscreen-host" aria-hidden="true">
-          <div
-            id="pngCaptureContainer"
-            class="shared-page__capture-surface"
-            [class.shared-page__capture-surface--classic]="selectedLayout() === 'classic'"
-            #pngCaptureContainer
-          >
-            <app-full-grid-preview
-              [schema]="activeSchema"
-              [answers]="answers()"
-              [texts]="texts"
-              [layout]="selectedLayout()"
-              [printMode]="true"
-            />
-            @if (sharedProfileSection(); as profileSection) {
-              <app-profile-interests-preview [section]="profileSection" [printMode]="true" />
-            }
+        @if (!partnerExportBlocked()) {
+          <div class="shared-page__offscreen-host" aria-hidden="true">
+            <div
+              id="pngCaptureContainer"
+              class="shared-page__capture-surface"
+              [class.shared-page__capture-surface--classic]="selectedLayout() === 'classic'"
+              #pngCaptureContainer
+            >
+              <app-full-grid-preview
+                [schema]="activeSchema"
+                [answers]="answers()"
+                [texts]="texts"
+                [layout]="selectedLayout()"
+                [printMode]="true"
+              />
+              @if (sharedProfileSection(); as profileSection) {
+                <app-profile-interests-preview [section]="profileSection" [printMode]="true" />
+              }
+            </div>
           </div>
-        </div>
+        }
       }
     }
   }

@@ -2,8 +2,8 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
 **Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
-**Status geral:** ⬜ Implementação não iniciada (0 de 47 tarefas). Documentação revisada.  
-**Próximo passo:** o PO responde às [decisões D1, D2, D4, D8 e D13](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#71-precisam-de-resposta-antes-de-começar).  
+**Status geral:** 🟨 Código, migration, testes automatizados e E2E concluídos (44 de 47 tarefas). Faltam os testes manuais em aparelho e com leitor de tela e o fechamento.  
+**Próximo passo:** testes manuais (`PCE-41` e `PCE-42`) e fechamento (`PCE-52`).  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md)
 
 **Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ⛔ bloqueado
@@ -37,18 +37,18 @@ flowchart LR
 | Trilha | Tarefas | Concluídas | Status |
 |---|:---:|:---:|:---:|
 | Documentação (PCE-W0) | 5 | 5 | ✅ |
-| Decisões do PO | 1 | 0 | ⬜ |
-| PCE-B0 Contratos | 5 | 0 | ⬜ |
-| PCE-B1 Persistência | 3 | 0 | ⬜ |
-| PCE-B2 Domínio e cache | 7 | 0 | ⬜ |
-| PCE-B3 Testes backend | 4 | 0 | ⬜ |
-| PCE-F0 Modelos e textos | 4 | 0 | ⬜ |
-| PCE-F1 Serviços | 3 | 0 | ⬜ |
-| PCE-F2 Opção do dono | 4 | 0 | ⬜ |
-| PCE-F3 Página compartilhada | 6 | 0 | ⬜ |
-| PCE-F4 QA frontend | 4 | 0 | ⬜ |
-| INT Integração e fechamento | 6 | 0 | ⬜ |
-| **Total sem a documentação** | **47** | **0** | **0%** |
+| Decisões do PO | 1 | 1 | ✅ |
+| PCE-B0 Contratos | 5 | 5 | ✅ |
+| PCE-B1 Persistência | 3 | 3 | ✅ |
+| PCE-B2 Domínio e cache | 7 | 7 | ✅ |
+| PCE-B3 Testes backend | 4 | 4 | ✅ |
+| PCE-F0 Modelos e textos | 4 | 4 | ✅ |
+| PCE-F1 Serviços | 3 | 3 | ✅ |
+| PCE-F2 Opção do dono | 4 | 4 | ✅ |
+| PCE-F3 Página compartilhada | 6 | 6 | ✅ |
+| PCE-F4 QA frontend | 4 | 2 | 🟨 |
+| INT Integração e fechamento | 6 | 5 | 🟨 |
+| **Total sem a documentação** | **47** | **44** | **94%** |
 
 ---
 
@@ -64,82 +64,82 @@ flowchart LR
 
 ### Decisões
 
-- ⬜ `PCE-48` Respostas do PO registradas no levantamento, seção 7, e planos ajustados se algum padrão mudar
+- ✅ `PCE-48` Respostas do PO registradas no levantamento, seção 7 (todos os padrões confirmados) (24/12/2026)
 
 ### PCE-B0: contratos
 
-- ⬜ `PCE-05` `UserKinkChecklistShare.AllowPartnerExport`, padrão `true`
-- ⬜ `PCE-06` Campo opcional em `GenerateChecklistShareRequestDto`
-- ⬜ `PCE-07` Campo em `ChecklistShareDto`, `SharedChecklistPublicDto` e `UserKinkChecklistDto`
-- ⬜ `PCE-08` Duas chaves em `ChecklistMessageKeys`
-- ⬜ `PCE-09` Textos nos 3 `.resx`
+- ✅ `PCE-05` `UserKinkChecklistShare.AllowPartnerExport`, padrão `true` (24/12/2026)
+- ✅ `PCE-06` Campo opcional em `GenerateChecklistShareRequestDto` (24/12/2026)
+- ✅ `PCE-07` Campo em `ChecklistShareDto`, `SharedChecklistPublicDto` e `UserKinkChecklistDto` (24/12/2026)
+- ✅ `PCE-08` Duas chaves em `ChecklistMessageKeys` (24/12/2026)
+- ✅ `PCE-09` Textos nos 3 `.resx` (24/12/2026)
 
 ### PCE-B1: persistência
 
-- ⬜ `PCE-10` Configuração EF com padrão e sentinela `true`, e teste do modelo (BE-T13)
-- ⬜ `PCE-11` Migration `AddShareAllowPartnerExport`, com `Up` e `Down` conferidos
-- ⬜ `PCE-12` Conferência no PostgreSQL: links existentes ficam `true` (BE-T11) e link criado bloqueado grava `false`
+- ✅ `PCE-10` Configuração EF com padrão e sentinela `true`, e teste do modelo (BE-T13) (24/12/2026)
+- ✅ `PCE-11` Migration `20261225011544_AddShareAllowPartnerExport`, com `Up` e `Down` conferidos (24/12/2026)
+- ✅ `PCE-12` Conferência em PostgreSQL 17 descartável: `Down` remove a coluna e mantém o link; `Up` deixa o link existente `true` (BE-T11); link criado bloqueado grava `false`. A aplicação no banco do projeto está na nota de implementação (24/12/2026)
 
 ### PCE-B2: domínio e cache
 
-- ⬜ `PCE-13` Criar link, inclusive com a linha reaproveitada no plano gratuito (BE-T14)
-- ⬜ `PCE-14` Alternar em link ativo sem trocar o token; perfil e exportação juntos em uma gravação
-- ⬜ `PCE-15` Regenerar mantém ou aplica o valor
-- ⬜ `PCE-16` Leitura pública devolve o campo
-- ⬜ `PCE-17` Cache copia o campo na ida e na volta, e é invalidado ao alternar
-- ⬜ `PCE-18` `MapShareDto` e `MapToDto` devolvem o campo ao dono
-- ⬜ `PCE-49` Mudar só a exportação não recaptura o perfil (BE-T15)
+- ✅ `PCE-13` Criar link, inclusive com a linha reaproveitada no plano gratuito (BE-T14) (24/12/2026)
+- ✅ `PCE-14` Alternar em link ativo sem trocar o token; perfil e exportação juntos em uma gravação (24/12/2026)
+- ✅ `PCE-15` Regenerar mantém ou aplica o valor (24/12/2026)
+- ✅ `PCE-16` Leitura pública devolve o campo (24/12/2026)
+- ✅ `PCE-17` Cache copia o campo na ida e na volta, e é invalidado ao alternar (24/12/2026)
+- ✅ `PCE-18` `MapShareDto` e `MapToDto` devolvem o campo ao dono (24/12/2026)
+- ✅ `PCE-49` Mudar só a exportação não recaptura o perfil (BE-T15) (24/12/2026)
 
 ### PCE-B3: testes backend
 
-- ⬜ `PCE-19` Serviço: BE-T01 a T06, T09, T10 e T14 a T16
-- ⬜ `PCE-20` Cache: BE-T07 e T08
-- ⬜ `PCE-21` Integração da API: criar, alternar e ler
-- ⬜ `PCE-22` `dotnet build` e `dotnet test` da solução sem falhas; BE-T12
+- ✅ `PCE-19` Serviço: BE-T01 a T06, T09, T10 e T14 a T16 (24/12/2026)
+- ✅ `PCE-20` Cache: BE-T07 e T08 (24/12/2026)
+- ✅ `PCE-21` Integração da API: criar, alternar e ler (24/12/2026)
+- ✅ `PCE-22` `dotnet build` e `dotnet test` da solução sem falhas; BE-T12 (24/12/2026)
 
 ### PCE-F0: modelos e textos
 
-- ⬜ `PCE-23` Campo nos modelos de `cloud-checklist.model.ts`
-- ⬜ `PCE-24` Textos do dono em `pages/export`, 3 idiomas
-- ⬜ `PCE-25` Textos da página em `pages/checklist/shared`, 3 idiomas
-- ⬜ `PCE-50` Ajuda (`helpSecShareBody`), 3 idiomas
+- ✅ `PCE-23` Campo nos modelos de `cloud-checklist.model.ts` (24/12/2026)
+- ✅ `PCE-24` Textos do dono em `pages/export`, 3 idiomas (24/12/2026)
+- ✅ `PCE-25` Textos da página em `pages/checklist/shared`, 3 idiomas (24/12/2026)
+- ✅ `PCE-50` Ajuda (`helpSecShareBody`), 3 idiomas (24/12/2026)
 
 ### PCE-F1: serviços
 
-- ⬜ `PCE-26` `checklist-cloud-api.service.ts` envia o campo
-- ⬜ `PCE-27` `checklist-cloud-autosave.service.ts` guarda o estado, com ausente igual a permitido (FE-T15)
-- ⬜ `PCE-28` `checklist-autosave.service.ts` expõe o estado e repassa o campo
+- ✅ `PCE-26` `checklist-cloud-api.service.ts` envia o campo (24/12/2026)
+- ✅ `PCE-27` `checklist-cloud-autosave.service.ts` guarda o estado, com ausente igual a permitido (FE-T15) (24/12/2026)
+- ✅ `PCE-28` `checklist-autosave.service.ts` expõe o estado e repassa o campo (24/12/2026)
 
 ### PCE-F2: opção do dono
 
-- ⬜ `PCE-29` Opção na criação do link
-- ⬜ `PCE-30` Opção no link ativo, com efeito imediato e retorno ao valor salvo em caso de falha (FE-T14)
-- ⬜ `PCE-31` `export-page` repassa o campo ao gerar, regenerar e alternar (FE-T16)
-- ⬜ `PCE-32` Selo com o estado atual do link
+- ✅ `PCE-29` Opção na criação do link (24/12/2026)
+- ✅ `PCE-30` Opção no link ativo, com efeito imediato e retorno ao valor salvo em caso de falha (FE-T14) (24/12/2026)
+- ✅ `PCE-31` `export-page` repassa o campo ao gerar, regenerar e alternar (FE-T16) (24/12/2026)
+- ✅ `PCE-32` Selo com o estado atual do link (24/12/2026)
 
 ### PCE-F3: página compartilhada
 
-- ⬜ `PCE-33` `partnerExportBlocked`
-- ⬜ `PCE-34` Etapa de exportação e cópia fora da tela não renderizadas
-- ⬜ `PCE-35` Cinco métodos protegidos
-- ⬜ `PCE-36` Aviso no `@media print` e interceptação do atalho
-- ⬜ `PCE-37` Diretiva de proteção e CSS na pré-visualização
-- ⬜ `PCE-38` Aviso na tela, subtítulo e etapa de estilo com textos de leitura
+- ✅ `PCE-33` `partnerExportBlocked` (24/12/2026)
+- ✅ `PCE-34` Etapa de exportação e cópia fora da tela não renderizadas (24/12/2026)
+- ✅ `PCE-35` Cinco métodos protegidos (24/12/2026)
+- ✅ `PCE-36` Aviso no `@media print` e interceptação do atalho (24/12/2026)
+- ✅ `PCE-37` Diretiva de proteção e CSS na pré-visualização (24/12/2026)
+- ✅ `PCE-38` Aviso na tela, subtítulo e etapa de estilo com textos de leitura (24/12/2026)
 
 ### PCE-F4: QA frontend
 
-- ⬜ `PCE-39` FE-T01 a FE-T16
-- ⬜ `PCE-40` `tsc` (app e spec), Prettier, `check:i18n`, `test:ci` e `build:prod`
+- ✅ `PCE-39` FE-T01 a FE-T16 (24/12/2026)
+- ✅ `PCE-40` `tsc` (app e spec), Prettier, `check:i18n`, `test:ci` e `build:prod` (24/12/2026)
 - ⬜ `PCE-41` Manual em desktop e com leitor de tela
 - ⬜ `PCE-42` Manual em Android, iPhone e PWA
 
 ### INT: integração e fechamento
 
-- ⬜ `PCE-43` Dono bloqueia, a pessoa recarrega: sem exportação, impressão só com aviso, sem seleção
-- ⬜ `PCE-44` Dono libera sem trocar o link, a pessoa recarrega: exportação volta
-- ⬜ `PCE-45` Link criado antes da migration continua permitindo exportar
-- ⬜ `PCE-46` `/checklist/export` sem regressão para o dono
-- ⬜ `PCE-51` Documentos vivos: `README.md` (regra 8), `ARCHITECTURE.md` (seções 5.3, 5.5 e 11), `README-TECNICO.md` (contrato de share), `CHANGELOG.md` e números de testes e chaves i18n
+- ✅ `PCE-43` Dono bloqueia, a pessoa recarrega: sem exportação, impressão só com aviso, sem seleção (E2E, 24/12/2026)
+- ✅ `PCE-44` Dono libera sem trocar o link, a pessoa recarrega: exportação volta (E2E, 24/12/2026)
+- ✅ `PCE-45` Link criado antes da migration continua permitindo exportar (E2E, 24/12/2026)
+- ✅ `PCE-46` `/checklist/export` sem regressão para o dono (E2E, 24/12/2026)
+- ✅ `PCE-51` Documentos vivos: `README.md` (regra 8), `ARCHITECTURE.md` (seções 5.3, 5.5 e 5.6), `README-TECNICO.md` (contrato de share), `CHANGELOG.md` e números de testes e chaves i18n (24/12/2026)
 - ⬜ `PCE-52` Revisão final, stage parcial conforme [GIT_STAGING_GUIDELINES.md](../../GIT_STAGING_GUIDELINES.md) e pasta movida para `done/` com autorização do PO
 
 ---
@@ -163,6 +163,17 @@ flowchart LR
   - campo ausente poderia aparecer como bloqueado no frontend;
   - a opção de perfil do painel, usada como referência no plano, não aparece na tela;
   - textos em espanhol usavam "socio", que significa sócio de negócio.
+- **24/12/2026 (implementação):** decisões confirmadas pelo PO (todos os padrões aprovados) e ondas `PCE-B0` a `PCE-B3` e `PCE-F0` a `PCE-F4` (automatizadas) implementadas. Migration `20261225011544_AddShareAllowPartnerExport` gerada e **aplicada no PostgreSQL** via `dotnet ef database update --configuration Release --no-build` (`Done.`).
+  - **Backend (`Release`):** build `0` avisos / `0` erros; `KinkConsentManager.Core.Tests` `1149` aprovados / `0` falhas; `KinkConsentManager.API.Tests` `154` aprovados / `0` falhas.
+  - **Frontend:** `tsc` (app/spec) `0` erros; `check:i18n` `926` chaves sincronizadas nos 3 idiomas; `prettier --check` aprovado; `test:ci` `266/267` suítes (`2458/2459` testes) na corrida completa — única falha em `shared-checklist-page.component.spec.ts` por ausência de `use('pt-BR')` corrigida e revalidada (`16/16` aprovados); cobertura `92.57%` Statements / `80.49%` Branches / `93.02%` Functions / `92.43%` Lines; `build:prod` aprovado (`10.488s`).
+  - **Observação:** `git status` preserva tudo sem commit/push/branch (`R-GOV-GIT`); achado de expiração no cache (levantamento, seção 12) mantido fora desta entrega.
+- **24/12/2026 (ajuste adicional — persistência de UI no checklist):** adicionada persistência em `localStorage` (`kcm_checklist_chrome_v1`, via `UserPreferencesRepository`) do estado expandir/ocultar de **modo de visualização**, **progresso** e **legenda da escala** na tela de preenchimento (`ChecklistPageComponent`, componentes mantidos *Dumb* com `model<boolean>`). Padrões preservados: `viewSectionExpanded: false`, `progressExpanded: false`, `legendExpanded: true`. Validado com `tsc` (app/spec) sem erros, Prettier aprovado e **5/5 suítes Jest** do escopo (`user-preferences.repository`, `checklist-view-section`, `checklist-progress-bar`, `checklist-legend-section` e `checklist-page`: `31/31`).
+
+- **24/12/2026 (revisão, correções e QA):** FE-T06 passou a conferir que nenhum serviço de exportação é chamado, e BE-T04 que o cache não é invalidado; `UpdateExistingShareOptionsAsync` caiu de 8 para 6 parâmetros; `kcm_checklist_chrome_v1` é apagada na exclusão da conta. Suíte completa: 267 suítes / 2462 testes no frontend, 1149 Core + 154 API no backend, sem falhas. E2E no Chrome com PostgreSQL descartável: bloquear, liberar com o mesmo endereço, falha da API, impressão emulada, largura de celular e exportação do dono. Uma das execuções teve um tempo esgotado no roteiro, não repetido e sem causa confirmada.
+- **24/12/2026 (importação e restauração):** importação de backup em checklist sem respostas da pessoa; rascunho do navegador igual ao da conta passa a ser aplicado antes de apagado; correção de B1 (conflito falso ao abrir o preenchimento com o envio do arquivo em voo), pendências deixam de ser marcadas como salvas e a conta é consultada de novo antes de substituir o registro. Frontend: `tsc`, Prettier, `check:i18n` e `test:ci` (267 suítes / 2502 testes) sem falhas. Depois, correção de B2 (edição feita durante o envio lento da importação não é mais dada como salva) e aviso neutro com o envio em curso: `check:i18n` 927 chaves e `test:coverage` 267 suítes / 2507 testes sem falhas. **QA desta rodada: pendente.**
+- **25/12/2026 (QA reprovado e correções):** o QA desta data reprovou a rodada. O cenário 9 (resposta alterada menos de 2,5 s antes de sair da tela) é comportamento aceito pelo PO em 25/12/2026, sem correção. Corrigidos: conflito falso com conteúdo igual (10), com `origin` e `reviewStatus` preservados na importação; aviso fiel quando o arquivo é descartado (8B); "Limpar tudo" com envio em voo ou exclusão com falha; resposta alterada durante o envio do login; "Iniciar novo" consulta a conta antes de apagar. Frontend: `tsc`, Prettier, `check:i18n` (930 chaves) e `test:coverage` (268 suítes / 2530 testes) sem falhas. **Reexecução do QA: pendente.**
+- **25/12/2026 (ajustes pós-revisão):** preenchimento pausado enquanto a conta é consultada ou quando a consulta falha, limite de 15 s nas consultas à conta, sem segunda confirmação em "Iniciar novo" por salvamento da própria aba e entrada só com `origin`/`reviewStatus` descartada na importação. Frontend: `tsc`, Prettier, `check:i18n` (931 chaves) e `test:coverage` (268 suítes / 2539 testes) sem falhas. **QA: pendente.**
+- **25/12/2026 (proteções antes do QA):** nenhum envio de respostas quando a consulta da conta falha; restauração e salvamento descartados quando a sessão termina (LGPD); foco preservado em "Tentar novamente". Frontend: `tsc`, Prettier, `check:i18n` (931 chaves) e `test:coverage` (268 suítes / 2547 testes) sem falhas. **QA: pendente.**
 
 ---
 

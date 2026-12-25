@@ -46,7 +46,8 @@ import {
 
 /**
  * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe a edição (passo 1) e o modo de preenchimento
- * (passo 2) antes de seguir para `/checklist/fill`. Sem conta, o passo 0 permite restaurar um backup JSON.
+ * (passo 2) antes de seguir para `/checklist/fill`. O passo 0 permite restaurar um backup JSON sem conta
+ * ou com a conta ainda sem respostas.
  */
 /** Rótulo de "migrar e continuar" do botão expresso, por modo. */
 const EXPRESS_MIGRATE_KEYS: Record<ChecklistViewMode, string> = {
@@ -171,8 +172,15 @@ export class ChecklistStartPageComponent implements OnInit {
   protected readonly loadError = signal<boolean>(false);
   /** Indica se uma importação de rascunho JSON está em andamento. */
   protected readonly isImportingJson = signal<boolean>(false);
-  /** Restaurar backup é só para quem está sem conta: com conta, as respostas ficam salvas on-line. */
-  protected readonly canImportBackup = computed<boolean>(() => !this.autosave.isOnlineMode());
+  /**
+   * Restaurar backup: sempre sem conta; com conta, só depois de confirmar que ela não tem respostas (o
+   * pré-preenchimento do perfil não conta), para nunca substituir um checklist salvo.
+   */
+  protected readonly canImportBackup = computed<boolean>(
+    () =>
+      !this.autosave.isOnlineMode() ||
+      (this.autosave.isAccountChecked() && !this.hasStartedChecklist()),
+  );
 
   /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
@@ -393,7 +401,7 @@ export class ChecklistStartPageComponent implements OnInit {
       if (validation.valid && validation.draft) {
         const imported = await this.checklistSession.importDraft(validation.draft);
         if (imported !== 'imported') {
-          return; // cancelada na confirmação ou recusada (o serviço já avisou); nada mudou
+          return; // cancelada, recusada ou descartada no conflito (o serviço já avisou)
         }
         this.checklistState.confirmStartMode();
         this.telemetry.trackEvent('checklist_json_imported', {
@@ -401,16 +409,7 @@ export class ChecklistStartPageComponent implements OnInit {
           status: 'success',
           processed_in_worker: String(outcome.processedInWorker),
         });
-        this.feedbackHost.success(
-          `${importTitle} — ${this.translateWithFallback(
-            'importSuccess',
-            'Rascunho JSON importado e restaurado com sucesso.',
-          )}`,
-          {
-            actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
-            duration: 4000,
-          },
-        );
+        this.notifyImported(importTitle);
         void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
         return;
       }
@@ -454,6 +453,41 @@ export class ChecklistStartPageComponent implements OnInit {
     } finally {
       this.isImportingJson.set(false);
     }
+  }
+
+  /**
+   * Avisa o resultado da importação. Com o envio à conta ainda em curso (limite de espera vencido ou conflito aberto),
+   * o aviso é neutro; se o envio falhou, é o da falha. Só há aviso de sucesso sem nada em curso nem em erro.
+   */
+  private notifyImported(importTitle: string): void {
+    const action = { actionLabel: this.translateWithFallback('notificationOkAction', 'OK') };
+    if (this.autosave.isOnlineMode() && this.autosave.isSaving()) {
+      this.feedbackHost.info(
+        `${importTitle} — ${this.translateWithFallback(
+          'importSavingToAccount',
+          'Suas respostas voltaram e ainda estão sendo salvas na sua conta.',
+        )}`,
+        { ...action, duration: 6000 },
+      );
+      return;
+    }
+    if (this.autosave.isOnlineMode() && this.autosave.syncError()) {
+      this.feedbackHost.error(
+        `${importTitle} — ${this.translateWithFallback(
+          'autosaveOnlineError',
+          'Não foi possível salvar on-line. Tente novamente.',
+        )}`,
+        { ...action, duration: 6000 },
+      );
+      return;
+    }
+    this.feedbackHost.success(
+      `${importTitle} — ${this.translateWithFallback(
+        'importSuccess',
+        'Rascunho JSON importado e restaurado com sucesso.',
+      )}`,
+      { ...action, duration: 4000 },
+    );
   }
 
   /** Carrega o catálogo de cada edição oferecida (sem ativá-la) só para contar as perguntas. */

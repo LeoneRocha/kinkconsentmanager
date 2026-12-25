@@ -128,6 +128,7 @@ describe('ChecklistStartPageComponent', () => {
         quickFillButton: 'Preenchimento Rápido',
         importJson: 'Importar JSON',
         importSuccess: 'Rascunho JSON importado e restaurado com sucesso.',
+        importSavingToAccount: 'Suas respostas voltaram e ainda estão sendo salvas na sua conta.',
         importErrorInvalidJson: 'Arquivo inválido.',
         importErrorIncompatibleVersion: 'Versão do schema incompatível.',
         notificationOkAction: 'OK',
@@ -300,6 +301,10 @@ describe('ChecklistStartPageComponent', () => {
     });
     fileInput.dispatchEvent(new Event('change'));
     await fixture.whenStable();
+    // A importação espera a gravação (cifrada, fora do controle do `whenStable`) antes de navegar.
+    for (let attempt = 0; attempt < 50 && navigateSpy.mock.calls.length === 0; attempt += 1) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
 
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
     expect(checklistState.hasConfirmedStartMode()).toBe(true);
@@ -346,7 +351,7 @@ describe('ChecklistStartPageComponent', () => {
 
   // Cenário: Importação de JSON válido que a sessão cancela (confirmação de subida) ou recusa (regra de edições).
   // Objetivo: Nada muda: sem autosave, sem toast de sucesso, sem telemetria de importação e sem navegação.
-  it.each(['cancelled', 'refused'] as const)(
+  it.each(['cancelled', 'refused', 'discarded'] as const)(
     'should not save, toast, track nor navigate when the session %s the import',
     async (outcome) => {
       // Arrange
@@ -387,6 +392,86 @@ describe('ChecklistStartPageComponent', () => {
       expect(checklistState.hasConfirmedStartMode()).toBe(false);
     },
   );
+
+  // Cenário: a importação termina, mas o envio à conta falhou.
+  // Objetivo: aviso da falha em vez do sucesso; o preenchimento abre com as respostas em memória.
+  it('should report the save failure instead of success after importing', async () => {
+    // Arrange
+    await setup(() => of(MOCK_SCHEMA), { authenticated: true });
+    jest
+      .spyOn(TestBed.inject(ChecklistSessionService), 'importDraft')
+      .mockResolvedValue('imported');
+    TestBed.inject(ChecklistCloudAutosaveService)['syncErrorSignal'].set(true);
+    const successSpy = jest.spyOn(feedbackHost, 'success');
+    const errorSpy = jest.spyOn(feedbackHost, 'error');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const content = JSON.stringify({
+      schemaVersion: '1.0.0',
+      exportedAt: '2026-11-25T00:00:00.000Z',
+      language: 'pt-BR',
+      answers: { item_safeword: { selectedOption: 'opt_traffic' } },
+    });
+    const file = new File([content], 'draft.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+    await render();
+
+    // Act
+    await fixture.componentInstance['onImportJsonFile'](file);
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Não foi possível salvar on-line'),
+      expect.objectContaining({ duration: 6000 }),
+    );
+    expect(successSpy).not.toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalled();
+  });
+
+  // Cenário: a importação libera a tela com o envio à conta ainda em curso, ou já confirmado.
+  // Objetivo: aviso neutro enquanto a conta não confirmou; sucesso quando a gravação terminou.
+  it.each([
+    ['still being sent', true],
+    ['confirmed', false],
+  ])('should report the import as %s', async (_label, isSaving) => {
+    // Arrange
+    await setup(() => of(MOCK_SCHEMA), { authenticated: true });
+    jest
+      .spyOn(TestBed.inject(ChecklistSessionService), 'importDraft')
+      .mockResolvedValue('imported');
+    const successSpy = jest.spyOn(feedbackHost, 'success');
+    const infoSpy = jest.spyOn(feedbackHost, 'info');
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const content = JSON.stringify({
+      schemaVersion: '1.0.0',
+      exportedAt: '2026-11-25T00:00:00.000Z',
+      language: 'pt-BR',
+      answers: { item_safeword: { selectedOption: 'opt_traffic' } },
+    });
+    const file = new File([content], 'draft.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+    await render();
+    autosaveService['isSavingSignal'].set(isSaving);
+
+    // Act
+    await fixture.componentInstance['onImportJsonFile'](file);
+
+    // Assert
+    const [expected, other] = isSaving ? [infoSpy, successSpy] : [successSpy, infoSpy];
+    expect(expected).toHaveBeenCalledWith(
+      expect.stringContaining(
+        isSaving ? 'ainda estão sendo salvas' : 'importado e restaurado com sucesso',
+      ),
+      expect.objectContaining({ actionLabel: 'OK' }),
+    );
+    expect(other).not.toHaveBeenCalled();
+  });
 
   // Cenário: Usuário autenticado acessa /checklist ("Como você prefere preencher o checklist?") com dados salvos em UserKinkCheclists.
   // Objetivo: Hidratar respostas on-line, exibir "Progresso salvo na sua conta" e todos os 4 botões com "Continuar neste modo".

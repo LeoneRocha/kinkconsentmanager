@@ -60,6 +60,7 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// <param name="ShareExpiredAtUtc">Data/hora UTC em que o link expirou (quando aplicável).</param>
 /// <param name="ServerUtcNow">Relógio UTC do servidor para contagem regressiva precisa.</param>
 /// <param name="VersionType">Versão do checklist inteiro (Mínima = 0).</param>
+/// <param name="ShareAllowPartnerExport">Indica se o link ativo permite que quem o abrir exporte ou imprima (padrão <c>true</c>).</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -83,7 +84,8 @@ public sealed record UserKinkChecklistDto(
     string? ShareStatus = null,
     DateTime? ShareExpiredAtUtc = null,
     DateTime? ServerUtcNow = null,
-    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal);
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal,
+    bool ShareAllowPartnerExport = true);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
@@ -95,11 +97,16 @@ public sealed record UserKinkChecklistDto(
 /// Quando true, grava snapshot Zero-PII do perfil no link; quando false, exclui explicitamente;
 /// quando null/omitido, aplica a preferência padrão do perfil (<c>IncludeProfileInShareByDefault</c>) na criação/regeneração ou mantém o link atual.
 /// </param>
+/// <param name="AllowPartnerExport">
+/// Quando informado, define se quem abrir o link pode exportar ou imprimir o checklist;
+/// quando null/omitido, usa <c>true</c> na criação ou mantém o valor atual ao regenerar/atualizar.
+/// </param>
 public sealed record GenerateChecklistShareRequestDto(
     bool Regenerate = false,
     string? ExpiresPreset = null,
     DateTime? ExpiresAtUtc = null,
-    bool? IncludeProfile = null);
+    bool? IncludeProfile = null,
+    bool? AllowPartnerExport = null);
 
 /// <summary>
 /// Requisição para atualizar apenas rótulo e/ou expiração do link ativo (plano pago).
@@ -123,6 +130,7 @@ public sealed record UpdateChecklistShareMetadataRequestDto(
 /// <param name="ExpiresAtUtc">Expiração UTC (null = sem expiração).</param>
 /// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires.</param>
 /// <param name="IncludeProfile">Indica se o snapshot do perfil está incluído neste link.</param>
+/// <param name="AllowPartnerExport">Indica se quem abrir o link pode exportar ou imprimir o checklist.</param>
 public sealed record ChecklistShareDto(
     Guid ShareToken,
     bool IsShareEnabled,
@@ -131,7 +139,8 @@ public sealed record ChecklistShareDto(
     string Label,
     DateTime? ExpiresAtUtc,
     bool CanEditShareMetadata,
-    bool IncludeProfile = false);
+    bool IncludeProfile = false,
+    bool AllowPartnerExport = true);
 
 /// <summary>Valores canônicos de <see cref="UpdateChecklistShareMetadataRequestDto.ExpiresPreset"/>.</summary>
 public static class ChecklistShareExpiresPresets
@@ -200,6 +209,7 @@ public sealed record SharedProfilePublicDto(
 /// <param name="Profile">Snapshot público opt-in das preferências do perfil (nulo se não incluso).</param>
 /// <param name="ExpiresAtUtc">Data/hora UTC de expiração do link compartilhado (nulo quando não expira).</param>
 /// <param name="VersionType">Versão do checklist inteiro, para a página escolher o catálogo.</param>
+/// <param name="AllowPartnerExport">Indica se quem abrir o link pode exportar ou imprimir o checklist.</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,
@@ -209,4 +219,5 @@ public sealed record SharedChecklistPublicDto(
     string Owner,
     SharedProfilePublicDto? Profile = null,
     DateTime? ExpiresAtUtc = null,
-    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal);
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal,
+    bool AllowPartnerExport = true);

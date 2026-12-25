@@ -144,6 +144,7 @@
     "checklistImportEditionUnsupported": "This file is from an edition the app can't open yet. Nothing was imported.",
     "checklistImportUpgradeConfirmMessage": "This file is from the Complete Edition. When you import it, your current answers will be replaced by the ones in the file, and you won't be able to go back to the Minimal Edition.",
     "checklistStartNewConfirmMessage": "Your current answers will be erased from this device. If you are signed in to your account, the copy saved online will be erased too, and your share link will stop working. To keep a copy, download a backup (JSON) before you continue.",
+    "checklistStartNewUnseenMessage": "Your account has saved answers that are not shown on this screen. If you start a new checklist, they will be deleted and the shared link will stop working. To see them first, cancel and reload the page.",
     "checklistUpgradeConfirmMessage": "Answers kept: {{answered}}. New unanswered questions: {{newCount}}. You won't be able to go back to the Minimal edition.",
     "checklistUpgradeSuccess": "{{edition}} edition enabled. Your answers were kept.",
     "checklistUpgradeError": "We couldn't change the edition. Please try again.",
