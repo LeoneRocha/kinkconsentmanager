@@ -1,80 +1,62 @@
 # KinkConsentManager
 
-Este arquivo é lido pelo Claude Code e pelos subagentes em `.claude/agents/` ao iniciar.
-
-Antes de planejar, implementar ou revisar, leia os documentos do projeto e confirme o que o código ativo faz. Não assuma estrutura, teste ou regra só por este resumo.
+Vale para o Claude Code e os subagentes de `.claude/agents/`. Confirme no código ativo antes de planejar, implementar ou revisar.
 
 ## Leitura obrigatória
 
-Leia nesta ordem e use o documento certo para cada decisão:
+Localize os títulos com Grep (`^#`) e leia só as seções ligadas à tarefa. Se o subagente definir leitura própria, ela substitui esta.
 
-1. `docs/README.md` — propósito, funcionalidades entregues, regras de negócio e jornada das telas.
-2. `docs/ARCHITECTURE.md` — camadas, pastas, contratos, rotas, i18n, persistência, exportação e backend.
-3. `docs/PROJECT_GUIDELINES.md` — regras obrigatórias de implementação, testes, i18n, componentes 4+1 e governança.
-4. `docs/README-TECNICO.md` — stack viva, comandos, portas, testes, containers e guias técnicos.
+1. `docs/README.md`: funcionalidades entregues, regras de negócio e jornada das telas.
+2. `docs/ARCHITECTURE.md`: camadas, contratos, rotas, i18n, persistência, exportação e backend.
+3. `docs/PROJECT_GUIDELINES.md`: antes de planejar, alterar ou revisar código, leia as seções 1.4 a 1.7 (`R-GOV-*`) e 6 (padrões), mais 3 (backend), 4 (frontend) ou 5 (testes).
+4. `docs/README-TECNICO.md`: stack, comandos, portas e containers.
+5. `docs/Features/**/<Feature>/`: quando o pedido citar uma feature.
 
-Se um pedido citar uma feature, leia também a pasta correspondente em `docs/Features/` antes de alterar código.
+Em divergência, prevalece nesta ordem: código ativo; `PROJECT_GUIDELINES.md`; `ARCHITECTURE.md` e `docs/Features/`; guias de `docs/SonarAndUpdate/{Frontend,Backend}/`; `docs/Blueprint.md` (só o que ainda não foi entregue).
 
-## Hierarquia
+## Estrutura
 
-Quando os documentos divergirem:
-
-1. Código ativo em `frontend/` e `backend/`.
-2. `docs/PROJECT_GUIDELINES.md`.
-3. `docs/ARCHITECTURE.md` e as specs em `docs/Features/`.
-4. Guias em `docs/Frontend/` e `docs/Backend/`.
-5. `docs/Blueprint.md`, só para o que ainda não foi entregue.
-
-## Estrutura que o trabalho deve seguir
-
-- `frontend/`: SPA Angular 22. Camadas em `frontend/src/app/`: `core/`, `layouts/`, `shared/` e `features/`.
-- Traduções em `frontend/src/assets/i18n/`: `common/`, `questions/`, `questions/groups/` e `pages/`.
-- Schema do checklist em `frontend/src/assets/schemas/checklist-v1.json`.
-- `backend/`: API .NET 10 em `backend/APIs/KinkConsentManager.API`, domínio em `backend/Core/KinkConsentManager.Core`, testes em `backend/APIs/KinkConsentManager.API.Tests` e `backend/Core/KinkConsentManager.Core.Tests`.
-- Mensagens da API em `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`.
+- `frontend/`: SPA Angular 22, com `core/`, `layouts/`, `shared/` e `features/` em `frontend/src/app/`.
+- i18n do frontend: `frontend/src/assets/i18n/`.
+- Catálogo do checklist: `checklist-v1.json` (Mínima) e `checklist-v1-complete.json` (Completa), em `frontend/src/assets/schemas/`.
+- `backend/`: API .NET 10 em `APIs/KinkConsentManager.API`, domínio em `Core/KinkConsentManager.Core`; os testes ficam ao lado, com sufixo `.Tests`.
+- Mensagens da API: `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`.
 
 ## Regras que não podem ser puladas
 
 - Código, símbolos e nomes de testes em inglês. Documentação e comentários de cenário em português.
 - Textos visíveis, `aria-label` e `title` somente em i18n, com paridade em `pt-BR`, `en-US` e `es-ES`.
 - Componente novo ou refatorado no padrão 4+1, com `OnPush` e sem template inline.
-- Testes Jest no frontend e NUnit no backend acompanham a alteração. Use os padrões AAA, tokens de teste e `fixture.componentRef.setInput(...)` descritos nas diretrizes.
-- Não versionar segredos. `appsettings.Development.json` é local e não entra no diff.
-- Não executar `git commit`, `git push`, criar branch ou abrir Pull Request.
+- Testes Jest (frontend) e NUnit (backend) acompanham a alteração, em AAA; no Jest, use `fixture.componentRef.setInput(...)`.
+- Não versionar segredos nem expô-los em relatórios, assim como dados pessoais e respostas de usuários (LGPD): cite só `arquivo:linha` ou o campo. `appsettings.Development.json` é local e não entra no diff.
+- `R-GOV-GIT`: não executar `git commit`, `push`, `reset` ou `checkout`, criar branch ou abrir PR. Stage só a pedido do usuário, conforme `docs/GIT_STAGING_GUIDELINES.md`.
 
 ## Comandos oficiais
 
-No Windows, use `npm.cmd`, `npx.cmd` e `ng.cmd`. Os detalhes estão em `docs/PROJECT_GUIDELINES.md` e `docs/README-TECNICO.md`.
-
-Frontend, em `frontend/`:
+No Windows, use `npm.cmd`, `npx.cmd` e `ng.cmd`.
 
 ```powershell
+# em frontend/
 npx.cmd tsc -p tsconfig.app.json --noEmit
 npx.cmd tsc -p tsconfig.spec.json --noEmit
 npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"
 npm.cmd run check:i18n
+npm.cmd run catalog:uids -- --check   # só se o catálogo mudou
 npm.cmd run test:ci
 npm.cmd run test:coverage
 npm.cmd run build:prod
-```
 
-Backend, em `backend/`:
-
-```powershell
+# em backend/
 dotnet build KinkConsentManager.sln -c Release
 dotnet test KinkConsentManager.sln -c Release
 ```
 
-Rode só os comandos do escopo alterado quando a mudança for localizada, e a suíte completa quando a alteração cruzar camadas, i18n, schema ou contratos.
+Mudança localizada: rode só o escopo alterado. Mudança que cruza camadas, i18n, schema ou contratos: suíte completa.
 
 ## Subagentes
 
-- `arquiteto`: lê a documentação e o código, mapeia impacto e entrega o plano. Não altera arquivos.
-- `implementador`: implementa o plano aprovado seguindo a documentação e valida build e testes do escopo afetado.
-- `auxiliar`: executa a validação oficial (build, testes e teste de subida) uma vez por entrega e reporta; não corrige.
-- `ux`: revisão de UX/UI (beleza, facilidade, fluidez e responsividade Android/iPhone/PWA) após alterações de frontend do `implementador`. Não altera arquivos. Só é acionado com aprovação explícita no prompt do Product Owner (usuário).
-- `revisor`: lê a documentação, inspeciona `git diff` e `git status` e aponta desvios. Não altera arquivos.
-- `qa`: sobe a aplicação e executa testes de integração/E2E, reportando APROVADO ou REPROVADO. Não altera arquivos.
-- `especialista`: só em casos críticos; investiga a causa raiz e sugere correções priorizadas. Não altera arquivos. Só é acionado com aprovação explícita do usuário.
+Fluxo, detalhado em `.claude/agents/orquestrador.md`: `arquiteto` → aprovação do usuário → `implementador` → [`ux`] → `auxiliar` → [`qa`] → `revisor` → commit manual do usuário.
 
-Fluxo: arquiteto → implementador → [ux (se frontend e aprovado explicitamente pelo PO)] → auxiliar (validação) → qa (quando aplicável) → revisor → commit manual.
+- Só o `implementador` corrige código e testes; issues de Sonar, Roslyn ou TypeScript em lote vão ao `sonar`.
+- `ux` e `especialista` exigem aprovação explícita do usuário (Product Owner) a cada acionamento.
+- Conduta comum: sem `Edit`/`Write`, não altere arquivos por nenhum meio; achados e falhas com `arquivo:linha` e sem logs longos; arquivos temporários só no scratchpad; brief incompleto, diga o que falta e pare.

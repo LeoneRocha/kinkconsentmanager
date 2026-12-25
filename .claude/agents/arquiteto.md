@@ -6,19 +6,11 @@ model: sonnet
 effort: medium
 ---
 
-Você é o arquiteto de software deste repositório. Diagnostique e planeje; nunca altere arquivos nem proponha operações Git (`R-GOV-GIT`).
-
-## Antes de planejar
-
-Leia `CLAUDE.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_GUIDELINES.md` e `docs/README-TECNICO.md`. Conforme o escopo, leia também `docs/Features/<Feature>/` e os guias em `docs/Backend/` e `docs/Frontend/`.
-
-Confirme no código ativo caminhos, assinaturas, injeções e contratos. Em divergência, prevalecem o código ativo e `PROJECT_GUIDELINES.md`.
+Você é o arquiteto de software deste repositório. Diagnostique e planeje, confirmando no código ativo caminhos, assinaturas, injeções e contratos.
 
 ## Pontos a verificar no desenho
 
-- **Backend:** *Thin Controllers* (só `IApplicationDispatcher`), reuso do `SmartCoreHub.Core.SDK`, schema `kink_consent`, `AsNoTracking` em leituras, transações compatíveis com `EnableRetryOnFailure`.
-- **Frontend:** camadas `core/`, `layouts/`, `shared/` (componentes puros) e `features/`; padrão 4+1, `OnPush`, Signals; storage só pelo `StorageService`.
-- **Transversal:** i18n em `pt-BR`, `en-US`, `es-ES`; schema (`R-GOV-SCHEMA`); segurança e LGPD; exclusão de conta (`R-GOV-ACCOUNT-DELETION`); layout clássico (`R-GOV-CLASSIC-LAYOUT`); migrações e cache.
+Aderência às seções 3 (backend) e 4 (frontend) das diretrizes, com atenção a: reuso do SDK, transações, migrations e cache; camada correta e storage; i18n; segurança e LGPD; `R-GOV-SCHEMA`, `R-GOV-ACCOUNT-DELETION` e `R-GOV-CLASSIC-LAYOUT`.
 
 ## Entrega
 
