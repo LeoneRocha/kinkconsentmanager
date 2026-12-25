@@ -111,9 +111,9 @@ flowchart LR
 
 ---
 
-## 6. Estratégia de compressão e criptografia no L2
+## 6. Estratégia de compressão e criptografia (L1 e L2)
 
-Por decisão do PO (25/12/2026), ao enviar para o L2 (`CustomDistributed` ou `Redis`), a entrada `SharedChecklistCacheEntry` é enviada **comprimida e criptografada** pelo `SmartCoreHub.Core.SDK`, para economizar espaço/banda e proteger também todos os metadados (`SchemaVersion`, `Language`, `VersionType`, `AllowPartnerExport`, `ExpiresAtUtc`) no cache distribuído.
+Por decisão do PO (25/12/2026), **tanto o L1 (`Memory`) quanto o L2 (`CustomDistributed` ou `Redis`)** recebem a entrada `SharedChecklistCacheEntry` **comprimida e criptografada** pelo `SmartCoreHub.Core.SDK` — no L1 para reduzir consumo de RAM no **Azure Container Apps**, e no L2 para economizar espaço/banda e proteger também todos os metadados (`SchemaVersion`, `Language`, `VersionType`, `AllowPartnerExport`, `ExpiresAtUtc`).
 
 ### 6.1. Valores reais dos enums no `SmartCoreHub.Core.SDK`
 
@@ -125,14 +125,14 @@ Por decisão do PO (25/12/2026), ao enviar para o L2 (`CustomDistributed` ou `Re
 > [!IMPORTANT]
 > **Atenção ao valor `4`:** em `ECryptoServiceType`, `4` significa **`None`** (sem criptografia). Para criptografia autenticada `AesGcm`, use **`2`** (ou o nome `"AesGcm"` no JSON).
 
-### 6.2. Como evitar dupla aplicação desnecessária
+### 6.2. Regras de aplicação e chave segregada
 
 - Os campos `AnswersJsonProtected`, `OwnerLoginProtected` e `ProfileSnapshotProtected` já vêm do PostgreSQL no envelope `KCM1` (`Zstd` + `AES-256-GCM`).
-- O registro inteiro `SharedChecklistCacheEntry` é entregue ao SDK com:
+- Tanto **L1 (`Memory`)** quanto **L2 (`CustomDistributed` / `Redis`)** são gravados com:
   - `Compression: 3` (`Zstd`) + `MinBytesToCompress: 1024` (o SDK só comprime quando o payload serializado ultrapassa o limiar);
-  - `CryptographyType: 2` (`AesGcm`) + `CryptographyKey: "<CHAVE_DEDICADA_CACHE_L2>"`.
-- **Chave obrigatoriamente segregada:** `L2Distributed:CryptographyKey` deve ser **outra chave**, distinta de `KcmCrypto:Kek` e de `TokenConfigurations:Secret`, permitindo rotacionar ou descartar o cache Redis/Upstash sem impacto nos dados do PostgreSQL.
-- **L1 (`Memory`):** permanece sem compressão/criptografia adicional, pois vive apenas na RAM do processo com TTL curto (`600s`).
+  - `CryptographyType: 2` (`AesGcm`) + `CryptographyKey`.
+- **Chave obrigatoriamente segregada (fallback L1 → L2):** `L1Memory:CryptographyKey` faz **fallback automático** para `L2Distributed:CryptographyKey` quando vazia, permitindo cadastrar **uma única chave dedicada de cache** no ambiente (ou chaves distintas se desejado). Nunca reutilizar `KcmCrypto:Kek` nem `TokenConfigurations:Secret`, para permitir rotacionar ou descartar o cache sem impacto nos dados do PostgreSQL.
+- **Promoção L2 → L1:** ao promover uma entrada lida do L2 para o L1, o serviço grava no L1 respeitando as mesmas opções de compressão e criptografia (com `TTL = Min(L1.ExpirationSeconds, restante)`).
 
 ---
 
@@ -171,7 +171,11 @@ Exemplo para `appsettings.json` (**sem segredos**; chaves e URLs reais ficam em 
       "L1Memory": {
         "Enabled": true,
         "Provider": "Memory",
-        "ExpirationSeconds": 600
+        "ExpirationSeconds": 600,
+        "Compression": 3,
+        "MinBytesToCompress": 1024,
+        "CryptographyType": 2,
+        "CryptographyKey": ""
       },
       "L2Distributed": {
         "Enabled": true,
@@ -210,7 +214,7 @@ O PO ainda não respondeu. O **padrão assumido** permite planejar e pode mudar 
 | D6 | Incluir `ExpiresAtUtc` em `SharedChecklistCacheEntry` e invalidar/atualizar cache no `PATCH`? | Sim | Corrige o achado da seção 12 de `ProtecaoCompartilhamentoExportacao` | ⬜ |
 | D7 | Manter retrocompatibilidade com a seção antiga `ChecklistSharing:Cache` se `MultiTierCache` não estiver presente? | Sim (fallback automático para `ExpirationMinutes` no L1) | Zero quebra em ambientes que ainda não atualizaram o `appsettings` | ⬜ |
 | D8 | Atualizar a documentação de variáveis do App Service (`GUIA_VARIAVEIS_APP_SERVICE.md`)? | Sim (já atualizado em 25/12/2026) | Governança operacional | ✅ |
-| D9 | Enviar ao L2 (`CustomDistributed`/`Redis`) comprimido e criptografado com chave segregada? | Sim (confirmado em 25/12/2026): `Compression: 3` (`Zstd`) + `MinBytesToCompress: 1024` + `CryptographyType: 2` (`AesGcm`) com chave exclusiva `L2Distributed:CryptographyKey` (nunca `KcmCrypto:Kek`) | Economiza espaço/banda no L2 e protege também os metadados com isolamento criptográfico | ✅ |
+| D9 | Comprimir e criptografar L1 (`Memory`) e L2 (`CustomDistributed`/`Redis`) com chave segregada? | Sim (atualizado em 25/12/2026): `Compression: 3` (`Zstd`) + `MinBytesToCompress: 1024` + `CryptographyType: 2` (`AesGcm`) em **ambos** (L1 economiza RAM no Azure Container Apps; `L1Memory:CryptographyKey` faz fallback para `L2Distributed:CryptographyKey`) | Economiza RAM/banda e protege dados e metadados em memória e no L2 com isolamento criptográfico | ✅ |
 
 ---
 
@@ -236,7 +240,7 @@ O PO ainda não respondeu. O **padrão assumido** permite planejar e pode mudar 
 ## 10. Privacidade, segurança e governança
 
 - **Dados em cache continuam protegidos:** `SharedChecklistCacheEntry` guarda apenas `AnswersJsonProtected`, `OwnerLoginProtected` e `ProfileSnapshotProtected` (envelopes `KCM1` — **nunca** texto plano no Redis/L2).
-- **Compressão e criptografia no L2:** configuradas via `Compression: 3` (`Zstd`), `MinBytesToCompress: 1024` e `CryptographyType: 2` (`AesGcm`) com chave exclusiva `L2Distributed:CryptographyKey` (separada de `KcmCrypto:Kek`). Atenção: `ECryptoServiceType.None = 4` no SDK.
+- **Compressão e criptografia em L1 e L2:** configuradas via `Compression: 3` (`Zstd`), `MinBytesToCompress: 1024` e `CryptographyType: 2` (`AesGcm`) com chave exclusiva do cache (`L1Memory:CryptographyKey` faz fallback para `L2Distributed:CryptographyKey`, separada de `KcmCrypto:Kek`). Atenção: `ECryptoServiceType.None = 4` no SDK.
 - **Logs sanitizados:** registrar somente prefixo de 8 caracteres do `ShareToken` e nome da camada (`L1_Memory` / `L2_Distributed`), nunca valores ou chaves.
 - **Exclusão de conta (`R-GOV-ACCOUNT-DELETION`):** `AccountService.DeleteAccountAsync` continua invalidando os tokens do usuário via `ISharedChecklistCacheService.InvalidateAsync`, agora limpando L1 + L2.
 - **Sem segredos no Git:** `ConnectionString`, `Token` e `CryptographyKey` permanecem vazios em `appsettings.json`.

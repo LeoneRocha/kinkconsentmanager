@@ -109,6 +109,8 @@ export class ChecklistCloudAutosaveService {
 
   /** Evita repetir a restauração na mesma sessão, salvo quando forçada. */
   private readonly hasAttemptedRestoreSignal = signal<boolean>(false);
+  /** Sessão em que a conta já respondeu o que tem; fora dela nenhum envio de respostas sai. */
+  private accountKnownSession: number | null = null;
   /** A última consulta achou respostas na conta que não chegaram ao estado. */
   private readonly hasUnappliedRemoteAnswersSignal = signal<boolean>(false);
   /** Restauração em curso, reaproveitada por chamadas concorrentes. */
@@ -296,7 +298,8 @@ export class ChecklistCloudAutosaveService {
       return this.restoreInFlight.promise;
     }
 
-    if (this.hasAttemptedRestoreSignal()) {
+    // Consulta feita em outra sessão não vale para esta.
+    if (this.hasAttemptedRestoreSignal() && this.accountKnownSession === session) {
       const hasAnswers = Object.keys(this.checklistState.answers()).length > 0;
       return {
         restored: hasAnswers,
@@ -410,6 +413,7 @@ export class ChecklistCloudAutosaveService {
    * Limpa o estado de sincronização remota ao encerrar a sessão autenticada.
    */
   resetSessionState(): void {
+    this.accountKnownSession = null;
     this.remoteVersionSignal.set(null);
     this.syncErrorSignal.set(false);
     this.isRestoringSignal.set(false);
@@ -424,6 +428,7 @@ export class ChecklistCloudAutosaveService {
    * consultada: uma nova restauração compararia o registro recém-criado com o que ainda está sendo enviado.
    */
   adoptStartedVersion(version: number): void {
+    this.accountKnownSession = this.auth.sessionVersion;
     this.remoteVersionSignal.set(version);
     this.hasAttemptedRestoreSignal.set(true);
     this.hasRestoreFailedSignal.set(false);
@@ -454,6 +459,7 @@ export class ChecklistCloudAutosaveService {
       const localDraft = await this.readPendingAnonymousDraft();
       const remote = await remotePromise;
       this.assertSameSession(session);
+      this.accountKnownSession = session;
 
       if (!remote) {
         const created = await this.handleMissingRemoteChecklist(localDraft, session);
@@ -759,6 +765,10 @@ export class ChecklistCloudAutosaveService {
       return null;
     }
     const session = this.auth.sessionVersion;
+    // Conta nunca consultada nesta sessão também é desconhecida (ex.: sessão que chegou depois da tela abrir).
+    if (this.accountKnownSession !== session) {
+      return null;
+    }
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
     const answersJson = await this.buildAnswersJson(draft.answers);
     if (answersJson === null) {

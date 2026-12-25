@@ -14,6 +14,7 @@ import { APP_ROUTE_URLS } from '../routes';
 import {
   AUTH_SESSION_STORAGE_KEY,
   AuthService,
+  SESSION_LOCK_WAIT_MS,
   SESSION_HINT_STORAGE_KEY,
   SESSION_REFRESH_LOCK_NAME,
   SESSION_RESTORE_TIMEOUT_MS,
@@ -1020,29 +1021,66 @@ describe('AuthService', () => {
       expect(token).toBe('jwt-next');
     });
 
-    // Cenário: a aba que detém a trava congelou.
-    // Objetivo: passado o limite, esta aba renova sem a trava em vez de ficar parada.
+    /** Trava que nunca é concedida: só o abandono da espera a encerra. */
+    const busyLock = (): jest.Mock =>
+      jest.fn(
+        (_name: string, options: { signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            options.signal.addEventListener('abort', () => reject(new Error('AbortError')));
+          }),
+      );
+
+    // Cenário: a aba que detém a trava congelou ou a fila está longa.
+    // Objetivo: esta aba renova sem a trava, ainda dentro do prazo total.
     it('should refresh without the lock when another tab holds it for too long', async () => {
       jest.useFakeTimers();
-      stubLocks(
-        jest.fn(
-          (_name: string, options: { signal: AbortSignal }) =>
-            new Promise((_resolve, reject) => {
-              options.signal.addEventListener('abort', () => reject(new Error('AbortError')));
-            }),
-        ),
-      );
+      stubLocks(busyLock());
       setupTestBed();
       let token: string | undefined;
 
       service.refreshAccessToken().subscribe((value) => (token = value));
-      await jest.advanceTimersByTimeAsync(0);
+      await jest.advanceTimersByTimeAsync(SESSION_LOCK_WAIT_MS - 1);
       httpMock.expectNone(REFRESH_URL);
-      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS);
+      await jest.advanceTimersByTimeAsync(1);
       httpMock.expectOne(REFRESH_URL).flush(session());
       await jest.advanceTimersByTimeAsync(0);
 
       expect(token).toBe('jwt-next');
+    });
+
+    // Cenário: espera pela vez somada a uma API lenta.
+    // Objetivo: tudo cabe em SESSION_RESTORE_TIMEOUT_MS; depois disso nada autentica e a dica de sessão é mantida.
+    it('should spend a single deadline on the lock wait and the request', async () => {
+      jest.useFakeTimers();
+      stubLocks(busyLock());
+      setupTestBed();
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+      let failed = false;
+
+      service.refreshAccessToken().subscribe({ error: () => (failed = true) });
+      await jest.advanceTimersByTimeAsync(SESSION_LOCK_WAIT_MS);
+      const request = httpMock.expectOne(REFRESH_URL);
+      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS - SESSION_LOCK_WAIT_MS);
+
+      expect(failed).toBe(true);
+      expect(request.cancelled).toBe(true);
+      expect(service.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).toBe('true');
+    });
+
+    // Cenário: sem a vez, o cookie enviado pode já ter sido trocado por outra aba e é recusado.
+    // Objetivo: a dica de sessão fica, para a próxima carga tentar de novo.
+    it('should keep the session hint when a refresh sent without the lock is rejected', async () => {
+      jest.useFakeTimers();
+      stubLocks(busyLock());
+      setupTestBed();
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+
+      service.refreshAccessToken().subscribe({ error: () => undefined });
+      await jest.advanceTimersByTimeAsync(SESSION_LOCK_WAIT_MS);
+      httpMock.expectOne(REFRESH_URL).flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).toBe('true');
     });
 
     // Cenário: navegador sem a API de travas.

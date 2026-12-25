@@ -14,6 +14,7 @@ import {
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
 import { settle } from '../testing/settle';
+import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -75,6 +76,7 @@ describe('ChecklistCloudAutosaveService', () => {
     cryptoService = TestBed.inject(CryptoService);
     httpMock = TestBed.inject(HttpTestingController);
     feedbackHost = TestBed.inject(UiFeedbackHostService);
+    markAccountConsulted();
   });
 
   afterEach(() => {

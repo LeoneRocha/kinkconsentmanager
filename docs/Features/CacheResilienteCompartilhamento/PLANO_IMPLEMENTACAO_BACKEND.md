@@ -66,7 +66,7 @@ public sealed class ChecklistSharingMultiTierCacheOptions
 }
 ```
 
-- `L1Memory`: `Enabled` (`true`), `Provider` (`Memory`), `ExpirationSeconds` (`600`).
+- `L1Memory`: `Enabled` (`true`), `Provider` (`Memory`), `ExpirationSeconds` (`600`), `Compression` (`ECompressionType.Zstd` = `3`), `MinBytesToCompress` (`1024`), `CryptographyType` (`ECryptoServiceType.AesGcm` = `2`), `CryptographyKey` (`""` — fallback automático para `L2Distributed.CryptographyKey`).
 - `L2Distributed`: `Enabled` (`true`), `Provider` (`CustomDistributed`), `ExpirationSeconds` (`1800`), `TimeoutMilliseconds` (`150`), `CircuitBreakerFailureThreshold` (`3`), `CircuitBreakerBreakDurationSeconds` (`30`), `Compression` (`ECompressionType.Zstd` = `3`), `MinBytesToCompress` (`1024`), `KeyPrefix` (`"kcm:share:"`), `TimeoutSeconds` (`10`), `CryptographyType` (`ECryptoServiceType.AesGcm` = `2`), `CryptographyKey` (`""`).
 
 **2. `SharedChecklistCacheEntry`:**
@@ -79,7 +79,7 @@ public sealed class ChecklistSharingMultiTierCacheOptions
 Segue o `BuildFromGlobalOptions()` e `ApplyL2RuntimeOverrides(...)` de `LocalizationMultiTierCacheConfigurationResolver`, porém sem consulta ao banco:
 
 - Se `ChecklistSharing:MultiTierCache` não estiver habilitada/configurada, cai para os valores legados de `ChecklistSharing:Cache` (`ExpirationMinutes`).
-- Faz fallback de `CryptographyKey`, `KeyPrefix`, `TimeoutSeconds` e `MinBytesToCompress` a partir de `CacheConfigurationDto` (`DefaultEntryOptions` / `ProviderOptions:CustomDistributed`).
+- Faz fallback de `L1Memory.CryptographyKey` para `L2Distributed.CryptographyKey` quando vazia (permite manter uma única chave dedicada de cache no ambiente), e fallback de `CryptographyKey`, `KeyPrefix`, `TimeoutSeconds` e `MinBytesToCompress` a partir de `CacheConfigurationDto` (`DefaultEntryOptions` / `ProviderOptions:CustomDistributed`).
 - Quando `ICustomDistributedCacheProvider` é `CustomDistributedCacheProvider`, aplica `ApplyRuntimeDefaults(...)` com as opções resolvidas do L2.
 
 ### 4.2. CRC-B1: resiliência Polly e `SharedChecklistCacheService` L1 + L2
@@ -122,7 +122,17 @@ private static TimeSpan? ResolveTierTtl(
 
 **3. `CacheEntryOptions` por camada:**
 
-- **L1:** `new CacheEntryOptions { AbsoluteExpirationRelativeToNow = l1Ttl }` (sem compressão/criptografia extra em RAM).
+- **L1 (`Memory` — comprimido e criptografado para economizar RAM no Azure Container Apps):**
+  ```csharp
+  new CacheEntryOptions
+  {
+      AbsoluteExpirationRelativeToNow = l1Ttl,
+      Compression = l1.Compression,
+      MinBytesToCompress = l1.MinBytesToCompress,
+      CryptographyType = l1.CryptographyType,
+      CryptographyKey = l1.CryptographyKey
+  }
+  ```
 - **L2 (comprimido e criptografado com chave segregada):**
   - Por decisão do PO (25/12/2026), o envio para `CustomDistributed`/`Redis` usa `Compression = ECompressionType.Zstd` (`3`), `MinBytesToCompress = 1024` e `CryptographyType = ECryptoServiceType.AesGcm` (`2`) — **atenção:** no SDK, `ECryptoServiceType.None = 4`.
   - `CryptographyKey` deve ser **exclusiva do cache L2** (nunca reutilizar `KcmCrypto:Kek` nem `TokenConfigurations:Secret`).

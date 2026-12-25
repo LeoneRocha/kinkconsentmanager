@@ -103,6 +103,8 @@ export class ChecklistAutosaveService {
   private debounceHandle: ReturnType<typeof setTimeout> | null = null;
   /** Execução exclusiva em andamento (salvamento ou subida de edição); `null` quando livre. */
   private activeRun: Promise<unknown> | null = null;
+  /** O preenchimento foi restaurado sem sessão: se ela chegar depois, a conta precisa ser consultada. */
+  private isOpenAsGuest = false;
   /** Listener de `pagehide` que grava alterações pendentes ao sair da página. */
   private pageHideListener: (() => void) | null = null;
 
@@ -170,6 +172,7 @@ export class ChecklistAutosaveService {
   /** Agenda o salvamento on-line com debounce sempre que o estado muda e o autosave está ativo. */
   constructor() {
     this.auth.onSessionUser((userId) => this.claimChecklistData(userId));
+    this.auth.onSessionRestored(() => this.syncLateSession());
     effect(() => {
       const running = this.isRunningSignal();
       const online = this.isOnlineMode();
@@ -350,12 +353,22 @@ export class ChecklistAutosaveService {
       return result.restored;
     }
 
+    this.isOpenAsGuest = true;
     const localResult = await this.localAutosave.restore();
-    if (localResult.restored) {
+    // A sessão pode ter chegado durante a leitura: aí quem decide o que está salvo é a consulta à conta.
+    if (localResult.restored && !this.isOnlineMode()) {
       this.lastAutosavedAtSignal.set(localResult.savedAt);
       this.markCurrentAsSaved();
     }
     return localResult.restored;
+  }
+
+  /** A sessão chegou depois de o preenchimento abrir como visitante: consulta a conta e reconcilia. */
+  private syncLateSession(): void {
+    if (this.isOpenAsGuest) {
+      this.isOpenAsGuest = false;
+      void this.syncOnSessionStarted();
+    }
   }
 
   /**
@@ -390,6 +403,7 @@ export class ChecklistAutosaveService {
    */
   handleLogoutCleanup(): void {
     this.stop();
+    this.isOpenAsGuest = false;
     this.checklistState.resetAllAnswers();
     this.checklistState.clearStartModeConfirmation();
     this.checklistState.ownerAccountId = null;

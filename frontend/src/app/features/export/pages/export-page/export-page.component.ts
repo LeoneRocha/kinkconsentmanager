@@ -552,7 +552,14 @@ export class ExportPageComponent implements OnInit {
 
   /** Salva as alterações pendentes antes de compartilhar. */
   protected async onSavePendingBeforeShare(): Promise<void> {
-    await this.autosave.saveNow();
+    const saved = await this.autosave.saveNow();
+    // Com a conta ainda sendo consultada nada é enviado: sem o aviso, o botão pareceria não fazer nada.
+    if (!saved && this.autosave.isRestoringRemote()) {
+      this.feedbackHost.error(this.t('autosaveOnlineError'), {
+        actionLabel: this.t('notificationOkAction'),
+        duration: 4000,
+      });
+    }
   }
 
   /** Executa uma ação de compartilhamento com controle de ocupado e feedback de sucesso ou erro. */

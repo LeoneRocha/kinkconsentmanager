@@ -231,6 +231,10 @@ export class ChecklistSessionService {
     }
 
     this.checklistState.resetAllAnswers();
+    if (mode === 'local') {
+      // Preenchimento novo de visitante: não é mais da conta cuja sessão terminou.
+      this.checklistState.ownerAccountId = null;
+    }
     // O reset volta a edição para a Mínima: redefine a pedida mesmo quando ela não muda.
     this.checklistState.setVersionType(versionType);
     this.activateTargetEdition(versionType, targetSchema);

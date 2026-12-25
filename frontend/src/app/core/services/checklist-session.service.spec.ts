@@ -24,6 +24,7 @@ import {
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
 import { AuthService } from './auth.service';
+import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistAutosaveService, DEFAULT_ONLINE_DEBOUNCE_MS } from './checklist-autosave.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -100,6 +101,7 @@ describe('ChecklistSessionService', () => {
             isAuthenticated: () => isAuthenticated,
             user: () => null,
             onSessionUser: jest.fn(),
+            onSessionRestored: jest.fn(),
             get sessionVersion(): number {
               return sessionVersion;
             },
@@ -125,6 +127,7 @@ describe('ChecklistSessionService', () => {
     errorSpy = jest.spyOn(feedback, 'error').mockReturnValue();
 
     service = TestBed.inject(ChecklistSessionService);
+    markAccountConsulted();
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -187,6 +190,17 @@ describe('ChecklistSessionService', () => {
     expect(await promise).toBe('cancelled');
     httpMock.expectNone(COLLECTION_URL);
     expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Favorite);
+  });
+
+  // Cenário: a sessão de A expira e, como visitante, a pessoa inicia novo.
+  // Objetivo: o preenchimento novo não fica marcado como de A, senão seria descartado quando outra conta entrasse.
+  it('should forget the owner when a guest starts new', async () => {
+    isAuthenticated = false;
+    state.ownerAccountId = 2;
+
+    await service.startNew(ChecklistVersionType.Minimal);
+
+    expect(state.ownerAccountId).toBeNull();
   });
 
   // Cenário: visitante ou modo local inicia novo.

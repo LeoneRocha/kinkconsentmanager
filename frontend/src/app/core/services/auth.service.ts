@@ -52,6 +52,8 @@ export const AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1';
  * de ser considerada concluída sem sessão. Também limita a espera dos guards por `sessionReady`.
  */
 export const SESSION_RESTORE_TIMEOUT_MS = 8000;
+/** Parte do prazo que se espera pela vez entre abas; o restante fica para a requisição de refresh. */
+export const SESSION_LOCK_WAIT_MS = 5000;
 
 /** Nome da trava que serializa o refresh entre as abas do mesmo navegador. */
 export const SESSION_REFRESH_LOCK_NAME = 'kcm_session_refresh';
@@ -135,6 +137,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     }
   }
 
+  /**
+   * Avisa quando o cookie de refresh autentica um app que estava como visitante, o que pode acontecer depois de a tela
+   * já ter aberto. Login e login externo não passam por aqui: quem os faz sincroniza por conta própria.
+   */
+  onSessionRestored(listener: () => void): void {
+    this.sessionRestoredListeners.push(listener);
+  }
+
   /** `true` quando a conta possui ao menos um dos papéis informados. */
   hasAnyRole(...roles: readonly AppRole[]): boolean {
     const current = this.roles();
@@ -146,6 +156,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private sessionEpoch = 0;
   private initSessionPromise: Promise<void> | null = null;
   private readonly sessionUserListeners: ((userId: number) => void)[] = [];
+  private readonly sessionRestoredListeners: (() => void)[] = [];
 
   constructor() {
     super(INITIAL_AUTH_STATE);
@@ -407,20 +418,23 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     }
 
     const startedEpoch = this.sessionEpoch;
+    // Um prazo só para a espera da vez e a requisição: depois dele, quem esperava já seguiu como visitante.
+    const deadline = Date.now() + SESSION_RESTORE_TIMEOUT_MS;
+    let jumpedQueue = false;
     const request$ = defer(() =>
       // Login/logout enquanto esperava a vez: não troca o cookie à toa.
       startedEpoch === this.sessionEpoch
-        ? this.http.post<ApiServiceResponse<LoginResponse>>(
-            this.buildAuthUrl('refresh'),
-            {},
-            { headers: this.buildLocaleHeaders(), withCredentials: true },
-          )
+        ? this.http
+            .post<ApiServiceResponse<LoginResponse>>(
+              this.buildAuthUrl('refresh'),
+              {},
+              { headers: this.buildLocaleHeaders(), withCredentials: true },
+            )
+            // Cancela o HTTP e libera a trava.
+            .pipe(timeout({ first: Math.max(0, deadline - Date.now()) }))
         : throwError(() => new Error(STALE_REFRESH_MESSAGE)),
-    ).pipe(
-      // O timeout cancela o HTTP e libera a trava; a espera pela vez não conta neste prazo.
-      timeout({ first: SESSION_RESTORE_TIMEOUT_MS }),
     );
-    this.refreshInFlight$ = this.withCrossTabLock(request$).pipe(
+    this.refreshInFlight$ = this.withCrossTabLock(request$, () => (jumpedQueue = true)).pipe(
       map((response) => this.unwrapLoginResponse(response)),
       mergeMap((loginData) => {
         if (startedEpoch !== this.sessionEpoch) {
@@ -434,6 +448,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           return throwError(() => new Error(STALE_REFRESH_MESSAGE));
         }
         this.persistSessionState(loginData);
+        if (currentUser === null) {
+          for (const listener of this.sessionRestoredListeners) {
+            listener();
+          }
+        }
         return of(loginData.accessToken);
       }),
       catchError((error: unknown) => {
@@ -442,8 +461,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           return throwError(() => error);
         }
         // Só 400/401/403 invalidam a dica; timeout, rede, 408, 429 e 5xx a preservam.
+        // Sem a vez, a recusa pode ser só o cookie já trocado por outra aba: a dica fica para a próxima carga.
         const rejected =
-          error instanceof HttpErrorResponse && SESSION_REJECTED_STATUSES.has(error.status);
+          !jumpedQueue &&
+          error instanceof HttpErrorResponse &&
+          SESSION_REJECTED_STATUSES.has(error.status);
         this.clearLocalSession(rejected, rejected);
         return throwError(() => error);
       }),
@@ -472,9 +494,13 @@ export class AuthService extends BaseStateService<AuthSessionState> {
 
   /**
    * Executa `request$` com exclusividade entre as abas (`navigator.locks`), para o cookie rotativo não ser usado por
-   * duas ao mesmo tempo. Sem suporte, ou se a vez não chegar no prazo (aba congelada), segue sem a trava.
+   * duas ao mesmo tempo. Sem suporte, ou se a vez não chegar em `SESSION_LOCK_WAIT_MS` (aba congelada ou fila longa),
+   * segue sem a trava; `onJumpedQueue` avisa o segundo caso.
    */
-  private withCrossTabLock<T>(request$: Observable<T>): Observable<T> {
+  private withCrossTabLock<T>(
+    request$: Observable<T>,
+    onJumpedQueue: () => void,
+  ): Observable<T> {
     const locks = globalThis.navigator?.locks;
     if (!locks) {
       return request$;
@@ -482,7 +508,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
 
     return new Observable<T>((subscriber) => {
       const waiting = new AbortController();
-      const limit = setTimeout(() => waiting.abort(), SESSION_RESTORE_TIMEOUT_MS);
+      const limit = setTimeout(() => waiting.abort(), SESSION_LOCK_WAIT_MS);
       let isRunning = false;
       const run = (): Promise<void> =>
         new Promise<void>((release) => {
@@ -494,6 +520,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
 
       locks.request(SESSION_REFRESH_LOCK_NAME, { signal: waiting.signal }, run).catch(() => {
         if (!isRunning && !subscriber.closed) {
+          if (waiting.signal.aborted) {
+            onJumpedQueue();
+          }
           void run();
         }
       });

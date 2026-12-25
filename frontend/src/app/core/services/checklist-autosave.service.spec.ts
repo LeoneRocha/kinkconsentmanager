@@ -13,6 +13,7 @@ import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/cat
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import { AuthService } from './auth.service';
+import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
@@ -399,6 +400,7 @@ describe('ChecklistAutosaveService', () => {
   it('should respect disabled online toggle for auto-save while keeping manual saveNow() and capturing network errors', async () => {
     loadRopeCatalog();
     authenticateInMemory(httpMock);
+    markAccountConsulted();
 
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
@@ -1115,6 +1117,7 @@ describe('ChecklistAutosaveService', () => {
         // Arrange
         loadRopeCatalog();
         authenticateInMemory(httpMock);
+        markAccountConsulted();
         answer(ChecklistScaleLevelType.Favorite);
         const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
         const saving = service.saveNow();
@@ -1359,6 +1362,189 @@ describe('ChecklistAutosaveService', () => {
       expect(runSpy).not.toHaveBeenCalled();
       httpMock.expectNone(CURRENT_URL);
       await clearing;
+    });
+  });
+  describe('account never consulted in this session', () => {
+    const API = 'https://api.example.test/api/v1';
+    const CURRENT_URL = `${API}/checklists/current`;
+    const answer = (scale = ChecklistScaleLevelType.Favorite): void =>
+      checklistState.setItemAnswer('item_rope', { primaryScale: scale });
+    const currentScale = (): ChecklistScaleLevelType | undefined =>
+      checklistState.answers()['item_rope']?.primaryScale;
+    const envelope = (data: unknown): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data,
+    });
+    const record = (answersJson: string, version: number): Record<string, unknown> =>
+      envelope({
+        id: 4,
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+        version,
+        createdAt: '2026-12-20T12:00:00.000Z',
+        updatedAt: '2026-12-20T12:00:00.000Z',
+      });
+    /** A sessão chega pelo cookie, depois de o app já ter aberto como visitante. */
+    const restoreSession = (): void => {
+      TestBed.inject(AuthService).refreshAccessToken().subscribe();
+      httpMock.expectOne(`${API}/auth/refresh`).flush(
+        envelope({
+          user: MOCK_AUTH_USER,
+          accessToken: 'jwt-restored',
+          expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+        }),
+      );
+    };
+    const openAsGuest = async (): Promise<void> => {
+      loadRopeCatalog();
+      service.start();
+      await settle();
+    };
+    const uploads = (): TestRequest[] => httpMock.match((request) => request.method === 'PUT');
+
+    // Cenário: a sessão chega depois do start() como visitante, com uma resposta já dada e outra na conta.
+    // Objetivo: consultar antes de qualquer envio e perguntar; a conta fica intacta.
+    it('should reconcile with the account when the session arrives after the guest start', async () => {
+      await openAsGuest();
+      answer();
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
+
+      restoreSession();
+      await settle();
+      const early = uploads();
+      httpMock
+        .expectOne(CURRENT_URL)
+        .flush(record('{"item_rope":{"primaryScale":"hard_limit"}}', 7));
+      await settle();
+      jest.advanceTimersByTime(DEFAULT_ONLINE_DEBOUNCE_MS);
+      await settle();
+
+      expect(early).toHaveLength(0);
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(currentScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      expect(uploads()).toHaveLength(0);
+    });
+
+    // Cenário: a sessão chega tarde e a conta está vazia.
+    // Objetivo: a resposta dada antes é enviada, depois da consulta.
+    it('should upload the earlier answer only after finding the account empty', async () => {
+      await openAsGuest();
+      answer();
+
+      restoreSession();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+
+      expect(put.request.method).toBe('PUT');
+      expect(put.request.body.answersJson).toContain('favorite');
+      put.flush(record(put.request.body.answersJson, 1));
+      await settle();
+    });
+
+    // Cenário: conta online sem consulta concluída.
+    // Objetivo: nenhum caminho envia: salvar, forçar, automático, saída da página e subida de edição.
+    it('should refuse every upload before the account is consulted', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      service.setEnabled(true);
+      answer();
+
+      const results = [
+        await service.saveNow(),
+        await service.saveNow({ forceOverwrite: true }),
+        await service.saveIfDirty(),
+      ];
+      window.dispatchEvent(new Event('pagehide'));
+      const upgraded = await TestBed.inject(ChecklistCloudAutosaveService).upgradeEditionOnCloud();
+      await settle();
+
+      expect(results).toEqual([false, false, false]);
+      expect(upgraded).toBeNull();
+      expect(uploads()).toHaveLength(0);
+    });
+
+    // Cenário: a mesma pessoa entra de novo depois da expiração, sem tela que sincronize.
+    // Objetivo: a consulta da sessão anterior não vale: nada é enviado e restaurar consulta de novo.
+    it('should not reuse the lookup of an earlier session', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const first = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(record('{}', 2));
+      await first;
+      TestBed.inject(AuthService).clearSession();
+      authenticateInMemory(httpMock);
+      answer();
+
+      const saved = await service.saveNow();
+      const second = service.restoreFromAutosave();
+      await settle();
+
+      expect(saved).toBe(false);
+      httpMock.expectOne((request) => request.method === 'GET' && request.url === CURRENT_URL);
+      void second;
+    });
+
+    // Cenário: conta nova: sem registro, cria o primeiro e a pessoa responde.
+    // Objetivo: o salvamento continua funcionando.
+    it('should keep saving the first checklist of a new account', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      const restore = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      httpMock
+        .expectOne(`${API}/checklists`)
+        .flush({}, { status: 500, statusText: 'Server Error' });
+      await restore;
+      answer();
+
+      const saving = service.saveNow();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(record('{}', 1));
+
+      expect(await saving).toBe(true);
+    });
+
+    // Cenário: "Iniciar novo" adota a versão do registro que acabou de criar.
+    // Objetivo: conta como consulta: a primeira gravação sai.
+    it('should save after adopting the version of a new checklist', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      await service.clearLocalOnly();
+      TestBed.inject(ChecklistCloudAutosaveService).adoptStartedVersion(3);
+      answer();
+
+      const saving = service.saveNow();
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush(record('{}', 4));
+
+      expect(put.request.body.expectedVersion).toBe(3);
+      expect(await saving).toBe(true);
+    });
+
+    // Cenário: F5 com uma aba (sessão antes da tela) e login comum depois de abrir como visitante.
+    // Objetivo: uma consulta só no primeiro; no login, quem sincroniza é a tela de login.
+    it('should consult once when the session precedes the screen and never on a plain login', async () => {
+      restoreSession();
+      await openAsGuest();
+      httpMock.expectOne(CURRENT_URL).flush(record('{}', 1));
+      await settle();
+      TestBed.inject(AuthService).clearSession();
+      service.handleLogoutCleanup();
+
+      await openAsGuest();
+      authenticateInMemory(httpMock);
+      await settle();
+
+      httpMock.expectNone((request) => request.method === 'GET' && request.url === CURRENT_URL);
     });
   });
 });

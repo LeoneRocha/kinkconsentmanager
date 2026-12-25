@@ -5,6 +5,7 @@ import { Observable, throwError } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ChecklistDraft, ItemResponseValue } from '../models';
 import { ChecklistScaleLevelType, ChecklistVersionType } from '../models/enums';
+import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
@@ -97,6 +98,7 @@ describe('Edition round trip (restore, autosave and import by edition)', () => {
     crypto = TestBed.inject(CryptoService);
     httpMock = TestBed.inject(HttpTestingController);
     TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+    markAccountConsulted();
   };
 
   /** Todas as respostas da Completa, inclusive as perguntas só dela, como o app as guarda (chaveadas pelo ID legado). */

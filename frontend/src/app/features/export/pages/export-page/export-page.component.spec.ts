@@ -788,4 +788,17 @@ describe('ExportPageComponent', () => {
     // Assert
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
+  // Cenário: "Salvar" antes de compartilhar com a conta ainda sendo consultada.
+  // Objetivo: avisar em vez de o botão não fazer nada.
+  it('should warn when saving while the account is being consulted', async () => {
+    await createPage();
+    const autosaveService = TestBed.inject(ChecklistAutosaveService);
+    jest.spyOn(autosaveService, 'saveNow').mockResolvedValue(false);
+    Object.defineProperty(autosaveService, 'isRestoringRemote', { value: signal(true) });
+    const errorSpy = jest.spyOn(feedbackHost, 'error');
+
+    await fixture.componentInstance['onSavePendingBeforeShare']();
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.any(String), expect.anything());
+  });
 });

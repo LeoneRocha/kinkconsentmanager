@@ -37,7 +37,7 @@ Todos os parâmetros técnicos não sensíveis (`L1Memory`, TTLs, timeout, circu
 
 | Variável | Obrigatória | Valor de exemplo | Descrição |
 | --- | :---: | --- | --- |
-| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | **Sim** *(se `CryptographyType ≠ 4`)* | `@Microsoft.KeyVault(...)` | **Segredo exclusivo do cache** (32 bytes Base64) para `AesGcm` (`2`) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | **Sim** *(se `CryptographyType ≠ 4`)* | `@Microsoft.KeyVault(...)` | **Segredo exclusivo do cache** (32 bytes Base64) para `AesGcm` (`2`) no L2 e fallback do L1 |
 | `CacheConfig__ProviderOptions__CustomDistributed__Endpoint` | **Sim** *(Opção A: REST)* | `https://<seu-endpoint>.upstash.io` | Endpoint HTTPS do provedor REST (Upstash/Redis REST) |
 | `CacheConfig__ProviderOptions__CustomDistributed__Token` | **Sim** *(Opção A: REST)* | `@Microsoft.KeyVault(...)` | **Segredo.** Token Bearer de autenticação no provedor REST |
 | `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Sim** *(Opção B: Redis TCP)* | `@Microsoft.KeyVault(...)` | **Segredo.** String de conexão Redis TCP |
@@ -58,6 +58,10 @@ Só cadastre no App Service se desejar alterar o valor padrão em runtime:
 | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `true` | Ativa L1 em RAM |
 | `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `Memory` | Provedor L1 |
 | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `600` | TTL máximo em RAM (mesmo para links de longa validade) |
+| `ChecklistSharing__MultiTierCache__L1Memory__Compression` | `3` (`Zstd`) | Compressão em RAM para economizar memória no Azure Container Apps (`0=None`, `1=Brotli`, `2=GZip`, `3=Zstd`) |
+| `ChecklistSharing__MultiTierCache__L1Memory__MinBytesToCompress` | `1024` | Limiar mínimo em bytes para acionar compressão no L1 |
+| `ChecklistSharing__MultiTierCache__L1Memory__CryptographyType` | `2` (`AesGcm`) | Criptografia em RAM (`0=Aes`, `1=Rsa`, `2=AesGcm`, `3=Base64`, `4=None`) |
+| `ChecklistSharing__MultiTierCache__L1Memory__CryptographyKey` | `""` *(fallback para `L2Distributed__CryptographyKey`)* | Chave dedicada opcional para L1; se vazia, usa automaticamente a chave de `L2Distributed` |
 | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Ativa o cache distribuído L2 |
 | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `CustomDistributed` | Provedor L2 (`CustomDistributed` ou `Redis`; altere para `Redis` se usar a Opção B) |
 | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Ativa o cache distribuído L2 |
