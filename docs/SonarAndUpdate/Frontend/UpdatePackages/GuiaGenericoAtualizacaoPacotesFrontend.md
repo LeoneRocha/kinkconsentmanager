@@ -2,9 +2,9 @@
 
 **Documento:** Guia operacional padronizado e reutilizável para ecossistemas frontend  
 **Arquivo:** `GuiaGenericoAtualizacaoPacotesFrontend.md`  
-**Data:** 2026-12-05  
+**Data:** 2026-12-25  
 **Aplicabilidade:** Projetos SPA, SSR, micro-frontends e SDKs JavaScript/TypeScript (Angular, React, Vue, Vite, Webpack, tsup, etc.) gerenciados via `npm` (ou `pnpm`/`yarn`).  
-**Ciclo Homologado Atual (este monorepo):** [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md)
+**Ciclo Homologado Atual (este monorepo):** [2026-12-25-ConjuntoHomologado-Frontend.md](./packagelogs/2026-12-25-ConjuntoHomologado-Frontend.md)
 
 ---
 
@@ -19,7 +19,7 @@ Padronizar e estruturar o processo de governança, levantamento, homologação e
 5. **Automação de CI/CD e Qualidade:** Garantir compilação limpa em modo de produção (`build:prod`), validação estrita de tipos (`tsc --noEmit`), linting sem bloqueios e execução determinística de testes automatizados (Vitest, Jest, Karma) com métricas de cobertura preservadas.
 6. **Governança de Controle de Versão:** Nenhuma operação de `git commit`, `git push`, criação de branches ou abertura de PRs deve ser feita de forma autônoma sem autorização explícita do desenvolvedor responsável.
 
-Este guia define as diretrizes universais. As versões concretas aplicadas em cada ciclo devem ser formalizadas no documento filho **`<AAAA-MM-DD>-ConjuntoHomologado-Frontend.md`** correspondente.
+Este guia define as diretrizes universais. As versões concretas aplicadas em cada ciclo devem ser formalizadas no documento filho **`packagelogs/<AAAA-MM-DD>-ConjuntoHomologado-Frontend.md`** correspondente.
 
 ---
 

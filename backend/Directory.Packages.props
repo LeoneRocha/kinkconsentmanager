@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- SDK Corporativo Central -->
-    <PackageVersion Include="SmartCoreHub.Core.SDK" Version="20261216.2150.0" />
+    <PackageVersion Include="SmartCoreHub.Core.SDK" Version="20261225.2049.0" />
     <!-- ASP.NET Core & Auth (.NET 10) -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />

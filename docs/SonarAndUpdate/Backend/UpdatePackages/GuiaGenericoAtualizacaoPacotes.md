@@ -2,9 +2,9 @@
 
 **Documento:** Guia operacional padronizado e reutilizável para governança de dependências  
 **Arquivo:** `GuiaGenericoAtualizacaoPacotes.md`  
-**Data:** 2026-12-05  
+**Data:** 2026-12-25  
 **Aplicabilidade:** Qualquer repositório de software baseado no ecossistema .NET (com ou sem Central Package Management, APIs REST, EF Core, módulos frontend npm, Docker e CI/CD).  
-**Ciclo Homologado Atual (este monorepo):** [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)
+**Ciclo Homologado Atual (este monorepo):** [2026-12-25-ConjuntoHomologado.md](./packagelogs/2026-12-25-ConjuntoHomologado.md)
 
 ---
 
@@ -19,7 +19,7 @@ Padronizar e estruturar o processo de atualização de dependências e gerenciam
 5. **Segurança Proativa e Compliance de Licenciamento:** Identificar, mitigar e eliminar vulnerabilidades em dependências diretas e transitivas, além de auditar alterações em modelos de licenciamento em grandes atualizações (*major bumps*).
 6. **Automação de Qualidade e Reprodutibilidade:** Assegurar builds limpos e determinísticos (0 erros em modo Release), 100% de testes automatizados aprovados, métricas de cobertura de código preservadas e pipelines de CI/CD operacionais.
 
-Este guia define as diretrizes operacionais universais. As versões concretas aplicadas em cada ciclo devem ser formalizadas no documento filho **`<AAAA-MM>-ConjuntoHomologado.md`** correspondente.
+Este guia define as diretrizes operacionais universais. As versões concretas aplicadas em cada ciclo devem ser formalizadas no documento filho **`packagelogs/<AAAA-MM-DD>-ConjuntoHomologado.md`** correspondente.
 
 ---
 

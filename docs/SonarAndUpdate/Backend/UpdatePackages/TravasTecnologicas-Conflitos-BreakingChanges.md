@@ -2,11 +2,11 @@
 
 **Documento:** Catálogo rastreável de travas arquiteturais, incompatibilidades de grafo e breaking changes  
 **Arquivo:** `TravasTecnologicas-Conflitos-BreakingChanges.md`  
-**Data da Última Revisão:** 2026-12-05  
+**Data da Última Revisão:** 2026-12-25  
 **Solução:** [KinkConsentManager.sln](../../../backend/KinkConsentManager.sln)  
 **Governança Centralizada:** [backend/Directory.Packages.props](../../../backend/Directory.Packages.props)  
 **Guias Relacionados:** [GuiaAtualizacaoPacotes-KinkConsentManager.md](./GuiaAtualizacaoPacotes-KinkConsentManager.md) · [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md) · [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)  
-**Ciclo Homologado Vigente:** [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)
+**Ciclo Homologado Vigente:** [2026-12-25-ConjuntoHomologado.md](./packagelogs/2026-12-25-ConjuntoHomologado.md)
 
 ---
 
@@ -16,7 +16,7 @@ Cataloga as **travas tecnológicas deliberadas** do backend KinkConsentManager. 
 
 ```mermaid
 flowchart TD
-    subgraph Travas["Travas Ativas (2026-12-05)"]
+    subgraph Travas["Travas Ativas (2026-12-25)"]
         T1["TRV-01 EF Core 9.0.23 + Npgsql 9.0.4"]
         T2["TRV-02 MediatR OSS via SmartCoreHub.Core.SDK"]
         T3["TRV-03 NUnit 4.6.1"]
@@ -47,14 +47,14 @@ flowchart TD
 
 | ID | Domínio | Versão Fixada | Latest típico no NuGet | Tipo | Causa Primária | Impacto se Forçado |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| **TRV-01** | `Microsoft.EntityFrameworkCore.*`<br>`Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.23`<br>`9.0.4` | `11.0.0` / também `10.0.15`<br>`11.0.0` / também `10.0.4` | Grafo + alinhamento SDK | SDK `20261205.135.0` declara EF **9.0.23**; `9.0.23`/`9.0.4` já são teto da linha 9.x | Restore/runtime quebrados; migrations drift |
+| **TRV-01** | `Microsoft.EntityFrameworkCore.*`<br>`Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.23`<br>`9.0.4` | `11.0.1`<br>`11.0.0` | Grafo + alinhamento SDK | SDK `20261225.2049.0` declara EF **9.0.23**; `9.0.23`/`9.0.4` já são teto da linha 9.x | Restore/runtime quebrados; migrations drift |
 | **TRV-02** | MediatR (transitivo via SDK) | `12.5.x` (OSS) | `15.x` comercial | Licenciamento | MediatR 13+ Lucky Penny | Compliance / LicenseKey |
-| **TRV-03** | `NUnit` / `NUnit.Analyzers` | `4.6.1` / `4.15.0` | `5.0.0` | Breaking change | `NUnit2059` em `ThrowsAsync` não awaited | Erros de compilação na suíte |
+| **TRV-03** | `NUnit` / `NUnit.Analyzers` | `4.6.1` / `4.16.0` | `5.0.0` | Breaking change | `NUnit2059` em `ThrowsAsync` não awaited | Erros de compilação na suíte |
 | **TRV-04** | xUnit / MTP | *não usado* | xUnit 4 / MTP v2 | Escopo arquitetural | Stack exclusiva NUnit + VSTest | Complexidade de runner/CI sem ganho |
 | **TRV-08** | `Swashbuckle.AspNetCore.*` | `10.3.1` | `11.x` | OpenApi 2.x ↔ 3.x | Swashbuckle 11 exige OpenApi ≥ 3.11; AspNetCore.OpenApi 10 restringe `< 3.0` | `NU1107` / `NU1608` |
 | **TRV-09** | Mapeamento | `Riok.Mapperly 4.3.1` | — | Licença / arquitetura | AutoMapper comercial; projeto já em Mapperly | Regressão de compliance e acoplamento |
-| **TRV-10** | `SmartCoreHub.Core.SDK` | `20261205.135.0` | conforme feed | Pin de produto | Contratos CQRS, JWT, DI, notifications | Quebra silenciosa de adapters |
-| **TRV-11** | `Microsoft.AspNetCore.*` | `10.0.15` | `11.0.0` | Runtime | Host e Docker em .NET 10 | Incompatibilidade TFM / imagens |
+| **TRV-10** | `SmartCoreHub.Core.SDK` | `20261225.2049.0` | conforme feed | Pin de produto | Contratos CQRS, JWT, DI, notifications | Quebra silenciosa de adapters |
+| **TRV-11** | `Microsoft.AspNetCore.*` | `10.0.16` | `11.0.1` | Runtime | Host e Docker em .NET 10 | Incompatibilidade TFM / imagens |
 | **TRV-12** | `NotificationDispatchClientOptions` | `ServiceEndpointUrl` | — | Breaking config | SDK renomeou `BaseUrl` → `ServiceEndpointUrl` | DI cai no NullClient / `Validate` falha |
 
 ---
@@ -126,15 +126,15 @@ Ver [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTeste
 
 ---
 
-### 3.7 TRV-10: Pin SmartCoreHub.Core.SDK `20261205.135.0`
+### 3.7 TRV-10: Pin SmartCoreHub.Core.SDK `20261225.2049.0`
 
-**Regra:** Elevar o SDK somente com changelog revisado, restore limpo, build Release e 363 testes. Documentar no Conjunto Homologado o delta de versão. Ciclos recentes: `20261120.2351.0` → `20261205.135.0` (NotificationDispatch + `[ActivatorUtilitiesConstructor]`).
+**Regra:** Elevar o SDK somente com changelog revisado, restore limpo, build Release e 1445 testes. Documentar no Conjunto Homologado o delta de versão. Ciclos recentes: `20261207.2357.0` → `20261216.2150.0` → `20261225.2049.0`.
 
 ---
 
-### 3.8 TRV-11: Plataforma AspNetCore / TestHost 10.0.15
+### 3.8 TRV-11: Plataforma AspNetCore / TestHost 10.0.16
 
-**Contexto:** `outdated` oferece `11.0.0` para JwtBearer, Mvc.Testing, etc. Runtime e Docker permanecem em **.NET 10**.
+**Contexto:** `outdated` oferece `11.0.1` para JwtBearer, Mvc.Testing, etc. Runtime e Docker permanecem em **.NET 10**.
 
 **Regra:** Manter família `Microsoft.AspNetCore.*` em `10.0.x` até upgrade formal de TFM + imagens Docker + `global.json`.
 
