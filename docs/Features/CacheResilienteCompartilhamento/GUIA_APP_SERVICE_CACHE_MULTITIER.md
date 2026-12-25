@@ -1,12 +1,12 @@
 # Guia de Configuração do Cache em 2 Níveis no Azure App Service
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.5 · **Criado e atualizado em:** 25/12/2026  
+**Versão:** 0.6 · **Criado e atualizado em:** 25/12/2026  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia geral do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) (precisa de revisão, ver a seção 11)
 
 > [!IMPORTANT]
 > **O L2 vem ligado por padrão** (`ChecklistSharing:MultiTierCache:L2Distributed:Enabled = true`). Não é preciso ligá-lo.
-> **Para ele funcionar, faltam duas coisas:** a connection string do Redis com TLS e a chave de cache. Sem cada uma, a API sobe e o efeito está na seção 2.
+> **O serviço do L2 é o Upstash.** Para ele funcionar, faltam duas coisas: a connection string do Upstash com TLS (`rediss://`) e a chave de cache. Sem cada uma, a API sobe e o efeito está na seção 2.1.
 > **Hoje o código da CRC-L1 e da CRC-L2 ainda não existe.** Até as ondas entrarem, nenhum código lê a seção `ChecklistSharing:MultiTierCache`. A DI liga só `ChecklistSharing:Cache` (`backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationBuilderServicesConfigure.cs:79-82`).
 
 > [!CAUTION]
@@ -27,7 +27,7 @@
 
 | Variável | Tipo | Exemplo | Observação |
 |---|---|---|---|
-| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Segredo** | `@Microsoft.KeyVault(...)` | Connection string com TLS (`rediss://` ou, no formato do Azure, `ssl=True`) |
+| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Segredo** | `@Microsoft.KeyVault(...)` | Connection string do Upstash, com TLS: `rediss://` (exemplo na seção 2.2) |
 | `ChecklistSharing__MultiTierCache__Protection__CryptographyKey` | **Segredo** | `@Microsoft.KeyVault(...)` | 32 bytes em Base64. Chave exclusiva do cache. Vale para o L1 e para o L2 |
 
 > Não precisa definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled`: o padrão é `true`. Para desligar, defina `false` (seção 8.3).
@@ -42,6 +42,20 @@
 | Com as duas válidas | L1 + L2 + banco | Confirmação de que o L2 está ligado |
 
 A regra vale em todos os ambientes, inclusive o local.
+
+### 2.2. Exemplo de connection string (valores fictícios)
+
+Formato do Upstash, com TLS. Os valores abaixo são só de exemplo. A senha real sai do painel do Upstash e vai direto para o cofre, nunca para o JSON, o Git ou o chat:
+
+```text
+rediss://default:SENHA_FICTICIA_NAO_USAR@exemplo-fake-12345.upstash.io:6379
+```
+
+- Esquema `rediss://` (com dois `s`): TLS obrigatório (RN-17).
+- Não usar a API REST do Upstash: ela põe a chave na URL (seção 10).
+- Host, porta e senha saem do painel do Upstash `[S]`.
+- **Não usar `CustomDistributed__Endpoint` nem `CustomDistributed__Token`.** O guia geral (linhas 129, 130 e 392 a 395) ainda indica essas variáveis para o Upstash. Elas são do modo REST e não ligam o L2 deste desenho.
+- **Deixar `CacheConfig__ProviderOptions__CustomDistributed__ConnectionString` vazia.** Se estiver preenchida, o SDK usa essa conexão no lugar da do Redis (fonte do SDK `Infrastructure/Caching/DependencyInjection/SdkCachingServiceCollectionExtensions.cs:157-167`).
 
 ---
 
@@ -66,15 +80,20 @@ Códigos do SDK (fonte do SDK): `ECryptoServiceType` tem `AesGcm = 2` e `None = 
 
 ---
 
-### 3.1. O que esperar de link vencido
+### 3.1. O que esperar de link vencido e de link revogado
 
-O cache não confere se o link venceu. A entrada sai pelo tempo da configuração (RN-05, comportamento aceito pelo PO em 25/12/2026). Por isso:
-- Um link vencido pode continuar abrindo enquanto a entrada estiver no cache.
-- Quando a entrada sai, a próxima leitura vai ao banco, que filtra o link vencido e responde 404.
-- Janela no L1: até 5 min (`L1Memory__ExpirationSeconds`).
-- Janela no L2 com confirmação no banco (D11, recomendada): a própria consulta filtra o vencido; a janela fica em 5 min.
-- Janela no L2 sem confirmação: até 60 min, mais até 5 min no L1 após a promoção, cerca de 65 min.
-- Revogação e exclusão de conta não mudam: removem do cache (RN-03, RN-12). O PATCH do dono também invalida.
+O cache não confere se o link venceu, e o acerto não consulta o banco. Se a entrada está no cache, ela responde. Quando a entrada sai, a próxima leitura vai ao banco, que filtra o link vencido e responde 404. Nada é gravado nesse caso.
+
+| Caso | Até quando ainda abre |
+|---|---|
+| Revogado ou conta excluída, remoção ok, réplica que atendeu | Não abre mais, salvo leitura em andamento |
+| Idem, outras réplicas | Até 5 min (L1 delas) |
+| Remoção no L2 falhou, ou leitura em andamento regravou a entrada depois da remoção | Até 60 min no L2 mais 5 min no L1 após promoção: cerca de 65 min |
+| Link vencido | Até cerca de 65 min. Nada é removido no vencimento |
+
+- Revogação e exclusão de conta removem do cache no commit (RN-03, RN-12). O PATCH do dono também invalida, então a mudança vale logo no caso normal.
+- As duas causas de atraso (falha de remoção e corrida) podem mostrar conteúdo anterior a uma edição pelo mesmo prazo. É consequência da decisão de 25/12/2026.
+- Se o banco estiver fora e houver cache, o link responde pelo cache. Antes, era erro.
 - O `expiresAtUtc` da resposta vem do `ExpiresAtUtc` guardado, só para exibir `Expira em` igual ao do banco (RN-07).
 
 ---
@@ -159,7 +178,7 @@ az webapp config appsettings set \
   --name "<NOME_DO_APP_SERVICE>" \
   --settings \
     ChecklistSharing__MultiTierCache__Protection__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO_DA_CHAVE>/)" \
-    CacheConfig__ProviderOptions__Redis__ConnectionString="@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO_REDIS>/)"
+    CacheConfig__ProviderOptions__Redis__ConnectionString="@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO_UPSTASH>/)"
 ```
 
 Esse comando não liga nada a mais: o L2 já vem ligado por padrão. Ele só entrega os dois segredos. Ver a seção 8.1.
@@ -199,11 +218,11 @@ Não há suporte a duas chaves ao mesmo tempo. A troca é uma só.
 
 ### 8.1. Ligar (o L2 já vem ligado)
 
-1. Confirmar, para produção: D13 decidida (serviço gerenciado e região) e Política de Privacidade publicada nos 3 idiomas (CRC-29 e CRC-15 no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)). Em ambiente de teste, pode ser antes.
+1. Confirmar, para produção: a região do Upstash registrada e a Política de Privacidade publicada nos 3 idiomas (CRC-29 e CRC-15 no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)). Em ambiente de teste, pode ser antes.
 2. Gerar a chave (seção 5) e guardá-la no cofre.
-3. Guardar a connection string com TLS no cofre.
+3. Guardar a connection string do Upstash, com `rediss://`, no cofre. O PO configura as variáveis.
 4. Definir as duas referências de segredo (seção 6). Salvar. O app reinicia.
-5. No log de subida, conferir: o L2 está ligado. Se houver aviso (sem connection string) ou erro (chave inválida), o L2 fica desligado e a API continua no ar (RN-17): corrigir e reiniciar.
+5. No log de subida, conferir: o L2 está ligado (Information). Se houver aviso (Warning, sem connection string) ou erro (chave inválida), o L2 fica desligado e a API continua no ar (RN-17): corrigir e reiniciar.
 6. Validar (8.2).
 
 ### 8.2. Validar
@@ -211,14 +230,14 @@ Não há suporte a duas chaves ao mesmo tempo. A troca é uma só.
 Use dados sintéticos e um ambiente de teste.
 
 1. Criar um link e abri-lo. Esperado: resposta 200 com `expiresAtUtc` preenchido, se o link tiver validade.
-2. No Redis: as chaves começam com `kcm:share:v3:` e têm um hash no final. Nenhum texto legível. Nenhum token completo. Use `SCAN`, nunca `KEYS`.
-3. **Valor ilegível:** sobrescrever, em teste, o valor de uma dessas chaves com texto qualquer. Abrir o link. Esperado: resposta como se não houvesse cache, e a chave é removida (CA-19).
-4. Revogar o link. O GET deve responder 404 (RN-11). Em uma réplica, na hora (RN-09).
-5. **Promoção:** reiniciar o app (L1 vazio). O primeiro acesso confirma no L2 e promove ao L1. O acesso seguinte não consulta o L2 nem o banco (CA-23). Conferir pelo log de camada.
-6. **Duas réplicas** (só em teste, com o mesmo Redis): criar o link na réplica A, abrir na B (leitura do L2), revogar na A. A responde 404 na hora; B pode responder até 300 s (D12, CA-24). Não escalar produção antes da CRC-35 (seção 8.5).
+2. No Redis (Upstash): as chaves começam com `kcm:share:v3:` e têm um hash no final. Nenhum texto legível. Nenhum token completo. Use `SCAN`, nunca `KEYS`.
+3. **Valor que não decifra:** sobrescrever, em teste, o valor de uma dessas chaves com texto qualquer. Abrir o link. Esperado: resposta como se não houvesse cache, a chave é removida e o log tem erro de conteúdo ilegível (CA-19, RN-27).
+4. Revogar o link. O GET deve responder 404 (RN-11). Na réplica que atendeu, na hora (RN-09).
+5. **Promoção (CA-23):** reiniciar o app (L1 vazio). O primeiro acesso responde do L2 e promove ao L1, sem consultar o banco. O acesso seguinte responde do L1. No log, a sequência deve ser: acerto no L2, promoção, acerto no L1. Nenhum "falta de cache" nesse trecho.
+6. **Duas réplicas** (só em teste, com o mesmo Redis): criar o link na réplica A, abrir na B (leitura do L2), revogar na A. A responde 404 na hora. B pode abrir por até 5 min pelo L1 dela (CA-24). Depois desse prazo, 404. Não escalar produção antes da CRC-35 (seção 8.5).
 7. Reiniciar o app. A leitura deve vir do L2, e o log deve mostrar só camada e resultado.
-8. Conferir o Log Stream: nenhum token, connection string, chave ou conteúdo (RN-13, RN-23).
-9. Parar o Redis em um ambiente de teste. GET, POST, PUT, PATCH e DELETE devem responder sem 500 (RN-10).
+8. Conferir o Log Stream: nenhum token, connection string, chave ou conteúdo (RN-13, RN-23, RN-27).
+9. Parar o Redis em um ambiente de teste. GET, POST, PUT, PATCH e DELETE devem responder sem 500 (RN-10). O log deve ter erro de falha e a abertura do circuito.
 10. Subir sem chave e sem connection string, em teste. A API deve subir, com o log de aviso ou erro (CA-15).
 
 ### 8.3. Desligar (reinicia o app)
@@ -243,28 +262,28 @@ Aumentar réplicas não é só ligar o L2. Antes de escalar, conferir:
 - o template do Container Apps fixa `maxReplicas: 1` (`ci-cd/azure-container-apps/containerapp.template.yaml:66-67`; `deploy-containerapp.ps1:179-180`; `deploy-containerapp.sh:219-220`);
 - o que mais guarda estado na memória da API: limite de requisições, jobs em segundo plano e outros (`[S]` a verificar).
 
-Ajustar o template só com pedido do PO. Com várias réplicas, a revogação vale na hora só na réplica que atendeu (seção 8.2, passo 6).
+Ajustar o template só com pedido do PO. Com várias réplicas, a revogação vale na hora só na réplica que atendeu, e nas outras em até 5 min (seção 8.2, passo 6).
 
 ---
 
 ## 9. Conferência de privacidade (LGPD)
 
-- [ ] A Política de Privacidade nos 3 idiomas diz o fornecedor do L2, a região e o que fica lá: conteúdo cifrado e metadados (chave com hash, tamanho do valor e TTL). Hoje não diz (`frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41` e `:64`).
+- [ ] A Política de Privacidade nos 3 idiomas diz o fornecedor do L2 (Upstash), a região e o que fica lá: conteúdo cifrado e metadados (chave com hash, tamanho do valor e TTL). Hoje não diz (`frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41` e `:64`).
 - [ ] A cópia da Política guardada no aceite (`pt-BR.json:19`) foi avaliada. Se o texto mudou, houve nova versão.
-- [ ] A região do L2 é a mesma da API e foi registrada (D13). A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`).
-- [ ] No Redis só há texto cifrado (AES-GCM, prefixos `czm:` ou `gcm:`). A chave é exclusiva do cache. A conexão usa TLS (`rediss://` ou `ssl=True`).
+- [ ] A região do Upstash e da API foi registrada. A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`).
+- [ ] No Redis só há texto cifrado (AES-GCM, prefixos `czm:` ou `gcm:`). A chave é exclusiva do cache. A conexão usa TLS (`rediss://`).
 - [ ] Chave e connection string só no cofre. Nenhum valor em JSON, Git, log ou chat.
 - [ ] Exclusão de conta limpa o L1 e o L2 (BE-T20 no plano).
-- [ ] Revogação e exclusão valem mesmo com o L2 fora (RN-12, RN-14). Entre réplicas, a revogação pode levar até 300 s (D11, D12).
-- [ ] Log sem token, chave, connection string ou conteúdo (RN-13, RN-23).
-- [ ] Acordo de tratamento de dados com o fornecedor. `[S]` A confirmar com o PO.
-- [ ] Quem tem acesso ao cofre e ao Redis está registrado.
+- [ ] Revogação e exclusão removem do L1 e do L2 na réplica que atendeu. Nas outras réplicas, o L1 pode manter a entrada por até 5 min (aceito pelo PO, 25/12/2026).
+- [ ] Log sem token, chave, connection string ou conteúdo (RN-13, RN-23, RN-27).
+- [ ] Acordo de tratamento de dados com o fornecedor (Upstash). `[S]` A confirmar com o PO.
+- [ ] Quem tem acesso ao cofre e ao Upstash está registrado.
 
 ---
 
 ## 10. Por que não REST nem `ApplyRuntimeDefaults`
 
-- **REST (`Mode: Rest`):** chave e valor vão no caminho da URL de um GET (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedRestCacheProvider.cs:82-87`). Exige `Endpoint` e `Token` (`:36-46`). A URL pode ir para a telemetria (plano, 5.4).
+- **REST (`Mode: Rest`):** chave e valor vão no caminho da URL de um GET (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedRestCacheProvider.cs:82-87`). Exige `Endpoint` e `Token` (`:36-46`). A URL pode ir para a telemetria (plano, 5.4). Por isso o Upstash é usado por TCP com TLS, não pela API REST.
 - **`ApplyRuntimeDefaults`:** altera um singleton e sobrescreve seis campos a cada chamada (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedCacheProvider.cs:104-118`). Redis não precisa dele.
 
 ---
@@ -276,6 +295,8 @@ Ajustar o template só com pedido do PO. Com várias réplicas, a revogação va
 - Linha 122: `CacheConfig__Enabled` apresentado como ligando o stack. Não tem efeito.
 - Linha 124: `FallbackToMemoryOnConnectionFailure` apresentado como fallback. Não tem efeito.
 - Linha 127: `InstanceName` apresentado como prefixo do Redis. Não tem efeito.
+- Linhas 129, 130, 392 a 395 e 422: `Endpoint` e `Token` REST indicados para o Upstash. Trocar por `CacheConfig__ProviderOptions__Redis__ConnectionString` com `rediss://` (seção 2.2).
+- Linha 142: `Provider` como `CustomDistributed`. O valor deste desenho é `Redis`.
 - Linhas 133 a 152: variáveis de `MultiTierCache` apresentadas como válidas. Os nomes mudaram: a chave é `Protection__CryptographyKey`, e os tempos são os de `L1Memory__ExpirationSeconds` e `L2Distributed__ExpirationSeconds`.
 - Linhas 137 e 139: compressão e cifra do L1 apresentadas como economia de RAM. Agora são feitas pela `Protection`, antes de qualquer nível (D9).
 
@@ -283,6 +304,7 @@ Ajustar o template só com pedido do PO. Com várias réplicas, a revogação va
 
 ## 12. Histórico
 
-- **0.5 (25/12/2026):** L2 ligado por padrão (D1). Só faltam a connection string e a chave de Protection. Tempos fixos de cada nível vindos só do `appsettings.json`: L1 de 300 s (D3) e L2 de 3600 s (D2), iguais para todos os links. Proteção única com chave exclusiva. Troca de chave e escala (CRC-35) descritas. Sem gatilho. Link vencido: o cache não confere validade, comportamento aceito pelo PO (seção 3.1).
+- **0.6 (25/12/2026):** serviço do L2 definido: Upstash, por `rediss://` (exemplo com valores fictícios na seção 2.2). Sem confirmação no banco em nenhum acerto de cache. Janelas de revogação, falha de remoção, corrida e vencimento na seção 3.1. Banco fora com cache: o link responde pelo cache. Logs do cache na seção 8.2 (passos 3, 5, 9) e no plano (seção 4.5).
+- **0.5 (25/12/2026):** L2 ligado por padrão (D1). Só faltam a connection string e a chave de Protection. Tempos fixos de cada nível vindos só do `appsettings.json`: L1 de 300 s (D3) e L2 de 3600 s (D2), iguais para todos os links. Proteção única com chave exclusiva. Troca de chave e escala (CRC-35) descritas. Sem gatilho. Link vencido: o cache não confere validade, comportamento aceito pelo PO.
 - **0.4 (25/12/2026):** L2 com tempo fixo de 60 min por padrão, igual para todos os links (D2). L1 em 5 min (D3).
 - **0.3 (25/12/2026):** reescrita. Marcada como etapa 2. Variáveis sem efeito listadas. Configuração corrigida (L1 de 300 s, L2 desligado, prefixo `kcm`, chave em `CacheConfig:DefaultEntryOptions`). Passos de ligar, validar, desligar e religar. Removidas as duplicatas e a opção REST.
