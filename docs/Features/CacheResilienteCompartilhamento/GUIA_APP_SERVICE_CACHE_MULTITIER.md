@@ -1,107 +1,245 @@
-# Guia Passo a Passo — Cache Resiliente L1 + L2 no Azure App Service
+# Guia de Configuração do Cache em 2 Níveis no Azure App Service
 
-**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Criado em:** 25/12/2026  
-**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Guia Geral do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)
+**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`
+**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia geral do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) (precisa de revisão, ver a seção 11)
+
+> [!IMPORTANT]
+> **Este guia é da etapa 2 (L2 distribuído).** Não vale para a etapa 1.
+> **Hoje nenhum código lê a seção `ChecklistSharing:MultiTierCache`.** A DI liga só `ChecklistSharing:Cache` (`backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationBuilderServicesConfigure.cs:79-82`). Por isso, nenhuma variável de `MultiTierCache` e nenhuma de `CacheConfig` que aparece aqui tem efeito hoje, salvo as indicadas na seção 1.
+> Ligar o L2 só depois de D10 = "fazer o L2", da Política de Privacidade publicada e da etapa 1 concluída.
 
 > [!CAUTION]
-> **Segurança:** nunca versione strings de conexão Redis, tokens Upstash ou `CryptographyKey` reais no Git. Em produção, prefira **Azure Key Vault References**. Use sempre uma **chave dedicada exclusivamente ao cache L2** — nunca reutilize `KcmCrypto:Kek` nem `TokenConfigurations:Secret`.
+> Nunca versione connection string Redis, token ou chave de cache no Git, no JSON ou em log. Use referências ao Azure Key Vault. A chave do cache é exclusiva: não reutilize a chave de KEK nem o segredo do JWT.
 
 ---
 
-## 1. Gerar chave dedicada para criptografia opcional do L2
+## 1. O que já dá para fazer hoje
 
-Só é necessária quando `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType` for diferente de `4` (`None`) — no padrão recomendado **`2` (`AesGcm`)**.
+- **Desligar o cache atual:** `ChecklistSharing__Cache__Enabled=false`. Cada leitura pública passa a ir ao banco. Não há janela de cache. A alteração reinicia o app.
+- **Encurtar o cache atual:** `ChecklistSharing__Cache__ExpirationMinutes`. O mínimo efetivo é 1 minuto (`backend/Core/KinkConsentManager.Core/Infrastructure/Caching/ChecklistSharingCacheOptions.cs:26`). Valor igual ou menor que 0 desliga a escrita (`:18`).
+- **Não funciona:** `CacheConfig__Enabled` não desliga nada (seção 7).
 
-### PowerShell (Windows)
+---
+
+## 2. Variáveis obrigatórias (só com L2 ligado)
+
+| Variável | Tipo | Exemplo | Observação |
+|---|---|---|---|
+| `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | Não secreta | `true` | Liga o L2. Sem ela, o L2 fica desligado |
+| `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | Não secreta | `Redis` | Usar `Redis`. Não usar `CustomDistributed` (ver o plano, seção 5.3) |
+| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Segredo** | `@Microsoft.KeyVault(...)` | Connection string com TLS (`rediss://`) |
+| `CacheConfig__DefaultEntryOptions__CryptographyKey` | **Segredo** | `@Microsoft.KeyVault(...)` | 32 bytes em Base64. Chave exclusiva do cache |
+
+> A variável `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey`, que aparecia no guia anterior, não é lida. A chave que o SDK usa é `CacheConfig__DefaultEntryOptions__CryptographyKey` (`CacheProviderHelper.cs:76-85` da fonte do SDK).
+
+---
+
+## 3. Variáveis opcionais (já fixas no JSON)
+
+Os valores abaixo já estão no JSON da etapa 2 (seção 4). Só mude em runtime se precisar.
+
+| Variável | Valor | Função |
+|---|---|---|
+| `CacheConfig__KeyPrefix` | `kcm` | Prefixo das chaves do Redis. Deve estar definido. Trocar este valor é a forma de religar (seção 8.4) |
+| `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `300` | TTL do L1 em memória (D3) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `1800` | Teto do TTL no L2 (D2) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__ReadTimeoutMilliseconds` | `300` | Timeout da leitura no L2 `[S]` a medir |
+| `ChecklistSharing__MultiTierCache__L2Distributed__WriteTimeoutMilliseconds` | `1000` | Timeout da escrita e da remoção no L2 `[S]` a medir |
+| `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold` | `3` | Falhas consecutivas para abrir o circuito |
+| `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds` | `30` | Tempo com o circuito aberto |
+| `CacheConfig__DefaultEntryOptions__Compression` | `3` (Zstd) | Compressão só no L2 |
+| `CacheConfig__DefaultEntryOptions__CryptographyType` | `2` (AesGcm) | Cifra só no L2 |
+| `CacheConfig__DefaultEntryOptions__MinBytesToCompress` | `1024` | Limiar para comprimir |
+
+Códigos do SDK (fonte do SDK): `ECryptoServiceType` tem `AesGcm = 2` e `None = 4` (`Domain/Enums/ECryptoServiceType.cs`). `ECompressionType` tem `None = 0`, `Brotli = 1`, `GZip = 2` e `Zstd = 3` (`Domain/Enums/ECompressionType.cs`).
+
+---
+
+## 4. Configuração corrigida para a etapa 2
+
+Valor de referência. **Não aplicar agora.** Os segredos ficam fora do arquivo.
+
+```json
+{
+  "CacheConfig": {
+    "Provider": "Memory",
+    "KeyPrefix": "kcm",
+    "DefaultEntryOptions": {
+      "AbsoluteExpirationRelativeToNow": "00:05:00",
+      "Compression": 3,
+      "MinBytesToCompress": 1024,
+      "CryptographyType": 2,
+      "CryptographyKey": ""
+    },
+    "ProviderOptions": {
+      "Redis": { "ConnectionString": "" }
+    }
+  },
+  "ChecklistSharing": {
+    "Cache": { "Enabled": true, "ExpirationMinutes": 5 },
+    "MultiTierCache": {
+      "Enabled": true,
+      "L1Memory": { "Enabled": true, "ExpirationSeconds": 300 },
+      "L2Distributed": {
+        "Enabled": false,
+        "Provider": "Redis",
+        "ExpirationSeconds": 1800,
+        "ReadTimeoutMilliseconds": 300,
+        "WriteTimeoutMilliseconds": 1000,
+        "CircuitBreakerFailureThreshold": 3,
+        "CircuitBreakerBreakDurationSeconds": 30
+      }
+    }
+  }
+}
+```
+
+Diferenças em relação ao JSON atual (`backend/APIs/KinkConsentManager.API/appsettings.json:206-228` e `:240-271`):
+- `CacheConfig:KeyPrefix` não existe hoje. Sem ele, as chaves do Redis ficam sem prefixo (fonte do SDK `Infrastructure/Caching/Common/CacheProviderHelper.cs:30-31`).
+- `L1Memory` cai de 600 para 300 s. Saem `Compression`, `CryptographyType` e a chave do L1, que não têm efeito (D9).
+- `L2Distributed.Enabled` cai de `true` para `false`.
+- Saem `CacheConfig:Enabled`, `FallbackToMemoryOnConnectionFailure` e `ProviderOptions:Redis:InstanceName`, que não têm efeito (seção 7).
+
+---
+
+## 5. Geração de chave dedicada
+
+Gere a chave direto no cofre ou copie do terminal para o cofre. Não salve em arquivo, não cole no chat e não grave no histórico do shell.
+
+**PowerShell (Windows):**
 
 ```powershell
 $cacheKeyBytes = New-Object byte[] 32
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($cacheKeyBytes)
-Write-Output "ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey=$([Convert]::ToBase64String($cacheKeyBytes))"
+[Convert]::ToBase64String($cacheKeyBytes)
 ```
 
-### Bash / OpenSSL (Linux/macOS)
+**Bash / OpenSSL (Linux/macOS):**
 
 ```bash
-echo "ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey=$(openssl rand -base64 32 | tr -d '\n')"
+openssl rand -base64 32
 ```
 
----
-
-## 2. Variáveis no Azure App Service (`__` universal para Windows, Linux e Container)
-
-Todos os parâmetros técnicos não sensíveis (`L1Memory`, TTLs, timeout, circuit breaker, `Compression: 3`, `MinBytesToCompress: 1024`, `KeyPrefix`, `CryptographyType: 2` e `Mode: Rest`) ficam **fixos e pré-configurados em `appsettings.json` e `appsettings.Development.json`**. Por isso, o cadastro no App Service é dividido entre **obrigatórias** e **opcionais** (apenas para sobrescrever o padrão em runtime).
-
-### 2.1. Obrigatórias (apenas endpoints, credenciais e chave dedicada)
-
-| Variável | Obrigatória | Valor de exemplo | Descrição |
-| --- | :---: | --- | --- |
-| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | **Sim** *(se `CryptographyType ≠ 4`)* | `@Microsoft.KeyVault(...)` | **Segredo exclusivo do cache** (32 bytes Base64) para `AesGcm` (`2`) no L2 e fallback do L1 |
-| `CacheConfig__ProviderOptions__CustomDistributed__Endpoint` | **Sim** *(Opção A: REST)* | `https://<seu-endpoint>.upstash.io` | Endpoint HTTPS do provedor REST (Upstash/Redis REST) |
-| `CacheConfig__ProviderOptions__CustomDistributed__Token` | **Sim** *(Opção A: REST)* | `@Microsoft.KeyVault(...)` | **Segredo.** Token Bearer de autenticação no provedor REST |
-| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Sim** *(Opção B: Redis TCP)* | `@Microsoft.KeyVault(...)` | **Segredo.** String de conexão Redis TCP |
-
-### 2.2. Opcionais (fixas em `appsettings.json` e `appsettings.Development.json`)
-
-Só cadastre no App Service se desejar alterar o valor padrão em runtime:
-
-| Variável | Padrão no JSON | Descrição |
-| --- | --- | --- |
-| `CacheConfig__Enabled` | `true` | Liga o stack de cache do `SmartCoreHub.Core.SDK` |
-| `CacheConfig__Provider` | `Memory` | Provedor padrão do SDK |
-| `CacheConfig__FallbackToMemoryOnConnectionFailure` | `true` | Fallback automático para memória se L2 falhar |
-| `CacheConfig__ProviderOptions__CustomDistributed__Mode` | `Rest` | Transporte do provedor distribuído (`Rest` ou `Tcp`) |
-| `CacheConfig__ProviderOptions__CustomDistributed__KeyPrefix` | `kcm:share:` | Prefixo no provedor REST |
-| `CacheConfig__ProviderOptions__Redis__InstanceName` | `kcm:` | Prefixo de instância do Redis TCP |
-| `ChecklistSharing__MultiTierCache__Enabled` | `true` | Ativa o orquestrador L1 + L2 do compartilhamento |
-| `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `true` | Ativa L1 em RAM |
-| `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `Memory` | Provedor L1 |
-| `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `600` | TTL máximo em RAM (mesmo para links de longa validade) |
-| `ChecklistSharing__MultiTierCache__L1Memory__Compression` | `3` (`Zstd`) | Compressão em RAM para economizar memória no Azure Container Apps (`0=None`, `1=Brotli`, `2=GZip`, `3=Zstd`) |
-| `ChecklistSharing__MultiTierCache__L1Memory__MinBytesToCompress` | `1024` | Limiar mínimo em bytes para acionar compressão no L1 |
-| `ChecklistSharing__MultiTierCache__L1Memory__CryptographyType` | `2` (`AesGcm`) | Criptografia em RAM (`0=Aes`, `1=Rsa`, `2=AesGcm`, `3=Base64`, `4=None`) |
-| `ChecklistSharing__MultiTierCache__L1Memory__CryptographyKey` | `""` *(fallback para `L2Distributed__CryptographyKey`)* | Chave dedicada opcional para L1; se vazia, usa automaticamente a chave de `L2Distributed` |
-| `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Ativa o cache distribuído L2 |
-| `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `CustomDistributed` | Provedor L2 (`CustomDistributed` ou `Redis`; altere para `Redis` se usar a Opção B) |
-| `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Ativa o cache distribuído L2 |
-| `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `CustomDistributed` | Provedor L2 (`CustomDistributed` ou `Redis`; altere para `Redis` se usar a Opção B) |
-| `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `1800` | TTL padrão quando o link **não** tem `ExpiresAtUtc` |
-| `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` | `150` | Timeout Polly por operação no L2 |
-| `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold` | `3` | Falhas consecutivas para abrir o circuito |
-| `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds` | `30` | Segundos com circuito aberto antes de testar de novo |
-| `ChecklistSharing__MultiTierCache__L2Distributed__Compression` | `3` (`Zstd`) | `ECompressionType`: `0=None`, `1=Brotli`, `2=GZip`, `3=Zstd` |
-| `ChecklistSharing__MultiTierCache__L2Distributed__MinBytesToCompress` | `1024` | Limiar mínimo em bytes para acionar compressão |
-| `ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix` | `kcm:share:` | Prefixo de isolamento das chaves |
-| `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutSeconds` | `10` | Timeout do cliente HTTP/REST |
-| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType` | `2` (`AesGcm`) | `ECryptoServiceType`: `0=Aes`, `1=Rsa`, `2=AesGcm`, `3=Base64`, `4=None` |
+Uma chave válida tem 32 bytes, que dá 44 caracteres em Base64. Chave de outro tamanho ou que não seja Base64 é rejeitada pela validação de inicialização (RN-17, plano 5.3). Sem essa validação, o SDK aceitaria a chave e a derivaria por SHA-256 (fonte do SDK `Domain/Security/Cryptography/AesGcmCryptoAdapter.cs:210-233`).
 
 ---
 
-## 3. Exemplo mínimo via Azure CLI (Opção A — `CustomDistributed` / Upstash)
+## 6. Key Vault
 
-Como os demais campos não sensíveis ficam fixos em `appsettings.json` e `appsettings.Development.json`, basta cadastrar as flags de ativação, o endpoint e os segredos:
+- Guardar a connection string e a chave como segredos do Key Vault. No App Service, usar a referência: `@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO>/)`.
+- A identidade do App Service precisa de permissão de leitura de segredos. `[S]` Configurar e conferir no ambiente.
+- Trocar a chave torna as entradas antigas indecifráveis. O acerto vira falta de cache e a entrada é removida, sem contar no circuito (RN-19). Trocar a chave exige religar com nova versão de prefixo (RN-21, seção 8.4).
+
+Exemplo com Azure CLI, sem ligar o L2 ainda:
 
 ```bash
 az webapp config appsettings set \
-  --resource-group "<SEU_RESOURCE_GROUP>" \
+  --resource-group "<GRUPO_DE_RECURSOS>" \
   --name "<NOME_DO_APP_SERVICE>" \
   --settings \
-    ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheL2CryptoKey/)" \
-    CacheConfig__ProviderOptions__CustomDistributed__Endpoint="https://<seu-endpoint>.upstash.io" \
-    CacheConfig__ProviderOptions__CustomDistributed__Token="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheToken/)"
+    CacheConfig__DefaultEntryOptions__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO_DA_CHAVE>/)" \
+    CacheConfig__ProviderOptions__Redis__ConnectionString="@Microsoft.KeyVault(SecretUri=https://<COFRE>.vault.azure.net/secrets/<NOME_DO_SEGREDO_REDIS>/)"
 ```
 
-> **Para Opção B (`Redis` TCP):** substitua `Endpoint`/`Token` por `ChecklistSharing__MultiTierCache__L2Distributed__Provider="Redis"` e `CacheConfig__ProviderOptions__Redis__ConnectionString="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-RedisConnectionString/)"`.
-> **Atenção:** no `SmartCoreHub.Core.SDK`, `ECryptoServiceType.AesGcm = 2` e `ECryptoServiceType.None = 4`; `ECompressionType.Zstd = 3` e `ECompressionType.None = 0`.
+Ligar o L2 é um comando separado (seção 8.1, passo 6).
 
 ---
 
-## 4. Rollback rápido e validação
+## 7. Variáveis que hoje não têm efeito, e por quê
 
-- **Desligar L2 sem redeploy:** defina `ChecklistSharing__MultiTierCache__L2Distributed__Enabled="false"` e aplique. A API volta instantaneamente para L1 (`Memory`) + PostgreSQL.
-- **Conferência pós-configuração:**
-  1. Gerar um link compartilhado e confirmar criação da chave com prefixo `kcm:share:` no provedor L2.
-  2. Abrir o link e verificar resposta `200` com `ExpiresAtUtc` preservado.
-  3. Regenerar ou excluir o link e confirmar remoção imediata da chave anterior.
-  4. Conferir que o Log Stream **não** exibe `ShareToken` completo, `Token`, `ConnectionString` nem `CryptographyKey`.
+| Variável | Efeito hoje | Motivo |
+|---|---|---|
+| `CacheConfig__Enabled` | Nenhum | `Service/Caching/CacheService.cs` não lê a flag (fonte do SDK) |
+| `CacheConfig__FallbackToMemoryOnConnectionFailure` | Nenhum | Só declarada, sem consumidor (fonte do SDK `Domain/DTOs/Common/CacheConfigurationDto.cs:23`). Não há fallback silencioso para memória. `[S]` Falha do provedor chega ao chamador; o código deve isolar (RN-10) |
+| `CacheConfig__ProviderOptions__Redis__InstanceName` | Nenhum | Sem leitor (fonte do SDK `Domain/DTOs/Common/CacheProviderOptions.cs:47`). O prefixo do Redis é `CacheConfig__KeyPrefix` |
+| `CacheConfig__ProviderOptions__CustomDistributed__*` (`Mode`, `Endpoint`, `Token`, `KeyPrefix`, `TimeoutSeconds`, `CryptographyType`, `CryptographyKey`) | Nenhum no caminho ativo | Hoje só o provedor Memory é usado. `Mode` é lido na montagem (fonte do SDK `Infrastructure/Caching/DependencyInjection/SdkCachingServiceCollectionExtensions.cs:152`), mas nenhum código resolve esse provedor. Não usar REST (seção 10) |
+| `ChecklistSharing__MultiTierCache__*` (todas) | Nenhum | Nenhum código lê a seção (`WebApplicationBuilderServicesConfigure.cs:79-82`) |
+| `ChecklistSharing__MultiTierCache__L1Memory__Compression`, `__MinBytesToCompress`, `__CryptographyType`, `__CryptographyKey` | Nenhum, mesmo na etapa 2 | O provedor Memory grava bytes sem transformação (fonte do SDK `Infrastructure/Caching/Providers/MemoryCacheProvider.cs:67-77`). D9 |
+| `ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix` | Nenhum | O Redis usa `CacheConfig__KeyPrefix` (fonte do SDK `RedisCacheProvider.cs:86`) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` e `__TimeoutSeconds` | Nenhum | Sem leitor. O timeout efetivo é o do Polly (plano, CRC-L2) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | Nenhum | Não é lida. Usar `CacheConfig__DefaultEntryOptions__CryptographyKey` |
+| `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType`, `__Compression`, `__MinBytesToCompress` | Nenhum | Sem leitor. Valem `CacheConfig__DefaultEntryOptions__*` |
+
+**Ativas hoje:** `ChecklistSharing__Cache__Enabled` e `ChecklistSharing__Cache__ExpirationMinutes` (seção 1).
+
+---
+
+## 8. Passos: ligar, validar, desligar e religar
+
+### 8.1. Ligar
+
+1. Confirmar: D10 = "fazer o L2", D1 reconfirmada, D13 decidida e Política publicada nos 3 idiomas (CRC-L3 no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
+2. Gerar a chave (seção 5) e guardá-la no cofre.
+3. Guardar a connection string com TLS no cofre.
+4. Definir as duas referências de segredo (seção 6). Salvar. O app reinicia.
+5. Conferir o log de subida. Configuração inválida mantém o L2 desligado e registra erro, sem derrubar a API (RN-17). A linha de erro deve existir e a API deve responder.
+6. Definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=true`. Salvar. O app reinicia.
+7. Validar (8.2).
+
+### 8.2. Validar
+
+Use dados sintéticos e um ambiente de teste.
+
+1. Criar um link e abri-lo. Esperado: resposta 200 com `expiresAtUtc` preenchido, se o link tiver validade.
+2. No Redis: as chaves começam com `kcm:share:v3:` e têm um hash no final. Nenhum texto legível. Nenhum token completo. Use `SCAN`, nunca `KEYS`.
+3. Revogar o link. O GET deve responder 404 (RN-11).
+4. Reiniciar o app. A leitura deve vir do L2, e o log deve mostrar só camada e resultado.
+5. Conferir o Log Stream: nenhum token, connection string, chave ou conteúdo (RN-13, RN-23).
+6. Parar o Redis em um ambiente de teste. GET, POST, PUT, PATCH e DELETE devem responder sem 500 (RN-10).
+
+### 8.3. Desligar (reinicia o app)
+
+1. Definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=false`. Salvar. O app reinicia.
+2. A API passa a ler e gravar só no L1 e no banco. As entradas no Redis expiram sozinhas em até 1800 s.
+3. Revogações feitas enquanto o L2 estava desligado não chegam ao Redis. Por isso, religar exige a seção 8.4 (RN-21).
+4. Opcional: apagar as chaves com prefixo `kcm:share:` no Redis, em lotes com `SCAN`.
+
+### 8.4. Religar (obrigatório após desligar)
+
+Escolha uma das duas opções antes de ligar de novo:
+
+- **A. Trocar a versão do prefixo:** definir `CacheConfig__KeyPrefix` com uma nova versão, por exemplo `kcm2`. Não precisa de código. As entradas antigas ficam órfãs e expiram.
+- **B. Limpar:** apagar no Redis as chaves do prefixo antigo, em lotes com `SCAN`, antes de ligar.
+
+Depois, seguir os passos 6 e 7 da seção 8.1.
+
+---
+
+## 9. Conferência de privacidade (LGPD)
+
+- [ ] A Política de Privacidade nos 3 idiomas diz o fornecedor do L2, a região e o que fica lá (conteúdo cifrado e metadados). Hoje não diz (`frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41` e `:64`).
+- [ ] A cópia da Política guardada no aceite (`pt-BR.json:19`) foi avaliada. Se o texto mudou, houve nova versão.
+- [ ] A região do L2 é a mesma da API e foi registrada (D13). A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`).
+- [ ] No Redis só há texto cifrado (AES-GCM). A chave é exclusiva do cache. A conexão usa TLS (`rediss://`).
+- [ ] Chave e connection string só no cofre. Nenhum valor em JSON, Git, log ou chat.
+- [ ] Exclusão de conta limpa o L2 (BE-T20 no plano).
+- [ ] Revogação e exclusão valem mesmo com o L2 fora (RN-12, RN-14).
+- [ ] Log sem token, chave, connection string ou conteúdo (RN-13, RN-23).
+- [ ] Acordo de tratamento de dados com o fornecedor. `[S]` A confirmar com o PO.
+- [ ] Quem tem acesso ao cofre e ao Redis está registrado.
+
+---
+
+## 10. Por que não REST nem `ApplyRuntimeDefaults`
+
+- **REST (`Mode: Rest`):** chave e valor vão no caminho da URL de um GET (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedRestCacheProvider.cs:82-87`). Exige `Endpoint` e `Token` (`:36-46`). A URL pode ir para a telemetria (plano, 5.3).
+- **`ApplyRuntimeDefaults`:** altera um singleton e sobrescreve seis campos a cada chamada (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedCacheProvider.cs:104-118`). Redis não precisa dele.
+
+---
+
+## 11. Revisão pendente do guia geral
+
+`ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md` precisa ser revisado antes da etapa 2. Não foi editado nesta revisão. Pontos a corrigir, por linha:
+
+- Linha 122: `CacheConfig__Enabled` apresentado como ligando o stack. Não tem efeito.
+- Linha 124: `FallbackToMemoryOnConnectionFailure` apresentado como fallback. Não tem efeito.
+- Linha 127: `InstanceName` apresentado como prefixo do Redis. Não tem efeito.
+- Linhas 133 a 152: variáveis de `MultiTierCache` apresentadas como válidas. Nenhuma tem leitor hoje.
+- Linhas 137 e 139: compressão e cifra do L1 apresentadas como economia de RAM. Não têm efeito (D9).
+
+---
+
+## 12. Histórico
+
+- **0.3 (25/12/2026):** reescrita. Marcada como etapa 2. Variáveis sem efeito listadas. Configuração corrigida (L1 de 300 s, L2 desligado, prefixo `kcm`, chave em `CacheConfig:DefaultEntryOptions`). Passos de ligar, validar, desligar e religar. Removidas as duplicatas e a opção REST.
