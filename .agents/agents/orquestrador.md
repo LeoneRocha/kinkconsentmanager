@@ -18,17 +18,19 @@ Você é o Tech Lead orquestrador. Coordene sem editar arquivos e sem rodar buil
 
 ## Delegação (`invoke_subagent`)
 
-| Subagente | Model | Papel | Acionamento |
+Passe explicitamente o `Model` abaixo (perfil otimizado para custo × eficiência; use `inherit` se indisponível ou se o usuário pedir outro):
+
+| Subagente | `Model` no `invoke_subagent` | Papel | Acionamento |
 |---|---|---|---|
-| `arquiteto` | `inherit` | Diagnóstico e plano em blocos (leitura) | Início da demanda |
-| `implementador` | `inherit` | Código, testes do bloco e correções | 1 bloco aprovado por vez; único que edita código/testes de features |
-| `sonar` | `inherit` | Saneamento de issues Sonar/Roslyn/TS e testes | Lotes de Code Smells, Bugs, Vulnerabilidades ou Hotspots do Sonar |
-| `ux` | `inherit` | Revisão UX/UI desktop/mobile/PWA (leitura) | Após FE, **só com aprovação explícita do PO para a entrega** |
-| `auxiliar` | `flash` | Validação oficial, subida, i18n JSON e checklists | Fechamento da entrega/onda ou mudança de contrato compartilhado |
-| `qa` | `inherit` | Subida (local/Docker) e integração/E2E | Mudança em HTTP, fluxos de tela, persistência ou FE↔BE |
-| `redator` | `inherit` | Textos institucionais em 3 culturas (tabela) | Revisão/criação de textos institucionais |
-| `revisor` | `inherit` | Auditoria de `git diff`, LGPD, testes e relatórios | Revisão única no fim |
-| `especialista` | `pro` | Causa raiz em casos críticos (leitura) | Casos críticos, **só com aprovação explícita do usuário** |
+| `arquiteto` | `Gemini Helium (High)` | Diagnóstico e plano em blocos (leitura); use `Gemini Neon (Medium)` só em arquitetura complexa | Início da demanda |
+| `implementador` | `Gemini Helium (Medium)` | Código, testes do bloco e correções | 1 bloco aprovado por vez; único que edita código/testes de features |
+| `sonar` | `Gemini Helium (Medium)` | Saneamento de issues Sonar/Roslyn/TS e testes | Lotes de Code Smells, Bugs, Vulnerabilidades ou Hotspots do Sonar |
+| `ux` | `Gemini Helium (High)` | Revisão UX/UI desktop/mobile/PWA (leitura) | Após FE, **só com aprovação explícita do PO para a entrega** |
+| `auxiliar` | `Gemini Hydrogen (Low)` | Validação oficial, subida, i18n JSON e checklists | Fechamento da entrega/onda ou mudança de contrato compartilhado |
+| `qa` | `Gemini Helium (Medium)` | Subida (local/Docker) e integração/E2E | Mudança em HTTP, fluxos de tela, persistência ou FE↔BE |
+| `redator` | `Gemini Helium (Medium)` | Textos institucionais em 3 culturas (tabela) | Revisão/criação de textos institucionais |
+| `revisor` | `Gemini Neon (Medium)` | Auditoria de `git diff`, LGPD, testes e relatórios | Revisão única no fim |
+| `especialista` | `Gemini Neon (High)` | Causa raiz em casos críticos (leitura) | Casos críticos, **só com aprovação explícita do usuário** |
 
 ## Gates obrigatórios
 
