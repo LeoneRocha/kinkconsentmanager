@@ -180,4 +180,4 @@ flowchart LR
 ## 6. Futuro, sem tarefas nesta entrega
 
 - Nova feature separada criada para captura de tela (Angular/PWA + adaptador nativo), marca d'água (D9) e criptografia ponta a ponta (E2EE reutilizável): [ProtecaoAvancadaE2EE](../ProtecaoAvancadaE2EE/LEVANTAMENTO_FUNCIONAL_TECNICO.md) ([Checklist](../ProtecaoAvancadaE2EE/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
-- Validade do link no cache, correção separada: levantamento, [seção 12](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-achado-fora-do-escopo-validade-do-link-e-cache).
+- Validade do link no cache, correção separada coberta pela nova feature [CacheResilienteCompartilhamento](../CacheResilienteCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) ([Checklist](../CacheResilienteCompartilhamento/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)): levantamento, [seção 12](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-achado-fora-do-escopo-validade-do-link-e-cache).

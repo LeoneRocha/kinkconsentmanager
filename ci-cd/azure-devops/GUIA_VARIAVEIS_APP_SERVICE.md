@@ -111,18 +111,41 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 ---
 
-### 4.3. Cache do SDK e Share Público (`CacheConfig` e `ChecklistSharing:Cache`)
+### 4.3. Cache do SDK e Share Público (`CacheConfig`, `ChecklistSharing:Cache` e `ChecklistSharing:MultiTierCache`)
 
-Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory**) e pelo serviço dedicado `ISharedChecklistCacheService` (`ChecklistSharingCacheOptions`). O repositório EF não acessa cache. O TTL do share público é independente do default global do SDK:
+Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory** e L2 opcional **Redis** / **CustomDistributed**) e pelo serviço dedicado `ISharedChecklistCacheService`. O repositório EF não acessa cache. Para o passo a passo completo do modo em 2 níveis (L1 + L2), veja [GUIA_APP_SERVICE_CACHE_MULTITIER.md](../../docs/Features/CacheResilienteCompartilhamento/GUIA_APP_SERVICE_CACHE_MULTITIER.md).
+
+> **Compressão e criptografia no L2 (`SmartCoreHub.Core.SDK`):** por decisão do PO (25/12/2026), o L2 (`CustomDistributed`/`Redis`) envia o registro **comprimido (`Compression = 3`, `Zstd`) e criptografado (`CryptographyType = 2`, `AesGcm`)** com **chave exclusiva para o cache** (nunca `KcmCrypto:Kek` nem `TokenConfigurations:Secret`). **Atenção:** no SDK, `ECryptoServiceType.None = 4` (`0=Aes`, `1=Rsa`, `2=AesGcm`, `3=Base64`, `4=None`) e `ECompressionType.Zstd = 3` (`0=None`, `1=Brotli`, `2=GZip`, `3=Zstd`).
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
 | `CacheConfig:Enabled` | `CacheConfig__Enabled` | `CacheConfig__Enabled` | `true` | Não | Habilita o stack de cache do `SmartCoreHub.Core.SDK`. |
-| `CacheConfig:Provider` | `CacheConfig__Provider` | `CacheConfig__Provider` | `Memory` | Não | Provedor ativo (`Memory` recomendado na V2; Redis/Cosmos/etc. exigem wiring adicional). |
+| `CacheConfig:Provider` | `CacheConfig__Provider` | `CacheConfig__Provider` | `Memory` | Não | Provedor ativo padrão (`Memory`). |
 | `CacheConfig:FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `true` | Não | Quando o provedor distribuído falha, faz fallback para memória. |
 | `CacheConfig:DefaultEntryOptions:AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `00:05:00` | Não | TTL padrão global do SDK (`TimeSpan`). O share checklist usa a seção dedicada abaixo. |
-| `ChecklistSharing:Cache:Enabled` | `ChecklistSharing__Cache__Enabled` | `ChecklistSharing__Cache__Enabled` | `true` | Não | Liga/desliga o cache em memória de checklists públicos (`GetByShareTokenAsync`). |
-| `ChecklistSharing:Cache:ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `5` | Não | TTL absoluto em **minutos** do share público (padrão 5). `<= 0` desativa a escrita em cache. |
+| `CacheConfig:ProviderOptions:Redis:ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `@Microsoft.KeyVault(...)` | Condicional | **Segredo.** String de conexão Redis TCP (quando `L2Distributed__Provider=Redis`). |
+| `CacheConfig:ProviderOptions:Redis:InstanceName` | `CacheConfig__ProviderOptions__Redis__InstanceName` | `CacheConfig__ProviderOptions__Redis__InstanceName` | `kcm:` | Não | Prefixo de instância do Redis. |
+| `CacheConfig:ProviderOptions:CustomDistributed:Mode` | `CacheConfig__ProviderOptions__CustomDistributed__Mode` | `CacheConfig__ProviderOptions__CustomDistributed__Mode` | `Rest` | Não | Transporte do provedor distribuído customizado (`Rest` ou `Tcp`). |
+| `CacheConfig:ProviderOptions:CustomDistributed:Endpoint` | `CacheConfig__ProviderOptions__CustomDistributed__Endpoint` | `CacheConfig__ProviderOptions__CustomDistributed__Endpoint` | `https://<endpoint>.upstash.io` | Condicional | Endpoint HTTPS do provedor REST (quando `L2Distributed__Provider=CustomDistributed`). |
+| `CacheConfig:ProviderOptions:CustomDistributed:Token` | `CacheConfig__ProviderOptions__CustomDistributed__Token` | `CacheConfig__ProviderOptions__CustomDistributed__Token` | `@Microsoft.KeyVault(...)` | Condicional | **Segredo.** Token Bearer de autenticação no provedor REST. |
+| `ChecklistSharing:Cache:Enabled` | `ChecklistSharing__Cache__Enabled` | `ChecklistSharing__Cache__Enabled` | `true` | Não | Legado (compatibilidade): liga/desliga o cache em memória de checklists públicos (`GetByShareTokenAsync`). |
+| `ChecklistSharing:Cache:ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `5` | Não | Legado (compatibilidade): TTL absoluto em **minutos** do share público (padrão 5). |
+| `ChecklistSharing:MultiTierCache:Enabled` | `ChecklistSharing__MultiTierCache__Enabled` | `ChecklistSharing__MultiTierCache__Enabled` | `true` | Não | Habilita o cache resiliente em 2 níveis (L1 + L2) do compartilhamento (*feature* `CacheResilienteCompartilhamento`). |
+| `ChecklistSharing:MultiTierCache:L1Memory:Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `true` | Não | Ativa a camada L1 em memória local. |
+| `ChecklistSharing:MultiTierCache:L1Memory:Provider` | `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `Memory` | Não | Provedor da camada L1. |
+| `ChecklistSharing:MultiTierCache:L1Memory:ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `600` | Não | TTL máximo (s) em RAM (links com expiração longa são limitados a este valor em L1). |
+| `ChecklistSharing:MultiTierCache:L2Distributed:Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `false` | Não | Liga a camada L2 distribuída (ativar após provisionar Redis/Upstash). |
+| `ChecklistSharing:MultiTierCache:L2Distributed:Provider` | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `CustomDistributed` | Não | Provedor L2 (`CustomDistributed` ou `Redis`). |
+| `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `1800` | Não | TTL padrão (s) quando o link **não** tem data de expiração; quando tem, expira em `ExpiresAtUtc`. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:TimeoutMilliseconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` | `150` | Não | Timeout Polly (ms) por operação no L2 antes de degradar ao banco. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:CircuitBreakerFailureThreshold` | `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold` | `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold` | `3` | Não | Falhas consecutivas para abrir o Circuit Breaker do L2. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:CircuitBreakerBreakDurationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds` | `30` | Não | Duração (s) com o Circuit Breaker aberto. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:Compression` | `ChecklistSharing__MultiTierCache__L2Distributed__Compression` | `ChecklistSharing__MultiTierCache__L2Distributed__Compression` | `3` | Não | `ECompressionType`: `0=None`, `1=Brotli`, `2=GZip`, **`3=Zstd`** (padrão recomendado para economizar espaço/banda no L2). |
+| `ChecklistSharing:MultiTierCache:L2Distributed:MinBytesToCompress` | `ChecklistSharing__MultiTierCache__L2Distributed__MinBytesToCompress` | `ChecklistSharing__MultiTierCache__L2Distributed__MinBytesToCompress` | `1024` | Não | Limiar (bytes) para acionar a compressão do SDK. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:KeyPrefix` | `ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix` | `ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix` | `kcm:share:` | Não | Prefixo de isolamento das chaves no L2. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:TimeoutSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutSeconds` | `10` | Não | Timeout (s) do cliente HTTP/REST do L2. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:CryptographyType` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType` | `2` | Não | `ECryptoServiceType`: `0=Aes`, `1=Rsa`, **`2=AesGcm`** (padrão recomendado), `3=Base64`, `4=None`. |
+| `ChecklistSharing:MultiTierCache:L2Distributed:CryptographyKey` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | `@Microsoft.KeyVault(...)` | Condicional | **Segredo exclusivo do cache** (32 bytes Base64). Obrigatório quando `CryptographyType` ≠ `4` (`None`); nunca reutilize `KcmCrypto:Kek`. |
 
 ---
 
@@ -362,6 +385,21 @@ az webapp config appsettings set \
     CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow="00:05:00" \
     ChecklistSharing__Cache__Enabled="true" \
     ChecklistSharing__Cache__ExpirationMinutes="5" \
+    ChecklistSharing__MultiTierCache__Enabled="true" \
+    ChecklistSharing__MultiTierCache__L1Memory__Enabled="true" \
+    ChecklistSharing__MultiTierCache__L1Memory__Provider="Memory" \
+    ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds="600" \
+    ChecklistSharing__MultiTierCache__L2Distributed__Enabled="false" \
+    ChecklistSharing__MultiTierCache__L2Distributed__Provider="CustomDistributed" \
+    ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds="1800" \
+    ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds="150" \
+    ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold="3" \
+    ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds="30" \
+    ChecklistSharing__MultiTierCache__L2Distributed__Compression="3" \
+    ChecklistSharing__MultiTierCache__L2Distributed__MinBytesToCompress="1024" \
+    ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix="kcm:share:" \
+    ChecklistSharing__MultiTierCache__L2Distributed__TimeoutSeconds="10" \
+    ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType="2" \
     PerformanceTuning__RateLimiting__PermitLimit="100" \
     PerformanceTuning__RateLimiting__WindowSeconds="60" \
     PerformanceTuning__PostgreSqlPooling__MinimumPoolSize="0" \
@@ -388,6 +426,9 @@ az webapp config appsettings set \
 | `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-AesGcmKey/)` |
 | `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchApiKey/)` |
 | `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchCryptographyKey/)` *(somente se `CryptographyType` exigir chave)* |
+| `CacheConfig:ProviderOptions:CustomDistributed:Token` | `CacheConfig__ProviderOptions__CustomDistributed__Token` | `CacheConfig__ProviderOptions__CustomDistributed__Token` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheToken/)` *(somente com L2 REST ativo)* |
+| `CacheConfig:ProviderOptions:Redis:ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-RedisConnectionString/)` *(somente com L2 Redis TCP ativo)* |
+| `ChecklistSharing:MultiTierCache:L2Distributed:CryptographyKey` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheL2CryptoKey/)` *(chave exclusiva do cache; obrigatória quando `L2Distributed__CryptographyType` ≠ `4`)* |
 
 ---
 
