@@ -48,6 +48,46 @@ $selected-check: var(--opt-out-selected-check, var(--kcm-on-success));
   }
 }
 
+// Dentro da pergunta, o bloco é discreto e tem o mesmo resultado das recusas de escolha única. O Preenchimento Rápido
+// mantém o visual próprio.
+:host-context(.question-item) {
+  width: 100%;
+  container-type: inline-size;
+
+  .opt-out-choices {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0.5rem;
+    padding: 0.625rem 0 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .opt-out-choices__option {
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .opt-out-choices__option:not(.opt-out-choices__option--selected) {
+    border-color: transparent;
+  }
+
+  .opt-out-choices__label {
+    overflow-wrap: anywhere;
+  }
+
+  @media (hover: hover) {
+    .opt-out-choices__option:hover {
+      background-color: var(--kcm-success-soft);
+    }
+  }
+
+  @container (min-width: 22rem) {
+    .opt-out-choices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
 // O cartão inteiro é clicável, como nas opções normais.
 :host ::ng-deep {
   --mat-checkbox-selected-icon-color: #{$selected-color};
@@ -55,6 +95,10 @@ $selected-check: var(--opt-out-selected-check, var(--kcm-on-success));
   --mat-checkbox-selected-hover-icon-color: #{$selected-color};
   --mat-checkbox-selected-pressed-icon-color: #{$selected-color};
   --mat-checkbox-selected-checkmark-color: #{$selected-check};
+
+  mat-checkbox {
+    display: flex;
+  }
 
   mat-checkbox,
   .mdc-form-field {
