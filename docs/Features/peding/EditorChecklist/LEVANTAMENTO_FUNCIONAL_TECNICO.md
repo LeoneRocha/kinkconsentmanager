@@ -36,7 +36,7 @@ Esta feature evolui a plataforma para **modelos dinâmicos no banco de dados**, 
 
 ---
 
-## 2. Decisões Arquiteturais e de Negócio (`EC-D01` a `EC-D22`)
+## 2. Decisões Arquiteturais e de Negócio (`EC-D01` a `EC-D25`)
 
 | ID | Decisão | Escopo |
 |---|---|---|
@@ -62,6 +62,9 @@ Esta feature evolui a plataforma para **modelos dinâmicos no banco de dados**, 
 | **EC-D20** | **Proteção de concorrência otimista (`Version`)** em `ChecklistTemplate` para evitar sobrescrita silenciosa entre abas ou edições simultâneas. | BE + FE |
 | **EC-D21** | **Ordem dos grupos por tipo de resposta.** Todo grupo grava `orderGroup` (0 escolha e texto, 1 escala), que ordena antes do `order` (§5.1.1). | BE + FE |
 | **EC-D22** | **Ícones por grupo e por pergunta.** `icons` do grupo é o padrão; a pergunta pode ter o seu. Só nomes da lista aceita (§5.1.1). | BE + FE |
+| **EC-D23** | **Pendente de decisão do PO: mudança que invalida respostas antigas.** Trocar o tipo da pergunta, tirar todas as opções, desligar `allowOtherOption` ou reduzir `maxLength` pode fazer a API recusar respostas já salvas ([ARCHITECTURE.md, Inclusão e remoção de perguntas](../../../ARCHITECTURE.md#inclusão-e-remoção-de-perguntas)). **Opções:** (1) bloquear a mudança quando já houver respostas; (2) criar pergunta nova com UID novo e aposentar a antiga; (3) converter as respostas; (4) avisar e descartar. **Sugestão (não decidida):** opção 2 para troca de tipo e opção 4, com confirmação, nas demais. | BE + FE |
+| **EC-D24** | **Pendente de decisão do PO: remoção e ids aposentados.** Hoje, no catálogo base, os ids removidos entram em `RETIRED_IDS` de `frontend/scripts/generate-checklist-uids.mjs` e o UID nunca é reutilizado. O editor grava em tempo de execução e não passa por esse script (ver EC-D01 e EC-D09). Decidir onde guardar os ids aposentados e como impedir remoção por engano e reuso. Um id de opção não pode ser reaproveitado em outra pergunta, porque a resposta antiga seria recusada em vez de descartada. **Sugestão (não decidida):** exclusão lógica no banco, com confirmação informando que as respostas serão perdidas. | BE + FE |
+| **EC-D25** | **Pendente de decisão do PO: validação de `UserCustom` e `TemplateCustom`.** `ChecklistCatalogLookup.ExistsInAnyEdition` percorre todas as edições de `ChecklistVersionType`, mas `UserCustom` (2) e `TemplateCustom` (3) são reservadas e não têm catálogo registrado: `ChecklistSchemaCatalog.TryResolveItem` devolve falso para elas. Assim, a resposta nesses checklists é descartada como desconhecida, ou recusada se a pergunta existir em outra edição. Decidir qual catálogo valida essas respostas (por exemplo, o `SchemaJson` do próprio modelo, EC-D07) e se a regra de outra edição vale para elas. **Sugestão (não decidida):** validar contra o `SchemaJson` do próprio modelo. | BE |
 
 ---
 

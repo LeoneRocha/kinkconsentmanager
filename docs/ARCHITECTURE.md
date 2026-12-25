@@ -355,7 +355,7 @@ A validação aceita mudanças na quantidade e nas perguntas do catálogo, como 
 - **Continua rígido:** estrutura, tipo, escala, limites e formato seguem recusados. No perfil, padrão de pergunta ou opção removida é descartado; pergunta não elegível continua recusada.
 - **Rollback da API:** voltar a uma API anterior tem o mesmo risco da ordem de publicação: ela não conhece a pergunta nova e pode descartar a resposta.
 - **Checklist esvaziado:** se todas as respostas enviadas forem descartadas, o checklist fica vazio e o link ativo é revogado.
-- **Ponto para o editor de checklist:** mudar o tipo da pergunta, tirar todas as opções, desligar `allowOtherOption` ou reduzir `maxLength` ainda pode recusar dados antigos. O ID de uma opção também não deve ser reaproveitado em outra pergunta, porque a resposta antiga seria recusada em vez de descartada. O editor precisa tratar esses casos.
+- **Ponto para o editor de checklist:** mudar o tipo da pergunta, tirar todas as opções, desligar `allowOtherOption` ou reduzir `maxLength` ainda pode recusar dados antigos. O ID de uma opção também não deve ser reaproveitado em outra pergunta, porque a resposta antiga seria recusada em vez de descartada. O editor precisa tratar esses casos. Registro das decisões pendentes: [LEVANTAMENTO_FUNCIONAL_TECNICO.md, EC-D23 a EC-D25](./Features/peding/EditorChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 - **Pergunta só na Mínima (editor):** o `PUT` de app antigo em checklist da Completa seria recusado, porque a Completa precisa ter toda pergunta da Mínima. Hoje o script impede esse catálogo (`validateCommon`: pergunta da Mínima ausente na Completa).
 
 Detalhes e decisões: [RevisaoCompletudeChecklist](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md).
