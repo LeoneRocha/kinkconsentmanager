@@ -63,13 +63,7 @@ public sealed partial class AuthenticationService
             user.Activate();
             ClearActivationToken(user);
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
-            if (_authIdentityCache is not null)
-            {
-                await _authIdentityCache.InvalidateUserAsync(
-                    user.LoginBlindIndex,
-                    [user.EmailHashPeppered, user.EmailHash],
-                    cancellationToken: CancellationToken.None);
-            }
+            await InvalidateIdentityCacheAsync(user.Id);
 
             _logger.LogInfo("UserKink account activated for ID {UserKinkId}.", user.Id);
 
@@ -216,14 +210,8 @@ public sealed partial class AuthenticationService
             user.UpdateTimestamp();
 
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
+            await InvalidateIdentityCacheAsync(user.Id);
             await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(user.Id, utcNow, cancellationToken);
-            if (_authIdentityCache is not null)
-            {
-                await _authIdentityCache.InvalidateUserAsync(
-                    user.LoginBlindIndex,
-                    [user.EmailHashPeppered, user.EmailHash],
-                    cancellationToken: CancellationToken.None);
-            }
             await DispatchPasswordChangedConfirmationEmailAsync(
                 plainEmail,
                 user.Login,
@@ -255,6 +243,9 @@ public sealed partial class AuthenticationService
             return BuildUnexpectedErrorResponse<bool>();
         }
     }
+
+    private Task InvalidateIdentityCacheAsync(long userKinkId) =>
+        _authIdentityCache is null ? Task.CompletedTask : _authIdentityCache.InvalidateUserAsync(userKinkId);
 
     private async Task<ServiceResponse<UserKinkDto>?> TryHandlePendingActivationConflictAsync(
         RegisterUserKinkRequestDto request,

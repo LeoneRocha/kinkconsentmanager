@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Repositories.Generic;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
@@ -24,6 +25,33 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
     Task<UserKink?> GetByEmailHashesAsync(
         IReadOnlyCollection<string> pepperedHashes,
         string legacyEmailHash,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Identifica o usuário pelos índices cegos de login, sem rastreamento e sem carregar relações.</summary>
+    /// <param name="blindIndexes">Índices cegos HMAC pré-calculados.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    Task<UserKink?> GetIdentityByLoginBlindIndexesAsync(
+        IReadOnlyCollection<string> blindIndexes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Identifica o usuário pelos hashes de e-mail (pepper e depois o legado), sem rastreamento e sem carregar relações.
+    /// </summary>
+    /// <param name="pepperedHashes">Hashes HMAC com pepper pré-calculados.</param>
+    /// <param name="legacyEmailHash">Hash SHA-256 legado de fallback.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    Task<UserKink?> GetIdentityByEmailHashesAsync(
+        IReadOnlyCollection<string> pepperedHashes,
+        string legacyEmailHash,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Identifica o usuário pelo vínculo externo, sem rastreamento e sem carregar relações.</summary>
+    /// <param name="provider">Provedor da identidade externa.</param>
+    /// <param name="subjectHashes">Hashes HMAC do identificador no provedor.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    Task<UserKink?> GetIdentityByExternalSubjectHashesAsync(
+        ExternalIdentityProvider provider,
+        IReadOnlyCollection<string> subjectHashes,
         CancellationToken cancellationToken = default);
 
     /// <summary>Verifica se já existe usuário com algum dos índices cegos de login informados.</summary>

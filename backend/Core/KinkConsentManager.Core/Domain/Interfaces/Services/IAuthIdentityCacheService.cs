@@ -5,48 +5,23 @@ using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 
 /// <summary>
-/// Snapshot mínimo de usuário armazenado no perfil <c>AuthIdentityLookup</c> para login por senha.
-/// Nunca contém senha em claro, tokens OAuth, refresh tokens nem <c>LoginUnProtected</c>.
+/// Resumo do aceite dos Termos de Uso usado para montar a resposta de autenticação.
 /// </summary>
-public sealed record AuthLoginCacheEntry(
-    long UserKinkId,
-    Guid PayloadId,
-    short ProtectionFormat,
-    short? KekVersion,
-    string? LoginProtected,
-    string? LoginBlindIndex,
-    short? LoginBlindIndexVersion,
-    string? EmailHash,
-    string? EmailHashPeppered,
-    short? EmailHashPepperedVersion,
-    string? PasswordHash,
+public sealed record AuthTermsCacheSummary(
+    TermsConsentType ConsentType,
+    TermsConsentVersionType ConsentVersion,
+    bool Accepted,
     bool IsActive,
-    AccountKind AccountKind,
-    PlanTier PlanTier,
-    DateTime? LastLoginAt,
-    DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime AcceptedAtUtc);
 
 /// <summary>
-/// Snapshot mínimo de vínculo externo + usuário armazenado no perfil <c>AuthIdentityLookup</c>
-/// para login via Google/Microsoft.
+/// Entrada de cache de um usuário (chave <c>user:{id}</c>): provedores vinculados e resumo do aceite.
+/// Nunca contém senha, e-mail, login, índice cego, identificador no provedor, IP ou token.
 /// </summary>
-public sealed record AuthExternalLoginCacheEntry(
+public sealed record AuthIdentityCacheEntry(
     long UserKinkId,
-    long ExternalLoginId,
-    ExternalIdentityProvider Provider,
-    string ProviderSubjectHash,
-    short ProviderSubjectHashVersion,
-    Guid PayloadId,
-    short ProtectionFormat,
-    short? KekVersion,
-    string? LoginProtected,
-    string? LoginBlindIndex,
-    bool IsActive,
-    AccountKind AccountKind,
-    PlanTier PlanTier,
-    DateTime? LastLoginAt,
-    DateTime? LastUsedAtUtc);
+    IReadOnlyList<ExternalIdentityProvider> LinkedProviders,
+    AuthTermsCacheSummary? AcceptedTerm);
 
 /// <summary>
 /// Serviço especializado de cache multi-tier (L1 + L2) para lookup de identidade na autenticação
@@ -55,45 +30,17 @@ public sealed record AuthExternalLoginCacheEntry(
 /// </summary>
 public interface IAuthIdentityCacheService
 {
-    /// <summary>
-    /// Tenta obter a identidade por índice cego de login.
-    /// </summary>
-    Task<UserKink?> TryGetByLoginBlindIndexAsync(string loginBlindIndex, CancellationToken cancellationToken = default);
+    /// <summary>Indica se o perfil está ligado e tem ao menos um nível de cache efetivo.</summary>
+    bool IsEnabled { get; }
+
+    /// <summary>Obtém a entrada do usuário; <c>null</c> quando não houver, divergir do id ou o cache falhar.</summary>
+    Task<AuthIdentityCacheEntry?> TryGetAsync(long userKinkId, CancellationToken cancellationToken = default);
+
+    /// <summary>Grava vínculos e aceite de uma conta ativa. No-op para contas inativas; falhas são isoladas.</summary>
+    Task SetAsync(UserKink user, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Tenta obter a identidade por hash de e-mail (com pepper ou legado).
+    /// Remove a entrada do usuário de L1 e L2 após a confirmação do banco. Não é cancelável e nunca lança.
     /// </summary>
-    Task<UserKink?> TryGetByEmailHashAsync(string emailHash, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Grava a identidade ativa no cache para os índices disponíveis (<c>LoginBlindIndex</c>, <c>EmailHashPeppered</c>, <c>EmailHash</c>).
-    /// No-op para contas inativas.
-    /// </summary>
-    Task SetPasswordIdentityAsync(UserKink user, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Tenta obter o vínculo externo e os dados mínimos do usuário ativo pelo hash do subject do provedor.
-    /// </summary>
-    Task<AuthExternalLoginCacheEntry?> TryGetExternalIdentityAsync(
-        ExternalIdentityProvider provider,
-        string providerSubjectHash,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Grava o vínculo externo de uma conta ativa no cache. No-op para contas inativas ou sem hash.
-    /// </summary>
-    Task SetExternalIdentityAsync(
-        UserKink user,
-        UserKinkExternalLogin link,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Invalida todas as entradas de autenticação relacionadas ao usuário após commit no banco
-    /// (<c>RN-02</c>/<c>RN-03</c>/<c>RN-04</c>: usa <see cref="CancellationToken.None"/> e isola falhas por chave).
-    /// </summary>
-    Task InvalidateUserAsync(
-        string? loginBlindIndex,
-        IEnumerable<string?>? emailHashes = null,
-        IEnumerable<(ExternalIdentityProvider Provider, string ProviderSubjectHash)>? externalLinks = null,
-        CancellationToken cancellationToken = default);
+    Task InvalidateUserAsync(long userKinkId);
 }

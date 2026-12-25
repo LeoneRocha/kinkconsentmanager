@@ -4,6 +4,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.EntityFrameworkCore.Repositories;
 
 namespace KinkConsentManager.Core.Infrastructure.Repositories;
@@ -76,6 +77,70 @@ public sealed class UserKinkRepository
             .Include(u => u.ExternalLogins)
             .Include(u => u.AcceptedTerm)
             .FirstOrDefaultAsync(u => u.EmailHash == legacyEmailHash, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<UserKink?> GetIdentityByLoginBlindIndexesAsync(
+        IReadOnlyCollection<string> blindIndexes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(blindIndexes);
+        if (blindIndexes.Count == 0)
+        {
+            return null;
+        }
+
+        return await _dbSet.AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.LoginBlindIndex != null && blindIndexes.Contains(u.LoginBlindIndex),
+                cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<UserKink?> GetIdentityByEmailHashesAsync(
+        IReadOnlyCollection<string> pepperedHashes,
+        string legacyEmailHash,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pepperedHashes);
+
+        if (pepperedHashes.Count > 0)
+        {
+            var byPepper = await _dbSet.AsNoTracking()
+                .FirstOrDefaultAsync(
+                    u => u.EmailHashPeppered != null && pepperedHashes.Contains(u.EmailHashPeppered),
+                    cancellationToken);
+            if (byPepper is not null)
+            {
+                return byPepper;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(legacyEmailHash))
+        {
+            return null;
+        }
+
+        return await _dbSet.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.EmailHash == legacyEmailHash, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<UserKink?> GetIdentityByExternalSubjectHashesAsync(
+        ExternalIdentityProvider provider,
+        IReadOnlyCollection<string> subjectHashes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(subjectHashes);
+        if (provider == ExternalIdentityProvider.None || subjectHashes.Count == 0)
+        {
+            return null;
+        }
+
+        return await _dbSet.AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.ExternalLogins.Any(l => l.Provider == provider && subjectHashes.Contains(l.ProviderSubjectHash)),
+                cancellationToken);
     }
 
     /// <inheritdoc />

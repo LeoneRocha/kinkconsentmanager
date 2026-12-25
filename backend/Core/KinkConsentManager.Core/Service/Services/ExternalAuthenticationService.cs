@@ -22,8 +22,6 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class ExternalAuthenticationService : IExternalAuthenticationService
 {
-    private static readonly TimeSpan LastLoginUpdateThrottle = TimeSpan.FromMinutes(15);
-
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
@@ -149,45 +147,9 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         var utcNow = DateTime.UtcNow;
 
         var subjectHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
-        if (_authIdentityCache is not null)
+        if (_authIdentityCache is { IsEnabled: true } identityCache)
         {
-            foreach (var subjectHash in subjectHashes)
-            {
-                var cached = await _authIdentityCache.TryGetExternalIdentityAsync(
-                    principal.Provider,
-                    subjectHash,
-                    cancellationToken);
-                if (cached is { IsActive: true }
-                    && cached.LastLoginAt.HasValue
-                    && (utcNow - cached.LastLoginAt.Value) < LastLoginUpdateThrottle)
-                {
-                    var cachedUser = new UserKink
-                    {
-                        Id = cached.UserKinkId,
-                        PayloadId = cached.PayloadId,
-                        ProtectionFormat = cached.ProtectionFormat,
-                        KekVersion = cached.KekVersion,
-                        LoginProtected = cached.LoginProtected,
-                        LoginBlindIndex = cached.LoginBlindIndex,
-                        IsActive = true,
-                        AccountKind = cached.AccountKind,
-                        PlanTier = cached.PlanTier,
-                        LastLoginAt = cached.LastLoginAt
-                    };
-                    _identityProtection.HydrateLogin(cachedUser);
-
-                    var cachedSession = await _sessionIssuer.IssueAsync(cachedUser, remoteIp, cancellationToken);
-                    _logger.LogInfo(
-                        "External sign-in succeeded (cache hit) for UserKinkId {UserKinkId} via {Provider}.",
-                        cachedUser.Id,
-                        principal.Provider);
-
-                    return _responses.Ok(
-                        ToResponse(cachedSession, isNewAccount: false),
-                        AuthenticationMessageKeys.ExternalLoginSucceeded,
-                        "Signed in successfully.");
-                }
-            }
+            return await SignInWithIdentityCacheAsync(identityCache, principal, subjectHashes, remoteIp, utcNow, cancellationToken);
         }
 
         var existingLink = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
@@ -202,6 +164,59 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         }
 
         return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
+    }
+
+    /// <summary>
+    /// Com o perfil ligado: o banco identifica o vínculo; o cache só completa a resposta quando nada precisa ser gravado.
+    /// </summary>
+    private async Task<ServiceResponse<ExternalLoginResponseDto>> SignInWithIdentityCacheAsync(
+        IAuthIdentityCacheService identityCache,
+        ExternalIdentityPrincipal principal,
+        IReadOnlyCollection<string> subjectHashes,
+        string? remoteIp,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var identity = await _userKinkRepository.GetIdentityByExternalSubjectHashesAsync(
+            principal.Provider,
+            subjectHashes,
+            cancellationToken);
+        if (identity is null)
+        {
+            return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
+        }
+
+        if (identity.IsActive && AuthIdentityCacheHelper.IsLastLoginRecent(identity, utcNow))
+        {
+            var entry = await identityCache.TryGetAsync(identity.Id, cancellationToken);
+            if (entry is not null)
+            {
+                return await SignInFromCacheAsync(identity, entry, principal.Provider, remoteIp, cancellationToken);
+            }
+        }
+
+        return await SignInLinkedAccountAsync(
+            identity.Id, principal.Provider, remoteIp, utcNow, principal.Subject, cancellationToken);
+    }
+
+    private async Task<ServiceResponse<ExternalLoginResponseDto>> SignInFromCacheAsync(
+        UserKink identity,
+        AuthIdentityCacheEntry entry,
+        ExternalIdentityProvider provider,
+        string? remoteIp,
+        CancellationToken cancellationToken)
+    {
+        // A entidade completada pelo cache serve só para a sessão: nunca vai para UpdateAsync.
+        AuthIdentityCacheHelper.Apply(identity, entry);
+        _identityProtection.HydrateLogin(identity);
+
+        var session = await _sessionIssuer.IssueAsync(identity, remoteIp, cancellationToken);
+        _logger.LogInfo("External sign-in succeeded (cache hit) for UserKinkId {UserKinkId} via {Provider}.", identity.Id, provider);
+
+        return _responses.Ok(
+            ToResponse(session, isNewAccount: false),
+            AuthenticationMessageKeys.ExternalLoginSucceeded,
+            "Signed in successfully.");
     }
 
     private async Task<ServiceResponse<ExternalLoginResponseDto>> SignInLinkedAccountAsync(
@@ -241,9 +256,9 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         }
 
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
-        if (_authIdentityCache is not null)
+        if (_authIdentityCache is { IsEnabled: true })
         {
-            await _authIdentityCache.SetExternalIdentityAsync(user, link, cancellationToken);
+            await _authIdentityCache.SetAsync(user, cancellationToken);
         }
 
         var session = await _sessionIssuer.IssueAsync(user, remoteIp, cancellationToken);

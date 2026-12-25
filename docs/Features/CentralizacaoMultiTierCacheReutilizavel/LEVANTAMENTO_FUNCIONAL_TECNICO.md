@@ -1,12 +1,12 @@
 # Levantamento Funcional e Técnico — Centralização do Cache Multi-Tier Reutilizável
 
 **Projeto:** KinkConsentManager · **Feature futura:** `CentralizacaoMultiTierCacheReutilizavel`  
-**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). **Não ligar o perfil em produção** antes de resolver todos os bloqueios da seção 8, que incluem falhas de segurança e as decisões `D3`/`D6`.  
+**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). O cache de login foi refeito no mesmo dia, com uma entrada por usuário: ver [o que mudou e por quê](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md). **Não ligar em produção** antes das decisões `D3`/`D6`.  
 **Criado em:** 25/12/2026  
 **Referências:** [CacheResilienteCompartilhamento](../CacheResilienteCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso da base](../CacheResilienteCompartilhamento/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Melhorias SDK (`SDK-M01`..`SDK-M09`)](../../Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md)
 
 > [!NOTE]
-> Este documento registra a arquitetura e o estado da implementação do motor de cache em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) reutilizável. As Fases 1 e 3 estão implementadas. O perfil de login permanece desligado e **não deve ser ligado** antes de resolver os [bloqueios da seção 8](#8-bloqueios-para-ligar-authidentitylookup). As seções 1 a 6 preservam o desenho proposto.
+> Este documento registra a arquitetura e o estado da implementação do motor de cache em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) reutilizável. As Fases 1 e 3 estão implementadas. O perfil de login permanece desligado. As seções 1 a 6 preservam o desenho proposto, e as chaves, os prazos e as invalidações da seção 3 foram substituídos pelo [desenho por usuário](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md).
 
 ---
 
@@ -259,8 +259,9 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 | Fase 1 — Motor centralizado (`IResilientMultiTierCacheService`) | 7 | 7 | ✅ |
 | Fase 2 — Promoção ao `SmartCoreHub.Core.SDK` *(opcional)* | 1 | 0 | ➖ |
 | Fase 3 — Cache no login (`AuthIdentityLookup`, desligado por padrão) | 6 | 3 | 🟨 |
+| Cache por usuário (`user:{id}`, blocos `B1` a `B6`) | 6 | 6 | ✅ |
 | Ativação em produção (`D3`, `D6` / Política de Privacidade) | 2 | 0 | ⬜ |
-| **Total (sem Fase 2 opcional)** | **15** | **10** | **67%** |
+| **Total (sem Fase 2 opcional)** | **21** | **16** | **76%** |
 
 ### 7.2. Tarefas
 
@@ -282,12 +283,19 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 | ✅ | `CMT-14` | Validar solução completa backend (`dotnet build` + `dotnet test -c Release`) sem regressão | Fase 3 | 25/12/2026 | `0` avisos/erros; `1277 Core + 156 API = 1433/1433` aprovados. Atual, após os ajustes dos interruptores: `1289 Core + 156 API = 1445/1445` |
 | ⬜ | `CMT-15` | Decidir `D3` (chave AES-GCM exclusiva vs compartilhada para `AuthIdentityLookup`) e validar com Upstash real antes de ativar `Enabled: true` | Ativação | — | Decisão do PO |
 | ⬜ | `CMT-16` | Atualizar frase de cache temporário na Política de Privacidade nos 3 idiomas (`D6`) para cobrir também autenticação antes de ligar `AuthIdentityLookup:Enabled=true` em produção | Ativação | — | `npm.cmd run check:i18n` + `legal:docs:check` |
+| ✅ | `CMT-17` | `B1`: consultas de identidade `AsNoTracking` sem `Include` em `UserKinkRepository` | Cache por usuário | 25/12/2026 | `UserKinkRepositoryTests` |
+| ✅ | `CMT-18` | `B2`: cache por usuário (`user:{id}`, `KeyVersion` `v2`, L2 `30 min`) sem dados de credencial | Cache por usuário | 25/12/2026 | `AuthIdentityCacheServiceTests` |
+| ✅ | `CMT-19` | `B3`: login por senha com o banco identificando e validando a credencial | Cache por usuário | 25/12/2026 | `AuthenticationServiceLoginPathTests` |
+| ✅ | `CMT-20` | `B4`: login externo com o banco identificando o vínculo | Cache por usuário | 25/12/2026 | `ExternalAuthenticationIdentityCacheTests` |
+| ✅ | `CMT-21` | `B5`: invalidação por id do usuário após a confirmação do banco | Cache por usuário | 25/12/2026 | `AuthIdentityCacheLifecycleTests` |
+| ✅ | `CMT-22` | `B6`: validação do perfil de login na subida e interruptores | Cache por usuário | 25/12/2026 | `SharedChecklistCacheStartupCheckTests`, `DependencyInjectionGraphTests`, `MultiTierCacheKillSwitchTests` |
 
 ---
 
 ## 8. Bloqueios para ligar `AuthIdentityLookup`
 
-O perfil permanece `Enabled: false`. Estes defeitos não foram corrigidos e precisam ser resolvidos, com teste, antes de ligá-lo.
+> [!NOTE]
+> **Histórico.** Esta lista descreve a versão anterior, com chaves `login:`, `email:` e `ext:`. A situação atual de cada item está na [seção 5 do documento de alterações](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md#5-situação-dos-17-bloqueios-anteriores).
 
 ### 8.1. Reproduzidos pelo `qa` em 25/12/2026
 

@@ -134,17 +134,11 @@ public sealed class AccountService : IAccountService
             user.UpdateTimestamp();
 
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
+            await InvalidateIdentityCacheAsync(user.Id);
             await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(
                 user.Id,
                 DateTime.UtcNow,
                 cancellationToken);
-            if (_authIdentityCache is not null)
-            {
-                await _authIdentityCache.InvalidateUserAsync(
-                    user.LoginBlindIndex,
-                    [user.EmailHashPeppered, user.EmailHash],
-                    cancellationToken: CancellationToken.None);
-            }
 
             _logger.LogInfo(
                 "Password changed for UserKinkId {UserKinkId}. All active refresh tokens revoked.",
@@ -207,13 +201,8 @@ public sealed class AccountService : IAccountService
                 return reauthFailure;
             }
 
-            IReadOnlyList<UserKinkExternalLogin>? externalLinksBeforeDelete = null;
-            if (_authIdentityCache is not null)
-            {
-                externalLinksBeforeDelete = await _externalLoginRepository.ListByUserAsync(user.Id, cancellationToken);
-            }
-
             var shareTokens = await _userKinkRepository.HardDeleteWithCascadeAsync(user.Id, cancellationToken);
+            await InvalidateIdentityCacheAsync(user.Id);
             foreach (var token in shareTokens.Where(t => t != Guid.Empty).Distinct())
             {
                 try
@@ -227,17 +216,6 @@ public sealed class AccountService : IAccountService
                         user.Id,
                         ex.GetType().Name);
                 }
-            }
-
-            if (_authIdentityCache is not null)
-            {
-                var externalKeys = externalLinksBeforeDelete?
-                    .Select(l => (l.Provider, l.ProviderSubjectHash));
-                await _authIdentityCache.InvalidateUserAsync(
-                    user.LoginBlindIndex,
-                    [user.EmailHashPeppered, user.EmailHash],
-                    externalKeys,
-                    CancellationToken.None);
             }
 
             _logger.LogInfo(
@@ -349,6 +327,9 @@ public sealed class AccountService : IAccountService
                     targetVersion);
             }
 
+            // Invalida mesmo sem gravação: uma entrada com aceite antigo faria o login pedir os Termos de novo.
+            await InvalidateIdentityCacheAsync(user.Id);
+
             return ServiceResponse<UserKinkDto>.Ok(
                 dto,
                 _validationMessages.GetMessage(
@@ -373,6 +354,9 @@ public sealed class AccountService : IAccountService
                 500);
         }
     }
+
+    private Task InvalidateIdentityCacheAsync(long userKinkId) =>
+        _authIdentityCache is null ? Task.CompletedTask : _authIdentityCache.InvalidateUserAsync(userKinkId);
 
     private async Task<ServiceResponse<bool>?> VerifyDeleteCredentialAsync(
         UserKink user,

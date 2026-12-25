@@ -125,6 +125,126 @@ public sealed class UserKinkRepositoryTests
     }
 
     [Test]
+    public async Task GetIdentityByLoginBlindIndexesAsync_ShouldReturnUserWithoutRelationsOrNull()
+    {
+        // Cenário: Usuário com vínculo externo e aceite gravados.
+        // Objetivo: Identificar pelo índice cego sem carregar relações; índice desconhecido ou vazio não casa.
+        await SeedRelationsAsync();
+
+        var found = await _repository.GetIdentityByLoginBlindIndexesAsync(
+            _identityProtection.ComputeLoginBlindIndexes("alex_silva"));
+        var missing = await _repository.GetIdentityByLoginBlindIndexesAsync(
+            _identityProtection.ComputeLoginBlindIndexes("outro_user"));
+        var empty = await _repository.GetIdentityByLoginBlindIndexesAsync(Array.Empty<string>());
+
+        using (Assert.EnterMultipleScope())
+        {
+            found.Should().NotBeNull();
+            found!.ExternalLogins.Should().BeEmpty();
+            found.AcceptedTerm.Should().BeNull();
+            missing.Should().BeNull();
+            empty.Should().BeNull();
+            _dbContext.ChangeTracker.Entries().Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task GetIdentityByEmailHashesAsync_ShouldMatchPepperThenLegacyWithoutRelations()
+    {
+        // Cenário: E-mail cadastrado com hash com pepper e legado.
+        // Objetivo: Casar pelo pepper ou pelo legado sem carregar relações; e-mail desconhecido não casa.
+        await SeedRelationsAsync();
+        var (legacyOnlyId, pepperOnlyId, sharedEmail) = await SeedUsersSplitByHashAsync();
+        var email = new Email("alex.silva@example.com");
+        var other = new Email("outro@example.com");
+
+        var byPepper = await _repository.GetIdentityByEmailHashesAsync(
+            _identityProtection.ComputePepperedEmailHashes(email), string.Empty);
+        var byLegacy = await _repository.GetIdentityByEmailHashesAsync(
+            Array.Empty<string>(), _identityProtection.ComputeLegacyEmailHash(email));
+        var missing = await _repository.GetIdentityByEmailHashesAsync(
+            _identityProtection.ComputePepperedEmailHashes(other), _identityProtection.ComputeLegacyEmailHash(other));
+        var pepperFirst = await _repository.GetIdentityByEmailHashesAsync(
+            _identityProtection.ComputePepperedEmailHashes(sharedEmail),
+            _identityProtection.ComputeLegacyEmailHash(sharedEmail));
+        var legacyFallback = await _repository.GetIdentityByEmailHashesAsync(
+            _identityProtection.ComputePepperedEmailHashes(other),
+            _identityProtection.ComputeLegacyEmailHash(sharedEmail));
+
+        using (Assert.EnterMultipleScope())
+        {
+            byPepper.Should().NotBeNull();
+            byPepper!.ExternalLogins.Should().BeEmpty();
+            byPepper.AcceptedTerm.Should().BeNull();
+            byLegacy.Should().NotBeNull();
+            missing.Should().BeNull();
+            pepperFirst!.Id.Should().Be(pepperOnlyId);
+            legacyFallback!.Id.Should().Be(legacyOnlyId);
+            _dbContext.ChangeTracker.Entries().Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task GetIdentityByExternalSubjectHashesAsync_ShouldMatchOnlySameProviderWithoutRelations()
+    {
+        // Cenário: Vínculo Google gravado.
+        // Objetivo: Casar só pelo par (provedor, hash), sem carregar relações.
+        await SeedRelationsAsync();
+        string[] hashes = ["google-subject-hash"];
+
+        var found = await _repository.GetIdentityByExternalSubjectHashesAsync(ExternalIdentityProvider.Google, hashes);
+        var otherProvider = await _repository.GetIdentityByExternalSubjectHashesAsync(ExternalIdentityProvider.Microsoft, hashes);
+        var unknown = await _repository.GetIdentityByExternalSubjectHashesAsync(ExternalIdentityProvider.Google, ["x"]);
+        var none = await _repository.GetIdentityByExternalSubjectHashesAsync(ExternalIdentityProvider.None, hashes);
+
+        using (Assert.EnterMultipleScope())
+        {
+            found.Should().NotBeNull();
+            found!.ExternalLogins.Should().BeEmpty();
+            found.AcceptedTerm.Should().BeNull();
+            otherProvider.Should().BeNull();
+            unknown.Should().BeNull();
+            none.Should().BeNull();
+            _dbContext.ChangeTracker.Entries().Should().BeEmpty();
+        }
+    }
+
+    // Dois usuários para o mesmo e-mail: o só com hash legado é gravado primeiro, para a ordem da consulta decidir.
+    private async Task<(long LegacyOnlyId, long PepperOnlyId, Email Email)> SeedUsersSplitByHashAsync()
+    {
+        var email = new Email("split@example.com");
+        var legacyOnly = new UserKink { IsActive = true };
+        legacyOnly.SetEmail(email);
+        var pepperOnly = new UserKink { IsActive = true };
+        _identityProtection.ApplyEmailPepper(pepperOnly, email);
+        _dbContext.UserKinks.Add(legacyOnly);
+        await _dbContext.SaveChangesAsync();
+        _dbContext.UserKinks.Add(pepperOnly);
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+        return (legacyOnly.Id, pepperOnly.Id, email);
+    }
+
+    private async Task SeedRelationsAsync()
+    {
+        var userId = await _dbContext.UserKinks.Select(u => u.Id).SingleAsync();
+        _dbContext.Set<UserKinkExternalLogin>().Add(new UserKinkExternalLogin
+        {
+            UserKinkId = userId,
+            Provider = ExternalIdentityProvider.Google,
+            ProviderSubjectHash = "google-subject-hash",
+            LinkedAtUtc = DateTime.UtcNow
+        });
+        _dbContext.UserKinkAcceptedTerms.Add(new UserKinkAcceptedTerm
+        {
+            UserKinkId = userId,
+            AcceptedAtUtc = DateTime.UtcNow
+        });
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+    }
+
+    [Test]
     public async Task LoginBlindIndexExistsAsync_ShouldReturnExpectedBoolean()
     {
         var existingIndexes = _identityProtection.ComputeLoginBlindIndexes("ALEX_SILVA");

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
 using KinkConsentManager.Core.Service.API.DI;
@@ -83,6 +84,40 @@ public sealed class MultiTierCacheKillSwitchTests
             sharingProfile.L2.IsEffective.Should().BeFalse();
             authProfile.L1.IsEffective.Should().BeTrue();
             authProfile.L2.IsEffective.Should().BeFalse();
+        }
+    }
+
+    [TestCase(DefaultsEnabled, false)]
+    [TestCase(DefaultsL2Enabled, true)]
+    public void AuthIdentityCache_WithEnabledProfile_ShouldObeyGeneralSwitches(string switchKey, bool expectsL1)
+    {
+        // Cenário: Perfil de login ligado com um interruptor geral desligado.
+        // Objetivo: Defaults:Enabled desliga o cache; Defaults:L2Distributed:Enabled deixa só o L1.
+        var (_, profiles, _) = CreateResolvers(new Dictionary<string, string?> { [switchKey] = "false", [AuthEnabled] = "true" });
+        var sut = new AuthIdentityCacheService(Mock.Of<IResilientMultiTierCacheService>(), profiles);
+
+        using (Assert.EnterMultipleScope())
+        {
+            sut.IsEnabled.Should().Be(expectsL1);
+            profiles.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup).L2.IsEffective.Should().BeFalse();
+        }
+    }
+
+    [Test]
+    public void AuthIdentityProfile_WithVersionedSettingsEnabled_ShouldUseUserKeyFormatAndLifetimes()
+    {
+        // Cenário: appsettings.json versionado com o perfil de login ligado.
+        // Objetivo: KeyNamespace auth, KeyVersion v2, L1 30 s e L2 30 min.
+        var (_, profiles, _) = CreateResolvers(new Dictionary<string, string?> { [AuthEnabled] = "true" });
+
+        var profile = profiles.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup);
+
+        using (Assert.EnterMultipleScope())
+        {
+            profile.KeyNamespace.Should().Be("auth");
+            profile.KeyVersion.Should().Be("v2");
+            profile.L1.ExpirationSeconds.Should().Be(30);
+            profile.L2.ExpirationSeconds.Should().Be(1800);
         }
     }
 

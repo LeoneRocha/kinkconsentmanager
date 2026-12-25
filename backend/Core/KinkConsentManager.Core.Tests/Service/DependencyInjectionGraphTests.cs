@@ -68,6 +68,10 @@ public sealed class DependencyInjectionGraphTests
             accountPersistence.Terms.TermsDocuments.Should().NotBeNull();
             accountPersistence.Terms.AcceptedTermRepository.Should().NotBeNull();
             accountPersistence.Mapper.Should().NotBeNull();
+            sp.GetRequiredService<Core.Service.Services.AuthenticationPersistenceDependencies>()
+                .AuthIdentityCache.Should().NotBeNull();
+            sp.GetRequiredService<Core.Service.Services.ExternalAuthenticationDependencies>()
+                .AuthIdentityCache.Should().NotBeNull();
             sp.GetRequiredService<IValidator<ChangePasswordRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IValidator<DeleteAccountRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IUserKinkChecklistRepository>().Should().NotBeNull();

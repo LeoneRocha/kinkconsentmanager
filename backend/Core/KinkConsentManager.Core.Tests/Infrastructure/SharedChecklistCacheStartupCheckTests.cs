@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using KinkConsentManager.Core.Infrastructure.Caching;
+using KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
@@ -113,7 +114,8 @@ public sealed class SharedChecklistCacheStartupCheckTests
         var sut = new SharedChecklistCacheStartupCheck(
             resolverMock.Object,
             provider.GetRequiredService<IServiceScopeFactory>(),
-            loggerMock.Object);
+            loggerMock.Object,
+            Mock.Of<IMultiTierCacheProfileResolver>());
 
         await sut.StartAsync(CancellationToken.None);
 
@@ -151,6 +153,33 @@ public sealed class SharedChecklistCacheStartupCheckTests
         }
     }
 
+    [TestCase(true, 1)]
+    [TestCase(false, 0)]
+    public async Task StartAsync_WhenAuthProfileHasNoKey_ShouldLogErrorOnlyWhenProfileIsEnabled(bool enabled, int errors)
+    {
+        // Cenário: Perfil AuthIdentityLookup sem chave de proteção, ligado ou desligado.
+        // Objetivo: Error só com o perfil ligado, sem derrubar a subida.
+        var loggerMock = new Mock<IAppLogger>();
+        var options = new MultiTierCacheOptions();
+        options.Profiles[MultiTierCacheProfileNames.AuthIdentityLookup] = new MultiTierCacheProfileOverrideOptions { Enabled = enabled };
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var sut = new SharedChecklistCacheStartupCheck(
+            Mock.Of<ISharedChecklistMultiTierCacheConfigurationResolver>(r => r.Resolve() == DisabledSharing()),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            loggerMock.Object,
+            MultiTierCacheProfileResolver.CreateStatic(options, logger: loggerMock.Object));
+
+        await sut.StartAsync(CancellationToken.None);
+
+        loggerMock.Verify(l => l.LogError(It.IsAny<string>(), It.IsAny<object[]>()), Times.Exactly(errors));
+    }
+
+    private static ResolvedSharedChecklistMultiTierCacheConfig DisabledSharing() =>
+        SharedChecklistMultiTierCacheConfigurationResolver.CreateStatic(
+            new ChecklistSharingMultiTierCacheOptions { Enabled = false },
+            new CacheConfigurationDto(),
+            Mock.Of<IAppLogger>()).Resolve();
+
     private static string CreateKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     private static SharedChecklistCacheStartupCheck CreateSut(
@@ -182,5 +211,6 @@ public sealed class SharedChecklistCacheStartupCheckTests
                 },
                 loggerMock.Object),
             provider.GetRequiredService<IServiceScopeFactory>(),
-            loggerMock.Object);
+            loggerMock.Object,
+            Mock.Of<IMultiTierCacheProfileResolver>());
 }

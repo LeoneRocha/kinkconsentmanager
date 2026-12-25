@@ -1,3 +1,4 @@
+using System.Globalization;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
@@ -13,7 +14,10 @@ namespace KinkConsentManager.Core.Infrastructure.Caching;
 /// </summary>
 public sealed class AuthIdentityCacheService : IAuthIdentityCacheService
 {
+    private const string UserKeyPrefix = "user:";
+
     private readonly IResilientMultiTierCacheService _multiTierCache;
+    private readonly IMultiTierCacheProfileResolver _profileResolver;
     private readonly IAppLogger? _logger;
 
     /// <summary>
@@ -21,242 +25,125 @@ public sealed class AuthIdentityCacheService : IAuthIdentityCacheService
     /// </summary>
     public AuthIdentityCacheService(
         IResilientMultiTierCacheService multiTierCache,
+        IMultiTierCacheProfileResolver profileResolver,
         IAppLogger? logger = null)
     {
         _multiTierCache = multiTierCache ?? throw new ArgumentNullException(nameof(multiTierCache));
+        _profileResolver = profileResolver ?? throw new ArgumentNullException(nameof(profileResolver));
         _logger = logger;
     }
 
     /// <inheritdoc />
-    public async Task<UserKink?> TryGetByLoginBlindIndexAsync(
-        string loginBlindIndex,
+    public bool IsEnabled
+    {
+        get
+        {
+            try
+            {
+                return _profileResolver.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup).IsAnyTierEffective;
+            }
+            catch (Exception ex)
+            {
+                LogFailure("Resolve", ex);
+                return false;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<AuthIdentityCacheEntry?> TryGetAsync(
+        long userKinkId,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(loginBlindIndex))
+        if (userKinkId <= 0)
         {
             return null;
         }
 
-        var entry = await _multiTierCache.TryGetAsync<AuthLoginCacheEntry>(
-            MultiTierCacheProfileNames.AuthIdentityLookup,
-            BuildLoginKey(loginBlindIndex),
-            cancellationToken);
-
-        return entry is null ? null : MapToUser(entry);
-    }
-
-    /// <inheritdoc />
-    public async Task<UserKink?> TryGetByEmailHashAsync(
-        string emailHash,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(emailHash))
+        try
         {
+            var entry = await _multiTierCache.TryGetAsync<AuthIdentityCacheEntry>(
+                MultiTierCacheProfileNames.AuthIdentityLookup,
+                BuildUserKey(userKinkId),
+                cancellationToken);
+
+            // Entrada decifrável mas incompleta (sem provedores) é tratada como miss.
+            return entry is { LinkedProviders: not null } && entry.UserKinkId == userKinkId ? entry : null;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogFailure("Get", ex);
             return null;
         }
-
-        var entry = await _multiTierCache.TryGetAsync<AuthLoginCacheEntry>(
-            MultiTierCacheProfileNames.AuthIdentityLookup,
-            BuildEmailKey(emailHash),
-            cancellationToken);
-
-        return entry is null ? null : MapToUser(entry);
     }
 
     /// <inheritdoc />
-    public async Task SetPasswordIdentityAsync(
-        UserKink user,
-        CancellationToken cancellationToken = default)
+    public async Task SetAsync(UserKink user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(user);
-        if (!user.IsActive)
+        if (!user.IsActive || user.Id <= 0)
         {
             return;
         }
 
-        var entry = MapToLoginEntry(user);
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-
-        if (!string.IsNullOrWhiteSpace(user.LoginBlindIndex))
-        {
-            keys.Add(BuildLoginKey(user.LoginBlindIndex));
-        }
-
-        if (!string.IsNullOrWhiteSpace(user.EmailHashPeppered))
-        {
-            keys.Add(BuildEmailKey(user.EmailHashPeppered));
-        }
-
-        if (!string.IsNullOrWhiteSpace(user.EmailHash))
-        {
-            keys.Add(BuildEmailKey(user.EmailHash));
-        }
-
-        foreach (var key in keys)
+        try
         {
             await _multiTierCache.SetAsync(
                 MultiTierCacheProfileNames.AuthIdentityLookup,
-                key,
-                entry,
+                BuildUserKey(user.Id),
+                MapToEntry(user),
                 cancellationToken);
         }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogFailure("Set", ex);
+        }
     }
 
     /// <inheritdoc />
-    public Task<AuthExternalLoginCacheEntry?> TryGetExternalIdentityAsync(
-        ExternalIdentityProvider provider,
-        string providerSubjectHash,
-        CancellationToken cancellationToken = default)
+    public async Task InvalidateUserAsync(long userKinkId)
     {
-        if (provider == ExternalIdentityProvider.None || string.IsNullOrWhiteSpace(providerSubjectHash))
+        try
         {
-            return Task.FromResult<AuthExternalLoginCacheEntry?>(null);
+            await _multiTierCache.InvalidateAsync(
+                MultiTierCacheProfileNames.AuthIdentityLookup,
+                BuildUserKey(userKinkId),
+                CancellationToken.None);
         }
+        catch (Exception ex)
+        {
+            LogFailure("Remove", ex);
+        }
+    }
 
-        return _multiTierCache.TryGetAsync<AuthExternalLoginCacheEntry>(
+    private void LogFailure(string operation, Exception ex) =>
+        _logger?.LogError(
+            "Auth identity cache operation failed (Operation={Operation}, Profile={Profile}, ExceptionType={ExceptionType}).",
+            operation,
             MultiTierCacheProfileNames.AuthIdentityLookup,
-            BuildExternalKey(provider, providerSubjectHash),
-            cancellationToken);
-    }
+            ex.GetType().Name);
 
-    /// <inheritdoc />
-    public Task SetExternalIdentityAsync(
-        UserKink user,
-        UserKinkExternalLogin link,
-        CancellationToken cancellationToken = default)
+    private static string BuildUserKey(long userKinkId) =>
+        string.Concat(UserKeyPrefix, userKinkId.ToString(CultureInfo.InvariantCulture));
+
+    private static AuthIdentityCacheEntry MapToEntry(UserKink user)
     {
-        ArgumentNullException.ThrowIfNull(user);
-        ArgumentNullException.ThrowIfNull(link);
+        var providers = user.ExternalLogins
+            .Select(login => login.Provider)
+            .Where(provider => provider != ExternalIdentityProvider.None)
+            .Distinct()
+            .Order()
+            .ToArray();
+        var term = user.AcceptedTerm;
+        var summary = term is null
+            ? null
+            : new AuthTermsCacheSummary(
+                term.ConsentType,
+                term.ConsentVersion,
+                term.Accepted,
+                term.IsActive,
+                term.AcceptedAtUtc);
 
-        if (!user.IsActive
-            || link.Provider == ExternalIdentityProvider.None
-            || string.IsNullOrWhiteSpace(link.ProviderSubjectHash))
-        {
-            return Task.CompletedTask;
-        }
-
-        var entry = new AuthExternalLoginCacheEntry(
-            UserKinkId: user.Id,
-            ExternalLoginId: link.Id,
-            Provider: link.Provider,
-            ProviderSubjectHash: link.ProviderSubjectHash,
-            ProviderSubjectHashVersion: link.ProviderSubjectHashVersion,
-            PayloadId: user.PayloadId,
-            ProtectionFormat: user.ProtectionFormat,
-            KekVersion: user.KekVersion,
-            LoginProtected: user.LoginProtected,
-            LoginBlindIndex: user.LoginBlindIndex,
-            IsActive: user.IsActive,
-            AccountKind: user.AccountKind,
-            PlanTier: user.PlanTier,
-            LastLoginAt: user.LastLoginAt,
-            LastUsedAtUtc: link.LastUsedAtUtc);
-
-        return _multiTierCache.SetAsync(
-            MultiTierCacheProfileNames.AuthIdentityLookup,
-            BuildExternalKey(link.Provider, link.ProviderSubjectHash),
-            entry,
-            cancellationToken);
+        return new AuthIdentityCacheEntry(user.Id, providers, summary);
     }
-
-    /// <inheritdoc />
-    public async Task InvalidateUserAsync(
-        string? loginBlindIndex,
-        IEnumerable<string?>? emailHashes = null,
-        IEnumerable<(ExternalIdentityProvider Provider, string ProviderSubjectHash)>? externalLinks = null,
-        CancellationToken cancellationToken = default)
-    {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-
-        if (!string.IsNullOrWhiteSpace(loginBlindIndex))
-        {
-            keys.Add(BuildLoginKey(loginBlindIndex));
-        }
-
-        if (emailHashes is not null)
-        {
-            foreach (var emailHash in emailHashes.Where(hash => !string.IsNullOrWhiteSpace(hash)))
-            {
-                keys.Add(BuildEmailKey(emailHash!));
-            }
-        }
-
-        if (externalLinks is not null)
-        {
-            foreach (var (provider, subjectHash) in externalLinks)
-            {
-                if (provider != ExternalIdentityProvider.None && !string.IsNullOrWhiteSpace(subjectHash))
-                {
-                    keys.Add(BuildExternalKey(provider, subjectHash));
-                }
-            }
-        }
-
-        foreach (var key in keys)
-        {
-            try
-            {
-                await _multiTierCache.InvalidateAsync(
-                    MultiTierCacheProfileNames.AuthIdentityLookup,
-                    key,
-                    CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger?.LogError(
-                    "Failed to invalidate auth identity cache entry (Profile={Profile}, ExceptionType={ExceptionType}).",
-                    MultiTierCacheProfileNames.AuthIdentityLookup,
-                    ex.GetType().Name);
-            }
-        }
-    }
-
-    private static string BuildLoginKey(string loginBlindIndex) => $"login:{loginBlindIndex.Trim()}";
-
-    private static string BuildEmailKey(string emailHash) => $"email:{emailHash.Trim()}";
-
-    private static string BuildExternalKey(ExternalIdentityProvider provider, string subjectHash) =>
-        $"ext:{provider}:{subjectHash.Trim()}";
-
-    private static AuthLoginCacheEntry MapToLoginEntry(UserKink user) =>
-        new(
-            UserKinkId: user.Id,
-            PayloadId: user.PayloadId,
-            ProtectionFormat: user.ProtectionFormat,
-            KekVersion: user.KekVersion,
-            LoginProtected: user.LoginProtected,
-            LoginBlindIndex: user.LoginBlindIndex,
-            LoginBlindIndexVersion: user.LoginBlindIndexVersion,
-            EmailHash: user.EmailHash,
-            EmailHashPeppered: user.EmailHashPeppered,
-            EmailHashPepperedVersion: user.EmailHashPepperedVersion,
-            PasswordHash: user.PasswordHash,
-            IsActive: user.IsActive,
-            AccountKind: user.AccountKind,
-            PlanTier: user.PlanTier,
-            LastLoginAt: user.LastLoginAt,
-            CreatedAt: user.CreatedAt,
-            UpdatedAt: user.UpdatedAt);
-
-    private static UserKink MapToUser(AuthLoginCacheEntry entry) =>
-        new()
-        {
-            Id = entry.UserKinkId,
-            PayloadId = entry.PayloadId,
-            ProtectionFormat = entry.ProtectionFormat,
-            KekVersion = entry.KekVersion,
-            LoginProtected = entry.LoginProtected,
-            LoginBlindIndex = entry.LoginBlindIndex,
-            LoginBlindIndexVersion = entry.LoginBlindIndexVersion,
-            EmailHash = entry.EmailHash,
-            EmailHashPeppered = entry.EmailHashPeppered,
-            EmailHashPepperedVersion = entry.EmailHashPepperedVersion,
-            PasswordHash = entry.PasswordHash,
-            IsActive = entry.IsActive,
-            AccountKind = entry.AccountKind,
-            PlanTier = entry.PlanTier,
-            LastLoginAt = entry.LastLoginAt,
-            CreatedAt = entry.CreatedAt,
-            UpdatedAt = entry.UpdatedAt
-        };
 }
