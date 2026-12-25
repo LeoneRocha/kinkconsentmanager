@@ -396,3 +396,17 @@
     }
   }
 }
+
+.stepper__shortcut-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  text-align: center;
+  opacity: 0.75;
+}
+
+// Aparelhos só de toque não têm setas.
+@media (hover: none) and (pointer: coarse) {
+  .stepper__shortcut-hint {
+    display: none;
+  }
+}

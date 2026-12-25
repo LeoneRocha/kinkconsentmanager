@@ -80,7 +80,7 @@ O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**:
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
 - **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Dominante e Submisso(a/e)), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo, `=` usa a mesma resposta nos dois e `0` limpa os dois. Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez.
-- **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir.
+- **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir. No computador, `←` volta e `→` avança como os botões (passo incompleto mostra o aviso); `↑`/`↓` seguem rolando a página. Numa opção percorrida pelo teclado as setas continuam mudando de opção; depois de um clique, mudam de passo sem alterar a resposta.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
 - **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
 

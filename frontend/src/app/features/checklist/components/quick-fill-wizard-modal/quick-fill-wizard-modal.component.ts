@@ -67,6 +67,10 @@ import {
   QuickFillKeyAction,
   resolveQuickFillKey,
 } from '../../../../core/utils/quick-fill-keys';
+import {
+  isExternalOverlayTarget,
+  isInteractiveInputTarget,
+} from '../../../../core/utils/keyboard-targets';
 
 export { DEFAULT_QUICK_FILL_LABELS };
 export type { QuickFillLabels };
@@ -80,15 +84,6 @@ export interface QuickFillChoiceOption {
   /** Presente só nas recusas ("Não se aplica" = 0 é válido). */
   readonly optOut?: ChecklistOptOutType;
 }
-
-/** Botão que mantém um menu ou painel aberto. */
-const OPEN_TRIGGER_SELECTOR = '[aria-haspopup][aria-expanded="true"]';
-
-/**
- * Contêineres com teclado próprio e o botão de um menu aberto (nos menus do cabeçalho o foco fica nele): enquanto o
- * foco está neles, os atalhos não valem.
- */
-const OVERLAY_SELECTOR = `[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], ${OPEN_TRIGGER_SELECTOR}`;
 
 /** Consulta de mídia dos aparelhos só de toque. */
 const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)';
@@ -112,18 +107,6 @@ function resolveRadioIndex(key: string, index: number, total: number): number | 
     default:
       return null;
   }
-}
-
-/** Indica se o alvo do evento é um campo de entrada, onde os atalhos devem ser ignorados (a caixa de marcar não digita). */
-function isInteractiveInputTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  if (target instanceof HTMLInputElement && target.type === 'checkbox') {
-    return false;
-  }
-  const tagName = target.tagName.toUpperCase();
-  return tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT';
 }
 
 /** Visualização/diálogo minimalista, guiada por teclado, que percorre sequencialmente todos os itens do checklist. */
@@ -653,7 +636,10 @@ export class QuickFillWizardModalComponent {
     if (!this.visible() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (isInteractiveInputTarget(event.target) || this.isExternalOverlayTarget(event.target)) {
+    if (
+      isInteractiveInputTarget(event.target) ||
+      isExternalOverlayTarget(event.target, this.host.nativeElement)
+    ) {
       return;
     }
 
@@ -689,27 +675,6 @@ export class QuickFillWizardModalComponent {
       return;
     }
     this.applyKeyAction(event, action, step);
-  }
-
-  /**
-   * Indica se a tecla veio de um menu, lista ou diálogo aberto fora do assistente. Com o foco perdido (`body`), por
-   * exemplo quando o botão clicado no painel fica desabilitado, vale haver um deles aberto e visível.
-   */
-  private isExternalOverlayTarget(target: EventTarget | null): boolean {
-    if (target instanceof HTMLBodyElement) {
-      return this.hasVisibleExternalOverlay(target);
-    }
-    const overlay = target instanceof Element ? target.closest(OVERLAY_SELECTOR) : null;
-    const host = this.host.nativeElement;
-    return overlay !== null && !host.contains(overlay) && !overlay.contains(host);
-  }
-
-  /** Procura um gatilho aberto fora do assistente; ignora o que o layout esconde, como o menu do celular na tela larga. */
-  private hasVisibleExternalOverlay(body: HTMLElement): boolean {
-    return [...body.querySelectorAll(OPEN_TRIGGER_SELECTOR)].some(
-      (trigger) =>
-        !this.host.nativeElement.contains(trigger) && (trigger.checkVisibility?.() ?? true),
-    );
   }
 
   /** Aplica o atalho ao passo atual; letra e `=` só existem nas perguntas de dois papéis. */

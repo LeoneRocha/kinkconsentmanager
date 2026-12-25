@@ -1607,4 +1607,94 @@ describe('ChecklistCloudAutosaveService', () => {
     await revokePromise;
     expect(service.shareAllowPartnerExport()).toBe(true);
   });
+  describe('responses of an ended session', () => {
+    const API = 'https://api.example.test/api/v1/checklists/current';
+    const envelope = (data: unknown): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data,
+    });
+    const share = {
+      shareToken: 'token-of-previous-account',
+      sharedAtUtc: '2026-12-20T12:00:00.000Z',
+      expiresAtUtc: null,
+      label: 'label',
+      isShareEnabled: true,
+      status: 'InProgress' as const,
+      canEditShareMetadata: true,
+      includeProfile: true,
+      allowPartnerExport: false,
+    };
+    const endSession = (): void => TestBed.inject(AuthService).clearSession();
+    const answerPending = (body: unknown): void =>
+      httpMock.match(() => true).forEach((request) => request.flush(envelope(body)));
+
+    // Cenário: a sessão termina com o POST ou PATCH do link em voo.
+    // Objetivo: o link de uma conta não aparece para a seguinte.
+    it.each([
+      ['generate', (): Promise<boolean> => service.generateShareToken()],
+      ['update', (): Promise<boolean> => service.updateShareMetadata({ label: 'label' })],
+    ])('should not apply a late share %s response', async (_name, call) => {
+      const pending = call();
+      endSession();
+      answerPending(share);
+
+      expect(await pending).toBe(false);
+      expect(service.shareToken()).toBeNull();
+      expect(service.isShareEnabled()).toBe(false);
+    });
+
+    // Cenário: a sessão termina com a revogação ou a exclusão em voo, e outra conta já tem o próprio estado.
+    // Objetivo: a resposta atrasada não apaga a versão nem o link da conta atual.
+    it.each([
+      ['revoke', (): Promise<boolean> => service.revokeShareToken()],
+      ['delete', (): Promise<boolean> => service.deleteRemote()],
+    ])('should not clear the current state with a late %s response', async (_name, call) => {
+      const pending = call();
+      endSession();
+      service.adoptStartedVersion(8);
+      service['applyShareDto'](share);
+      answerPending(true);
+
+      expect(await pending).toBe(false);
+      expect(service.remoteVersion()).toBe(8);
+      expect(service.shareToken()).toBe(share.shareToken);
+    });
+
+    // Cenário: a recarga da conta falha depois que a sessão terminou.
+    // Objetivo: o erro de uma sessão encerrada não marca a seguinte como sem sincronia.
+    it('should not flag a sync error for a reload of an ended session', async () => {
+      const pending = service['reloadRemoteChecklist']();
+      endSession();
+      httpMock.expectOne(API).flush({}, { status: 500, statusText: 'Server Error' });
+
+      await pending;
+
+      expect(service.syncError()).toBe(false);
+    });
+
+    // Cenário: no login há rascunho local e a consulta falha antes de ele terminar de ser lido.
+    // Objetivo: a falha é tratada, sem rejeição solta.
+    it('should not leave the lookup failure unhandled while the draft is read', async () => {
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+      let release: () => void = () => undefined;
+      jest.spyOn(service as never, 'readPendingAnonymousDraft').mockImplementation(
+        (() =>
+          new Promise((resolve) => {
+            release = (): void => resolve(null);
+          })) as never,
+      );
+
+      const restoring = service.restore();
+      httpMock.expectOne(API).flush({}, { status: 500, statusText: 'Server Error' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      release();
+      await restoring;
+      process.off('unhandledRejection', unhandled);
+
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(service.hasRestoreFailed()).toBe(true);
+    });
+  });
 });

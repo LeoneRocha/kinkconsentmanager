@@ -115,11 +115,11 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory** e L2 opcional **Redis** / **CustomDistributed**) e pelo serviço dedicado `ISharedChecklistCacheService`. O repositório EF não acessa cache. Para o passo a passo completo do modo em 2 níveis (L1 + L2), veja [GUIA_APP_SERVICE_CACHE_MULTITIER.md](../../docs/Features/CacheResilienteCompartilhamento/GUIA_APP_SERVICE_CACHE_MULTITIER.md).
 
-> **Compressão e criptografia no L2 (`SmartCoreHub.Core.SDK`):** por decisão do PO (25/12/2026), o L2 (`CustomDistributed`/`Redis`) envia o registro **comprimido (`Compression = 3`, `Zstd`) e criptografado (`CryptographyType = 2`, `AesGcm`)** com **chave exclusiva para o cache** (nunca `KcmCrypto:Kek` nem `TokenConfigurations:Secret`). **Atenção:** no SDK, `ECryptoServiceType.None = 4` (`0=Aes`, `1=Rsa`, `2=AesGcm`, `3=Base64`, `4=None`) e `ECompressionType.Zstd = 3` (`0=None`, `1=Brotli`, `2=GZip`, `3=Zstd`).
+> **Pré-configuração fixa nos JSONs:** os parâmetros não sensíveis (`CacheConfig:Enabled`, `L2Distributed:Enabled`, TTLs, timeout, circuit breaker, `Compression = 3` / `Zstd`, `MinBytesToCompress = 1024`, `KeyPrefix`, `CryptographyType = 2` / `AesGcm`, `Mode = Rest`) ficam fixos em `appsettings.json` e `appsettings.Development.json` (**opcionais** no App Service — só cadastrar para sobrescrever). É **obrigatório** cadastrar no App Service apenas os endpoints/credenciais do provedor escolhido e a chave dedicada `L2Distributed__CryptographyKey`.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
-| `CacheConfig:Enabled` | `CacheConfig__Enabled` | `CacheConfig__Enabled` | `true` | Não | Habilita o stack de cache do `SmartCoreHub.Core.SDK`. |
+| `CacheConfig:Enabled` | `CacheConfig__Enabled` | `CacheConfig__Enabled` | `true` | Não | Habilita o stack de cache do `SmartCoreHub.Core.SDK` (já fixo como `true` no `appsettings.json`). |
 | `CacheConfig:Provider` | `CacheConfig__Provider` | `CacheConfig__Provider` | `Memory` | Não | Provedor ativo padrão (`Memory`). |
 | `CacheConfig:FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `true` | Não | Quando o provedor distribuído falha, faz fallback para memória. |
 | `CacheConfig:DefaultEntryOptions:AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `00:05:00` | Não | TTL padrão global do SDK (`TimeSpan`). O share checklist usa a seção dedicada abaixo. |
@@ -134,7 +134,7 @@ Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory
 | `ChecklistSharing:MultiTierCache:L1Memory:Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `true` | Não | Ativa a camada L1 em memória local. |
 | `ChecklistSharing:MultiTierCache:L1Memory:Provider` | `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `ChecklistSharing__MultiTierCache__L1Memory__Provider` | `Memory` | Não | Provedor da camada L1. |
 | `ChecklistSharing:MultiTierCache:L1Memory:ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `600` | Não | TTL máximo (s) em RAM (links com expiração longa são limitados a este valor em L1). |
-| `ChecklistSharing:MultiTierCache:L2Distributed:Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `false` | Não | Liga a camada L2 distribuída (ativar após provisionar Redis/Upstash). |
+| `ChecklistSharing:MultiTierCache:L2Distributed:Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Não | Liga a camada L2 distribuída (já fixa como `true` no `appsettings.json`). |
 | `ChecklistSharing:MultiTierCache:L2Distributed:Provider` | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | `CustomDistributed` | Não | Provedor L2 (`CustomDistributed` ou `Redis`). |
 | `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `1800` | Não | TTL padrão (s) quando o link **não** tem data de expiração; quando tem, expira em `ExpiresAtUtc`. |
 | `ChecklistSharing:MultiTierCache:L2Distributed:TimeoutMilliseconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` | `ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds` | `150` | Não | Timeout Polly (ms) por operação no L2 antes de degradar ao banco. |
@@ -385,21 +385,10 @@ az webapp config appsettings set \
     CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow="00:05:00" \
     ChecklistSharing__Cache__Enabled="true" \
     ChecklistSharing__Cache__ExpirationMinutes="5" \
-    ChecklistSharing__MultiTierCache__Enabled="true" \
-    ChecklistSharing__MultiTierCache__L1Memory__Enabled="true" \
-    ChecklistSharing__MultiTierCache__L1Memory__Provider="Memory" \
-    ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds="600" \
-    ChecklistSharing__MultiTierCache__L2Distributed__Enabled="false" \
-    ChecklistSharing__MultiTierCache__L2Distributed__Provider="CustomDistributed" \
-    ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds="1800" \
-    ChecklistSharing__MultiTierCache__L2Distributed__TimeoutMilliseconds="150" \
-    ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold="3" \
-    ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerBreakDurationSeconds="30" \
-    ChecklistSharing__MultiTierCache__L2Distributed__Compression="3" \
-    ChecklistSharing__MultiTierCache__L2Distributed__MinBytesToCompress="1024" \
-    ChecklistSharing__MultiTierCache__L2Distributed__KeyPrefix="kcm:share:" \
-    ChecklistSharing__MultiTierCache__L2Distributed__TimeoutSeconds="10" \
-    ChecklistSharing__MultiTierCache__L2Distributed__CryptographyType="2" \
+    # Obrigatórios para L2 (CustomDistributed/Upstash); os demais parâmetros já estão fixos nos JSONs: \
+    # ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheL2CryptoKey/)" \
+    # CacheConfig__ProviderOptions__CustomDistributed__Endpoint="https://<seu-endpoint>.upstash.io" \
+    # CacheConfig__ProviderOptions__CustomDistributed__Token="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheToken/)" \
     PerformanceTuning__RateLimiting__PermitLimit="100" \
     PerformanceTuning__RateLimiting__WindowSeconds="60" \
     PerformanceTuning__PostgreSqlPooling__MinimumPoolSize="0" \

@@ -40,10 +40,16 @@
     max-width: none;
     margin: 0 auto;
     padding: 0.875rem 0.75rem 2rem;
+    // Tela com recorte (iPhone deitado, `viewport-fit=cover`): o conteúdo não fica sob ele; sem recorte nada muda.
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
 
     @include m.respond-md {
       width: 90%;
       padding: 1.5rem 0 2.5rem;
+      // Desconta a margem lateral que a largura de 90% já dá.
+      padding-right: max(0px, calc(env(safe-area-inset-right, 0px) - 5vw));
+      padding-left: max(0px, calc(env(safe-area-inset-left, 0px) - 5vw));
     }
   }
 }

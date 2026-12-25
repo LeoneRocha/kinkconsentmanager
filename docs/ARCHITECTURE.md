@@ -273,8 +273,8 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-25`):** Frontend Jest **268 suítes `.spec.ts`**, **2547 testes unitários** (cobertura global **92,80% Statements / 92,68% Lines / 93,28% Functions / 81,03% Branches**); Backend NUnit **1149 Core + 154 API** aprovados.
-- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**931** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
+- **Suíte Verificada (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`**, **2580 testes unitários** (cobertura global **92,90% Statements / 92,78% Lines / 93,36% Functions / 81,21% Branches**); Backend NUnit **1149 Core + 154 API** aprovados.
+- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**932** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
 
@@ -312,6 +312,9 @@ Os enumeradores do checklist são numéricos no JSON novo, começam em 0 e são 
 - **Restauração da conta no preenchimento:** enquanto a conta é consultada, `/checklist/fill` mostra o carregamento no lugar das perguntas, para nenhuma resposta ser sobrescrita pelo conteúdo que chega. As chamadas da restauração têm limite de 15 s; se ela falhar, o preenchimento fica pausado com aviso e "Tentar novamente", e o salvamento automático não envia nada sobre a conta desconhecida. Visitante não é afetado. Ao tentar novamente, o foco vai para o contêiner da página.
 - **Conta desconhecida:** depois de uma consulta com falha, nenhum `PUT` de respostas sai (salvar, subida para a Completa ou importação) e o erro de sincronização fica visível até a conta ser consultada.
 - **Fim da sessão:** `AuthService.sessionVersion` muda em login, logout e limpeza da sessão. Restauração ou salvamento iniciado antes é descartado (sem aplicar respostas, versão ou sinais e sem novo envio), inclusive após um diálogo de conflito, e a consulta de uma sessão não é reaproveitada por outra.
+- **Dono das respostas:** memória e rascunho local pertencem a uma conta ou a visitante (`ChecklistStateService.ownerAccountId`; o identificador só é gravado dentro do conteúdo cifrado). Quando outra conta entra (`AuthService.onSessionUser`), as respostas da anterior são descartadas antes de qualquer tela, comparação ou envio; a mesma conta mantém o que não foi enviado, e respostas de visitante seguem para quem entra. Respostas de compartilhamento, "Iniciar novo" e exclusão de uma sessão encerrada não são aplicadas.
+- **Refresh entre abas:** o `POST auth/refresh` é serializado com `navigator.locks` (`kcm_session_refresh`); sem suporte, ou com a trava presa além de `SESSION_RESTORE_TIMEOUT_MS`, segue sem ela. Se o cookie renovar para outra conta, a sessão local é encerrada. Nenhum token é guardado no navegador.
+- **Setas no modo Guiado:** `←`/`→` repetem os botões de passo (`ChecklistStepperComponent`, regras de alvo em `core/utils/keyboard-targets.ts`, comuns ao Preenchimento Rápido).
 - **Importação descartada no conflito:** escolher as respostas da conta mostra que o arquivo não foi aplicado, sem anunciar o backup como restaurado.
 - **Rascunho JSON:** a exportação grava `formatVersion` 3 (`DRAFT_FORMAT_VERSION`); a importação aceita 1, 2 e 3.
 - **Valor não mapeado:** na leitura, o campo é ignorado e o valor bruto fica nos campos `raw*`, que nunca são enviados à API nem exportados. Na entrada (upsert e importação), é rejeitado com a chave de erro existente.

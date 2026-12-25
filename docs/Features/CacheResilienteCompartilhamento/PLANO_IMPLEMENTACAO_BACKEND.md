@@ -67,7 +67,7 @@ public sealed class ChecklistSharingMultiTierCacheOptions
 ```
 
 - `L1Memory`: `Enabled` (`true`), `Provider` (`Memory`), `ExpirationSeconds` (`600`).
-- `L2Distributed`: `Enabled` (`false`), `Provider` (`CustomDistributed`), `ExpirationSeconds` (`1800`), `TimeoutMilliseconds` (`150`), `CircuitBreakerFailureThreshold` (`3`), `CircuitBreakerBreakDurationSeconds` (`30`), `Compression` (`ECompressionType.Zstd` = `3`), `MinBytesToCompress` (`1024`), `KeyPrefix` (`"kcm:share:"`), `TimeoutSeconds` (`10`), `CryptographyType` (`ECryptoServiceType.AesGcm` = `2`), `CryptographyKey` (`""`).
+- `L2Distributed`: `Enabled` (`true`), `Provider` (`CustomDistributed`), `ExpirationSeconds` (`1800`), `TimeoutMilliseconds` (`150`), `CircuitBreakerFailureThreshold` (`3`), `CircuitBreakerBreakDurationSeconds` (`30`), `Compression` (`ECompressionType.Zstd` = `3`), `MinBytesToCompress` (`1024`), `KeyPrefix` (`"kcm:share:"`), `TimeoutSeconds` (`10`), `CryptographyType` (`ECryptoServiceType.AesGcm` = `2`), `CryptographyKey` (`""`).
 
 **2. `SharedChecklistCacheEntry`:**
 
@@ -191,10 +191,9 @@ dotnet test KinkConsentManager.sln -c Release
 
 ## 6. Publicação e rollback
 
-1. Publicar a API com `ChecklistSharing:MultiTierCache:L2Distributed:Enabled = false` (modo L1-only, já corrigindo `ExpiresAtUtc` e `PATCH`).
-2. Configurar variáveis de ambiente do provedor L2 (`Redis` ou `CustomDistributed`) no App Service / Key Vault.
-3. Ativar `ChecklistSharing__MultiTierCache__L2Distributed__Enabled = true`.
-4. **Rollback:** basta desligar a flag `L2Distributed:Enabled = false`; o serviço continua operando apenas em L1 + PostgreSQL, sem migration nem perda de dados.
+1. Configurar variáveis obrigatórias do provedor L2 (`Endpoint`, `Token` ou `ConnectionString` e `CryptographyKey`) no App Service / Key Vault (com `L2Distributed:Enabled = true` já fixo no `appsettings.json`; se faltarem credenciais, o L2 falha de forma isolada e degrada para L1 + PostgreSQL).
+2. Publicar a API.
+3. **Rollback:** se precisar desligar o L2 em emergência, defina `ChecklistSharing__MultiTierCache__L2Distributed__Enabled = false`; o serviço continua operando apenas em L1 + PostgreSQL, sem migration nem perda de dados.
 
 ---
 

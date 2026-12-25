@@ -174,7 +174,7 @@ Exemplo para `appsettings.json` (**sem segredos**; chaves e URLs reais ficam em 
         "ExpirationSeconds": 600
       },
       "L2Distributed": {
-        "Enabled": false,
+        "Enabled": true,
         "Provider": "CustomDistributed",
         "ExpirationSeconds": 1800,
         "TimeoutMilliseconds": 150,
@@ -192,7 +192,7 @@ Exemplo para `appsettings.json` (**sem segredos**; chaves e URLs reais ficam em 
 }
 ```
 
-> **Nota sobre `Provider` do L2:** o `SmartCoreHub.Core.SDK` aceita tanto `"Redis"` (TCP/StackExchange.Redis) quanto `"CustomDistributed"` (ex.: Upstash REST/TLS com `ApplyRuntimeDefaults`). O resolver trata ambos de forma transparente pela configuração.
+> **Nota sobre `Provider` do L2:** o `SmartCoreHub.Core.SDK` aceita tanto `"Redis"` (TCP/StackExchange.Redis) quanto `"CustomDistributed"` (ex.: Upstash REST/TLS com `ApplyRuntimeDefaults`). O resolver trata ambos de forma transparente pela configuração. A separação entre variáveis obrigatórias e opcionais no Azure App Service está centralizada em [GUIA_APP_SERVICE_CACHE_MULTITIER.md](./GUIA_APP_SERVICE_CACHE_MULTITIER.md) e [GUIA_VARIAVEIS_APP_SERVICE.md](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
 ---
 
@@ -202,7 +202,7 @@ O PO ainda não respondeu. O **padrão assumido** permite planejar e pode mudar 
 
 | # | Pergunta | Padrão assumido | Motivo | Confirmado |
 |---|---|---|---|:---:|
-| D1 | Qual provedor L2 será usado em produção inicialmente? | `CustomDistributed` (Upstash REST/TLS) ou `Redis` via config — `L2Distributed.Enabled = false` por padrão até as credenciais existirem | Permite subir o código com segurança antes de provisionar o serviço externo | ⬜ |
+| D1 | Qual provedor L2 será usado em produção inicialmente? | `CustomDistributed` (Upstash REST/TLS) ou `Redis` via config — `L2Distributed.Enabled = true` por padrão (sem endpoint/token, cai para L1 + PostgreSQL sem erro) | Mantém o L2 pronto e ligado por padrão via JSON; basta informar endpoint/segredos | ✅ |
 | D2 | Quando `ExpiresAtUtc` for informado (ex.: 30 dias), o L2 deve expirar exatamente nessa data ou respeitar um teto? | Expirar em `ExpiresAtUtc` (sem teto menor que a validade), como pedido; opção opcional `CapL2ToExpirationSeconds` fica disponível | Atende exatamente ao pedido do PO ("até a data de expiração") | ⬜ |
 | D3 | Para o L1 (RAM da API), quando o link vale 30 dias, limitar ao `L1.ExpirationSeconds` (`600s`)? | Sim: `Min(L1.ExpirationSeconds, restante)` | Evita consumo ilimitado de RAM no App Service | ⬜ |
 | D4 | Se a escrita/invalidação no L2 falhar, a operação principal do usuário (`POST`/`PUT`/`DELETE`) deve continuar com sucesso? | Sim (warning no log, sem expor dados nem travar o usuário) | Garante disponibilidade e resiliência | ⬜ |

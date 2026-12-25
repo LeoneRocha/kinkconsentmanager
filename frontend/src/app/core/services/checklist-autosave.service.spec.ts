@@ -62,14 +62,17 @@ const MOCK_AUTH_USER: AuthUser = {
   lastLoginAt: null,
 };
 
-function authenticateInMemory(httpMock: HttpTestingController): void {
+function authenticateInMemory(
+  httpMock: HttpTestingController,
+  user: AuthUser = MOCK_AUTH_USER,
+): void {
   const authService = TestBed.inject(AuthService);
-  authService.login({ loginOrEmail: MOCK_AUTH_USER.login, password: 'Strong@123' }).subscribe();
+  authService.login({ loginOrEmail: user.login, password: 'Strong@123' }).subscribe();
   httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
     isSuccess: true,
     statusCode: 200,
     data: {
-      user: MOCK_AUTH_USER,
+      user,
       accessToken: 'jwt-online-token',
       expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
     },
@@ -1164,6 +1167,198 @@ describe('ChecklistAutosaveService', () => {
       expect(pending).toBe(true);
       expect(service.syncError()).toBe(false);
       expect(savedVersion()).toBe(3);
+    });
+  });
+  describe('answers belong to one account', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const OTHER_USER: AuthUser = { ...MOCK_AUTH_USER, id: 9, login: 'other.kink' };
+    const answer = (): void =>
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+    const currentScale = (): ChecklistScaleLevelType | undefined =>
+      checklistState.answers()['item_rope']?.primaryScale;
+    /** A sessão expira: o refresh é recusado e nada da saída comum é executado. */
+    const expire = (): void => TestBed.inject(AuthService).clearSession();
+    const dto = (answersJson: string): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 4,
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+        version: 2,
+        createdAt: '2026-12-20T12:00:00.000Z',
+        updatedAt: '2026-12-20T12:00:00.000Z',
+      },
+    });
+
+    /** A conta vazia tenta criar o primeiro registro; recusado, a tela segue vazia. */
+    const refuseFirstRecord = (): void =>
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists')
+        .flush({}, { status: 500, statusText: 'Server Error' });
+
+    /** Conta A responde, a sessão expira e o rascunho cifrado é gravado; depois a página é recarregada. */
+    async function expireAndReload(): Promise<void> {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      answer();
+      expire();
+      await service.saveNow();
+      await settle();
+      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
+      service.stop();
+      TestBed.resetTestingModule();
+      configureAutosaveModule();
+      loadRopeCatalog();
+    }
+
+    // Cenário: a sessão de A expira e B, com a conta vazia, entra na mesma aba.
+    // Objetivo: as respostas de A somem antes de qualquer tela e nada delas é enviado.
+    it('should drop the previous answers before another account with no record is shown', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      answer();
+      expire();
+
+      authenticateInMemory(httpMock, OTHER_USER);
+      const answersOnEntry = checklistState.answers();
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      refuseFirstRecord();
+      await syncing;
+
+      expect(answersOnEntry).toEqual({});
+      expect(checklistState.answers()).toEqual({});
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: B entra depois de A e tem respostas na conta.
+    // Objetivo: não há conflito com as de A; valem as de B.
+    it('should not compare the previous answers with another account record', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      answer();
+      expire();
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+      authenticateInMemory(httpMock, OTHER_USER);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush(dto('{"item_rope":{"primaryScale":"hard_limit"}}'));
+      await syncing;
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(currentScale()).toBe(ChecklistScaleLevelType.HardLimit);
+    });
+
+    // Cenário: a sessão de A expira e a própria A entra de novo.
+    // Objetivo: o trabalho ainda não enviado é preservado.
+    it('should keep the unsent answers when the same account returns', () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      answer();
+      expire();
+
+      authenticateInMemory(httpMock);
+
+      expect(currentScale()).toBe(ChecklistScaleLevelType.Favorite);
+    });
+
+    // Cenário: visitante responde e entra na conta.
+    // Objetivo: o fluxo atual continua: as respostas vão para a conta de quem entra.
+    it('should keep guest answers for the account that signs in', async () => {
+      loadRopeCatalog();
+      answer();
+
+      authenticateInMemory(httpMock);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush(dto(put.request.body.answersJson));
+      await syncing;
+
+      expect(currentScale()).toBe(ChecklistScaleLevelType.Favorite);
+    });
+
+    // Cenário: rascunho cifrado de A, F5 e login de B.
+    // Objetivo: o rascunho de A é descartado sem ser exibido, comparado ou enviado.
+    it('should discard the stored draft of another account after a reload', async () => {
+      await expireAndReload();
+
+      authenticateInMemory(httpMock, OTHER_USER);
+      const syncing = service.syncOnSessionStarted();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+      refuseFirstRecord();
+      await syncing;
+
+      expect(checklistState.answers()).toEqual({});
+      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: depois do F5 o rascunho de A é restaurado sem sessão e só então B entra.
+    // Objetivo: o dono continua sendo A, e as respostas são descartadas na entrada de B.
+    it('should remember the owner of a draft restored without a session', async () => {
+      await expireAndReload();
+      await service.restoreFromAutosave();
+      await settle();
+      const restored = currentScale();
+
+      authenticateInMemory(httpMock, OTHER_USER);
+
+      expect(restored).toBe(ChecklistScaleLevelType.Favorite);
+      expect(checklistState.answers()).toEqual({});
+    });
+
+    // Cenário: "Salvar" acionado enquanto a conta ainda está sendo consultada.
+    // Objetivo: nada é enviado antes de se saber o que a conta tem.
+    it('should not upload while the account lookup is running', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      answer();
+      const restore = service.restoreFromAutosave();
+      await settle();
+      const lookup = httpMock.expectOne(CURRENT_URL);
+
+      const saved = service.saveNow();
+      await settle();
+      const uploads = httpMock.match((request) => request.method === 'PUT');
+      lookup.flush({}, { status: 500, statusText: 'Server Error' });
+      await restore;
+
+      expect(uploads).toHaveLength(0);
+      expect(await saved).toBe(false);
+    });
+
+    // Cenário: "Limpar tudo" esperando a consulta quando a sessão termina.
+    // Objetivo: a espera termina sem excluir nada, sem aguardar o limite de tempo.
+    it('should stop waiting to clear when the session changes', async () => {
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      void service.restoreFromAutosave();
+      await settle();
+      const lookup = httpMock.expectOne(CURRENT_URL);
+      const runSpy = jest.spyOn(service, 'runExclusive');
+      let cleared: boolean | undefined;
+      const clearing = service.clearAutosave().then((result) => (cleared = result));
+      await settle();
+
+      expire();
+      lookup.flush({}, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(cleared).toBe(false);
+      expect(runSpy).not.toHaveBeenCalled();
+      httpMock.expectNone(CURRENT_URL);
+      await clearing;
     });
   });
 });

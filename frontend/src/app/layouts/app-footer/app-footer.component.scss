@@ -10,6 +10,8 @@
   background-color: v.$surface-card;
   // A folga de baixo evita que o botão "Voltar ao topo" cubra o texto.
   padding: 2.25rem 1rem calc(4.5rem + env(safe-area-inset-bottom));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
 }
 
 .app-shell__footer-inner {

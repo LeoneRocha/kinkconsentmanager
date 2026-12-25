@@ -446,13 +446,13 @@ export class ChecklistCloudAutosaveService {
     this.hasUnappliedRemoteAnswersSignal.set(false);
 
     try {
-      // Juntas: a falha da consulta não fica sem tratamento enquanto o rascunho é lido.
-      const [remote, localDraft] = await Promise.all([
-        firstValueFrom(
-          this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
-        ),
-        this.readPendingAnonymousDraft(),
-      ]);
+      const remotePromise = firstValueFrom(
+        this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+      );
+      // A falha da consulta é tratada no `await` abaixo; sem isto, ficaria sem tratamento durante a leitura do rascunho.
+      remotePromise.catch(() => undefined);
+      const localDraft = await this.readPendingAnonymousDraft();
+      const remote = await remotePromise;
       this.assertSameSession(session);
 
       if (!remote) {

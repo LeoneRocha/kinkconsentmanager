@@ -15,12 +15,12 @@
 
   &--top-right {
     top: 0.75rem;
-    right: 1rem;
+    right: max(1rem, env(safe-area-inset-right, 0px));
   }
 
   &--top-left {
     top: 0.75rem;
-    left: 1rem;
+    left: max(1rem, env(safe-area-inset-left, 0px));
   }
 
   &--top-center {
@@ -31,12 +31,12 @@
 
   &--bottom-right {
     bottom: 1.25rem;
-    right: 1rem;
+    right: max(1rem, env(safe-area-inset-right, 0px));
   }
 
   &--bottom-left {
     bottom: 1.25rem;
-    left: 1rem;
+    left: max(1rem, env(safe-area-inset-left, 0px));
   }
 
   &--bottom-center {

@@ -74,6 +74,7 @@ describe('ChecklistSessionService', () => {
   let state: ChecklistStateService;
   let httpMock: HttpTestingController;
   let isAuthenticated: boolean;
+  let sessionVersion: number;
   let catalog: ChecklistCatalogService;
   let autosave: ChecklistAutosaveService;
   let feedback: UiFeedbackHostService;
@@ -85,6 +86,7 @@ describe('ChecklistSessionService', () => {
     localStorage.clear();
     sessionStorage.clear();
     isAuthenticated = true;
+    sessionVersion = 1;
 
     TestBed.configureTestingModule({
       providers: [
@@ -94,7 +96,14 @@ describe('ChecklistSessionService', () => {
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
           provide: AuthService,
-          useValue: { isAuthenticated: () => isAuthenticated, user: () => null },
+          useValue: {
+            isAuthenticated: () => isAuthenticated,
+            user: () => null,
+            onSessionUser: jest.fn(),
+            get sessionVersion(): number {
+              return sessionVersion;
+            },
+          },
         },
         {
           provide: CHECKLIST_CATALOG_ADAPTERS,
@@ -147,6 +156,37 @@ describe('ChecklistSessionService', () => {
       reviewStatus: ChecklistReviewStatusType.Prefilled,
     });
     expect(state.answeredItemsCount()).toBe(0);
+  });
+
+  // Cenário: a sessão termina com o POST de "Iniciar novo" em voo.
+  // Objetivo: o que está na tela agora não é apagado nem recebe o pré-preenchimento da sessão encerrada.
+  it('should not apply a start new response of an ended session', async () => {
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+    const promise = service.startNew(ChecklistVersionType.Minimal);
+    const request = httpMock.expectOne(COLLECTION_URL);
+
+    sessionVersion += 1;
+    request.flush(createdDto(PREFILLED_V3));
+
+    expect(await promise).toBe(false);
+    expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Favorite);
+  });
+
+  // Cenário: a sessão muda com o diálogo de confirmação de "Iniciar novo" aberto.
+  // Objetivo: a confirmação não vale para a sessão seguinte; nenhum POST é enviado.
+  it('should cancel start new confirmed after the session changed', async () => {
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+    const choice = new Subject<boolean>();
+    confirmSpy.mockReturnValue(choice);
+    const promise = service.startNewWithConfirmation(ChecklistVersionType.Minimal);
+
+    sessionVersion += 1;
+    choice.next(true);
+    choice.complete();
+
+    expect(await promise).toBe('cancelled');
+    httpMock.expectNone(COLLECTION_URL);
+    expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Favorite);
   });
 
   // Cenário: visitante ou modo local inicia novo.

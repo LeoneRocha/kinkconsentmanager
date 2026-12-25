@@ -50,6 +50,7 @@
     "quickFillNextBlocked": "Answer this question to continue.",
     "quickFillIncompleteAlert": "Answer this question before moving on.",
     "stepIncompleteAlert": "Please complete all items in this step before continuing.",
+    "stepperShortcutHint": "Shortcut: ← and → change steps.",
     "prefilledBadge": "Prefilled from profile",
     "prefilledBadgeAria": "Answer prefilled from your profile, not yet reviewed",
     "saveButton": "Save",

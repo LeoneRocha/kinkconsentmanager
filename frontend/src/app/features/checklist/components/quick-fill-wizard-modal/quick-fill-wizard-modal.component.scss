@@ -48,6 +48,8 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
   background-color: rgba(0, 0, 0, 0.58);
   backdrop-filter: blur(4px);
 }

@@ -17,6 +17,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Contas na mesma aba, várias abas e setas no Guiado (`2026-12-25`)
+
+- **Privacidade (LGPD):** quando outra conta entra na mesma aba depois de uma sessão expirada, as respostas, o rascunho local e o link da anterior são descartados; a mesma conta mantém o que não foi enviado.
+- **Sessão encerrada:** respostas atrasadas de link, "Iniciar novo" e exclusão não se aplicam à conta seguinte.
+- **Várias abas:** a renovação da sessão é feita uma aba por vez.
+- **Salvar e limpar:** nada é enviado enquanto a conta é consultada; "Limpar tudo" desiste se a sessão mudar.
+- **Modo Guiado:** `←` e `→` mudam de passo, com dica na tela (oculta em aparelhos de toque); chave `stepperShortcutHint` nos 3 idiomas.
+- **Telas com recorte:** conteúdo, cabeçalho, rodapé, avisos e Preenchimento Rápido respeitam as áreas seguras laterais.
+- **Baseline (frontend):** Jest 269 suítes / 2580 testes (92,90% Statements / 81,21% Branches / 93,36% Functions / 92,78% Lines); 932 chaves i18n. Backend inalterado.
+- **QA:** a rodada de 25/12/2026 aprovou 22 cenários e a regressão; os riscos foram corrigidos nesta rodada e a reexecução parcial está pendente.
+
 ## Importação, limpeza e novo preenchimento com conta (`2026-12-25`)
 
 - **Conflito falso:** conteúdo igual ao da conta não abre mais "duas versões" quando o rascunho não tem `origin`; a importação JSON passou a preservar `origin` e `reviewStatus`.

@@ -15,6 +15,7 @@ import {
   AUTH_SESSION_STORAGE_KEY,
   AuthService,
   SESSION_HINT_STORAGE_KEY,
+  SESSION_REFRESH_LOCK_NAME,
   SESSION_RESTORE_TIMEOUT_MS,
 } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
@@ -967,5 +968,113 @@ describe('AuthService', () => {
     expect(service.roles()).toEqual(['editor']);
     expect(service.hasAnyRole('admin', 'editor')).toBe(true);
     expect(service.hasAnyRole('admin')).toBe(false);
+  });
+  describe('refresh across tabs', () => {
+    const REFRESH_URL = 'https://api.example.test/api/v1/auth/refresh';
+    const session = (user: AuthUser = MOCK_USER): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data: { user, accessToken: 'jwt-next', expiresAtUtc: FUTURE_EXPIRY },
+    });
+    const flushMicrotasks = (): Promise<unknown> =>
+      new Promise((resolve) => setTimeout(resolve, 0));
+
+    const stubLocks = (request: jest.Mock): void => {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+    };
+
+    afterEach(() => {
+      delete (navigator as { locks?: unknown }).locks;
+      jest.useRealTimers();
+    });
+
+    // Cenário: outra aba está renovando a sessão.
+    // Objetivo: o POST /auth/refresh só sai quando a trava entre abas é concedida.
+    it('should wait for the cross tab lock before refreshing', async () => {
+      let grant: () => void = () => undefined;
+      const request = jest.fn(
+        (_name: string, _options: unknown, run: () => Promise<unknown>) =>
+          new Promise((resolve, reject) => {
+            grant = (): void => {
+              run().then(resolve, reject);
+            };
+          }),
+      );
+      stubLocks(request);
+      setupTestBed();
+      let token: string | undefined;
+
+      service.refreshAccessToken().subscribe((value) => (token = value));
+      await flushMicrotasks();
+      httpMock.expectNone(REFRESH_URL);
+      grant();
+      await flushMicrotasks();
+      httpMock.expectOne(REFRESH_URL).flush(session());
+      await flushMicrotasks();
+
+      expect(request).toHaveBeenCalledWith(
+        SESSION_REFRESH_LOCK_NAME,
+        expect.anything(),
+        expect.any(Function),
+      );
+      expect(token).toBe('jwt-next');
+    });
+
+    // Cenário: a aba que detém a trava congelou.
+    // Objetivo: passado o limite, esta aba renova sem a trava em vez de ficar parada.
+    it('should refresh without the lock when another tab holds it for too long', async () => {
+      jest.useFakeTimers();
+      stubLocks(
+        jest.fn(
+          (_name: string, options: { signal: AbortSignal }) =>
+            new Promise((_resolve, reject) => {
+              options.signal.addEventListener('abort', () => reject(new Error('AbortError')));
+            }),
+        ),
+      );
+      setupTestBed();
+      let token: string | undefined;
+
+      service.refreshAccessToken().subscribe((value) => (token = value));
+      await jest.advanceTimersByTimeAsync(0);
+      httpMock.expectNone(REFRESH_URL);
+      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS);
+      httpMock.expectOne(REFRESH_URL).flush(session());
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(token).toBe('jwt-next');
+    });
+
+    // Cenário: navegador sem a API de travas.
+    // Objetivo: a renovação segue direto, como antes.
+    it('should refresh directly without lock support', () => {
+      setupTestBed();
+      let token: string | undefined;
+
+      service.refreshAccessToken().subscribe((value) => (token = value));
+      httpMock.expectOne(REFRESH_URL).flush(session());
+
+      expect(token).toBe('jwt-next');
+    });
+
+    // Cenário: outra aba entrou com outra conta e o cookie desta renova para ela.
+    // Objetivo: não devolver o token da outra conta à requisição pendente desta.
+    it('should drop the session when the refresh returns another account', () => {
+      setupTestBed();
+      service.login({ loginOrEmail: MOCK_USER.login, password: 'Strong@123' }).subscribe();
+      httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush(session());
+      let failed = false;
+      let token: string | undefined;
+
+      service.refreshAccessToken().subscribe({
+        next: (value) => (token = value),
+        error: () => (failed = true),
+      });
+      httpMock.expectOne(REFRESH_URL).flush(session({ ...MOCK_USER, id: 77 }));
+
+      expect(failed).toBe(true);
+      expect(token).toBeUndefined();
+      expect(service.isAuthenticated()).toBe(false);
+    });
   });
 });

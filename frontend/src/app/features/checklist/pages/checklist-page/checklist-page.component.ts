@@ -363,6 +363,10 @@ export class ChecklistPageComponent implements OnInit {
       ),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
+      shortcutHint: this.translateWithFallback(
+        'stepperShortcutHint',
+        'Atalho: ← e → mudam de passo.',
+      ),
     };
   });
 

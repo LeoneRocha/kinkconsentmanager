@@ -50,6 +50,7 @@
     "quickFillNextBlocked": "Responda esta pergunta para continuar.",
     "quickFillIncompleteAlert": "Responda esta pergunta antes de avançar.",
     "stepIncompleteAlert": "Preencha todos os itens deste passo antes de avançar.",
+    "stepperShortcutHint": "Atalho: ← e → mudam de passo.",
     "prefilledBadge": "Pré-preenchida do perfil",
     "prefilledBadgeAria": "Resposta pré-preenchida do seu perfil, ainda não revisada",
     "saveButton": "Salvar",

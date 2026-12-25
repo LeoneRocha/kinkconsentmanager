@@ -680,4 +680,216 @@ describe('ChecklistStepperComponent', () => {
     expect(minimalReviewStep).toBe(minimalGroups.length);
     expect(completeReviewStep).toBeGreaterThan(minimalReviewStep);
   });
+
+  describe('arrow key navigation', () => {
+    const filledSafety: Readonly<Record<string, ItemResponseValue>> = {
+      item_safeword: { selectedOption: 'opt_traffic' },
+    };
+    const allFilled: Readonly<Record<string, ItemResponseValue>> = {
+      ...filledSafety,
+      item_rope: {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Enjoy,
+      },
+    };
+    let emittedSteps: number[];
+
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+
+    const press = (
+      key: string,
+      target: EventTarget = document.body,
+      init: KeyboardEventInit = {},
+    ): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    const tapOn = (target: HTMLElement): void => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      target.focus();
+    };
+
+    beforeEach(() => {
+      emittedSteps = [];
+      component.activeStepChange.subscribe((step) => emittedSteps.push(step));
+    });
+
+    // Cenário: setas direita e esquerda no modo Guiado, com o passo atual preenchido.
+    // Objetivo: a seta percorre o mesmo caminho dos botões e, no primeiro passo, voltar não faz nada.
+    it('should move between steps with the horizontal arrows and ignore back on the first step', async () => {
+      await setBaseInputs({ answers: filledSafety });
+
+      press('ArrowLeft');
+      press('ArrowRight');
+      await setBaseInputs({ activeStep: 1, answers: filledSafety });
+      press('ArrowLeft');
+
+      expect(emittedSteps).toEqual([1, 0]);
+    });
+
+    // Cenário: seta direita com o passo incompleto.
+    // Objetivo: mostrar o mesmo aviso do botão, sem avançar.
+    it('should warn and not advance when the current step is incomplete', async () => {
+      press('ArrowRight');
+      await fixture.whenStable();
+
+      expect(emittedSteps).toEqual([]);
+      expect(host().querySelector('.stepper__validation-alert')).not.toBeNull();
+    });
+
+    // Cenário: seta direita no último grupo e depois na revisão.
+    // Objetivo: ir à revisão quando permitido, sem que a seta finalize ou exporte; a esquerda volta.
+    it('should reach the review from the last group and never finish from it', async () => {
+      const finish = jest.fn();
+      component.finishChecklist.subscribe(finish);
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+
+      press('ArrowRight');
+      await setBaseInputs({ activeStep: 2, answers: allFilled });
+      press('ArrowRight');
+      press('ArrowLeft');
+
+      expect(emittedSteps).toEqual([2, 1]);
+      expect(finish).not.toHaveBeenCalled();
+    });
+
+    // Cenário: seta com modificador, tecla mantida, evento já tratado e setas verticais.
+    // Objetivo: nenhum deles muda de passo, e as verticais seguem rolando a página.
+    it('should ignore modified, repeated, handled and vertical arrows', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+      const handled = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+        cancelable: true,
+      });
+      handled.preventDefault();
+
+      press('ArrowLeft', document.body, { ctrlKey: true });
+      press('ArrowLeft', document.body, { altKey: true });
+      press('ArrowLeft', document.body, { metaKey: true });
+      press('ArrowLeft', document.body, { shiftKey: true });
+      press('ArrowLeft', document.body, { repeat: true });
+      document.body.dispatchEvent(handled);
+      const up = press('ArrowUp');
+      const down = press('ArrowDown');
+
+      expect(emittedSteps).toEqual([]);
+      expect(up.defaultPrevented).toBe(false);
+      expect(down.defaultPrevented).toBe(false);
+    });
+
+    // Cenário: foco em campo de texto, lista de escolha, menu aberto e diálogo aberto.
+    // Objetivo: a seta pertence ao controle com o teclado, não à navegação dos passos.
+    it('should ignore arrows from fields, menus and dialogs', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+      const outside = document.createElement('div');
+      outside.innerHTML =
+        '<input type="text" /><textarea></textarea><select></select>' +
+        '<div role="menu"><button></button></div><div role="listbox"><button></button></div>';
+      document.body.appendChild(outside);
+
+      outside
+        .querySelectorAll('input, textarea, select, button')
+        .forEach((target) => press('ArrowLeft', target));
+      outside.innerHTML = '<div role="dialog" aria-modal="true"></div>';
+      press('ArrowLeft');
+      outside.remove();
+
+      expect(emittedSteps).toEqual([]);
+    });
+
+    // Cenário: opção da escala percorrida pelo teclado.
+    // Objetivo: a seta continua mudando de opção, sem mudar de passo (acessibilidade).
+    it('should leave the arrows to the option group when it is used by keyboard', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+
+      const dot = host().querySelector<HTMLElement>('[role="radio"]')!;
+      tapOn(dot);
+      press('Tab');
+
+      press('ArrowRight', dot);
+
+      expect(document.activeElement).not.toBe(dot);
+      expect(document.activeElement?.getAttribute('role')).toBe('radio');
+      expect(emittedSteps).toEqual([]);
+    });
+
+    // Cenário: bolinha da escala clicada ou tocada e, em seguida, a seta.
+    // Objetivo: mudar de passo sem alterar a resposta, antes que a escala consuma a tecla.
+    it('should change step without changing the answer after a pointer interaction', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+      const patches = jest.fn();
+      component.answerChange.subscribe(patches);
+      const dot = host().querySelector<HTMLElement>('[role="radio"]')!;
+      tapOn(dot);
+
+      press('ArrowDown', document.body);
+      press('ArrowLeft', dot);
+
+      expect(emittedSteps).toEqual([0]);
+      expect(patches).not.toHaveBeenCalled();
+    });
+
+    // Cenário: rádio nativo clicado; depois a pessoa volta a usar o teclado.
+    // Objetivo: clicado, a seta muda de passo; pelo teclado, volta a ser do grupo de opções.
+    it('should treat a clicked native radio like the scale dots', async () => {
+      await setBaseInputs({ answers: filledSafety });
+      const radio = host().querySelector<HTMLInputElement>('input[type="radio"]')!;
+      tapOn(radio);
+
+      const clicked = press('ArrowRight', radio);
+      press(' ', radio);
+      const typed = press('ArrowRight', radio);
+
+      expect(emittedSteps).toEqual([1]);
+      expect(clicked.defaultPrevented).toBe(true);
+      expect(typed.defaultPrevented).toBe(false);
+    });
+
+    // Cenário: seta com o foco dentro do passo.
+    // Objetivo: o foco vai para o botão correspondente, como ao clicar nele.
+    it('should move the focus to the matching button like a click does', async () => {
+      await setBaseInputs({ answers: filledSafety });
+      const radio = host().querySelector<HTMLInputElement>('input[type="radio"]')!;
+      tapOn(radio);
+
+      press('ArrowRight', radio);
+
+      expect(document.activeElement).toBe(host().querySelector('.stepper__next-btn'));
+    });
+
+    // Cenário: stepper usado como painel de revisão nos outros modos.
+    // Objetivo: atalho e dica existem só no modo Guiado.
+    it('should not offer the shortcut outside the guided mode', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+      expect(host().querySelector('.stepper__shortcut-hint')).not.toBeNull();
+      fixture.componentRef.setInput('preferReviewDetail', true);
+      await fixture.whenStable();
+
+      press('ArrowLeft');
+
+      expect(emittedSteps).toEqual([]);
+      expect(host().querySelector('.stepper__shortcut-hint')).toBeNull();
+    });
+
+    // Cenário: a pessoa troca de modo e o stepper é destruído.
+    // Objetivo: o ouvinte de teclado sai junto.
+    it('should remove the keyboard listeners when destroyed', async () => {
+      await setBaseInputs({ activeStep: 1, answers: allFilled });
+      const removed = jest.spyOn(window, 'removeEventListener');
+
+      fixture.destroy();
+      const event = press('ArrowLeft');
+
+      expect(removed).toHaveBeenCalledWith('keydown', expect.any(Function), true);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
 });

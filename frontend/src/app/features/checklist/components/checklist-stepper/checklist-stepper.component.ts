@@ -7,7 +7,14 @@ import {
   output,
   signal,
   untracked,
+  DestroyRef,
+  ElementRef,
+  inject,
 } from '@angular/core';
+import {
+  isExternalOverlayTarget,
+  isInteractiveInputTarget,
+} from '../../../../core/utils/keyboard-targets';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -56,6 +63,8 @@ export interface ChecklistStepperLabels {
   readonly noResults: string;
   readonly readAloud: string;
   readonly stepIncompleteAlert?: string;
+  /** Dica do atalho de teclado do modo Guiado. */
+  readonly shortcutHint?: string;
   readonly prefilledBadge?: string;
   readonly prefilledBadgeAria?: string;
 }
@@ -80,7 +89,26 @@ export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
   noResults: 'Nenhum item encontrado para os filtros aplicados.',
   readAloud: 'Ouvir leitura deste item',
   stepIncompleteAlert: 'Preencha todos os itens deste passo antes de avançar.',
+  shortcutHint: 'Atalho: ← e → mudam de passo.',
 };
+
+/** Controles em que a seta, vinda do teclado, muda de opção em vez de mudar de passo. */
+const RADIO_SELECTOR = '[role="radio"], input[type="radio"]';
+
+/** Teclas modificadoras sozinhas, que não dizem se a pessoa está navegando pelo teclado. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+
+/** Indica se o evento é uma seta horizontal sem modificador, ainda não tratada por outro componente. */
+function isPlainStepArrow(event: KeyboardEvent): boolean {
+  return (
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.defaultPrevented
+  );
+}
 
 /** Assistente de categorias em passos que termina em uma revisão com acordeão expandido por padrão. */
 @Component({
@@ -160,6 +188,10 @@ export class ChecklistStepperComponent {
   protected readonly showReviewDetail = signal<boolean>(false);
   /** Indica se o passo anterior já era o de revisão, para detectar a entrada nele. */
   private wasOnReviewStep = false;
+  /** Elemento do componente, usado para delimitar os atalhos de teclado. */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Indica que a última interação foi de mouse ou toque: a opção focada não está sendo percorrida pelo teclado. */
+  private isPointerInteraction = false;
 
   /** Índice do passo de revisão, posicionado após o último grupo. */
   protected readonly reviewStepIndex = computed<number>(() => this.groups().length);
@@ -228,6 +260,8 @@ export class ChecklistStepperComponent {
    * o desbloqueio dos passos inválidos conforme as respostas mudam.
    */
   constructor() {
+    this.listenToArrowKeys();
+
     effect(() => {
       const groups = this.groups();
       const onReview = this.isReviewStep();
@@ -396,6 +430,94 @@ export class ChecklistStepperComponent {
     const next = this.safeStep() + 1;
     if (next <= this.groups().length) {
       this.selectStep(next);
+    }
+  }
+
+  /**
+   * Liga as setas ← e → à navegação dos passos, só no modo Guiado. A fase de captura atende a opção clicada, antes
+   * que a escala ou o rádio nativo consumam a seta; o restante é tratado na subida, quando já se sabe se outro
+   * componente usou a tecla.
+   */
+  private listenToArrowKeys(): void {
+    const onPointerDown = (): void => {
+      this.isPointerInteraction = true;
+    };
+    const onCapture = (event: KeyboardEvent): void => this.onKeydownCapture(event);
+    const onBubble = (event: KeyboardEvent): void => this.onKeydownBubble(event);
+
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onCapture, true);
+    window.addEventListener('keydown', onBubble);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onCapture, true);
+      window.removeEventListener('keydown', onBubble);
+    });
+  }
+
+  /** Registra o uso do teclado e intercepta a seta sobre uma opção que foi clicada ou tocada. */
+  private onKeydownCapture(event: KeyboardEvent): void {
+    if (!event.key.startsWith('Arrow')) {
+      if (!MODIFIER_KEYS.has(event.key)) {
+        this.isPointerInteraction = false;
+      }
+      return;
+    }
+    const target = event.target;
+    if (
+      !this.isPointerInteraction ||
+      this.preferReviewDetail() ||
+      !isPlainStepArrow(event) ||
+      !(target instanceof HTMLElement) ||
+      !target.matches(RADIO_SELECTOR) ||
+      !this.host.nativeElement.contains(target)
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) {
+      this.navigateByArrow(event.key);
+    }
+  }
+
+  /** Muda de passo com a seta quando nenhum campo, opção, menu ou diálogo está com o teclado. */
+  private onKeydownBubble(event: KeyboardEvent): void {
+    const target = event.target;
+    if (
+      this.preferReviewDetail() ||
+      event.repeat ||
+      !isPlainStepArrow(event) ||
+      isInteractiveInputTarget(target) ||
+      (target instanceof Element && target.matches(RADIO_SELECTOR)) ||
+      isExternalOverlayTarget(target, this.host.nativeElement) ||
+      document.querySelector('[aria-modal="true"]') !== null
+    ) {
+      return;
+    }
+    event.preventDefault();
+    this.navigateByArrow(event.key);
+  }
+
+  /** Repete o botão correspondente à seta: mesmo caminho de navegação e mesmo destino do foco. */
+  private navigateByArrow(key: string): void {
+    if (this.groups().length === 0) {
+      return;
+    }
+    const isBack = key === 'ArrowLeft';
+    if (isBack ? !this.canGoPrev() : this.isReviewStep()) {
+      return;
+    }
+    const host = this.host.nativeElement;
+    if (host.contains(document.activeElement)) {
+      host
+        .querySelector<HTMLElement>(isBack ? '.stepper__prev-btn' : '.stepper__next-btn')
+        ?.focus({ preventScroll: true });
+    }
+    if (isBack) {
+      this.goPrevStep();
+    } else {
+      this.goNextStep();
     }
   }
 

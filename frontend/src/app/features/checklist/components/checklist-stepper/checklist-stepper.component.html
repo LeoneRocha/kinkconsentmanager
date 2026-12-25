@@ -402,5 +402,9 @@
         </footer>
       </section>
     }
+
+    @if (!preferReviewDetail() && labels().shortcutHint; as hint) {
+      <p class="stepper__shortcut-hint" [attr.title]="hint">{{ hint }}</p>
+    }
   </div>
 }
