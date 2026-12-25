@@ -1,8 +1,8 @@
 # Plano de Implementação Backend — Cache Resiliente em 2 Níveis no Compartilhamento
 
-**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`
-**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026
-**Status:** Planejado. **Nada implementado.**
+**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
+**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026  
+**Status:** Planejado. **Nada implementado.**  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md)
 
 > A feature tem duas etapas.
@@ -153,7 +153,7 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
         {
             await _sharedChecklistCache.InvalidateAsync(token, CancellationToken.None);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             _logger.LogWarning(
                 "Share cache invalidation failed (TokenPrefix={TokenPrefix}, ExceptionType={ExceptionType}).",
@@ -188,7 +188,7 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
-| BE-T05 | CA-05 | `UserKinkChecklistShareCacheLifecycleTests.cs` | Token cancelado depois do `UpdateAsync` ainda invalida, nos fluxos 3, 5, 6, 9, 13, 14, 15 e 17 |
+| BE-T05 | CA-05 | `UserKinkChecklistShareCacheLifecycleTests.cs` | Token cancelado depois do `UpdateAsync` ainda invalida, nos fluxos 3, 5, 6, 9, 13, 14, 15 e 17 (numeração da seção 4 do levantamento) |
 | BE-T06 | CA-06 | `UserKinkChecklistShareCacheLifecycleTests.cs`; `Core.Tests/Service/AccountServiceTests.cs` | Mock lança na primeira chamada; os demais tokens são invalidados e a operação termina com sucesso |
 | BE-T07 | CA-07 | `UserKinkChecklistShareCacheLifecycleTests.cs` | Checklist que passa a incompleto invalida o link e responde 422 |
 | BE-T08 | CA-08 | `Core.Tests/Service/ExternalLoginAccountServiceTests.cs` (novo) | Troca de login invalida o link ativo |
@@ -209,12 +209,12 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
 **Fatos:**
 - O PATCH carrega o link, altera validade e rótulo, e grava (`UserKinkChecklistService.cs:1277-1278`).
 - A regeneração troca o token (`:1030`) e grava (`:1039`).
-- O repositório base chama `_dbSet.Update(entity)` (fonte do SDK `GenericRepository.cs:100-101`). Esse método marca todas as colunas como modificadas, incluindo `ShareToken`. `[S]` É comportamento padrão do EF Core. Confirmar no teste.
+- O repositório base chama `_dbSet.Update(entity)` (fonte do SDK `GenericRepository.cs:100-101`). Esse método marca todas as colunas como modificadas, incluindo `ShareToken`. É o comportamento padrão do EF Core. O efeito na corrida ainda precisa ser reproduzido.
 - Link não tem token de concorrência (`UserKinkChecklistShareConfiguration.cs`).
 
 **Passos:**
 1. Escrever o teste de reprodução com duas operações em paralelo no banco de teste. Não corrigir antes de reproduzir.
-2. Se reproduzir, escolher a correção com o arquiteto. Opções: token de concorrência no link (exige migration, só a pedido do PO); ou gravar só as colunas da operação.
+2. Se reproduzir, escolher a correção com o PO antes de implementar. Opções: token de concorrência no link (exige migration, só a pedido do PO); ou gravar só as colunas da operação.
 3. Se não reproduzir, fechar a tarefa com o registro no checklist.
 
 **Comandos:** build e test da solução. Migration só com `dotnet ef`, e só quando o PO pedir.
@@ -262,7 +262,7 @@ private static string BuildKey(Guid shareToken) =>
 
 O token é `Guid.NewGuid()` (`Service/Services/UserKinkChecklistService.cs:1030, 1116, 1154`), então SHA-256 basta. Com `CacheConfig:KeyPrefix = kcm`, a chave final fica `kcm:share:v3:{hash}` (fonte do SDK `Infrastructure/Caching/Common/CacheProviderHelper.cs:30-38`).
 
-**Pergunta aberta (D11):** no acerto do L1 em memória, a checagem também deve valer quando houver mais de uma instância? Sem isso, o L1 de 300 s deixa até 300 s de janela entre instâncias. Com uma instância, o L1 segue RN-09. `[S]` a confirmar.
+**A checagem vale também no acerto do L1 (D11).** Sem ela, com mais de uma instância, um link revogado ainda abriria por até 300 s em outra instância. Na etapa 1, sem L2, o L1 segue RN-09.
 
 **Testes:**
 
@@ -279,7 +279,7 @@ O token é `Guid.NewGuid()` (`Service/Services/UserKinkChecklistService.cs:1030,
 
 Nesta seção, `RedisCacheProvider.cs`, `CacheProviderHelper.cs`, `MemoryCacheProvider.cs`, `CustomDistributedCacheProvider.cs` e `CustomDistributedTcpCacheProvider.cs` são da fonte do SDK.
 
-**Transporte escolhido:** Redis TCP com TLS, pelo provedor `ECacheProvider.Redis` (fonte do SDK `Domain/Enums/ECacheProvider.cs:11-12`). TLS vem do esquema `rediss://` na connection string (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedTcpCacheProvider.cs:80`). `[S]` Upstash aceita `rediss://`.
+**Transporte escolhido:** Redis TCP com TLS, pelo provedor `ECacheProvider.Redis` (fonte do SDK `Domain/Enums/ECacheProvider.cs:11-12`). TLS vem da connection string: esquema `rediss://` ou formato tradicional do Azure com `ssl=True` (fonte do SDK `Infrastructure/Caching/Providers/CustomDistributed/CustomDistributedTcpCacheProvider.cs:67-80`). `[S]` Upstash aceita `rediss://`.
 
 **Por que não o transporte REST (`Mode: Rest`):**
 - Chave e valor vão no caminho de um GET (fonte do SDK `CustomDistributedRestCacheProvider.cs:82-87`).
@@ -299,7 +299,7 @@ Nesta seção, `RedisCacheProvider.cs`, `CacheProviderHelper.cs`, `MemoryCachePr
 
 **Validação da configuração (RN-17):** no início, o L2 liga só se todos os itens forem verdadeiros. Senão, log de erro e L2 desligado, sem derrubar a API.
 - `Enabled` verdadeiro.
-- Connection string presente e com `rediss://`.
+- Connection string presente e com TLS: `rediss://...` ou o formato do Azure, com `ssl=True`.
 - Chave presente e com exatamente 32 bytes em Base64.
 
 Motivo: o SDK aceita chave curta ou de texto e deriva por SHA-256 (fonte do SDK `Domain/Security/Cryptography/AesGcmCryptoAdapter.cs:210-233`). E, sem chave, cai para uma chave de `SecuritySettings` (fonte do SDK `Domain/Security/Cryptography/CryptoService.cs:73-85, 195`). Essas duas quedas quebram a segregação em silêncio.
@@ -325,6 +325,8 @@ var removePolicy = Policy.WrapAsync(
 - Valores iniciais: leitura 300 ms; escrita e remoção 1000 ms; breaker de 3 falhas por 30 s. `[S]` Medir antes de ajustar.
 - A primeira conexão é síncrona (fonte do SDK `CustomDistributedTcpCacheProvider.cs:74, 96`). O timeout do Polly pode não cobri-la. Aquecer a conexão no início e testar.
 - Tarefa abandonada pelo timeout pode gravar depois. O TTL com teto limita o dano (RN-15).
+
+**Promoção:** o acerto no L2 não grava no L1, porque isso reabre a corrida de dado antigo (levantamento, [seção 4](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#4-fluxos-que-afetam-o-link)).
 
 **TTL do L2:** `Min(ExpirationSeconds, restante)`. Sem `ExpiresAtUtc`, usa o máximo. O teto de 1800 s vem de D2. Sem teto, link de 90 dias ficaria no L2 pelo mesmo período.
 
@@ -416,7 +418,7 @@ Só depois das ondas de código, e sem editar antes.
 - `docs/README.md:170`: promessa de revogação imediata. Confirmar que continua válida (RN-09).
 - `ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md:120-160`: revisar, sem editar agora.
 - `docs/README-TECNICO.md`: atualizar só se as portas ou variáveis mudarem.
-- `CHANGELOG`: não existe na raiz. Criar só se o PO pedir.
+- `docs/CHANGELOG.md`: registrar a etapa entregue.
 - `Core.Tests/Service/DependencyInjectionGraphTests.cs`: ajustar se a DI mudar.
 
 ---
@@ -428,7 +430,7 @@ Só depois das ondas de código, e sem editar antes.
 | Revogação com L2 fora deixa o link aberto até o TTL | L2 | Checagem no acerto (CRC-L1) e TTL com teto (RN-15) |
 | Invalidação perdida por cancelamento do cliente | F2 | `CancellationToken.None` e falha isolada (RN-03, RN-04) |
 | Escrita concorrente grava o token antigo | F3 | Reproduzir antes de corrigir; migration só com pedido do PO |
-| Consulta extra de confirmação anula o ganho do cache | L1 | Aplicar a checagem no L2 (D11); decidir o L1 com mais de uma instância |
+| Consulta extra de confirmação anula o ganho do cache | L1 | Fato aceito e documentado (levantamento, seção 3). É por isso que a etapa 2 só começa com gatilho medido |
 | Chave do L2 cai para a chave de `SecuritySettings` | L2 | Validação antes de ligar (RN-17) |
 | Log com token em falha do provedor | L2 | Não usar `CustomDistributed`; log só com tipo da exceção (RN-23) |
 | Tarefa abandonada grava depois de uma remoção | L2 | TTL com teto (RN-15) |
@@ -439,12 +441,10 @@ Só depois das ondas de código, e sem editar antes.
 ## 8. Pontos não confirmados
 
 - `[S]` Origem do Polly: não aparece em `.props` nem `.csproj` do KCM, mas `Service/Notifications/AccountEmailDispatchService.cs` usa o namespace. Confirmar a versão transitiva antes da CRC-L2.
-- `[S]` Comportamento de `_dbSet.Update` no EF Core: marca todas as colunas. Confirmar no teste de reprodução da CRC-F3.
+- `[S]` Se a corrida PATCH x regeneração acontece de fato. Confirmar no teste de reprodução da CRC-F3.
 - `[S]` Número de instâncias em produção: os arquivos divergem entre 0 e 1 réplica. Não há medição.
 - `[S]` Se a primeira conexão síncrona do Redis cabe no timeout do Polly.
-- `[S]` Se a revogação deve valer no acerto do L1 com mais de uma instância (D11).
 - Diferença entre a fonte local do SDK e o pacote `20261216.2150.0`: não conferida.
-- Promoção do L2 para o L1: não recomendada nesta versão, porque reabre a corrida de dado antigo (ver a tabela de corridas no [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#6-desenho-do-cache-em-2-níveis)). Confirmar com o arquiteto.
 - Colocação de CA-13 e CA-14: CA-13 foi para a CRC-L2 (precisa de L2 falso) e CA-14 para a CRC-L1.
 
 ---

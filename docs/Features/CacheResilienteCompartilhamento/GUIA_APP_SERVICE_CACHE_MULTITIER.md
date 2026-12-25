@@ -1,7 +1,7 @@
 # Guia de Configuração do Cache em 2 Níveis no Azure App Service
 
-**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`
-**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026
+**Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
+**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia geral do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) (precisa de revisão, ver a seção 11)
 
 > [!IMPORTANT]
@@ -28,7 +28,7 @@
 |---|---|---|---|
 | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | Não secreta | `true` | Liga o L2. Sem ela, o L2 fica desligado |
 | `ChecklistSharing__MultiTierCache__L2Distributed__Provider` | Não secreta | `Redis` | Usar `Redis`. Não usar `CustomDistributed` (ver o plano, seção 5.3) |
-| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Segredo** | `@Microsoft.KeyVault(...)` | Connection string com TLS (`rediss://`) |
+| `CacheConfig__ProviderOptions__Redis__ConnectionString` | **Segredo** | `@Microsoft.KeyVault(...)` | Connection string com TLS (`rediss://` ou, no formato do Azure, `ssl=True`) |
 | `CacheConfig__DefaultEntryOptions__CryptographyKey` | **Segredo** | `@Microsoft.KeyVault(...)` | 32 bytes em Base64. Chave exclusiva do cache |
 
 > A variável `ChecklistSharing__MultiTierCache__L2Distributed__CryptographyKey`, que aparecia no guia anterior, não é lida. A chave que o SDK usa é `CacheConfig__DefaultEntryOptions__CryptographyKey` (`CacheProviderHelper.cs:76-85` da fonte do SDK).
@@ -70,7 +70,8 @@ Valor de referência. **Não aplicar agora.** Os segredos ficam fora do arquivo.
       "Compression": 3,
       "MinBytesToCompress": 1024,
       "CryptographyType": 2,
-      "CryptographyKey": ""
+      "CryptographyKey": "",
+      "TimeoutSeconds": 2
     },
     "ProviderOptions": {
       "Redis": { "ConnectionString": "" }
@@ -173,8 +174,8 @@ Ligar o L2 é um comando separado (seção 8.1, passo 6).
 2. Gerar a chave (seção 5) e guardá-la no cofre.
 3. Guardar a connection string com TLS no cofre.
 4. Definir as duas referências de segredo (seção 6). Salvar. O app reinicia.
-5. Conferir o log de subida. Configuração inválida mantém o L2 desligado e registra erro, sem derrubar a API (RN-17). A linha de erro deve existir e a API deve responder.
-6. Definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=true`. Salvar. O app reinicia.
+5. Conferir que a API responde normalmente, ainda com o L2 desligado.
+6. Definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=true`. Salvar. O app reinicia. Conferir no log de subida que o L2 ligou. Se houver erro de configuração, o L2 fica desligado e a API continua no ar (RN-17): corrigir e repetir.
 7. Validar (8.2).
 
 ### 8.2. Validar
@@ -211,7 +212,7 @@ Depois, seguir os passos 6 e 7 da seção 8.1.
 - [ ] A Política de Privacidade nos 3 idiomas diz o fornecedor do L2, a região e o que fica lá (conteúdo cifrado e metadados). Hoje não diz (`frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41` e `:64`).
 - [ ] A cópia da Política guardada no aceite (`pt-BR.json:19`) foi avaliada. Se o texto mudou, houve nova versão.
 - [ ] A região do L2 é a mesma da API e foi registrada (D13). A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`).
-- [ ] No Redis só há texto cifrado (AES-GCM). A chave é exclusiva do cache. A conexão usa TLS (`rediss://`).
+- [ ] No Redis só há texto cifrado (AES-GCM). A chave é exclusiva do cache. A conexão usa TLS (`rediss://` ou `ssl=True`).
 - [ ] Chave e connection string só no cofre. Nenhum valor em JSON, Git, log ou chat.
 - [ ] Exclusão de conta limpa o L2 (BE-T20 no plano).
 - [ ] Revogação e exclusão valem mesmo com o L2 fora (RN-12, RN-14).

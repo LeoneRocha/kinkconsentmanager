@@ -147,30 +147,30 @@ A opção (c) funciona porque `TryGetAsync` e `SetAsync` não fazem nada quando 
 
 "Invalidar" significa: depois do commit, com `CancellationToken.None` e falha isolada por token (RN-03 e RN-04). Os caminhos de código são os de `backend/Core/KinkConsentManager.Core/Service/Services/UserKinkChecklistService.cs`, salvo quando o arquivo é outro.
 
-Legenda da coluna "Onda": **E1** = etapa 1; **E2** = etapa 2. Os números de onda estão na seção 9.
+Legenda da coluna "Onda": **CRC-F1** e **CRC-F2** são ondas da etapa 1; **E2** = etapa 2. As ondas estão na seção 9.
 
 | # | Fluxo | Hoje | Ação recomendada | Corrida ou risco | Regra | Onda |
 |---|---|---|---|---|---|---|
-| 1 | GET público (`:1347-1445`) | Lê o cache; se faltar, banco e gravação | Conferir `ExpiresAtUtc` no acerto; TTL = min(TTL, restante). É o único ponto que grava | GET lê o dado antigo, a escrita grava e invalida, e o GET faz `Set`: dado antigo por um TTL inteiro (`:1361-1372`) | RN-02, RN-05, RN-06 | E1 onda 1 |
+| 1 | GET público (`:1347-1445`) | Lê o cache; se faltar, banco e gravação | Conferir `ExpiresAtUtc` no acerto; TTL = min(TTL, restante). É o único ponto que grava | GET lê o dado antigo, a escrita grava e invalida, e o GET faz `Set`: dado antigo por um TTL inteiro (`:1361-1372`) | RN-02, RN-05, RN-06 | CRC-F1 |
 | 2 | POST, link novo (`:1149-1174`) | Nada | Nada. O GET reconstrói a entrada | Nenhuma: não há entrada anterior | RN-02 | — |
-| 3 | POST, reaproveita a linha no plano gratuito (`:1109-1138`) | Invalida o token anterior depois da gravação (`:1125-1130`) | Manter. Usar o token que foi trocado | Falha na invalidação deixa o token antigo no cache até o TTL | RN-03, RN-04 | E1 onda 2 |
-| 4 | POST, substituição (`:1141-1147`) | Invalida depois | Manter. Na leitura atual, o fluxo 3 costuma retornar antes; confirmar | Mesma do fluxo 3 | RN-03 | E1 onda 2 |
-| 5 | POST `regenerate` (`:1008-1048`) | Invalida o token anterior depois (`:1040`) | Manter | Entre o commit e a invalidação, o cache ainda serve o token trocado | RN-03 | E1 onda 2 |
-| 6 | POST, opções de inclusão ou exportação (`:926-978`) | Invalida depois | Manter | Mesma janela do fluxo 5 | RN-03, RN-05 | E1 onda 2 |
+| 3 | POST, reaproveita a linha no plano gratuito (`:1109-1138`) | Invalida o token anterior depois da gravação (`:1125-1130`) | Manter. Usar o token que foi trocado | Falha na invalidação deixa o token antigo no cache até o TTL | RN-03, RN-04 | CRC-F2 |
+| 4 | POST, substituição (`:1141-1147`) | Invalida depois | Manter. Na leitura atual, o fluxo 3 costuma retornar antes; confirmar | Mesma do fluxo 3 | RN-03 | CRC-F2 |
+| 5 | POST `regenerate` (`:1008-1048`) | Invalida o token anterior depois (`:1040`) | Manter | Entre o commit e a invalidação, o cache ainda serve o token trocado | RN-03 | CRC-F2 |
+| 6 | POST, opções de inclusão ou exportação (`:926-978`) | Invalida depois | Manter | Mesma janela do fluxo 5 | RN-03, RN-05 | CRC-F2 |
 | 7 | POST sem mudança (`:936-943`) | Nada | Nada | Nenhuma | — | — |
-| 8 | POST que muda `Status`, `CompletedAtUtc` ou `UpdatedAt` (`:852-880`) | **Não invalida** | Invalidar o link ativo ao gravar | Link que deixou de ser completo continua servido até o TTL | RN-03 | E1 onda 2 |
-| 9 | PATCH de validade e rótulo (`:1220-1305`; grava em `:1277-1278`) | **Não invalida** | Invalidar depois de gravar. Gravar `ExpiresAtUtc` no cache | Link vencido servido até o TTL. Corrida com regeneração (seção 4, corridas) | RN-03, RN-06 | E1 onda 1 |
-| 10 | PUT do checklist (`:474-582`; invalida em `:576-579`) | Invalida com `CancellationToken.None` | Manter a invalidação. Não usar `Set` | Dois PUTs com `Set` fora de ordem deixam a versão antiga (evitado) | RN-02, RN-03 | E1 onda 2 |
-| 11 | PUT que esvazia o checklist e revoga (`:559-565`) | Invalida | Manter | Só o vazio revoga; o incompleto mantém o link e responde 404 | RN-11 | E1 onda 2 |
+| 8 | POST que muda `Status`, `CompletedAtUtc` ou `UpdatedAt` (`:852-880`) | **Não invalida** | Invalidar o link ativo ao gravar | Link que deixou de ser completo continua servido até o TTL | RN-03 | CRC-F2 |
+| 9 | PATCH de validade e rótulo (`:1220-1305`; grava em `:1277-1278`) | **Não invalida** | Invalidar depois de gravar. Gravar `ExpiresAtUtc` no cache | Link vencido servido até o TTL. Corrida com regeneração (seção 4, corridas) | RN-03, RN-06 | CRC-F1 |
+| 10 | PUT do checklist (`:474-582`; invalida em `:576-579`) | Invalida com `CancellationToken.None` | Manter a invalidação. Não usar `Set` | Dois PUTs com `Set` fora de ordem deixam a versão antiga (evitado) | RN-02, RN-03 | CRC-F2 |
+| 11 | PUT que esvazia o checklist e revoga (`:559-565`) | Invalida | Manter | Só o vazio revoga; o incompleto mantém o link e responde 404 | RN-11 | CRC-F2 |
 | 12 | PUT do primeiro checklist (`:438-469`) | Nada | Nada | Nenhuma: não há link | — | — |
-| 13 | DELETE do link (`:1308-1344`) | Invalida só se o link não estiver vencido | Invalidar também o link vencido. Hoje o DELETE de link vencido responde sucesso e deixa a linha no banco (seção 11) | Link vencido ainda no cache após a remoção | RN-03, RN-12 | E1 onda 2 |
-| 14 | DELETE do checklist atual (`:706-727`; token devolvido em `:726`) | Invalida um token. A cascata apaga os demais sem invalidar | Invalidar todos os tokens afetados. O repositório devolve só um (`UserKinkChecklistRepository.cs:130-136`) | Links apagados em cascata continuam no cache até o TTL | RN-03, RN-04 | E1 onda 2 |
-| 15 | Recomeço com substituição (`:690-699`) | Invalida todos | Manter | Mesma janela do fluxo 5 | RN-03 | E1 onda 2 |
+| 13 | DELETE do link (`:1308-1344`) | Invalida só se o link não estiver vencido | Invalidar também o link vencido. Hoje o DELETE de link vencido responde sucesso e deixa a linha no banco (seção 11) | Link vencido ainda no cache após a remoção | RN-03, RN-12 | CRC-F2 |
+| 14 | DELETE do checklist atual (`:706-727`; token devolvido em `:726`) | Invalida um token. A cascata apaga os demais sem invalidar | Invalidar todos os tokens afetados. O repositório devolve só um (`UserKinkChecklistRepository.cs:130-136`) | Links apagados em cascata continuam no cache até o TTL | RN-03, RN-04 | CRC-F2 |
+| 15 | Recomeço com substituição (`:690-699`) | Invalida todos | Manter | Mesma janela do fluxo 5 | RN-03 | CRC-F2 |
 | 16 | Recomeço sem substituição (`:701-704`) | Nada | Nada: o link segue no checklist anterior | Nenhuma | — | — |
-| 17 | Exclusão de conta (`backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs:201-205`) | Invalida todos, depois de apagar | Isolar a falha por token. Usar `CancellationToken.None` | Uma exceção interrompe o laço e deixa tokens sem invalidar. Erro com a conta já apagada | RN-12 | E1 onda 2 |
-| 18 | GET do dono com gravação (`:1632-1690`; invalida em `:1684-1690`) | Invalida | Manter. Desligado por padrão (`appsettings.json:230`) | Mesma janela do fluxo 5 | RN-03 | E1 onda 2 |
-| 19 | Job de formato das respostas (`backend/Core/KinkConsentManager.Core/Infrastructure/Jobs/ChecklistAnswersFormatBackfillJob.cs:335-341`) | Invalida | Manter. Isolar a falha | Falha no job pode deixar o formato antigo no cache | RN-03, RN-04 | E1 onda 2 |
-| 20 | Troca de login (`backend/Core/KinkConsentManager.Core/Service/Services/ExternalLoginAccountService.cs:457-463`) | **Não invalida** | Invalidar o link ativo (`backend/Core/KinkConsentManager.Core/Infrastructure/Repositories/UserKinkChecklistShareRepository.cs:64`) | O login antigo aparece no link até o TTL. Dado pessoal | RN-03, D15 | E1 onda 2 |
+| 17 | Exclusão de conta (`backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs:201-205`) | Invalida todos, depois de apagar | Isolar a falha por token. Usar `CancellationToken.None` | Uma exceção interrompe o laço e deixa tokens sem invalidar. Erro com a conta já apagada | RN-12 | CRC-F2 |
+| 18 | GET do dono com gravação (`:1632-1690`; invalida em `:1684-1690`) | Invalida | Manter. Desligado por padrão (`appsettings.json:230`) | Mesma janela do fluxo 5 | RN-03 | CRC-F2 |
+| 19 | Job de formato das respostas (`backend/Core/KinkConsentManager.Core/Infrastructure/Jobs/ChecklistAnswersFormatBackfillJob.cs:335-341`) | Invalida | Manter. Isolar a falha | Falha no job pode deixar o formato antigo no cache | RN-03, RN-04 | CRC-F2 |
+| 20 | Troca de login (`backend/Core/KinkConsentManager.Core/Service/Services/ExternalLoginAccountService.cs:457-463`) | **Não invalida** | Invalidar o link ativo (`backend/Core/KinkConsentManager.Core/Infrastructure/Repositories/UserKinkChecklistShareRepository.cs:64`) | O login antigo aparece no link até o TTL. Dado pessoal | RN-03, D15 | CRC-F2 |
 | 21 | Perfil: nome de exibição (`UserKinkChecklistService.cs:1407-1415`) | Lido do banco a cada GET | Nada | Nenhuma: não entra no cache | — | — |
 | 22 | Perfil: interesses e padrão de inclusão (`:1447-1469`) | O snapshot fica congelado no link. O padrão vale só em POST futuro | Nada | Nenhuma: alterações de perfil não tocam em links existentes | — | — |
 | 23 | Troca de catálogo (`:1697-1700`) | A projeção é feita na leitura. O deploy reinicia a memória | Nada no L1. No L2, versionar a chave (RN-18) | Sem versão de chave, o L2 serve formato antigo | RN-16, RN-18 | E2 |
@@ -184,9 +184,9 @@ Legenda da coluna "Onda": **E1** = etapa 1; **E2** = etapa 2. Os números de ond
 | Apagar antes de gravar | GET regrava o dado antigo | Gravar no banco e só depois invalidar |
 | GET lê o dado antigo; a escrita grava e invalida; o GET faz `Set` | Dado antigo por um TTL inteiro. Existe hoje (`UserKinkChecklistService.cs:1361-1372`) | Etapa 1: TTL curto, aceito e documentado. Etapa 2: checagem no banco (D11) |
 | Dois PUTs com `Set` fora de ordem | Versão antiga prevalece | Escrita nunca faz `Set` |
-| Promoção de L2 para L1 depois de invalidação | L1 ressuscita o dado | Checagem no banco, ou não promover |
+| Promoção de L2 para L1 depois de invalidação | L1 ressuscita o dado | Não promover. O acerto no L2 responde sem gravar no L1 |
 | Invalidar antes e depois (dupla invalidação) | Não resolve a leitura lenta | Não adotar |
-| PATCH e regeneração ao mesmo tempo | Possível regravação do token antigo, se o `UpdateAsync` do repositório gravar todas as colunas | Etapa 1, CRC-F3: reproduzir antes de corrigir. Não há token de concorrência no link (seção 2) |
+| PATCH e regeneração ao mesmo tempo | Possível regravação do token antigo: o `UpdateAsync` do repositório chama `_dbSet.Update`, que marca todas as colunas | Etapa 1, CRC-F3: reproduzir antes de corrigir. Não há token de concorrência no link (seção 2) |
 
 **Ordem correta:** gravar no banco, confirmar, invalidar todos os tokens afetados com `CancellationToken.None` e falha isolada.
 
@@ -205,13 +205,13 @@ Etapa 1 vale já. Etapa 2 vale só se D10 = fazer o L2. Cada regra tem um jeito 
 | RN-05 | 1 | Link vencido nunca é servido, mesmo presente no cache | Entrada com validade no passado retorna 404 e sai do cache (CA-02) |
 | RN-06 | 1 | TTL = menor valor entre o configurado (300 s) e o tempo restante do link. Restante menor ou igual a zero não grava | Captura das opções de entrada: TTL igual ao restante quando menor (CA-03) |
 | RN-07 | 1 | A resposta por cache é igual, campo a campo, à do banco, inclusive `expiresAtUtc` e `allowPartnerExport` | Ida e volta da entrada compara todos os campos com a resposta do banco (CA-01) |
-| RN-08 | 1 | Entrada de formato desconhecido ou anterior é descartada e relida do banco. `ExpiresAtUtc` nulo, em entrada do formato atual, significa sem validade. O formato é marcado na entrada (D6) | JSON sem o campo de formato, no cache, é ignorado (CA-12) |
+| RN-08 | 1 | Entrada de formato desconhecido ou anterior é descartada e relida do banco. `ExpiresAtUtc` nulo, em entrada do formato atual, significa sem validade. A versão do formato fica no nome da chave (D6) | Entrada gravada na chave anterior é ignorada (CA-12) |
 | RN-09 | 1 | Com cache só em memória e 1 réplica, revogação e exclusão valem na hora. A exceção é a leitura que já estava em andamento, limitada ao TTL (máximo 300 s) | Roteiro manual: revogar e abrir de novo; deve dar 404 (seção 9, nota) |
 | RN-10 | 1 | Falha de leitura ou escrita no cache nunca derruba a leitura pública nem a escrita do dono | Cache que lança exceção: GET responde pelo banco e a escrita conclui (CA-21) |
 | RN-11 | 1 | Vencido, revogado, incompleto, vazio, excluído e inexistente respondem o mesmo 404 e a mesma mensagem | Teste parametrizado com os seis casos (CA-11) |
 | RN-12 | 1 | Exclusão de conta invalida todos os tokens do usuário, inclusive os de links vencidos | Exclusão com dois tokens, um vencido: os dois são invalidados (CA-06, CA-09) |
 | RN-13 | 1 | Log e telemetria não registram token completo, conteúdo, login, chave nem credencial | Revisão do código e teste de log em falha (CA-16) |
-| RN-14 | 2 | Nenhuma entrada de L2 é servida sem confirmar no banco que o link continua válido e que os carimbos conferem | Remoção que falha no L2: o GET responde 404 (CA-13). Escrita entre leitura e `Set` não serve dado antigo (CA-14) |
+| RN-14 | 2 | Com o L2 ligado, nenhuma entrada de cache (L1 ou L2) é servida sem confirmar no banco que o link continua válido e que os carimbos conferem | Remoção que falha no L2: o GET responde 404 (CA-13). Escrita entre leitura e `Set` não serve dado antigo (CA-14) |
 | RN-15 | 2 | O TTL do L2 tem teto obrigatório, mesmo para link sem validade | Captura das opções: link sem validade grava com 1800 s (CA-03) |
 | RN-16 | 2 | A chave do L2 carrega a versão do formato. Entrada de link E2EE não contém texto claro | Chave com versão (CA-12); ver seção 10 |
 | RN-17 | 2 | O L2 só liga com configuração válida: flag ligada, connection string, chave Base64 de 32 bytes. Senão: erro de log na subida, L2 desligado e API no ar | Configuração ausente ou inválida: API sobe e L2 fica desligado (CA-15) |
@@ -235,8 +235,8 @@ Sem L2, sem rede, sem circuit breaker. Sem migration e sem frontend.
 - **TTL:** `Min(300 s, restante)` (D3 e RN-06).
 - **Escrita:** nenhuma gravação. Só invalidação depois do commit (RN-02, RN-03).
 - **Remoção:** mesma invalidação, com `CancellationToken.None` e falha isolada (RN-04).
-- **Entrada:** ganha `ExpiresAtUtc` e a versão do formato (D6). Campos de cifra e compressão ficam de fora (D9).
-- **Chave:** continua `checklist:share:{token}`. O token fica em claro só na memória do processo. Não sai em log (RN-13).
+- **Entrada:** ganha `ExpiresAtUtc` (D6). Campos de cifra e compressão ficam de fora (D9).
+- **Chave:** passa a `checklist:share:v2:{token}`. A versão no nome descarta as entradas antigas (RN-08). O token fica em claro só na memória do processo. Não sai em log (RN-13).
 - **Interruptor:** `ChecklistSharing:Cache` (`Enabled`), com o TTL do L1 (D7).
 
 ```mermaid
@@ -264,7 +264,7 @@ Só entra com D10 = fazer o L2 e com o gatilho medido. O desenho fica pronto par
 | Banco | Fonte da verdade (RN-01). Checagem a cada acerto: link ativo, não revogado, não vencido, checklist ativo e completo, e carimbos `UpdatedAt` do link, do checklist e do usuário iguais aos da entrada | Gravado antes de qualquer invalidação | Não é removido aqui | — | Se o banco estiver fora, a resposta é erro. Nunca serve o cache (RN-14) |
 | Circuit breaker (Polly) | Abre após 3 timeouts (`CircuitBreakerFailureThreshold`). Fica aberto 30 s (`CircuitBreakerBreakDurationSeconds`) | Mesma política | Remoção não depende do estado do circuito para tentar | — | Ordem: breaker por fora do timeout. Cancelamento do cliente e erro de decifragem não contam (RN-19) |
 
-**Chave:** `share:v1:` seguido do SHA-256 do token, em hexadecimal minúsculo. Com `CacheConfig:KeyPrefix = kcm`, a chave final no Redis fica `kcm:share:v1:{hash}`. Subir a versão (`v2`) muda o formato. Religar exige nova versão (RN-21).
+**Chave:** `share:v3:` seguido do SHA-256 do token, em hexadecimal minúsculo. Com `CacheConfig:KeyPrefix = kcm`, a chave final no Redis fica `kcm:share:v3:{hash}`. Subir a versão descarta o formato anterior. Religar exige nova versão (RN-21).
 
 **Escolha de transporte:** Redis TCP com TLS. Não usar REST. O REST lança exceção sem endpoint ou token (fonte do SDK, `CustomDistributedRestCacheProvider.cs:36-46`) e, segundo a fonte do SDK, manda chave e valor no caminho da URL (`CustomDistributedRestCacheProvider.cs:82-87`, não reverificado). Não usar `ApplyRuntimeDefaults`, que altera um singleton do SDK e sobrescreve seis campos a cada chamada.
 
@@ -287,7 +287,7 @@ flowchart TD
   CHK -->|"Carimbos diferentes: falta de cache"| DB
   CHK -->|"Vencido, revogado, incompleto ou excluído"| NF["404 padrão"]
   CHK -->|"Banco indisponível"| FAIL["Erro. Nunca serve o cache"]
-  DB -->|"Encontrado"| FILL["Grava L1 e L2 com TTL = min(1800 s, restante)"]
+  DB -->|"Encontrado"| FILL["Grava L1 com min(300 s, restante) e L2 com min(1800 s, restante)"]
   FILL --> OK
   DB -->|"Não encontrado"| NF
   WRITE["Escrita do dono"] --> COMMIT["Grava no banco"]
@@ -307,7 +307,7 @@ flowchart TD
 | Memory guarda o dado comprimido e cifrado (D9 no L1) | `MemoryCacheProvider.SetAsync` serializa e guarda o payload. Não aplica compressão nem cifra (`Infrastructure/Caching/Providers/MemoryCacheProvider.cs:67-77`) | L1 sem transformação. D9 vale só para L2 | Sim |
 | Fallback para memória se o L2 cair (`FallbackToMemoryOnConnectionFailure`) | A propriedade existe (`Domain/DTOs/Common/CacheConfigurationDto.cs:23`), sem consumidor | Com L2 fora, a operação lança exceção. Não há gravação silenciosa em memória | Sim |
 | Sem endpoint ou token, o cache cai para o banco sem erro | REST lança `InvalidOperationException` (`CustomDistributedRestCacheProvider.cs:36-46`). Redis sem connection string lança `ArgumentException` (`CustomDistributedTcpCacheProvider.cs:54-57`) | Se o provedor for resolvido no construtor, a leitura pública falha. Validar a configuração antes e não chamar o L2 (RN-17) | Sim |
-| Prefixo `kcm:share:` na configuração | `NormalizeKey` acrescenta `:` ao prefixo (`Infrastructure/Caching/Common/CacheProviderHelper.cs:34-38`) | Usar `kcm`. Chave final `kcm:share:v1:...` | Sim |
+| Prefixo `kcm:share:` na configuração | `NormalizeKey` acrescenta `:` ao prefixo (`Infrastructure/Caching/Common/CacheProviderHelper.cs:34-38`) | Usar `kcm`. Chave final `kcm:share:v3:...` | Sim |
 | `InstanceName` é o prefixo do Redis | Existe (`Domain/DTOs/Common/CacheProviderOptions.cs:47`). O Redis usa `KeyPrefix` (`Infrastructure/Caching/Providers/Redis/RedisCacheProvider.cs:86,127,218`) | Não usar `InstanceName` | Sim (existência e uso do `KeyPrefix`) |
 | `CacheConfig__Enabled` liga o stack | O serviço de cache do SDK não lê essa flag (`Service/Caching/CacheService.cs`) | Não usar essa variável como interruptor | Sim |
 | Leitura usa a chave da entrada, como a escrita | A leitura usa a chave de configuração ou de runtime (`CustomDistributedCacheProvider.cs:213-214`, `RedisCacheProvider.cs:103-107`). A compressão é detectada no cabeçalho do payload | Chave e cifra têm de estar na configuração do SDK, não na entrada | Não |
@@ -335,7 +335,7 @@ flowchart TD
 
 ## 8. Decisões
 
-O PO não decidiu nenhuma destas. As recomendações não são decisões. **D10 vem primeiro:** as demais decisões do L2 dependem dela.
+Só D1, D8 e D9 têm confirmação do PO, e as três pedem nova resposta (seção 8.1). As demais estão pendentes: recomendação não é decisão. **D10 vem primeiro:** as demais decisões do L2 dependem dela.
 
 | # | Pergunta | Opções | Recomendação | Impacto | Trava | Situação |
 |---|---|---|---|---|---|---|
@@ -345,11 +345,11 @@ O PO não decidiu nenhuma destas. As recomendações não são decisões. **D10 
 | D3 | TTL do L1 | 600 s; 300 s; 60 s | 300 s com 1 réplica. Com mais de 1 instância e sem checagem no banco, 60 s ou desligado | 600 s dobra a janela atual de revogação | RN-06, RN-09 | ⬜ Pendente. **Mudou**: a 0.2 tinha 600 s |
 | D4 | Falha no L2 não derruba a operação? | Sim; não | Sim, só junto com D2 e D11 | Sem D2 e D11, falha de remoção vira revogação incompleta | D2, D11 | ⬜ Pendente |
 | D5 | Evoluir o serviço existente ou criar um paralelo? | Evoluir; criar paralelo | Evoluir. Manter `ISharedChecklistCacheService` | Menos duplicação | — | ⬜ Pendente |
-| D6 | Incluir `ExpiresAtUtc` e versão do formato na entrada, e invalidar no PATCH? | Sim; não | Sim, nos dois pontos. Pode ser aprovada sozinha | Fecha a validade no L1. Base da RN-08 | Etapa 1 (CA-01, CA-03, CA-04, CA-12) | ⬜ Pendente |
+| D6 | Incluir `ExpiresAtUtc` na entrada, com versão do formato na chave, e invalidar no PATCH? | Sim; não | Sim, nos dois pontos. Pode ser aprovada sozinha | Fecha a validade no L1. Base da RN-08 | Etapa 1 (CA-01, CA-03, CA-04, CA-12) | ⬜ Pendente |
 | D7 | Compatibilidade com `ChecklistSharing:Cache` | Manter como interruptor e TTL do L1; remover | Manter como interruptor e TTL do L1 | Desligar o cache sem mudar código (opção c) | CRC-F0 | ⬜ Pendente |
 | D8 | Guia de variáveis do App Service | Manter; revisar | Revisar. O guia documenta variáveis que nenhum código lê | Governança operacional | Documentação | ✅ Confirmado em 25/12/2026 (atualizar o guia). **Revisar** (seção 8.1) |
-| D9 | Comprimir e cifrar L1 e L2, com chave segregada? | Só L2; L1 e L2 | Só L2. L1 sem transformação | Sem código de transformação no L1 | CRC-F1, CRC-L1 | ✅ Confirmado em 25/12/2026 (L1 e L2). **Reconfirmar** (seção 8.1) |
-| D11 | Confirmar no banco a cada acerto do L2? | Sim; não (só TTL) | Sim. É o que garante a revogação | Uma consulta por índice a cada acerto. Banco fora vira erro, não cache | RN-14, CA-13, CA-14 | ⬜ Pendente |
+| D9 | Comprimir e cifrar L1 e L2, com chave segregada? | Só L2; L1 e L2 | Só L2. L1 sem transformação | Sem código de transformação no L1 | CRC-L2 | ✅ Confirmado em 25/12/2026 (L1 e L2). **Reconfirmar** (seção 8.1) |
+| D11 | Com o L2 ligado, confirmar no banco a cada acerto do cache (L1 e L2)? | Sim; não (só TTL) | Sim. É o que garante a revogação | Uma consulta por índice a cada acerto. Banco fora vira erro, não cache | RN-14, CA-13, CA-14 | ⬜ Pendente |
 | D12 | Janela máxima para link revogado continuar abrindo | Zero; até 300 s; até a validade | Imediato. Na etapa 1, até 300 s só em leitura simultânea (RN-09) | "Até a validade" não é aceitável | RN-09, D2, D4 | ⬜ Pendente |
 | D13 | Fornecedor externo, região e Política de Privacidade | Redis gerenciado na Microsoft; Upstash; não ligar | Mesma região da API, registrada. Política atualizada nos 3 idiomas antes de ligar | Publicação do L2 | RN-24 | ⬜ Pendente |
 | D14 | Seção `MultiTierCache` no `appsettings.json` sem leitor | Manter; remover até a etapa 2 | Remover até a etapa 2 (`appsettings.json:245-270`) | Configuração sem leitor engana quem opera | Configuração | ⬜ Pendente |
@@ -377,18 +377,18 @@ Testes em NUnit, no padrão AAA. Cada CA tem um teste BE-T de mesmo número. Arq
 
 | CA | Critério | Regra | Teste | Onda |
 |---|---|---|---|---|
-| CA-01 | Acerto devolve `ExpiresAtUtc` igual ao do banco | RN-01, RN-07 | BE-T01 | E1 onda 1 |
-| CA-02 | Entrada vencida é removida e a resposta é 404 | RN-05 | BE-T02 | E1 onda 1 |
-| CA-03 | TTL limitado pelo restante; vencido não grava. Link sem validade grava com teto de 1800 s na etapa 2 | RN-06, RN-15 | BE-T03 | E1 onda 1; E2 |
-| CA-04 | PATCH invalida depois de gravar | RN-03 | BE-T04 | E1 onda 1 |
-| CA-05 | Cancelamento depois do commit ainda invalida (fluxos 3, 5, 6, 9, 13, 14, 15 e 17) | RN-03 | BE-T05 | E1 onda 2 |
-| CA-06 | Falha em um token não impede os outros nem falha a operação (exclusão de conta e substituição) | RN-04, RN-12 | BE-T06 | E1 onda 2 |
-| CA-07 | POST que muda o status invalida (checklist que passa a incompleto; resposta 422) | RN-03 | BE-T07 | E1 onda 2 |
-| CA-08 | Troca de login invalida o link ativo | RN-03, D15 | BE-T08 | E1 onda 2 |
-| CA-09 | DELETE de link ou checklist com link vencido invalida o token | RN-03, RN-12 | BE-T09 | E1 onda 2 |
-| CA-10 | Nenhum `SetAsync` em fluxo de escrita | RN-02 | BE-T10 | E1 onda 1 |
-| CA-11 | Mesmo 404 em todos os casos de RN-11 | RN-11 | BE-T11 | E1 onda 1 |
-| CA-12 | Entrada de formato anterior ou prefixo antigo é ignorada | RN-08, RN-16, RN-21 | BE-T12 | E1 onda 1; E2 |
+| CA-01 | Acerto devolve `ExpiresAtUtc` igual ao do banco | RN-01, RN-07 | BE-T01 | CRC-F1 |
+| CA-02 | Entrada vencida é removida e a resposta é 404 | RN-05 | BE-T02 | CRC-F1 |
+| CA-03 | TTL limitado pelo restante; vencido não grava. Link sem validade grava com teto de 1800 s na etapa 2 | RN-06, RN-15 | BE-T03 | CRC-F1; E2 |
+| CA-04 | PATCH invalida depois de gravar | RN-03 | BE-T04 | CRC-F1 |
+| CA-05 | Cancelamento depois do commit ainda invalida (fluxos 3, 5, 6, 9, 13, 14, 15 e 17) | RN-03 | BE-T05 | CRC-F2 |
+| CA-06 | Falha em um token não impede os outros nem falha a operação (exclusão de conta e substituição) | RN-04, RN-12 | BE-T06 | CRC-F2 |
+| CA-07 | POST que muda o status invalida (checklist que passa a incompleto; resposta 422) | RN-03 | BE-T07 | CRC-F2 |
+| CA-08 | Troca de login invalida o link ativo | RN-03, D15 | BE-T08 | CRC-F2 |
+| CA-09 | DELETE de link ou checklist com link vencido invalida o token | RN-03, RN-12 | BE-T09 | CRC-F2 |
+| CA-10 | Nenhum `SetAsync` em fluxo de escrita | RN-02 | BE-T10 | CRC-F2 |
+| CA-11 | Mesmo 404 em todos os casos de RN-11 | RN-11 | BE-T11 | CRC-F2 |
+| CA-12 | Entrada de formato anterior ou prefixo antigo é ignorada | RN-08, RN-16, RN-21 | BE-T12 | CRC-F1; E2 |
 | CA-13 | Remoção que falha no L2 não mantém o link revogado aberto (L2 falso que ignora a remoção; GET dá 404) | RN-14, RN-20 | BE-T13 | E2 |
 | CA-14 | Escrita entre a leitura e o `Set` não serve dado antigo depois (gancho no repositório falso) | RN-14 | BE-T14 | E2 |
 | CA-15 | Configuração ausente ou inválida desliga o L2 e a API sobe | RN-17 | BE-T15 | E2 |
@@ -410,10 +410,10 @@ Testes em NUnit, no padrão AAA. Cada CA tem um teste BE-T de mesmo número. Arq
 | Etapa | Onda | Conteúdo | CA | Observação |
 |---|---|---|---|---|
 | 1 | CRC-F0 (opcional) | Desligar o cache por variável até a onda 1 | — | Só a pedido do PO. Usa `ChecklistSharing__Cache__Enabled=false` |
-| 1 | CRC-F1 | Validade e PATCH: `ExpiresAtUtc` na entrada e no acerto; TTL = min(TTL, restante); invalidar no PATCH | CA-01 a CA-04, CA-10, CA-11 | Fecha o achado da seção 12 de ProtecaoCompartilhamentoExportacao e PAE-20 e PAE-21 (seção 10). Sem migration, sem frontend |
-| 1 | CRC-F2 | Invalidação robusta: `CancellationToken.None`; falha isolada; fluxo 8; troca de login; tokens vencidos; exclusão de conta | CA-05 a CA-09, CA-16 (revisão) | Atualizar `docs/ARCHITECTURE.md:267` e `docs/PROJECT_GUIDELINES.md:227` e o `docs/CHANGELOG.md` ao fechar |
+| 1 | CRC-F1 | Validade e PATCH: `ExpiresAtUtc` na entrada e no acerto; TTL = min(TTL, restante); invalidar no PATCH | CA-01 a CA-04, CA-12 | Fecha o achado da seção 12 de ProtecaoCompartilhamentoExportacao e PAE-20 e PAE-21 (seção 10). Sem migration, sem frontend |
+| 1 | CRC-F2 | Invalidação robusta: `CancellationToken.None`; falha isolada; fluxo 8; troca de login; tokens vencidos; exclusão de conta | CA-05 a CA-11, CA-16 (revisão) | Atualizar `docs/ARCHITECTURE.md:267` e `docs/PROJECT_GUIDELINES.md:227` e o `docs/CHANGELOG.md` ao fechar |
 | 1 | CRC-F3 | Reproduzir a corrida PATCH x regeneração; corrigir se confirmada; concorrência no link | — | Migration só a pedido do PO. Reproduzir antes de corrigir |
-| 2 | CRC-L1 | Chave versionada com hash; checagem no banco; versão de prefixo | CA-12, CA-14 | Depende de D10 e D11 |
+| 2 | CRC-L1 | Chave versionada com hash; checagem no banco; versão de prefixo | CA-14, CA-16 (chave) | Depende de D10 e D11 |
 | 2 | CRC-L2 | Redis TCP com TLS, Polly, configuração e validação na subida | CA-13, CA-15 a CA-19 | Depende de D1, D2, D4 e D9 |
 | 2 | CRC-L3 | Validação com L2 fora, privacidade e publicação | CA-20, CA-21; RN-24 | Depende de D13. Coordenar com E2EE |
 
@@ -453,7 +453,7 @@ Citar as decisões da outra feature como "E2EE D14", para não confundir com as 
 
 - **Comportamento do `ICacheService` do SDK em falha.** Não está claro se o serviço engole exceções. Se o fallback do L2 para memória fosse ativo, uma remoção poderia "ter sucesso" só na memória e o circuit breaker nunca veria a falha. Confirmar antes da etapa 2.
 - **Equivalência entre a fonte do SDK e o pacote `20261216.2150.0`.** A fonte local e o pacote não foram comparados. Os fatos da seção 6.3 são da fonte local.
-- **Regravação de token no banco.** Não se sabe se o `UpdateAsync` do repositório grava todas as colunas. Se gravar, PATCH e regeneração podem ressuscitar o token antigo. Reproduzir em CRC-F3.
+- **Regravação de token no banco.** O `UpdateAsync` do repositório chama `_dbSet.Update` (fonte do SDK `Infrastructure/EntityFrameworkCore/Repositories/GenericRepository.cs:100-101`), que marca todas as colunas. PATCH e regeneração simultâneos podem ressuscitar o token antigo, mas isso ainda não foi reproduzido. Reproduzir em CRC-F3.
 - **Número de instâncias em produção.** O template de Container Apps fixa 1 réplica (`ci-cd/azure-container-apps/containerapp.template.yaml:66-67`). O guia de migração registra `minReplicas: 0` e `maxReplicas: 1` (`ci-cd/GUIA_MIGRACAO_FLYIO_RAILWAY_AZURE_DEVOPS.md:63`). Os arquivos divergem. A produção é App Service, e o número de instâncias dele não está no repositório. Valores reais das variáveis também não foram lidos.
 - **Latência e volume da leitura pública.** Não há medição.
 - **`UserKink` preenchido por rastreamento.** Não se sabe se algum fluxo de escrita carrega o `UserKink` por rastreamento do EF Core. Ver `backend/Core/KinkConsentManager.Core/Infrastructure/Repositories/UserKinkChecklistRepository.cs:37-39`.
