@@ -1,12 +1,12 @@
 # Levantamento Funcional e Técnico — Centralização do Cache Multi-Tier Reutilizável
 
 **Projeto:** KinkConsentManager · **Feature futura:** `CentralizacaoMultiTierCacheReutilizavel`  
-**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). Pendente apenas aprovação de `D3`/`D6` (Política de Privacidade) e ativação em produção.  
+**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). **Não ligar o perfil em produção** antes de resolver todos os bloqueios da seção 8, que incluem falhas de segurança e as decisões `D3`/`D6`.  
 **Criado em:** 25/12/2026  
 **Referências:** [CacheResilienteCompartilhamento](../CacheResilienteCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso da base](../CacheResilienteCompartilhamento/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Melhorias SDK (`SDK-M01`..`SDK-M09`)](../../Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md)
 
 > [!NOTE]
-> Este documento **não autoriza nem executa implementação**. Ele registra a arquitetura recomendada para extrair o motor de cache resiliente em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) hoje especializado no compartilhamento de checklists em um **serviço centralizado reutilizável**, além de analisar sua futura adoção no **login por senha e por Google/Microsoft** para aliviar leituras no banco de dados.
+> Este documento registra a arquitetura e o estado da implementação do motor de cache em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) reutilizável. As Fases 1 e 3 estão implementadas. O perfil de login permanece desligado e **não deve ser ligado** antes de resolver os [bloqueios da seção 8](#8-bloqueios-para-ligar-authidentitylookup). As seções 1 a 6 preservam o desenho proposto.
 
 ---
 
@@ -88,7 +88,7 @@ public interface IResilientMultiTierCacheService
 
 Regras de contrato:
 - `rawKeyPart` nunca é usada diretamente como chave nem gravada em log: o motor sempre aplica `SHA-256` em hexadecimal minúsculo para gerar:
-  - Chave final no provedor: `"{KeyPrefix}:{KeyNamespace}:{KeyVersion}:{sha256}"` (ex.: `kcm:share:v3:{hash}`, `kcm:auth:login:v1:{hash}`).
+  - Chave final no provedor: `"{KeyPrefix}:{KeyNamespace}:{KeyVersion}:{sha256}"` (ex.: `kcm:share:v3:{hash}`, `kcm:auth:v1:{hash}`).
   - `EntryId` para logs `RN-27`: os 8 primeiros caracteres do hash.
 - `TryGetAsync<T>` nunca lança falha de infraestrutura/serialização/decifragem para o chamador — devolve `null`, loga conforme `RN-27` e executa autocura quando o payload for ilegível (`Unreadable` / `JsonException` / envelope inválido).
 - `SetAsync<T>` e `InvalidateAsync` isolam falhas de L1/L2 para nunca derrubar a requisição principal.
@@ -141,7 +141,7 @@ Regras de contrato:
 }
 ```
 
-- Cada perfil herda `Defaults` e sobrescreve apenas o que precisar (TTLs, namespaces, versão de chave, timeouts ou habilitação).
+- Cada perfil herda `Defaults` e sobrescreve apenas o que precisar (TTLs, namespaces, versão de chave ou timeouts). Pode se desligar, mas não religar o que `Defaults` desligou (seção 10).
 - Chaves de cifra podem permanecer compartilhadas em `Defaults:Protection:CryptographyKey` **ou** isoladas por perfil (ex.: segredo separado para `AuthIdentityLookup`, caso o PO deseje segregação criptográfica).
 - Circuit breaker isolado por `(profileName, provider)` para que uma falha de um perfil de alto volume não afete outro, ou compartilhado por `provider` quando ambos usam o mesmo cluster Redis (decisão `D2`).
 
@@ -177,8 +177,8 @@ O objetivo do PO é **reduzir leituras repetidas ao banco nos fluxos de autentic
 ### 3.2. Chaves, TTLs e Janela de Consistência
 
 - **Chaves:**
-  - Login por senha: `kcm:auth:login:v1:{sha256(loginBlindIndex)}`
-  - Login externo: `kcm:auth:ext:v1:{provider}:{sha256(providerKeyHash)}`
+  - Login por senha: `kcm:auth:v1:{sha256("login:{loginBlindIndex}")}` (por e-mail, `sha256("email:{emailHash}")`)
+  - Login externo: `kcm:auth:v1:{sha256("ext:{provider}:{providerSubjectHash}")}`
 - **TTLs recomendados (muito mais curtos que os 60 min do compartilhamento):**
   - `L1Memory`: **`30 s` a `60 s`** (ou `Enabled: false` se múltiplas réplicas exigirem propagação imediata de bloqueio/troca de senha).
   - `L2Distributed`: **`180 s` a `300 s`** (3 a 5 min).
@@ -258,9 +258,9 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 |---|:---:|:---:|:---:|
 | Fase 1 — Motor centralizado (`IResilientMultiTierCacheService`) | 7 | 7 | ✅ |
 | Fase 2 — Promoção ao `SmartCoreHub.Core.SDK` *(opcional)* | 1 | 0 | ➖ |
-| Fase 3 — Cache no login (`AuthIdentityLookup`, desligado por padrão) | 6 | 6 | ✅ |
+| Fase 3 — Cache no login (`AuthIdentityLookup`, desligado por padrão) | 6 | 3 | 🟨 |
 | Ativação em produção (`D3`, `D6` / Política de Privacidade) | 2 | 0 | ⬜ |
-| **Total (sem Fase 2 opcional)** | **15** | **13** | **87%** |
+| **Total (sem Fase 2 opcional)** | **15** | **10** | **67%** |
 
 ### 7.2. Tarefas
 
@@ -275,10 +275,51 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 | ✅ | `CMT-07` | Adicionar testes unitários do motor centralizado e atualizar `DependencyInjectionGraphTests` | Fase 1 | 25/12/2026 | `ResilientMultiTierCacheServiceTests` + `DependencyInjectionGraphTests` |
 | ➖ | `CMT-08` | Promover motor centralizado ao `SmartCoreHub.Core.SDK` (`SDK-M02`..`SDK-M07`) | Fase 2 | — | Opcional — ver `docs/Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md` |
 | ✅ | `CMT-09` | Criar `IAuthIdentityCacheService` e `AuthIdentityCacheService` sobre `IResilientMultiTierCacheService` (perfil `AuthIdentityLookup`, chaves `login:`, `email:`, `ext:`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheServiceTests` |
-| ✅ | `CMT-10` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login por senha (`AuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` |
-| ✅ | `CMT-11` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login externo Google/Microsoft (`ExternalAuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` |
-| ✅ | `CMT-12` | Integrar invalidação pós-commit (`CancellationToken.None`, falha isolada) em `ChangePassword`, `DeleteAccount`, `ActivateAccount`, `ResetPasswordWithTemporary`, `ChangeLogin`, `Link`, `Unlink`, `UnlinkAll` | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` + `AuthIdentityCacheServiceTests` |
+| 🟨 | `CMT-10` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login por senha (`AuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests`. Implementado, **não pronto para ativação** (seção 8) |
+| 🟨 | `CMT-11` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login externo Google/Microsoft (`ExternalAuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests`. Implementado, **não pronto para ativação** (seção 8) |
+| 🟨 | `CMT-12` | Integrar invalidação pós-commit (`CancellationToken.None`, falha isolada) em `ChangePassword`, `DeleteAccount`, `ActivateAccount`, `ResetPasswordWithTemporary`, `ChangeLogin`, `Link`, `Unlink`, `UnlinkAll` | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` + `AuthIdentityCacheServiceTests`. Implementado, **não pronto para ativação**; sem teste em `ActivateAccount`, `ResetPassword`, `ChangeLogin`, `Link`, `Unlink` e `UnlinkAll` |
 | ✅ | `CMT-13` | Registrar `IAuthIdentityCacheService` no DI e validar grafo completo | Fase 3 | 25/12/2026 | `DependencyInjectionGraphTests` |
-| ✅ | `CMT-14` | Validar solução completa backend (`dotnet build` + `dotnet test -c Release`) sem regressão | Fase 3 | 25/12/2026 | `0` avisos/erros; `1277 Core + 156 API = 1433/1433` aprovados |
+| ✅ | `CMT-14` | Validar solução completa backend (`dotnet build` + `dotnet test -c Release`) sem regressão | Fase 3 | 25/12/2026 | `0` avisos/erros; `1277 Core + 156 API = 1433/1433` aprovados. Atual, após os ajustes dos interruptores: `1289 Core + 156 API = 1445/1445` |
 | ⬜ | `CMT-15` | Decidir `D3` (chave AES-GCM exclusiva vs compartilhada para `AuthIdentityLookup`) e validar com Upstash real antes de ativar `Enabled: true` | Ativação | — | Decisão do PO |
 | ⬜ | `CMT-16` | Atualizar frase de cache temporário na Política de Privacidade nos 3 idiomas (`D6`) para cobrir também autenticação antes de ligar `AuthIdentityLookup:Enabled=true` em produção | Ativação | — | `npm.cmd run check:i18n` + `legal:docs:check` |
+
+---
+
+## 8. Bloqueios para ligar `AuthIdentityLookup`
+
+O perfil permanece `Enabled: false`. Estes defeitos não foram corrigidos e precisam ser resolvidos, com teste, antes de ligá-lo.
+
+### 8.1. Reproduzidos pelo `qa` em 25/12/2026
+
+1. A resposta vinda do cache não traz termos nem vínculos; no login externo, `hasPassword`, `hasEmail` e `createdAt` vêm errados.
+2. Um vínculo Google removido continua entrando pela outra instância.
+3. A senha antiga é aceita por até 30 s em outra instância, mesmo sem corrida. Com corrida, ver o item 9.
+4. Conta excluída gera erro 500.
+5. A troca de login não invalida as chaves `ext:*`.
+6. Com o Redis fora, a troca de senha leva cerca de 6,3 s.
+7. Não houve ganho de tempo medido no login (cerca de 125 ms com ou sem cache). A redução de leituras no banco não foi medida.
+8. As decisões `D3` e `D6` seguem abertas.
+
+### 8.2. Achados do `revisor` por leitura do código
+
+O `qa` reproduziu o item 9 em parte e o efeito do item 10 (item 3). Os demais não foram reproduzidos.
+
+9. **Regravação após a invalidação:** o login lê a conta, a troca de senha grava e invalida, e o login regrava a entrada antiga no cache. Janela teórica de cerca de 210 s (L2 180 s + L1 30 s). A sessão aberta assim nasce depois da revogação, com refresh token de 7 dias. Vale também para vínculo removido. O `qa` viu a senha antiga entrar logo após a troca, com refresh válido, mas não a partir de 40 s. Este caso é a regravação no **cache**; o risco aceito na seção 9 é a regravação no **banco**.
+10. **Login por e-mail:** a conta é relida do banco, mas o hash da senha relido não é comparado com o do cache.
+11. **Invalidação pulada:** se a revogação das sessões falhar depois de gravar a senha nova, o cache não é invalidado.
+12. **Invalidação interrompida:** um cancelamento vindo do SDK interrompe as chaves restantes e derruba uma operação já gravada.
+13. **Entrada não conferida:** no login externo, provedor e identificador da entrada não são comparados com os do pedido. Quem puder escrever no Redis copia a entrada de outra pessoa e entra como ela, mesmo com AES-GCM.
+14. **Login por e-mail não economiza banco:** sempre relê e atualiza a conta.
+15. **Dependências opcionais:** se nulas, desligam a invalidação sem aviso.
+16. **Subida:** o perfil de login não é validado ao iniciar; chave ausente só aparece no primeiro login.
+17. **Memória:** os bytes em claro, com `PasswordHash`, não são zerados após o uso.
+
+## 9. Risco aceito
+
+Decisão do PO em 25/12/2026: um login simultâneo à troca de senha pode regravar a senha antiga, porque o login salva a conta inteira. O comportamento é anterior a esta feature e não será corrigido.
+
+## 10. Interruptores e chave legada
+
+- `MultiTierCache:Defaults:Enabled=false` desliga todos os perfis. `MultiTierCache:Defaults:L2Distributed:Enabled=false` desliga o L2 de todos. Perfis e chaves legadas não religam.
+- A chave legada `ChecklistSharing:MultiTierCache:Protection:CryptographyKey` prevalece no compartilhamento (`D1`); se diferir da chave nova, há um aviso na subida, sem valores. O perfil de login não a lê.
+

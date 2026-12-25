@@ -6,6 +6,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Centralização do cache em 2 níveis reutilizável (`2026-12-25`)
+
+- **Motor:** `IResilientMultiTierCacheService` com perfis em `MultiTierCache` (`Defaults` + `Profiles`); o compartilhamento passou a ser um perfil, mantendo as chaves legadas `ChecklistSharing:MultiTierCache` (D1). Registro de dependências dividido em extensões por categoria.
+- **Login:** perfil `AuthIdentityLookup` implementado e **desligado**; não ligar antes de resolver os bloqueios registrados no [levantamento](./Features/CentralizacaoMultiTierCacheReutilizavel/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+- **Interruptores:** `MultiTierCache:Defaults:Enabled=false` desliga todos os perfis e `Defaults:L2Distributed:Enabled=false` desliga o L2 de todos, mesmo com `Enabled: true` nos perfis ou chaves legadas.
+- **Chave legada:** aviso único na subida quando ela difere da chave nova (sem valores).
+- **Risco aceito pelo PO:** login simultâneo à troca de senha pode regravar a senha antiga (anterior à feature).
+- **Validação (`Release`):** `dotnet build` com **0 avisos**; `dotnet test` com **1289 Core + 156 API = 1445/1445**.
+
+---
+
 ## Cache resiliente em 2 níveis no compartilhamento — v0.6 (`2026-12-25`)
 
 - **Configuração (`appsettings.json` e `appsettings.Development.json` local):** estrutura v0.6 em `CacheConfig` (mantendo `Enabled = true`, `FallbackToMemoryOnConnectionFailure = true`, `Logging:Enabled = false` e `ProviderOptions` default + `KeyPrefix = "kcm"` e `TimeoutSeconds = 2`) e `ChecklistSharing:MultiTierCache` (`Protection` com `Zstd = 3`, `MinBytesToCompress = 1024`, `AesGcm = 2`; `L1Memory` `300s`; `L2Distributed` `Redis` `3600s`, `ReadTimeoutMilliseconds = 300`, `WriteTimeoutMilliseconds = 1000`, circuit breaker `3`/`30s`). Seção `Serilog` mantida intacta por regra do PO (`25/12/2026`).

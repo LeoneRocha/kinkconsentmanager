@@ -195,7 +195,8 @@ public sealed class MultiTierCacheProfileResolver : IMultiTierCacheProfileResolv
 
         return new MultiTierCacheProfileOptions
         {
-            Enabled = over?.Enabled ?? defaults.Enabled,
+            // Interruptor geral: Defaults:Enabled=false vence o perfil; o perfil só pode se desligar.
+            Enabled = defaults.Enabled && (over?.Enabled ?? true),
             KeyNamespace = keyNamespace,
             KeyVersion = keyVersion,
             Protection = new SharedChecklistCacheProtectionOptions
@@ -214,7 +215,7 @@ public sealed class MultiTierCacheProfileResolver : IMultiTierCacheProfileResolv
             },
             L2Distributed = new SharedChecklistL2DistributedTierOptions
             {
-                Enabled = over?.L2Distributed?.Enabled ?? defaults.L2Distributed.Enabled,
+                Enabled = defaults.L2Distributed.Enabled && (over?.L2Distributed?.Enabled ?? true),
                 Provider = !string.IsNullOrWhiteSpace(over?.L2Distributed?.Provider)
                     ? over.L2Distributed.Provider
                     : defaults.L2Distributed.Provider,

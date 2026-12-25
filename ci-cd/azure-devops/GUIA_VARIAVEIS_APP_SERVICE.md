@@ -115,7 +115,11 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory** e L2 **Redis** TCP/TLS) e pelo serviço dedicado `ISharedChecklistCacheService`. O repositório EF não acessa cache. Para o passo a passo completo do modo em 2 níveis (L1 + L2), veja [GUIA_APP_SERVICE_CACHE_MULTITIER.md](../../docs/Features/CacheResilienteCompartilhamento/GUIA_APP_SERVICE_CACHE_MULTITIER.md).
 
-> **Pré-configuração fixa nos JSONs (v0.6):** os parâmetros não sensíveis (`CacheConfig:KeyPrefix`, TTLs fixos de L1 `300s` e L2 `3600s`, timeouts Polly, circuit breaker, `Protection:Compression = 3` / `Zstd`, `MinBytesToCompress = 1024`, `Protection:CryptographyType = 2` / `AesGcm`, `L2Distributed:Enabled = true`, `Provider = Redis`) ficam fixos em `appsettings.json` e `appsettings.Development.json`. É **obrigatório** cadastrar no App Service apenas os 2 segredos abaixo (`CacheConfig__ProviderOptions__Redis__ConnectionString` com `rediss://` e `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`).
+> **Pré-configuração fixa nos JSONs (v0.6):** os parâmetros não sensíveis (`CacheConfig:KeyPrefix`, TTLs fixos de L1 `300s` e L2 `3600s`, timeouts Polly, circuit breaker, `Protection:Compression = 3` / `Zstd`, `MinBytesToCompress = 1024`, `Protection:CryptographyType = 2` / `AesGcm`, `L2Distributed:Enabled = true`, `Provider = Redis`) ficam fixos em `appsettings.json` e `appsettings.Development.json`. É **obrigatório** cadastrar no App Service apenas os 2 segredos abaixo (`CacheConfig__ProviderOptions__Redis__ConnectionString` com `rediss://` e `MultiTierCache__Defaults__Protection__CryptographyKey`).
+>
+> **Interruptores gerais:** `MultiTierCache__Defaults__Enabled=false` desliga todos os perfis; `MultiTierCache__Defaults__L2Distributed__Enabled=false` desliga o L2 de todos. Nenhum perfil nem chave legada religa. Para religar o L2, usar novo `CacheConfig:KeyPrefix` ou limpar o Redis.
+>
+> **Chave do cache:** o nome recomendado é `MultiTierCache__Defaults__Protection__CryptographyKey`. As variáveis `ChecklistSharing__MultiTierCache__*` são legadas, valem só para o compartilhamento e prevalecem quando definidas (D1). Ao trocar a chave, remova `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`; senão a nova não vale e a API registra um aviso na subida. O perfil de login (`AuthIdentityLookup`, desligado) não lê a chave legada.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -133,7 +137,9 @@ Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory
 | `ChecklistSharing:MultiTierCache:Protection:Compression` | `ChecklistSharing__MultiTierCache__Protection__Compression` | `ChecklistSharing__MultiTierCache__Protection__Compression` | `3` | Não | `ECompressionType`: `0=None`, `1=Brotli`, `2=GZip`, **`3=Zstd`**. **Aceitos: `3` (Zstd) ou `0` (None)**; outro valor desliga L1 e L2. Aplicado uma única vez antes de gravar em L1 e L2. |
 | `ChecklistSharing:MultiTierCache:Protection:MinBytesToCompress` | `ChecklistSharing__MultiTierCache__Protection__MinBytesToCompress` | `ChecklistSharing__MultiTierCache__Protection__MinBytesToCompress` | `1024` | Não | Limiar (bytes) para acionar compressão em `Protection`. |
 | `ChecklistSharing:MultiTierCache:Protection:CryptographyType` | `ChecklistSharing__MultiTierCache__Protection__CryptographyType` | `ChecklistSharing__MultiTierCache__Protection__CryptographyType` | `2` | Não | `ECryptoServiceType`: `0=Aes`, `1=Rsa`, **`2=AesGcm`**, `3=Base64`, `4=None`.. **Aceito: somente `2` (AesGcm)**; outro valor desliga L1 e L2. |
-| `ChecklistSharing:MultiTierCache:Protection:CryptographyKey` | `ChecklistSharing__MultiTierCache__Protection__CryptographyKey` | `ChecklistSharing__MultiTierCache__Protection__CryptographyKey` | `@Microsoft.KeyVault(...)` | **Sim** | **Segredo exclusivo do cache** (exatos 32 bytes em Base64). Sem chave válida, L1 e L2 ficam desligados (API sobe). |
+| `MultiTierCache:Defaults:Enabled` | `MultiTierCache__Defaults__Enabled` | `MultiTierCache__Defaults__Enabled` | `true` | Não | Interruptor geral: `false` desliga todos os perfis de cache. |
+| `MultiTierCache:Defaults:L2Distributed:Enabled` | `MultiTierCache__Defaults__L2Distributed__Enabled` | `MultiTierCache__Defaults__L2Distributed__Enabled` | `true` | Não | `false` desliga o L2 de todos os perfis. |
+| `MultiTierCache:Defaults:Protection:CryptographyKey` | `MultiTierCache__Defaults__Protection__CryptographyKey` | `MultiTierCache__Defaults__Protection__CryptographyKey` | `@Microsoft.KeyVault(...)` | **Sim** | **Segredo exclusivo do cache** (exatos 32 bytes em Base64). Sem chave válida, L1 e L2 ficam desligados (API sobe). A legada `ChecklistSharing:MultiTierCache:Protection:CryptographyKey`, se definida, prevalece no compartilhamento. |
 | `ChecklistSharing:MultiTierCache:L1Memory:Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `ChecklistSharing__MultiTierCache__L1Memory__Enabled` | `true` | Não | Ativa a camada L1 em memória local. |
 | `ChecklistSharing:MultiTierCache:L1Memory:ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `300` | Não | Tempo fixo (s) em RAM, igual para todos os links (5 min). |
 | `ChecklistSharing:MultiTierCache:L2Distributed:Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `ChecklistSharing__MultiTierCache__L2Distributed__Enabled` | `true` | Não | Liga a camada L2 distribuída (já fixa como `true` no `appsettings.json`). |
@@ -383,7 +389,7 @@ az webapp config appsettings set \
     ChecklistSharing__Cache__Enabled="true" \
     ChecklistSharing__Cache__ExpirationMinutes="5" \
     # Obrigatórios para L2 (Redis TCP/TLS no Upstash); os demais parâmetros já estão fixos nos JSONs: \
-    # ChecklistSharing__MultiTierCache__Protection__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheCryptoKey/)" \
+    # MultiTierCache__Defaults__Protection__CryptographyKey="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheCryptoKey/)" \
     # CacheConfig__ProviderOptions__Redis__ConnectionString="@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-RedisConnectionString/)" \
     PerformanceTuning__RateLimiting__PermitLimit="100" \
     PerformanceTuning__RateLimiting__WindowSeconds="60" \
@@ -412,7 +418,7 @@ az webapp config appsettings set \
 | `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchApiKey/)` |
 | `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchCryptographyKey/)` *(somente se `CryptographyType` exigir chave)* |
 | `CacheConfig:ProviderOptions:Redis:ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `CacheConfig__ProviderOptions__Redis__ConnectionString` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-RedisConnectionString/)` *(Upstash TCP/TLS `rediss://...`)* |
-| `ChecklistSharing:MultiTierCache:Protection:CryptographyKey` | `ChecklistSharing__MultiTierCache__Protection__CryptographyKey` | `ChecklistSharing__MultiTierCache__Protection__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheCryptoKey/)` *(chave exclusiva do cache, 32 bytes Base64)* |
+| `MultiTierCache:Defaults:Protection:CryptographyKey` | `MultiTierCache__Defaults__Protection__CryptographyKey` | `MultiTierCache__Defaults__Protection__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-CacheCryptoKey/)` *(chave exclusiva do cache, 32 bytes Base64)* |
 
 ---
 

@@ -17,7 +17,8 @@
 ## 1. O que já dá para fazer hoje
 
 - **Interruptor geral (D7, decidida pelo PO em 25/12/2026):** `ChecklistSharing__Cache__Enabled=false` desliga L1 e L2 do compartilhamento, no modo novo e no legado. A seção ausente não desliga. A alteração reinicia o app e cada leitura pública passa a ir ao banco.
-- **Também desligam os dois níveis:** `CacheConfig__Enabled=false`, `MultiTierCache__Defaults__Enabled=false`, `MultiTierCache__Profiles__ChecklistSharing__Enabled=false` e o legado `ChecklistSharing__MultiTierCache__Enabled=false` (`D1`). Para religar, ver a seção 8.4.
+- **Interruptores gerais do motor:** `MultiTierCache__Defaults__Enabled=false` desliga todos os perfis, e `MultiTierCache__Defaults__L2Distributed__Enabled=false` desliga o L2 de todos. Eles vencem os `Enabled: true` dos perfis e as chaves legadas `ChecklistSharing__MultiTierCache__*`.
+- **Também desligam os dois níveis do compartilhamento:** `CacheConfig__Enabled=false`, `MultiTierCache__Profiles__ChecklistSharing__Enabled=false` e o legado `ChecklistSharing__MultiTierCache__Enabled=false` (`D1`). Para religar, ver a seção 8.4.
 - **Cache legado desligado:** com o cache desligado por configuração, a revogação não chega ao L2. Por isso o religar exige novo prefixo ou limpeza (seção 8.4).
 - **Ajustar o tempo do cache atual:** `ChecklistSharing__Cache__ExpirationMinutes`. O mínimo efetivo é 1 minuto (`backend/Core/KinkConsentManager.Core/Infrastructure/Caching/ChecklistSharingCacheOptions.cs:26`). Valor igual ou menor que 0 desliga a escrita (`:18`).
 - **Valores aceitos (modo novo):** `MultiTierCache__Defaults__Protection__CryptographyType` só `2` (AesGcm); `MultiTierCache__Defaults__Protection__Compression` só `3` (Zstd) ou `0` (None). Outro valor desliga L1 e L2, com erro no log.
@@ -273,7 +274,7 @@ Esse comando não liga nada a mais: o L2 já vem ligado por padrão. Ele só ent
 
 Trocar a chave com o L2 ligado:
 1. Gerar a nova chave (seção 5) e guardá-la no cofre, em outro segredo.
-2. Apontar `MultiTierCache__Defaults__Protection__CryptographyKey` para o novo segredo. Salvar. O app reinicia.
+2. Apontar `MultiTierCache__Defaults__Protection__CryptographyKey` (nome recomendado) para o novo segredo e **remover** `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`, se existir: a legada prevalece sobre a nova (D1) e a API registra um aviso na subida quando as duas diferem. O perfil de login não lê a chave legada. Salvar. O app reinicia.
 3. As entradas cifradas com a chave antiga não decifram. Na leitura, viram falta de cache e são removidas (RN-25). Não há troca em lote: o banco responde e grava de novo com a chave nova.
 4. As entradas antigas expiram sozinhas em até 60 min. Se a chave antiga tiver vazado, apagar também as chaves com prefixo `kcm:share:` no Redis, em lotes com `SCAN`.
 
@@ -328,7 +329,7 @@ Use dados sintéticos e um ambiente de teste.
 
 ### 8.3. Desligar (reinicia o app)
 
-1. Definir `MultiTierCache__Profiles__ChecklistSharing__L2Distributed__Enabled=false` (só o L2 do compartilhamento), `MultiTierCache__Defaults__L2Distributed__Enabled=false` (L2 de todos os perfis sem override), `MultiTierCache__Profiles__ChecklistSharing__Enabled=false` (todo o cache do compartilhamento) ou `ChecklistSharing__Cache__Enabled=false` (tudo, D7). Salvar. O app reinicia.
+1. Definir `MultiTierCache__Profiles__ChecklistSharing__L2Distributed__Enabled=false` (só o L2 do compartilhamento), `MultiTierCache__Defaults__L2Distributed__Enabled=false` (L2 de todos os perfis), `MultiTierCache__Profiles__ChecklistSharing__Enabled=false` (todo o cache do compartilhamento), `MultiTierCache__Defaults__Enabled=false` (todos os perfis) ou `ChecklistSharing__Cache__Enabled=false` (compartilhamento, D7). Salvar. O app reinicia.
 2. A API passa a ler e gravar só no L1 e no banco. As entradas no Redis expiram sozinhas em até 60 min (tempo fixo do L2).
 3. Revogações feitas enquanto o L2 estava desligado não chegam ao Redis. Por isso, religar exige a seção 8.4 (RN-21).
 4. Opcional: apagar as chaves com prefixo `kcm:share:` no Redis, em lotes com `SCAN`.

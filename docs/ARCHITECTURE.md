@@ -283,7 +283,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`**, **2588 testes unitários** (cobertura global **92,93% Statements / 92,81% Lines / 93,41% Functions / 81,25% Branches**); Backend NUnit **1265 Core + 156 API** aprovados.
+- **Suíte Verificada (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`**, **2588 testes unitários** (cobertura global **92,93% Statements / 92,81% Lines / 93,41% Functions / 81,25% Branches**); Backend NUnit **1289 Core + 156 API** aprovados.
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**932** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
@@ -500,7 +500,7 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [backend/Direct
 | SDK & Persistência | `SmartCoreHub.Core.SDK` **`20261216.2150.0`** (incl. `INotificationDispatchClient`, `ICachePayloadTransformService`, resiliência/auto-recuperação de startup e `EnableRetryOnFailure`), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./SonarAndUpdate/Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 | Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
 | Cache & Perf | `CacheConfig` (`KeyPrefix = "kcm"`) + `ChecklistSharing:MultiTierCache` v0.6 (L1 `Memory` 300s + L2 `Redis` TCP/TLS 3600s com `Protection` única Zstd+AES-GCM e Polly; fallback `ChecklistSharing:Cache`), `PerformanceTuning` (Kestrel, pool, rate limit), `RateLimiting:Policies` (`ApiRateLimitPolicyType`), `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher` |
-| Testes & Sonar | NUnit 4 + AwesomeAssertions (**1265 Core + 156 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
+| Testes & Sonar | NUnit 4 + AwesomeAssertions (**1289 Core + 156 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
 | Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |
 
 ---

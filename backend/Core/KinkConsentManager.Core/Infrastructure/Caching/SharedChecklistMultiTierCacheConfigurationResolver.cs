@@ -103,6 +103,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
     private int _loggedDisabledByConfiguration;
     private int _loggedInvalidProtection;
     private int _loggedCustomDistributed;
+    private int _loggedShadowedKey;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="SharedChecklistMultiTierCacheConfigurationResolver"/>.
@@ -174,8 +175,9 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
         if (ShouldUseLegacyFallback())
         {
             var legacyConfig = ResolveLegacyConfig();
-            if (!legacyConfig.Enabled)
+            if (!legacyConfig.Enabled || IsDisabledByUnifiedDefaults())
             {
+                legacyConfig = legacyConfig with { Enabled = false };
                 LogDisabledByConfiguration();
             }
 
@@ -188,12 +190,20 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             return DisabledByConfiguration();
         }
 
+        // Interruptor geral: MultiTierCache:Defaults:Enabled=false vence perfis e chaves legadas.
+        if (IsDisabledByUnifiedDefaults())
+        {
+            return DisabledByConfiguration();
+        }
+
         var multiTier = ResolveEffectiveMultiTierOptions();
 
         if (!multiTier.Enabled)
         {
             return DisabledByConfiguration();
         }
+
+        WarnWhenLegacyKeyShadowsUnifiedKey();
 
         var protection = ResolveProtection(multiTier.Protection);
         if (protection is null)
@@ -206,7 +216,10 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             Enabled: multiTier.L1Memory.Enabled && multiTier.L1Memory.ExpirationSeconds > 0,
             ExpirationSeconds: Math.Max(0, multiTier.L1Memory.ExpirationSeconds));
 
-        var l2 = ResolveL2Tier(multiTier.L2Distributed, _cacheConfiguration?.Value);
+        // MultiTierCache:Defaults:L2Distributed:Enabled=false desliga o L2 de todos os perfis.
+        var l2 = _unifiedMultiTierOptions?.CurrentValue.Defaults?.L2Distributed?.Enabled == false
+            ? CreateDisabledL2Tier()
+            : ResolveL2Tier(multiTier.L2Distributed, _cacheConfiguration?.Value);
 
         if (Interlocked.Exchange(ref _loggedStartupState, 1) == 0)
         {
@@ -227,6 +240,35 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             Protection: protection,
             L1: l1,
             L2: l2);
+    }
+
+    private bool IsDisabledByUnifiedDefaults() =>
+        _unifiedMultiTierOptions?.CurrentValue.Defaults?.Enabled == false;
+
+    // D1: a chave legada continua prevalecendo; o aviso evita que uma troca feita só na chave nova passe despercebida.
+    private void WarnWhenLegacyKeyShadowsUnifiedKey()
+    {
+        var legacyKey = _configuration?[$"{ChecklistSharingMultiTierCacheOptions.SectionName}:Protection:CryptographyKey"];
+        var unified = _unifiedMultiTierOptions?.CurrentValue;
+        MultiTierCacheProfileOverrideOptions? profile = null;
+        unified?.Profiles?.TryGetValue(MultiTierCacheProfileNames.ChecklistSharing, out profile);
+        var unifiedKey = !string.IsNullOrWhiteSpace(profile?.Protection?.CryptographyKey)
+            ? profile.Protection.CryptographyKey
+            : unified?.Defaults?.Protection?.CryptographyKey;
+
+        if (string.IsNullOrWhiteSpace(legacyKey)
+            || string.IsNullOrWhiteSpace(unifiedKey)
+            || string.Equals(legacyKey.Trim(), unifiedKey.Trim(), StringComparison.Ordinal)
+            || Interlocked.Exchange(ref _loggedShadowedKey, 1) != 0)
+        {
+            return;
+        }
+
+        _logger?.LogWarning(
+            "Cache startup warning (Operation={Operation}, Level={Level}, Result={Result}). ChecklistSharing:MultiTierCache:Protection:CryptographyKey differs from the MultiTierCache key and takes precedence; remove the legacy setting for the new key to apply.",
+            StartupOperation,
+            "Protect",
+            "LegacyKeyPrecedence");
     }
 
     private static string DescribeEffectiveLevels(bool l1, bool l2) =>
