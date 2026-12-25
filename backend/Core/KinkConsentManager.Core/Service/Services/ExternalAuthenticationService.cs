@@ -22,9 +22,12 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class ExternalAuthenticationService : IExternalAuthenticationService
 {
+    private static readonly TimeSpan LastLoginUpdateThrottle = TimeSpan.FromMinutes(15);
+
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
+    private readonly IAuthIdentityCacheService? _authIdentityCache;
     private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserSessionIssuer _sessionIssuer;
     private readonly IValidator<ExternalLoginRequestDto> _validator;
@@ -41,6 +44,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         _externalIdentityService = dependencies.ExternalIdentityService;
         _userKinkRepository = dependencies.UserKinkRepository;
         _externalLoginRepository = dependencies.ExternalLoginRepository;
+        _authIdentityCache = dependencies.AuthIdentityCache;
         _identityProtection = dependencies.IdentityProtection;
         _sessionIssuer = dependencies.SessionIssuer;
         _validator = dependencies.ExternalLoginValidator;
@@ -145,6 +149,47 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         var utcNow = DateTime.UtcNow;
 
         var subjectHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
+        if (_authIdentityCache is not null)
+        {
+            foreach (var subjectHash in subjectHashes)
+            {
+                var cached = await _authIdentityCache.TryGetExternalIdentityAsync(
+                    principal.Provider,
+                    subjectHash,
+                    cancellationToken);
+                if (cached is { IsActive: true }
+                    && cached.LastLoginAt.HasValue
+                    && (utcNow - cached.LastLoginAt.Value) < LastLoginUpdateThrottle)
+                {
+                    var cachedUser = new UserKink
+                    {
+                        Id = cached.UserKinkId,
+                        PayloadId = cached.PayloadId,
+                        ProtectionFormat = cached.ProtectionFormat,
+                        KekVersion = cached.KekVersion,
+                        LoginProtected = cached.LoginProtected,
+                        LoginBlindIndex = cached.LoginBlindIndex,
+                        IsActive = true,
+                        AccountKind = cached.AccountKind,
+                        PlanTier = cached.PlanTier,
+                        LastLoginAt = cached.LastLoginAt
+                    };
+                    _identityProtection.HydrateLogin(cachedUser);
+
+                    var cachedSession = await _sessionIssuer.IssueAsync(cachedUser, remoteIp, cancellationToken);
+                    _logger.LogInfo(
+                        "External sign-in succeeded (cache hit) for UserKinkId {UserKinkId} via {Provider}.",
+                        cachedUser.Id,
+                        principal.Provider);
+
+                    return _responses.Ok(
+                        ToResponse(cachedSession, isNewAccount: false),
+                        AuthenticationMessageKeys.ExternalLoginSucceeded,
+                        "Signed in successfully.");
+                }
+            }
+        }
+
         var existingLink = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
             principal.Provider,
             subjectHashes,
@@ -196,6 +241,10 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         }
 
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
+        if (_authIdentityCache is not null)
+        {
+            await _authIdentityCache.SetExternalIdentityAsync(user, link, cancellationToken);
+        }
 
         var session = await _sessionIssuer.IssueAsync(user, remoteIp, cancellationToken);
         _logger.LogInfo("External sign-in succeeded for UserKinkId {UserKinkId} via {Provider}.", user.Id, provider);

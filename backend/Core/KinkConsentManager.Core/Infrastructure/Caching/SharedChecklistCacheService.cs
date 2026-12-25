@@ -1,12 +1,7 @@
-using System.Diagnostics;
-using System.Security.Cryptography;
-using System.Text.Json;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
 using Microsoft.Extensions.Options;
-using Polly.CircuitBreaker;
-using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
-using SmartCoreHub.Core.SDK.Domain.Enums;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
 namespace KinkConsentManager.Core.Infrastructure.Caching;
@@ -17,22 +12,19 @@ namespace KinkConsentManager.Core.Infrastructure.Caching;
 public sealed record ProtectedCacheEntry(byte[] Payload);
 
 /// <summary>
-/// Serviço responsável pelo cache resiliente em dois níveis (L1 em memória + L2 Redis TCP/TLS)
-/// de checklists públicos compartilhados, conforme especificação v0.6 (<c>RN-01</c> a <c>RN-27</c>).
+/// Wrapper fino de domínio para checklists públicos compartilhados sobre o motor centralizado
+/// <see cref="ResilientMultiTierCacheService"/> (<c>RN-01</c> a <c>RN-27</c>).
+/// Responsável apenas por validar <c>shareToken</c>/<c>Shares</c> e mapear
+/// <see cref="UserKinkCheclist"/> ↔ <see cref="SharedChecklistCacheEntry"/>.
 /// </summary>
 public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
 {
     private const string LegacyShareKeyPrefix = "checklist:share:v2:";
     private const string MultiTierShareKeyVersion = "v3";
-    private const string L2PolicyTierName = "checklist-share-l2";
+    private const string ShareKeyNamespace = "share";
 
-    private static readonly JsonSerializerOptions EntrySerializerOptions = new(JsonSerializerDefaults.Web);
-
-    private readonly ICacheService _cacheService;
     private readonly ISharedChecklistMultiTierCacheConfigurationResolver _configResolver;
-    private readonly ISharedChecklistCacheResiliencePolicyRegistry _resilienceRegistry;
-    private readonly IAppLogger? _logger;
-    private readonly ICachePayloadTransformService? _payloadTransformService;
+    private readonly ResilientMultiTierCacheService _engine;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="SharedChecklistCacheService"/> para uso via DI multi-tier.
@@ -44,11 +36,19 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
         IAppLogger? logger,
         ICachePayloadTransformService? payloadTransformService = null)
     {
-        _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        ArgumentNullException.ThrowIfNull(cacheService);
         _configResolver = configResolver ?? throw new ArgumentNullException(nameof(configResolver));
-        _resilienceRegistry = resilienceRegistry ?? throw new ArgumentNullException(nameof(resilienceRegistry));
-        _logger = logger;
-        _payloadTransformService = payloadTransformService;
+        ArgumentNullException.ThrowIfNull(resilienceRegistry);
+
+        var multiTierRegistry = resilienceRegistry as IMultiTierCacheResiliencePolicyRegistry
+            ?? new SharedChecklistCacheResiliencePolicyRegistryAdapter(resilienceRegistry);
+
+        _engine = new ResilientMultiTierCacheService(
+            cacheService,
+            new SharedChecklistProfileResolverAdapter(_configResolver),
+            multiTierRegistry,
+            logger,
+            payloadTransformService);
     }
 
     /// <summary>
@@ -79,39 +79,14 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        var config = _configResolver.Resolve();
-        if (!IsCacheUsable(config))
-        {
-            return null;
-        }
+        var profile = ResolveProfile();
+        var legacyKey = profile.IsLegacyMode ? $"{LegacyShareKeyPrefix}{shareToken:N}" : null;
+        var entry = await _engine.TryGetCoreAsync<SharedChecklistCacheEntry>(
+            profile,
+            shareToken.ToByteArray(),
+            legacyKey);
 
-        var (key, entryId) = BuildKeyAndEntryId(shareToken, config.IsLegacyMode);
-        var useProtection = !config.IsLegacyMode;
-
-        if (config.L1.IsEffective)
-        {
-            var l1Entry = await TryGetL1Async(key, entryId, useProtection, config.Protection);
-            if (l1Entry is not null)
-            {
-                return MapFromCacheEntry(l1Entry);
-            }
-        }
-
-        if (config.L2.IsEffective)
-        {
-            var (l2Protected, l2Entry) = await TryGetL2Async(key, entryId, config.L2, useProtection, config.Protection);
-            if (l2Entry is not null)
-            {
-                if (config.L1.IsEffective)
-                {
-                    await PromoteToL1Async(key, entryId, l2Protected, l2Entry, config.L1, useProtection);
-                }
-
-                return MapFromCacheEntry(l2Entry);
-            }
-        }
-
-        return null;
+        return entry is null ? null : MapFromCacheEntry(entry);
     }
 
     /// <inheritdoc />
@@ -123,8 +98,13 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var config = _configResolver.Resolve();
-        if (!IsCacheUsable(config) || shareToken == Guid.Empty)
+        if (shareToken == Guid.Empty)
+        {
+            return;
+        }
+
+        var profile = ResolveProfile();
+        if (!profile.IsAnyTierEffective)
         {
             return;
         }
@@ -136,474 +116,98 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
         }
 
         var entry = MapToCacheEntry(entity, share);
-        var (key, entryId) = BuildKeyAndEntryId(shareToken, config.IsLegacyMode);
-        var useProtection = !config.IsLegacyMode;
-
-        ProtectedCacheEntry? protectedEntry = null;
-        if (useProtection)
-        {
-            protectedEntry = ProtectEntry(entry, config.Protection, entryId);
-            if (protectedEntry is null)
-            {
-                return;
-            }
-        }
-
-        var tasks = new List<Task>(2);
-
-        if (config.L1.IsEffective)
-        {
-            tasks.Add(WriteL1Async(key, entryId, protectedEntry, entry, config.L1, useProtection));
-        }
-
-        if (config.L2.IsEffective)
-        {
-            tasks.Add(WriteL2Async(key, entryId, protectedEntry, entry, config.L2, useProtection));
-        }
-
-        if (tasks.Count > 0)
-        {
-            await Task.WhenAll(tasks);
-        }
+        var legacyKey = profile.IsLegacyMode ? $"{LegacyShareKeyPrefix}{shareToken:N}" : null;
+        await _engine.SetCoreAsync(profile, shareToken.ToByteArray(), legacyKey, entry);
     }
 
     /// <inheritdoc />
-    public async Task InvalidateAsync(Guid shareToken, CancellationToken cancellationToken = default)
+    public Task InvalidateAsync(Guid shareToken, CancellationToken cancellationToken = default)
     {
-        // RN-03 / RN-04 / RN-20: nunca cancela invalidação por token da requisição nem depende da flag de leitura.
         if (shareToken == Guid.Empty)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        var profile = ResolveProfile();
+        var legacyKey = profile.IsLegacyMode ? $"{LegacyShareKeyPrefix}{shareToken:N}" : null;
+        return _engine.InvalidateCoreAsync(profile, shareToken.ToByteArray(), legacyKey);
+    }
+
+    private ResolvedMultiTierCacheProfile ResolveProfile()
+    {
         var config = _configResolver.Resolve();
-        var (key, entryId) = BuildKeyAndEntryId(shareToken, config.IsLegacyMode);
-
-        var tasks = new List<Task>(2)
-        {
-            RemoveL1Async(key, entryId)
-        };
-
-        if (config.L2.IsEffective)
-        {
-            tasks.Add(RemoveL2Async(key, entryId, config.L2));
-        }
-
-        await Task.WhenAll(tasks);
+        return new ResolvedMultiTierCacheProfile(
+            ProfileName: MultiTierCacheProfileNames.ChecklistSharing,
+            Enabled: config.Enabled,
+            IsLegacyMode: config.IsLegacyMode,
+            KeyNamespace: ShareKeyNamespace,
+            KeyVersion: MultiTierShareKeyVersion,
+            Protection: config.Protection,
+            L1: config.L1,
+            L2: config.L2);
     }
 
-    // Fail-closed: no modo multi-tier nada é gravado nem lido sem AES-GCM; o modo legado é só memória, sem proteção.
-    private bool IsCacheUsable(ResolvedSharedChecklistMultiTierCacheConfig config) =>
-        config.IsAnyTierEffective
-        && (config.IsLegacyMode
-            || (_payloadTransformService is not null
-                && config.Protection is { Enabled: true, CryptographyType: ECryptoServiceType.AesGcm }));
-
-    private ProtectedCacheEntry? ProtectEntry(
-        SharedChecklistCacheEntry entry,
-        ResolvedSharedChecklistCacheProtection protection,
-        string entryId)
+    private sealed class SharedChecklistProfileResolverAdapter(
+        ISharedChecklistMultiTierCacheConfigurationResolver inner) : IMultiTierCacheProfileResolver
     {
-        try
+        public ResolvedMultiTierCacheProfile Resolve(string profileName)
         {
-            var plainBytes = JsonSerializer.SerializeToUtf8Bytes(entry, EntrySerializerOptions);
-            var protectedBytes = _payloadTransformService!.Protect(
-                plainBytes,
-                new CachePayloadTransformOptions
-                {
-                    Compression = protection.Compression,
-                    MinBytesToCompress = protection.MinBytesToCompress,
-                    CryptographyType = protection.CryptographyType,
-                    CryptographyKey = protection.CryptographyKey
-                });
-
-            return new ProtectedCacheEntry(protectedBytes);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger?.LogError(
-                "Cache operation failed (Operation={Operation}, Level={Level}, Result={Result}, EntryId={EntryId}, ExceptionType={ExceptionType}).",
-                "Set",
-                "Protect",
-                "Error",
-                entryId,
-                ex.GetType().Name);
-            return null;
+            var config = inner.Resolve();
+            return new ResolvedMultiTierCacheProfile(
+                ProfileName: MultiTierCacheProfileNames.ChecklistSharing,
+                Enabled: config.Enabled,
+                IsLegacyMode: config.IsLegacyMode,
+                KeyNamespace: ShareKeyNamespace,
+                KeyVersion: MultiTierShareKeyVersion,
+                Protection: config.Protection,
+                L1: config.L1,
+                L2: config.L2);
         }
     }
 
-    private SharedChecklistCacheEntry? TryUnprotectEntry(
-        ProtectedCacheEntry? stored,
-        ResolvedSharedChecklistCacheProtection protection,
-        string level,
-        string entryId)
+    private sealed class SharedChecklistCacheResiliencePolicyRegistryAdapter(
+        ISharedChecklistCacheResiliencePolicyRegistry inner) : IMultiTierCacheResiliencePolicyRegistry
     {
-        if (stored?.Payload is not { Length: > 0 } payload)
-        {
-            return null;
-        }
+        public Polly.IAsyncPolicy GetOrCreateReadPolicy(
+            string profileName,
+            SmartCoreHub.Core.SDK.Domain.Enums.ECacheProvider provider,
+            int readTimeoutMilliseconds,
+            int failureThreshold,
+            int breakDurationSeconds,
+            Action? onBreak = null,
+            Action? onReset = null) =>
+            inner.GetOrCreateReadPolicy(
+                profileName,
+                provider,
+                readTimeoutMilliseconds,
+                failureThreshold,
+                breakDurationSeconds,
+                onBreak,
+                onReset);
 
-        if (!HasKnownEnvelope(payload))
-        {
-            _logger?.LogError(
-                "Cache operation failed (Operation={Operation}, Level={Level}, Result={Result}, EntryId={EntryId}).",
-                "Get",
-                level,
-                "Unreadable",
-                entryId);
-            return null;
-        }
+        public Polly.IAsyncPolicy GetOrCreateWritePolicy(
+            string profileName,
+            SmartCoreHub.Core.SDK.Domain.Enums.ECacheProvider provider,
+            int writeTimeoutMilliseconds,
+            int failureThreshold,
+            int breakDurationSeconds,
+            Action? onBreak = null,
+            Action? onReset = null) =>
+            inner.GetOrCreateWritePolicy(
+                profileName,
+                provider,
+                writeTimeoutMilliseconds,
+                failureThreshold,
+                breakDurationSeconds,
+                onBreak,
+                onReset);
 
-        try
-        {
-            var plainBytes = _payloadTransformService!.Unprotect(
-                payload,
-                new CachePayloadTransformOptions
-                {
-                    CryptographyKey = protection.CryptographyKey
-                });
-
-            return JsonSerializer.Deserialize<SharedChecklistCacheEntry>(plainBytes, EntrySerializerOptions);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogUnreadable(level, entryId, ex);
-            return null;
-        }
+        public Polly.IAsyncPolicy GetOrCreateRemovePolicy(
+            string profileName,
+            SmartCoreHub.Core.SDK.Domain.Enums.ECacheProvider provider,
+            int writeTimeoutMilliseconds) =>
+            inner.GetOrCreateRemovePolicy(profileName, provider, writeTimeoutMilliseconds);
     }
-
-    private void LogUnreadable(string level, string entryId, Exception ex) =>
-        _logger?.LogError(
-            "Cache operation failed (Operation={Operation}, Level={Level}, Result={Result}, EntryId={EntryId}, ExceptionType={ExceptionType}).",
-            "Get",
-            level,
-            "Unreadable",
-            entryId,
-            ex.GetType().Name);
-
-    private static bool HasKnownEnvelope(ReadOnlySpan<byte> payload) =>
-        payload.StartsWith("czm:"u8) || payload.StartsWith("gcm:"u8);
-
-    private async Task<SharedChecklistCacheEntry?> TryGetL1Async(
-        string key,
-        string entryId,
-        bool useProtection,
-        ResolvedSharedChecklistCacheProtection protection)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        try
-        {
-            if (useProtection)
-            {
-                var (found, stored) = await _cacheService.TryGetAsync<ProtectedCacheEntry>(key, ECacheProvider.Memory);
-                var elapsedMs = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
-                if (!found || stored is null)
-                {
-                    LogOperation("Get", "L1", "Miss", elapsedMs, entryId);
-                    return null;
-                }
-
-                var entry = TryUnprotectEntry(stored, protection, "L1", entryId);
-                if (entry is null)
-                {
-                    await RemoveL1Async(key, entryId);
-                    return null;
-                }
-
-                LogOperation("Get", "L1", "Hit", elapsedMs, entryId);
-                return entry;
-            }
-
-            var (rawFound, cached) = await _cacheService.TryGetAsync<SharedChecklistCacheEntry>(key, ECacheProvider.Memory);
-            var rawElapsedMs = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
-            if (!rawFound || cached is null)
-            {
-                LogOperation("Get", "L1", "Miss", rawElapsedMs, entryId);
-                return null;
-            }
-
-            LogOperation("Get", "L1", "Hit", rawElapsedMs, entryId);
-            return cached;
-        }
-        catch (JsonException ex)
-        {
-            LogUnreadable("L1", entryId, ex);
-            await RemoveL1Async(key, entryId);
-            return null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Get", "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-            return null;
-        }
-    }
-
-    private async Task<(ProtectedCacheEntry? Protected, SharedChecklistCacheEntry? Entry)> TryGetL2Async(
-        string key,
-        string entryId,
-        ResolvedSharedChecklistL2Tier l2,
-        bool useProtection,
-        ResolvedSharedChecklistCacheProtection protection)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        var policy = _resilienceRegistry.GetOrCreateReadPolicy(
-            L2PolicyTierName,
-            l2.Provider,
-            l2.ReadTimeoutMilliseconds,
-            l2.CircuitBreakerFailureThreshold,
-            l2.CircuitBreakerBreakDurationSeconds,
-            onBreak: () => _logger?.LogError(
-                "Cache circuit opened (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
-                "L2",
-                "Open"),
-            onReset: () => _logger?.LogInfo(
-                "Cache circuit closed (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
-                "L2",
-                "Closed"));
-
-        ProtectedCacheEntry? protectedStored = null;
-        SharedChecklistCacheEntry? rawStored = null;
-        var found = false;
-
-        try
-        {
-            if (useProtection)
-            {
-                (found, protectedStored) = await policy.ExecuteAsync(
-                    () => _cacheService.TryGetAsync<ProtectedCacheEntry>(key, l2.Provider));
-            }
-            else
-            {
-                (found, rawStored) = await policy.ExecuteAsync(
-                    () => _cacheService.TryGetAsync<SharedChecklistCacheEntry>(key, l2.Provider));
-            }
-        }
-        catch (BrokenCircuitException)
-        {
-            // RN-27: circuito aberto não gera Error por acesso; apenas a transição de abertura gera Error.
-            return (null, null);
-        }
-        catch (JsonException ex)
-        {
-            // CA-19 / RN-19: valor corrompido não-JSON no provedor é falta de cache, remove a chave e não abre o circuito.
-            LogUnreadable("L2", entryId, ex);
-            await RemoveL2Async(key, entryId, l2);
-            return (null, null);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Get", "L2", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-            return (null, null);
-        }
-
-        var elapsedMs = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
-        if (!found || (useProtection ? protectedStored is null : rawStored is null))
-        {
-            LogOperation("Get", "L2", "Miss", elapsedMs, entryId);
-            return (null, null);
-        }
-
-        // Decifragem acontece FORA do circuit breaker (RN-19 / RN-25).
-        if (useProtection)
-        {
-            var entry = TryUnprotectEntry(protectedStored, protection, "L2", entryId);
-            if (entry is null)
-            {
-                await RemoveL2Async(key, entryId, l2);
-                return (null, null);
-            }
-
-            LogOperation("Get", "L2", "Hit", elapsedMs, entryId);
-            return (protectedStored, entry);
-        }
-
-        LogOperation("Get", "L2", "Hit", elapsedMs, entryId);
-        return (null, rawStored);
-    }
-
-    private async Task WriteL1Async(
-        string key,
-        string entryId,
-        ProtectedCacheEntry? protectedEntry,
-        SharedChecklistCacheEntry entry,
-        ResolvedSharedChecklistL1Tier l1,
-        bool useProtection)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        var options = BuildProviderPassthroughOptions(TimeSpan.FromSeconds(l1.ExpirationSeconds));
-
-        try
-        {
-            if (useProtection)
-            {
-                await _cacheService.SetAsync(key, protectedEntry!, options, ECacheProvider.Memory);
-            }
-            else
-            {
-                await _cacheService.SetAsync(key, entry, options, ECacheProvider.Memory);
-            }
-
-            LogOperation("Set", "L1", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Set", "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-        }
-    }
-
-    private async Task PromoteToL1Async(
-        string key,
-        string entryId,
-        ProtectedCacheEntry? protectedEntry,
-        SharedChecklistCacheEntry entry,
-        ResolvedSharedChecklistL1Tier l1,
-        bool useProtection)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        var options = BuildProviderPassthroughOptions(TimeSpan.FromSeconds(l1.ExpirationSeconds));
-
-        try
-        {
-            if (useProtection && protectedEntry is not null)
-            {
-                await _cacheService.SetAsync(key, protectedEntry, options, ECacheProvider.Memory);
-            }
-            else
-            {
-                await _cacheService.SetAsync(key, entry, options, ECacheProvider.Memory);
-            }
-
-            LogOperation("Promote", "L1", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Promote", "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-        }
-    }
-
-    private async Task WriteL2Async(
-        string key,
-        string entryId,
-        ProtectedCacheEntry? protectedEntry,
-        SharedChecklistCacheEntry entry,
-        ResolvedSharedChecklistL2Tier l2,
-        bool useProtection)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        var policy = _resilienceRegistry.GetOrCreateWritePolicy(
-            L2PolicyTierName,
-            l2.Provider,
-            l2.WriteTimeoutMilliseconds,
-            l2.CircuitBreakerFailureThreshold,
-            l2.CircuitBreakerBreakDurationSeconds,
-            onBreak: () => _logger?.LogError(
-                "Cache circuit opened (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
-                "L2",
-                "Open"),
-            onReset: () => _logger?.LogInfo(
-                "Cache circuit closed (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
-                "L2",
-                "Closed"));
-
-        var options = BuildProviderPassthroughOptions(TimeSpan.FromSeconds(l2.ExpirationSeconds));
-
-        try
-        {
-            if (useProtection)
-            {
-                await policy.ExecuteAsync(
-                    () => _cacheService.SetAsync(key, protectedEntry!, options, l2.Provider));
-            }
-            else
-            {
-                await policy.ExecuteAsync(
-                    () => _cacheService.SetAsync(key, entry, options, l2.Provider));
-            }
-
-            LogOperation("Set", "L2", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
-        }
-        catch (BrokenCircuitException)
-        {
-            // RN-27: circuito aberto não gera Error por acesso.
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Set", "L2", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-        }
-    }
-
-    private async Task RemoveL1Async(string key, string entryId)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        try
-        {
-            await _cacheService.RemoveAsync(key, ECacheProvider.Memory);
-            LogOperation("Remove", "L1", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Remove", "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-        }
-    }
-
-    private async Task RemoveL2Async(string key, string entryId, ResolvedSharedChecklistL2Tier l2)
-    {
-        var startedAt = Stopwatch.GetTimestamp();
-        var policy = _resilienceRegistry.GetOrCreateRemovePolicy(
-            L2PolicyTierName,
-            l2.Provider,
-            l2.WriteTimeoutMilliseconds);
-
-        try
-        {
-            await policy.ExecuteAsync(
-                () => _cacheService.RemoveAsync(key, l2.Provider));
-            LogOperation("Remove", "L2", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogError("Remove", "L2", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
-        }
-    }
-
-    private static CacheEntryOptions BuildProviderPassthroughOptions(TimeSpan absoluteExpiration) =>
-        new()
-        {
-            AbsoluteExpirationRelativeToNow = absoluteExpiration,
-            Compression = ECompressionType.None,
-            CryptographyType = ECryptoServiceType.None
-        };
-
-    private static (string Key, string EntryId) BuildKeyAndEntryId(Guid shareToken, bool isLegacyMode)
-    {
-        var hashHex = Convert.ToHexStringLower(SHA256.HashData(shareToken.ToByteArray()));
-        var key = isLegacyMode
-            ? $"{LegacyShareKeyPrefix}{shareToken:N}"
-            : $"share:{MultiTierShareKeyVersion}:{hashHex}";
-        return (key, hashHex[..8]);
-    }
-
-    private void LogOperation(string operation, string level, string result, double durationMs, string entryId) =>
-        _logger?.LogInfo(
-            "Cache operation (Operation={Operation}, Level={Level}, Result={Result}, DurationMs={DurationMs}, EntryId={EntryId}).",
-            operation,
-            level,
-            result,
-            durationMs,
-            entryId);
-
-    private void LogError(string operation, string level, double durationMs, string entryId, Exception ex) =>
-        _logger?.LogError(
-            "Cache operation failed (Operation={Operation}, Level={Level}, DurationMs={DurationMs}, EntryId={EntryId}, ExceptionType={ExceptionType}).",
-            operation,
-            level,
-            durationMs,
-            entryId,
-            ex.GetType().Name);
 
     private static SharedChecklistCacheEntry MapToCacheEntry(UserKinkCheclist entity, UserKinkChecklistShare share)
     {

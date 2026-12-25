@@ -40,6 +40,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly TermsOfUseOptions _termsOptions;
     private readonly IUserKinkChecklistShareRepository? _checklistShareRepository;
     private readonly ISharedChecklistCacheService? _sharedChecklistCache;
+    private readonly IAuthIdentityCacheService? _authIdentityCache;
 
     private const string DeleteConfirmationLiteral = "DELETE";
 
@@ -76,6 +77,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _termsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
         _checklistShareRepository = dependencies.ChecklistShareRepository;
         _sharedChecklistCache = dependencies.SharedChecklistCache;
+        _authIdentityCache = dependencies.AuthIdentityCache;
     }
 
     /// <inheritdoc />
@@ -205,6 +207,14 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         }
 
         user.ExternalLogins.Add(link);
+        if (_authIdentityCache is not null)
+        {
+            await _authIdentityCache.InvalidateUserAsync(
+                user.LoginBlindIndex,
+                [user.EmailHashPeppered, user.EmailHash],
+                [(link.Provider, link.ProviderSubjectHash)],
+                CancellationToken.None);
+        }
         _logger.LogInfo("External identity {Provider} linked to UserKinkId {UserKinkId}.", principal.Provider, user.Id);
         return Linked(user, providerName);
     }
@@ -279,6 +289,14 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             }
 
             await RemoveLinksAndRevokeSessionsAsync(user, [link], currentRefreshToken, cancellationToken);
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    [(link.Provider, link.ProviderSubjectHash)],
+                    CancellationToken.None);
+            }
 
             user.ExternalLogins.Remove(link);
             _logger.LogInfo("External identity {Provider} unlinked from UserKinkId {UserKinkId}.", provider, user.Id);
@@ -331,7 +349,18 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             }
 
             var providers = string.Join(",", user.ExternalLogins.Select(l => l.Provider));
+            var unlinkedKeys = user.ExternalLogins
+                .Select(l => (l.Provider, l.ProviderSubjectHash))
+                .ToList();
             await RemoveLinksAndRevokeSessionsAsync(user, user.ExternalLogins.ToList(), currentRefreshToken, cancellationToken);
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    unlinkedKeys,
+                    CancellationToken.None);
+            }
 
             // D-07: único ponto do código que limpa a coleção de vínculos (espelha o estado já persistido).
             user.ExternalLogins.Clear();
@@ -458,6 +487,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             }
 
             // D-05: a troca de login mantém todos os vínculos externos da conta.
+            var previousLoginBlindIndex = user.LoginBlindIndex;
             user.SetLogin(newLogin);
             _identityProtection.ApplyLoginProtection(user);
             user.UpdateTimestamp();
@@ -473,6 +503,20 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                     user.Id,
                     constraintName ?? "unknown");
                 return LoginAlreadyExists();
+            }
+
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    previousLoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    cancellationToken: CancellationToken.None);
+                if (!string.Equals(previousLoginBlindIndex, user.LoginBlindIndex, StringComparison.Ordinal))
+                {
+                    await _authIdentityCache.InvalidateUserAsync(
+                        user.LoginBlindIndex,
+                        cancellationToken: CancellationToken.None);
+                }
             }
 
             await InvalidateActiveShareAfterLoginChangeAsync(user.Id);

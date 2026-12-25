@@ -29,17 +29,22 @@ public sealed class AuthenticationPersistenceDependencies
     /// <summary>Executor de transações compatível com <c>EnableRetryOnFailure</c> (<c>IExecutionStrategy</c>).</summary>
     public IExecutionStrategyTransactionExecutor TransactionExecutor { get; }
 
+    /// <summary>Cache multi-tier opcional de identidade na autenticação (<c>AuthIdentityLookup</c>).</summary>
+    public IAuthIdentityCacheService? AuthIdentityCache { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationPersistenceDependencies"/>.
     /// </summary>
     public AuthenticationPersistenceDependencies(
         IUserKinkRepository userKinkRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
-        IExecutionStrategyTransactionExecutor transactionExecutor)
+        IExecutionStrategyTransactionExecutor transactionExecutor,
+        IAuthIdentityCacheService? authIdentityCache = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         TransactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
+        AuthIdentityCache = authIdentityCache;
     }
 }
 

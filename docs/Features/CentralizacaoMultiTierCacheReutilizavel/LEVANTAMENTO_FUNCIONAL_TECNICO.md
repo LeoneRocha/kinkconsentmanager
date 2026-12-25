@@ -1,7 +1,7 @@
 # Levantamento Funcional e Técnico — Centralização do Cache Multi-Tier Reutilizável
 
 **Projeto:** KinkConsentManager · **Feature futura:** `CentralizacaoMultiTierCacheReutilizavel`  
-**Status:** 💡 Proposta / Melhoria futura *(não implementada nesta entrega)*  
+**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). Pendente apenas aprovação de `D3`/`D6` (Política de Privacidade) e ativação em produção.  
 **Criado em:** 25/12/2026  
 **Referências:** [CacheResilienteCompartilhamento](../CacheResilienteCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso da base](../CacheResilienteCompartilhamento/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Melhorias SDK (`SDK-M01`..`SDK-M09`)](../../Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md)
 
@@ -215,9 +215,9 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 
 | Fase | Escopo | Risco | Dependência |
 |---|---|---|---|
-| **Fase 1** | Extrair `IResilientMultiTierCacheService`, `IMultiTierCacheProfileResolver` e `IMultiTierCacheResiliencePolicyRegistry` em `Infrastructure/Caching/MultiTier/`; refatorar `SharedChecklistCacheService` como wrapper fino sobre o perfil `ChecklistSharing` preservando 100% dos testes existentes (`1372/1372` BE) | Baixo | Decisões `D1` e `D2` |
+| **Fase 1** | ✅ **Concluída (`25/12/2026`)** — Extraídos `IResilientMultiTierCacheService`, `MultiTierCacheOptions`, `IMultiTierCacheProfileResolver`, `IMultiTierCacheResiliencePolicyRegistry` e `ResilientMultiTierCacheService` em `Infrastructure/Caching/MultiTier/`; `SharedChecklistCacheService` e `SharedChecklistCacheResiliencePolicyRegistry` refatorados como wrappers finos preservando retrocompatibilidade (`D1`) e circuit breaker por perfil (`D2`) | Baixo | Decisões `D1` e `D2` ✅ |
 | **Fase 2** *(opcional)* | Promover o motor centralizado para o `SmartCoreHub.Core.SDK` (`SDK-M02`..`SDK-M07`), eliminando código duplicado entre projetos | Baixo/Médio | Repositório `SmartCoreHub` |
-| **Fase 3** | Implementar `IAuthIdentityCacheService` (perfil `AuthIdentityLookup`, **desligado por padrão** via feature flag) cobrindo login por senha e Google/Microsoft + mapa completo de invalidação pós-commit + revisão de `LastLoginAt` | Médio | Fase 1 + decisões `D3` a `D6` |
+| **Fase 3** | ✅ **Implementada (`25/12/2026`, desligada por padrão)** — `IAuthIdentityCacheService` (perfil `AuthIdentityLookup`: L1 `30 s`, L2 `180 s`, `Enabled: false`) integrado em login por senha, Google/Microsoft, throttle de `LastLoginAt` (`15 min`) e todos os fluxos de invalidação pós-commit (`ChangePassword`, `ResetPassword`, `ActivateAccount`, `ChangeLogin`, `Link`/`Unlink`/`UnlinkAll`, `DeleteAccount`) | Médio | Fase 1 ✅ + `D3`/`D6` antes de ligar em produção |
 
 ---
 
@@ -225,11 +225,11 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
 
 | ID | Decisão | Opções | Recomendação inicial |
 |---|---|---|---|
-| `D1` | Manter retrocompatibilidade com `ChecklistSharing:MultiTierCache` ao extrair o motor genérico? | (a) Sim, fallback temporário; (b) Migrar direto para `MultiTierCache:Profiles:ChecklistSharing` | **(a)** na Fase 1 para não quebrar variáveis existentes no Azure |
-| `D2` | Circuit breaker do L2 compartilhado por provedor ou isolado por perfil? | (a) Por `(Profile, Provider)`; (b) Por `Provider` | **(a)** para isolar falhas/thresholds de timeout diferentes entre domínios |
+| `D1` | Manter retrocompatibilidade com `ChecklistSharing:MultiTierCache` ao extrair o motor genérico? | (a) Sim, fallback temporário; (b) Migrar direto para `MultiTierCache:Profiles:ChecklistSharing` | ✅ **Decidida pelo PO (`25/12/2026`): (a)** — mantido fallback via `ISharedChecklistMultiTierCacheConfigurationResolver` |
+| `D2` | Circuit breaker do L2 compartilhado por provedor ou isolado por perfil? | (a) Por `(Profile, Provider)`; (b) Por `Provider` | ✅ **Decidida pelo PO (`25/12/2026`): (a)** — isolado por `(profileName, provider)` |
 | `D3` | Chave AES-GCM de `AuthIdentityLookup` compartilhada com `ChecklistSharing` ou exclusiva? | (a) Chave exclusiva por perfil; (b) Mesma chave `Defaults:Protection` | **(a)** em produção, permitindo rotação independente de credenciais de cache |
-| `D4` | Escrita de `LastLoginAt` no login: manter síncrona ou aplicar *throttle*? | (a) Síncrona (comportamento atual); (b) Atualizar somente se > 15 min / 1 h | **(b)** se o objetivo for realmente reduzir pressão de escrita no banco |
-| `D5` | L1 em memória habilitado para `AuthIdentityLookup`? | (a) Desligado (só L2, consistência imediata entre réplicas); (b) L1 curto (30 s) | **(b)** com 1 réplica; **(a)** ao escalar para múltiplas réplicas |
+| `D4` | Escrita de `LastLoginAt` no login: manter síncrona ou aplicar *throttle*? | (a) Síncrona (comportamento atual); (b) Atualizar somente se > 15 min / 1 h | ✅ **Adotada na Fase 3 (`25/12/2026`): (b)** — throttle de `15 min` em cache hit |
+| `D5` | L1 em memória habilitado para `AuthIdentityLookup`? | (a) Desligado (só L2, consistência imediata entre réplicas); (b) L1 curto (30 s) | ✅ **Decidida pelo PO (`25/12/2026`): (b)** — L1 curto `30 s` / L2 `180 s` (perfil `Enabled: false` por padrão até Fase 3) |
 | `D6` | Atualizar a Política de Privacidade se `AuthIdentityLookup` usar cache externo? | (a) Sim, ampliar frase de "cache temporário" para cobrir autenticação e links | **(a)** antes de ligar a feature em produção |
 
 ---
@@ -245,3 +245,40 @@ Nenhum fluxo de escrita grava no cache — todos **invalidam** com `Cancellation
   - Todos os 7 eventos de escrita da seção 3.3 invalidam as chaves correspondentes após commit com `CancellationToken.None` e falha isolada.
   - Quatro falhas de `JsonException` no L2 durante login removem a chave corrompida, logam `Result=Unreadable` e não abrem o circuit breaker.
   - Logs de autenticação em cache não vazam login, e-mail, blind index, provider key, password hash ou mensagem de exceção.
+
+---
+
+## 7. Checklist de Implementação e Progresso
+
+**Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ➖ opcional / futuro
+
+### 7.1. Painel
+
+| Trilha | Tarefas | Concluídas | Status |
+|---|:---:|:---:|:---:|
+| Fase 1 — Motor centralizado (`IResilientMultiTierCacheService`) | 7 | 7 | ✅ |
+| Fase 2 — Promoção ao `SmartCoreHub.Core.SDK` *(opcional)* | 1 | 0 | ➖ |
+| Fase 3 — Cache no login (`AuthIdentityLookup`, desligado por padrão) | 6 | 6 | ✅ |
+| Ativação em produção (`D3`, `D6` / Política de Privacidade) | 2 | 0 | ⬜ |
+| **Total (sem Fase 2 opcional)** | **15** | **13** | **87%** |
+
+### 7.2. Tarefas
+
+| Status | ID | Tarefa | Fase | Data | Evidência / critério |
+|:---:|---|---|---|:---:|---|
+| ✅ | `CMT-01` | Criar contrato genérico `IResilientMultiTierCacheService` (`TryGetAsync<T>`, `SetAsync<T>`, `InvalidateAsync`) | Fase 1 | 25/12/2026 | `Domain/Interfaces/Services/IResilientMultiTierCacheService.cs` |
+| ✅ | `CMT-02` | Criar `MultiTierCacheOptions` (`Defaults` + `Profiles`, `ChecklistSharing`, `AuthIdentityLookup`) | Fase 1 | 25/12/2026 | `Infrastructure/Caching/MultiTier/MultiTierCacheOptions.cs` |
+| ✅ | `CMT-03` | Criar `MultiTierCacheResiliencePolicyRegistry` (circuit breaker por `(profile, provider)`, exclusão `JsonException`, `onTimeoutAsync` observando tarefas abandonadas) | Fase 1 | 25/12/2026 | `SharedChecklistCacheAbandonedTaskTests` + `ResilientMultiTierCacheServiceTests` |
+| ✅ | `CMT-04` | Criar `MultiTierCacheProfileResolver` (retrocompatibilidade `D1`, *fail-closed*, `ZeroMemory`, TLS obrigatório) | Fase 1 | 25/12/2026 | `ResilientMultiTierCacheServiceTests` |
+| ✅ | `CMT-05` | Criar `ResilientMultiTierCacheService` (proteção única `Zstd+AES-GCM`, `czm:`/`gcm:`, promoção L2→L1, autocura `Unreadable`, logs `RN-27`) | Fase 1 | 25/12/2026 | `ResilientMultiTierCacheServiceTests` |
+| ✅ | `CMT-06` | Refatorar `SharedChecklistCacheService` e `SharedChecklistCacheResiliencePolicyRegistry` como wrappers finos + registrar no DI + seção `MultiTierCache` nos `appsettings*.json` | Fase 1 | 25/12/2026 | `1270 Core + 156 API = 1426/1426` verdes |
+| ✅ | `CMT-07` | Adicionar testes unitários do motor centralizado e atualizar `DependencyInjectionGraphTests` | Fase 1 | 25/12/2026 | `ResilientMultiTierCacheServiceTests` + `DependencyInjectionGraphTests` |
+| ➖ | `CMT-08` | Promover motor centralizado ao `SmartCoreHub.Core.SDK` (`SDK-M02`..`SDK-M07`) | Fase 2 | — | Opcional — ver `docs/Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md` |
+| ✅ | `CMT-09` | Criar `IAuthIdentityCacheService` e `AuthIdentityCacheService` sobre `IResilientMultiTierCacheService` (perfil `AuthIdentityLookup`, chaves `login:`, `email:`, `ext:`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheServiceTests` |
+| ✅ | `CMT-10` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login por senha (`AuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` |
+| ✅ | `CMT-11` | Integrar leitura em cache + população no miss + throttle `LastLoginAt` (15 min) no login externo Google/Microsoft (`ExternalAuthenticationService`) | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` |
+| ✅ | `CMT-12` | Integrar invalidação pós-commit (`CancellationToken.None`, falha isolada) em `ChangePassword`, `DeleteAccount`, `ActivateAccount`, `ResetPasswordWithTemporary`, `ChangeLogin`, `Link`, `Unlink`, `UnlinkAll` | Fase 3 | 25/12/2026 | `AuthIdentityCacheLifecycleTests` + `AuthIdentityCacheServiceTests` |
+| ✅ | `CMT-13` | Registrar `IAuthIdentityCacheService` no DI e validar grafo completo | Fase 3 | 25/12/2026 | `DependencyInjectionGraphTests` |
+| ✅ | `CMT-14` | Validar solução completa backend (`dotnet build` + `dotnet test -c Release`) sem regressão | Fase 3 | 25/12/2026 | `0` avisos/erros; `1277 Core + 156 API = 1433/1433` aprovados |
+| ⬜ | `CMT-15` | Decidir `D3` (chave AES-GCM exclusiva vs compartilhada para `AuthIdentityLookup`) e validar com Upstash real antes de ativar `Enabled: true` | Ativação | — | Decisão do PO |
+| ⬜ | `CMT-16` | Atualizar frase de cache temporário na Política de Privacidade nos 3 idiomas (`D6`) para cobrir também autenticação antes de ligar `AuthIdentityLookup:Enabled=true` em produção | Ativação | — | `npm.cmd run check:i18n` + `legal:docs:check` |

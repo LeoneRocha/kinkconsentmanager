@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
@@ -85,6 +86,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
     private const string L2Level = "L2";
 
     private readonly IOptionsMonitor<ChecklistSharingMultiTierCacheOptions>? _multiTierOptions;
+    private readonly IOptionsMonitor<MultiTierCacheOptions>? _unifiedMultiTierOptions;
     private readonly ChecklistSharingMultiTierCacheOptions? _staticMultiTierOptions;
     private readonly IConfiguration? _configuration;
     private readonly IOptions<ChecklistSharingCacheOptions>? _legacyOptions;
@@ -110,13 +112,15 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
         IConfiguration? configuration = null,
         IOptions<ChecklistSharingCacheOptions>? legacyOptions = null,
         IOptions<CacheConfigurationDto>? cacheConfiguration = null,
-        IAppLogger? logger = null)
+        IAppLogger? logger = null,
+        IOptionsMonitor<MultiTierCacheOptions>? unifiedMultiTierOptions = null)
     {
         _multiTierOptions = multiTierOptions ?? throw new ArgumentNullException(nameof(multiTierOptions));
         _configuration = configuration;
         _legacyOptions = legacyOptions;
         _cacheConfiguration = cacheConfiguration;
         _logger = logger;
+        _unifiedMultiTierOptions = unifiedMultiTierOptions;
     }
 
     private SharedChecklistMultiTierCacheConfigurationResolver(
@@ -184,9 +188,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             return DisabledByConfiguration();
         }
 
-        var multiTier = _multiTierOptions?.CurrentValue
-            ?? _staticMultiTierOptions
-            ?? new ChecklistSharingMultiTierCacheOptions();
+        var multiTier = ResolveEffectiveMultiTierOptions();
 
         if (!multiTier.Enabled)
         {
@@ -265,8 +267,140 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             return false;
         }
 
-        var sectionExists = _configuration.GetSection(ChecklistSharingMultiTierCacheOptions.SectionName).Exists();
-        return !sectionExists && _legacyOptions?.Value is not null;
+        var hasLegacyMultiTier = _configuration.GetSection(ChecklistSharingMultiTierCacheOptions.SectionName).Exists();
+        var hasUnifiedProfile = _configuration
+            .GetSection($"{MultiTierCacheOptions.SectionName}:Profiles:{MultiTierCacheProfileNames.ChecklistSharing}")
+            .Exists();
+        return !hasLegacyMultiTier && !hasUnifiedProfile && _legacyOptions?.Value is not null;
+    }
+
+    private ChecklistSharingMultiTierCacheOptions ResolveEffectiveMultiTierOptions()
+    {
+        if (_staticMultiTierOptions is not null)
+        {
+            return _staticMultiTierOptions;
+        }
+
+        var unified = _unifiedMultiTierOptions?.CurrentValue;
+        MultiTierCacheProfileOverrideOptions? unifiedProfile = null;
+        var hasUnifiedProfile = unified?.Profiles is not null
+            && unified.Profiles.TryGetValue(MultiTierCacheProfileNames.ChecklistSharing, out unifiedProfile)
+            && unifiedProfile is not null;
+
+        if (!hasUnifiedProfile)
+        {
+            return _multiTierOptions?.CurrentValue ?? new ChecklistSharingMultiTierCacheOptions();
+        }
+
+        var defaults = unified!.Defaults ?? new MultiTierCacheProfileOptions();
+        var merged = new ChecklistSharingMultiTierCacheOptions
+        {
+            Enabled = unifiedProfile!.Enabled ?? defaults.Enabled,
+            Protection = new SharedChecklistCacheProtectionOptions
+            {
+                Compression = unifiedProfile.Protection?.Compression ?? defaults.Protection.Compression,
+                MinBytesToCompress = unifiedProfile.Protection?.MinBytesToCompress ?? defaults.Protection.MinBytesToCompress,
+                CryptographyType = unifiedProfile.Protection?.CryptographyType ?? defaults.Protection.CryptographyType,
+                CryptographyKey = !string.IsNullOrWhiteSpace(unifiedProfile.Protection?.CryptographyKey)
+                    ? unifiedProfile.Protection.CryptographyKey
+                    : defaults.Protection.CryptographyKey
+            },
+            L1Memory = new SharedChecklistL1MemoryTierOptions
+            {
+                Enabled = unifiedProfile.L1Memory?.Enabled ?? defaults.L1Memory.Enabled,
+                ExpirationSeconds = unifiedProfile.L1Memory?.ExpirationSeconds ?? defaults.L1Memory.ExpirationSeconds
+            },
+            L2Distributed = new SharedChecklistL2DistributedTierOptions
+            {
+                Enabled = unifiedProfile.L2Distributed?.Enabled ?? defaults.L2Distributed.Enabled,
+                Provider = !string.IsNullOrWhiteSpace(unifiedProfile.L2Distributed?.Provider)
+                    ? unifiedProfile.L2Distributed.Provider
+                    : defaults.L2Distributed.Provider,
+                ExpirationSeconds = unifiedProfile.L2Distributed?.ExpirationSeconds ?? defaults.L2Distributed.ExpirationSeconds,
+                ReadTimeoutMilliseconds = unifiedProfile.L2Distributed?.ReadTimeoutMilliseconds ?? defaults.L2Distributed.ReadTimeoutMilliseconds,
+                WriteTimeoutMilliseconds = unifiedProfile.L2Distributed?.WriteTimeoutMilliseconds ?? defaults.L2Distributed.WriteTimeoutMilliseconds,
+                CircuitBreakerFailureThreshold = unifiedProfile.L2Distributed?.CircuitBreakerFailureThreshold ?? defaults.L2Distributed.CircuitBreakerFailureThreshold,
+                CircuitBreakerBreakDurationSeconds = unifiedProfile.L2Distributed?.CircuitBreakerBreakDurationSeconds ?? defaults.L2Distributed.CircuitBreakerBreakDurationSeconds
+            }
+        };
+
+        var legacySection = _configuration?.GetSection(ChecklistSharingMultiTierCacheOptions.SectionName);
+        if (legacySection is { } && legacySection.Exists())
+        {
+            ApplyLegacyOverrides(merged, legacySection);
+        }
+
+        return merged;
+    }
+
+    // D1: mantém suporte a variáveis de ambiente e testes legados ChecklistSharing:MultiTierCache:*
+    // aplicando apenas as chaves explicitamente presentes sobre o perfil unificado.
+    private static void ApplyLegacyOverrides(ChecklistSharingMultiTierCacheOptions target, IConfigurationSection legacySection)
+    {
+        if (bool.TryParse(legacySection["Enabled"], out var enabled))
+        {
+            target.Enabled = enabled;
+        }
+
+        var protection = legacySection.GetSection("Protection");
+        if (Enum.TryParse<ECompressionType>(protection["Compression"], ignoreCase: true, out var compression))
+        {
+            target.Protection.Compression = compression;
+        }
+        if (int.TryParse(protection["MinBytesToCompress"], out var minBytes))
+        {
+            target.Protection.MinBytesToCompress = minBytes;
+        }
+        if (Enum.TryParse<ECryptoServiceType>(protection["CryptographyType"], ignoreCase: true, out var cryptoType))
+        {
+            target.Protection.CryptographyType = cryptoType;
+        }
+        var legacyKey = protection["CryptographyKey"];
+        if (!string.IsNullOrWhiteSpace(legacyKey))
+        {
+            target.Protection.CryptographyKey = legacyKey;
+        }
+
+        var l1 = legacySection.GetSection("L1Memory");
+        if (bool.TryParse(l1["Enabled"], out var l1Enabled))
+        {
+            target.L1Memory.Enabled = l1Enabled;
+        }
+        if (int.TryParse(l1["ExpirationSeconds"], out var l1Exp))
+        {
+            target.L1Memory.ExpirationSeconds = l1Exp;
+        }
+
+        var l2 = legacySection.GetSection("L2Distributed");
+        if (bool.TryParse(l2["Enabled"], out var l2Enabled))
+        {
+            target.L2Distributed.Enabled = l2Enabled;
+        }
+        var l2Provider = l2["Provider"];
+        if (!string.IsNullOrWhiteSpace(l2Provider))
+        {
+            target.L2Distributed.Provider = l2Provider;
+        }
+        if (int.TryParse(l2["ExpirationSeconds"], out var l2Exp))
+        {
+            target.L2Distributed.ExpirationSeconds = l2Exp;
+        }
+        if (int.TryParse(l2["ReadTimeoutMilliseconds"], out var readTimeout))
+        {
+            target.L2Distributed.ReadTimeoutMilliseconds = readTimeout;
+        }
+        if (int.TryParse(l2["WriteTimeoutMilliseconds"], out var writeTimeout))
+        {
+            target.L2Distributed.WriteTimeoutMilliseconds = writeTimeout;
+        }
+        if (int.TryParse(l2["CircuitBreakerFailureThreshold"], out var cbThreshold))
+        {
+            target.L2Distributed.CircuitBreakerFailureThreshold = cbThreshold;
+        }
+        if (int.TryParse(l2["CircuitBreakerBreakDurationSeconds"], out var cbDuration))
+        {
+            target.L2Distributed.CircuitBreakerBreakDurationSeconds = cbDuration;
+        }
     }
 
     private ResolvedSharedChecklistMultiTierCacheConfig ResolveLegacyConfig()

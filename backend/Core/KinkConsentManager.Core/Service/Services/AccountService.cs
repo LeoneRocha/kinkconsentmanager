@@ -35,6 +35,7 @@ public sealed class AccountService : IAccountService
     private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCacheService;
+    private readonly IAuthIdentityCacheService? _authIdentityCache;
     private readonly ISmartCoreHubMapper? _mapper;
     private readonly TermsOfUseOptions _termsOptions;
     private readonly ITermsDocumentService? _termsDocuments;
@@ -70,6 +71,7 @@ public sealed class AccountService : IAccountService
         _acceptedTermRepository = persistence.AcceptedTermRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
         _sharedChecklistCacheService = persistence.SharedChecklistCacheService;
+        _authIdentityCache = persistence.AuthIdentityCache;
         _mapper = persistence.Mapper;
         _termsOptions = persistence.TermsOptions;
         _termsDocuments = persistence.TermsDocuments;
@@ -136,6 +138,13 @@ public sealed class AccountService : IAccountService
                 user.Id,
                 DateTime.UtcNow,
                 cancellationToken);
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    cancellationToken: CancellationToken.None);
+            }
 
             _logger.LogInfo(
                 "Password changed for UserKinkId {UserKinkId}. All active refresh tokens revoked.",
@@ -198,6 +207,12 @@ public sealed class AccountService : IAccountService
                 return reauthFailure;
             }
 
+            IReadOnlyList<UserKinkExternalLogin>? externalLinksBeforeDelete = null;
+            if (_authIdentityCache is not null)
+            {
+                externalLinksBeforeDelete = await _externalLoginRepository.ListByUserAsync(user.Id, cancellationToken);
+            }
+
             var shareTokens = await _userKinkRepository.HardDeleteWithCascadeAsync(user.Id, cancellationToken);
             foreach (var token in shareTokens.Where(t => t != Guid.Empty).Distinct())
             {
@@ -212,6 +227,17 @@ public sealed class AccountService : IAccountService
                         user.Id,
                         ex.GetType().Name);
                 }
+            }
+
+            if (_authIdentityCache is not null)
+            {
+                var externalKeys = externalLinksBeforeDelete?
+                    .Select(l => (l.Provider, l.ProviderSubjectHash));
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    externalKeys,
+                    CancellationToken.None);
             }
 
             _logger.LogInfo(

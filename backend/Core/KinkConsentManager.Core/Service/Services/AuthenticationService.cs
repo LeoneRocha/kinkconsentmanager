@@ -28,6 +28,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
 {
     private const int DefaultAccessTokenMinutes = 60;
     private const int DefaultRefreshTokenDays = 7;
+    private static readonly TimeSpan LastLoginUpdateThrottle = TimeSpan.FromMinutes(15);
 
     private static readonly Lazy<string> DummyPasswordHash = new(
         () => PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(Guid.NewGuid().ToString("N")),
@@ -35,6 +36,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
 
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
+    private readonly IAuthIdentityCacheService? _authIdentityCache;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly ITokenConfigurationDto _tokenConfig;
     private readonly IRefreshTokenCleanupScheduler _refreshTokenCleanupScheduler;
@@ -79,6 +81,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
 
         _userKinkRepository = persistence.UserKinkRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
+        _authIdentityCache = persistence.AuthIdentityCache;
         _transactionExecutor = persistence.TransactionExecutor;
         _jwtTokenService = security.JwtTokenService;
         _tokenConfig = security.TokenConfig;
@@ -211,7 +214,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
                 return await BuildValidationErrorResponseAsync<LoginResponseDto>(validationResult.Errors, cancellationToken);
             }
 
-            var user = await AuthenticateUserAsync(request.LoginOrEmail, request.Password, cancellationToken);
+            var (user, fromCache) = await AuthenticateUserForLoginAsync(request.LoginOrEmail, request.Password, cancellationToken);
             if (user is null)
             {
                 _logger.LogWarning("Authentication failed due to invalid credentials.");
@@ -238,14 +241,42 @@ public sealed partial class AuthenticationService : IAuthenticationService
                 ? parsedEmail
                 : null;
 
-            user.LastLoginAt = utcNow;
-            if (validatedEmail is not null)
+            var shouldUpdateLastLogin = !fromCache
+                || validatedEmail is not null
+                || !user.LastLoginAt.HasValue
+                || (utcNow - user.LastLoginAt.Value) >= LastLoginUpdateThrottle;
+
+            if (shouldUpdateLastLogin)
             {
-                _identityProtection.ApplyEmailPepper(user, validatedEmail);
+                var entityToUpdate = user;
+                if (fromCache)
+                {
+                    var tracked = await _userKinkRepository.GetByIdAsync(user.Id, cancellationToken);
+                    if (tracked is null || !tracked.IsActive)
+                    {
+                        return BuildUnauthorizedResponse<LoginResponseDto>(
+                            AuthenticationMessageKeys.InvalidCredentials,
+                            "Invalid login credentials.");
+                    }
+
+                    entityToUpdate = _identityProtection.HydrateLogin(tracked)!;
+                }
+
+                entityToUpdate.LastLoginAt = utcNow;
+                if (validatedEmail is not null)
+                {
+                    _identityProtection.ApplyEmailPepper(entityToUpdate, validatedEmail);
+                }
+
+                entityToUpdate.UpdateTimestamp();
+                await _userKinkRepository.UpdateAsync(entityToUpdate, cancellationToken);
+                user = entityToUpdate;
             }
 
-            user.UpdateTimestamp();
-            await _userKinkRepository.UpdateAsync(user, cancellationToken);
+            if (_authIdentityCache is not null && (!fromCache || shouldUpdateLastLogin))
+            {
+                await _authIdentityCache.SetPasswordIdentityAsync(user, cancellationToken);
+            }
 
             var (rawRefreshToken, refreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
             var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
@@ -485,6 +516,91 @@ public sealed partial class AuthenticationService : IAuthenticationService
             _logger.LogError(ex, "Error retrieving current UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkDto>();
         }
+    }
+
+    private async Task<(UserKink? User, bool FromCache)> AuthenticateUserForLoginAsync(
+        string loginOrEmail,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var (user, fromCache) = await FindUserForLoginAsync(loginOrEmail, cancellationToken);
+        if (user is null)
+        {
+            VerifyPassword(password, DummyPasswordHash.Value);
+            return (null, false);
+        }
+
+        if (!user.HasPassword)
+        {
+            VerifyPassword(password, DummyPasswordHash.Value);
+            return (null, false);
+        }
+
+        return VerifyPassword(password, user.PasswordHash!) ? (user, fromCache) : (null, false);
+    }
+
+    private async Task<(UserKink? User, bool FromCache)> FindUserForLoginAsync(
+        string loginOrEmail,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(loginOrEmail))
+        {
+            return (null, false);
+        }
+
+        var trimmed = loginOrEmail.Trim();
+
+        if (trimmed.Contains('@'))
+        {
+            if (!_identityProtection.TryParseEmail(trimmed, out var email))
+            {
+                return (null, false);
+            }
+
+            var pepperedHashes = _identityProtection.ComputePepperedEmailHashes(email!);
+            var legacyHash = _identityProtection.ComputeLegacyEmailHash(email!);
+            if (_authIdentityCache is not null)
+            {
+                foreach (var hash in pepperedHashes)
+                {
+                    var cached = await _authIdentityCache.TryGetByEmailHashAsync(hash, cancellationToken);
+                    if (cached is not null)
+                    {
+                        return (_identityProtection.HydrateLogin(cached), true);
+                    }
+                }
+
+                var cachedLegacy = await _authIdentityCache.TryGetByEmailHashAsync(legacyHash, cancellationToken);
+                if (cachedLegacy is not null)
+                {
+                    return (_identityProtection.HydrateLogin(cachedLegacy), true);
+                }
+            }
+
+            var dbByEmail = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
+            return (_identityProtection.HydrateLogin(dbByEmail), false);
+        }
+
+        var blindIndexes = _identityProtection.ComputeLoginBlindIndexes(trimmed);
+        if (blindIndexes.Count == 0)
+        {
+            return (null, false);
+        }
+
+        if (_authIdentityCache is not null)
+        {
+            foreach (var blindIndex in blindIndexes)
+            {
+                var cached = await _authIdentityCache.TryGetByLoginBlindIndexAsync(blindIndex, cancellationToken);
+                if (cached is not null)
+                {
+                    return (_identityProtection.HydrateLogin(cached), true);
+                }
+            }
+        }
+
+        var dbByLogin = await _userKinkRepository.GetByLoginBlindIndexesAsync(blindIndexes, cancellationToken);
+        return (_identityProtection.HydrateLogin(dbByLogin), false);
     }
 
     private async Task<UserKink?> AuthenticateUserAsync(

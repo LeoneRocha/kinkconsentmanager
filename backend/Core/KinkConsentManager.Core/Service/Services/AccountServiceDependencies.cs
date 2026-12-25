@@ -37,6 +37,9 @@ public sealed class AccountPersistenceDependencies
     /// <summary>Texto versionado dos Termos, usado para gravar idioma e hash no aceite (opcional em testes legados).</summary>
     public ITermsDocumentService? TermsDocuments { get; }
 
+    /// <summary>Cache multi-tier opcional de identidade na autenticação (invalidação pós-commit).</summary>
+    public IAuthIdentityCacheService? AuthIdentityCache { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AccountPersistenceDependencies"/>.
     /// </summary>
@@ -47,7 +50,8 @@ public sealed class AccountPersistenceDependencies
         IUserKinkAcceptedTermRepository? acceptedTermRepository = null,
         ISmartCoreHubMapper? mapper = null,
         IOptions<TermsOfUseOptions>? termsOptions = null,
-        ITermsDocumentService? termsDocuments = null)
+        ITermsDocumentService? termsDocuments = null,
+        IAuthIdentityCacheService? authIdentityCache = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
@@ -57,6 +61,7 @@ public sealed class AccountPersistenceDependencies
         Mapper = mapper;
         TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
         TermsDocuments = termsDocuments;
+        AuthIdentityCache = authIdentityCache;
     }
 }
 

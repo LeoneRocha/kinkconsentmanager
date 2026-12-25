@@ -63,6 +63,13 @@ public sealed partial class AuthenticationService
             user.Activate();
             ClearActivationToken(user);
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    cancellationToken: CancellationToken.None);
+            }
 
             _logger.LogInfo("UserKink account activated for ID {UserKinkId}.", user.Id);
 
@@ -210,6 +217,13 @@ public sealed partial class AuthenticationService
 
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
             await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(user.Id, utcNow, cancellationToken);
+            if (_authIdentityCache is not null)
+            {
+                await _authIdentityCache.InvalidateUserAsync(
+                    user.LoginBlindIndex,
+                    [user.EmailHashPeppered, user.EmailHash],
+                    cancellationToken: CancellationToken.None);
+            }
             await DispatchPasswordChangedConfirmationEmailAsync(
                 plainEmail,
                 user.Login,
