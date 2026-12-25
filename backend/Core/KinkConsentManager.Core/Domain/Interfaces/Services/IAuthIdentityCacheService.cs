@@ -26,7 +26,7 @@ public sealed record AuthIdentityCacheEntry(
 /// <summary>
 /// Serviço especializado de cache multi-tier (L1 + L2) para lookup de identidade na autenticação
 /// (login por senha e login externo Google/Microsoft), reutilizando <see cref="IResilientMultiTierCacheService"/>.
-/// Controlado pelo perfil <c>MultiTierCache:Profiles:AuthIdentityLookup</c> (desligado por padrão).
+/// Controlado pelo perfil <c>MultiTierCache:Profiles:AuthIdentityLookup</c> (ligado por padrão).
 /// </summary>
 public interface IAuthIdentityCacheService
 {
