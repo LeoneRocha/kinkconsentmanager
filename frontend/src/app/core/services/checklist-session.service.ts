@@ -86,6 +86,8 @@ export class ChecklistSessionService {
     if (this.autosave.syncError()) {
       return 'unsynced';
     }
+    // O que for confirmado aqui vale só para a sessão atual.
+    const session = this.auth.sessionVersion;
     const hadContent = this.checklistState.hasUserContent();
     if (hadContent) {
       const confirmed = await this.confirm({
@@ -102,18 +104,25 @@ export class ChecklistSessionService {
     const hasSeenAccount = hadContent && this.autosave.isAccountChecked();
     const reloadsBefore = this.autosave.accountReloadCount();
     let refusal: ReplaceRefusal | null = null;
-    const started = await this.startSession(versionType, async () => {
-      // Versão da conta que a pessoa viu; lida já com a trava, para o envio desta própria aba não contar como mudança
-      // alheia. Sem conteúdo na tela, ou com a conta recarregada depois da confirmação, ela não viu a atual.
-      const seenVersion =
-        hasSeenAccount && this.autosave.accountReloadCount() === reloadsBefore
-          ? this.autosave.remoteVersion()
-          : null;
-      refusal = await this.refuseReplace(seenVersion);
-      return refusal === null;
-    });
+    const started = await this.startSession(
+      versionType,
+      async () => {
+        // Versão da conta que a pessoa viu; lida já com a trava, para o envio desta própria aba não contar como mudança
+        // alheia. Sem conteúdo na tela, ou com a conta recarregada depois da confirmação, ela não viu a atual.
+        const seenVersion =
+          hasSeenAccount && this.autosave.accountReloadCount() === reloadsBefore
+            ? this.autosave.remoteVersion()
+            : null;
+        refusal = await this.refuseReplace(seenVersion);
+        return refusal === null;
+      },
+      session,
+    );
     if (started) {
       return 'started';
+    }
+    if (session !== this.auth.sessionVersion) {
+      return 'cancelled';
     }
     if (refusal === null) {
       return 'failed';
@@ -176,6 +185,7 @@ export class ChecklistSessionService {
   private async startSession(
     versionType: ChecklistVersionType,
     canReplace?: () => Promise<boolean>,
+    session: number = this.auth.sessionVersion,
   ): Promise<boolean> {
     // Só carrega o catálogo quando a edição muda; falha de carga não altera nada.
     const switching = versionType !== this.checklistState.versionType();
@@ -184,10 +194,14 @@ export class ChecklistSessionService {
       return false;
     }
     return this.autosave.runExclusive(async () => {
+      // Sessão trocada durante a confirmação ou a espera: nada de POST em nome da conta seguinte.
+      if (session !== this.auth.sessionVersion) {
+        return false;
+      }
       if (canReplace && !(await canReplace())) {
         return false;
       }
-      return this.replaceSession(versionType, targetSchema);
+      return session === this.auth.sessionVersion && this.replaceSession(versionType, targetSchema);
     });
   }
 
@@ -197,6 +211,7 @@ export class ChecklistSessionService {
     targetSchema: ChecklistSchema | null,
   ): Promise<boolean> {
     const mode = this.auth.isAuthenticated() ? 'online' : 'local';
+    const session = this.auth.sessionVersion;
     let created: CloudChecklistDto | null = null;
     if (mode === 'online') {
       try {
@@ -207,6 +222,10 @@ export class ChecklistSessionService {
           status: 'error',
           versionType,
         });
+        return false;
+      }
+      // Resposta de uma sessão encerrada: não toca no que está na tela.
+      if (session !== this.auth.sessionVersion) {
         return false;
       }
     }
@@ -247,7 +266,8 @@ export class ChecklistSessionService {
       return 'failed';
     }
     const newCount = this.countNewQuestions(completeSchema);
-    if (!(await this.confirmUpgrade(newCount))) {
+    const session = this.auth.sessionVersion;
+    if (!(await this.confirmUpgrade(newCount)) || session !== this.auth.sessionVersion) {
       return 'cancelled';
     }
 
@@ -299,11 +319,16 @@ export class ChecklistSessionService {
     const isUpgradeImport =
       currentVersion === ChecklistVersionType.Minimal &&
       draftVersion === ChecklistVersionType.Complete;
+    const session = this.auth.sessionVersion;
     if (isUpgradeImport && hasContent && !(await this.confirmImportUpgrade())) {
       return 'cancelled';
     }
     if (isDowngradeImport && !(await this.restartAsMinimal())) {
       return 'refused';
+    }
+    // Sessão trocada no diálogo ou na espera: o arquivo não entra nos dados da conta seguinte.
+    if (session !== this.auth.sessionVersion) {
+      return 'cancelled';
     }
     await this.checklistState.importDraftWithEdition(draft);
     if (isUpgradeImport) {

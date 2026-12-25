@@ -35,6 +35,8 @@ export interface ChecklistEncryptedAutosavePayload {
   readonly viewMode?: ChecklistViewMode;
   readonly activeCategoryIndex: number;
   readonly activeGroupUid?: string | null;
+  /** Conta dona das respostas; fica só dentro do conteúdo cifrado. Ausente = visitante. */
+  readonly ownerAccountId?: number;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
 }
 
@@ -127,6 +129,7 @@ export class ChecklistLocalAutosaveService {
       viewMode: this.checklistState.savedViewMode() ?? undefined,
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),
       activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
+      ownerAccountId: this.checklistState.ownerAccountId ?? undefined,
       answers: draft.answers,
     };
   }
@@ -155,6 +158,12 @@ export class ChecklistLocalAutosaveService {
       'local',
     );
     if (!stored) {
+      return null;
+    }
+    const owner = this.checklistState.ownerAccountId;
+    if (stored.ownerAccountId !== undefined && owner !== null && stored.ownerAccountId !== owner) {
+      // Rascunho de outra conta: descartado antes de chegar à memória, à comparação ou ao envio.
+      this.clear();
       return null;
     }
     // Edição primeiro: o catálogo certo precisa estar ativo antes do parse, senão as respostas só da Completa se perdem.
@@ -212,6 +221,9 @@ export class ChecklistLocalAutosaveService {
       return { restored: false, savedAt: null };
     }
 
+    // O visitante que reabre o rascunho de uma sessão expirada mantém o dono dele.
+    this.checklistState.ownerAccountId =
+      payload.ownerAccountId ?? this.checklistState.ownerAccountId;
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: payload.schemaVersion,
       formatVersion: payload.formatVersion,

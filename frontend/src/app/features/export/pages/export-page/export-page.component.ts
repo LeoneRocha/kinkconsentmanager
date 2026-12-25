@@ -794,8 +794,13 @@ export class ExportPageComponent implements OnInit {
 
   /** Recarrega o perfil do proprietário e aplica o padrão de inclusão, se o usuário ainda não decidiu. */
   private async refreshOwnerProfile(): Promise<UserProfileDto | null> {
+    const session = this.auth.sessionVersion;
     try {
       const profile = await firstValueFrom(this.profileApi.getProfile().pipe(take(1)));
+      // Perfil pedido por uma sessão encerrada não pode aparecer para a seguinte.
+      if (session !== this.auth.sessionVersion) {
+        return null;
+      }
       this.ownerProfile.set(profile);
       if (!this.hasUserTouchedExportProfileToggle) {
         this.includeProfileInExport.set(

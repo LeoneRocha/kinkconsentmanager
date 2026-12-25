@@ -3,10 +3,11 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   catchError,
+  defer,
   finalize,
   firstValueFrom,
-  mergeMap,
   map,
+  mergeMap,
   Observable,
   of,
   shareReplay,
@@ -51,6 +52,9 @@ export const AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1';
  * de ser considerada concluída sem sessão. Também limita a espera dos guards por `sessionReady`.
  */
 export const SESSION_RESTORE_TIMEOUT_MS = 8000;
+
+/** Nome da trava que serializa o refresh entre as abas do mesmo navegador. */
+export const SESSION_REFRESH_LOCK_NAME = 'kcm_session_refresh';
 
 const STALE_REFRESH_MESSAGE = 'Session refresh result discarded: session changed during refresh.';
 
@@ -119,6 +123,18 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return this.sessionEpoch;
   }
 
+  /**
+   * Avisa de forma síncrona qual conta vai assumir a sessão, antes de o novo usuário ficar visível ao app; se já há
+   * sessão, avisa na hora. Serve para descartar dados de outra conta antes de qualquer tela ou envio.
+   */
+  onSessionUser(listener: (userId: number) => void): void {
+    this.sessionUserListeners.push(listener);
+    const user = this.stateSignal().user;
+    if (user) {
+      listener(user.id);
+    }
+  }
+
   /** `true` quando a conta possui ao menos um dos papéis informados. */
   hasAnyRole(...roles: readonly AppRole[]): boolean {
     const current = this.roles();
@@ -129,6 +145,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   /** Época da sessão: muda em login, login externo, logout e limpeza da sessão, para invalidar trabalho em andamento. */
   private sessionEpoch = 0;
   private initSessionPromise: Promise<void> | null = null;
+  private readonly sessionUserListeners: ((userId: number) => void)[] = [];
 
   constructor() {
     super(INITIAL_AUTH_STATE);
@@ -390,40 +407,51 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     }
 
     const startedEpoch = this.sessionEpoch;
-    this.refreshInFlight$ = this.http
-      .post<ApiServiceResponse<LoginResponse>>(
-        this.buildAuthUrl('refresh'),
-        {},
-        { headers: this.buildLocaleHeaders(), withCredentials: true },
-      )
-      .pipe(
-        // O timeout vem antes do shareReplay: ao estourar, cancela o HTTP e o finalize zera o refreshInFlight$.
-        timeout({ first: SESSION_RESTORE_TIMEOUT_MS }),
-        map((response) => this.unwrapLoginResponse(response)),
-        mergeMap((loginData) => {
-          if (startedEpoch !== this.sessionEpoch) {
-            // Login/logout ocorreu durante o refresh: o resultado atrasado não pode autenticar.
-            return throwError(() => new Error(STALE_REFRESH_MESSAGE));
-          }
-          this.persistSessionState(loginData);
-          return of(loginData.accessToken);
-        }),
-        catchError((error: unknown) => {
-          if (startedEpoch !== this.sessionEpoch) {
-            // Erro atrasado de uma época antiga não pode apagar a sessão nova.
-            return throwError(() => error);
-          }
-          // Só 400/401/403 invalidam a dica; timeout, rede, 408, 429 e 5xx a preservam.
-          const rejected =
-            error instanceof HttpErrorResponse && SESSION_REJECTED_STATUSES.has(error.status);
-          this.clearLocalSession(rejected, rejected);
+    const request$ = defer(() =>
+      // Login/logout enquanto esperava a vez: não troca o cookie à toa.
+      startedEpoch === this.sessionEpoch
+        ? this.http.post<ApiServiceResponse<LoginResponse>>(
+            this.buildAuthUrl('refresh'),
+            {},
+            { headers: this.buildLocaleHeaders(), withCredentials: true },
+          )
+        : throwError(() => new Error(STALE_REFRESH_MESSAGE)),
+    ).pipe(
+      // O timeout cancela o HTTP e libera a trava; a espera pela vez não conta neste prazo.
+      timeout({ first: SESSION_RESTORE_TIMEOUT_MS }),
+    );
+    this.refreshInFlight$ = this.withCrossTabLock(request$).pipe(
+      map((response) => this.unwrapLoginResponse(response)),
+      mergeMap((loginData) => {
+        if (startedEpoch !== this.sessionEpoch) {
+          // Login/logout ocorreu durante o refresh: o resultado atrasado não pode autenticar.
+          return throwError(() => new Error(STALE_REFRESH_MESSAGE));
+        }
+        const currentUser = this.stateSignal().user;
+        if (currentUser !== null && currentUser.id !== loginData.user.id) {
+          // Outra aba entrou com outra conta: a requisição pendente desta não pode ser repetida com o token dela.
+          this.clearLocalSession(false, true);
+          return throwError(() => new Error(STALE_REFRESH_MESSAGE));
+        }
+        this.persistSessionState(loginData);
+        return of(loginData.accessToken);
+      }),
+      catchError((error: unknown) => {
+        if (startedEpoch !== this.sessionEpoch) {
+          // Erro atrasado de uma época antiga não pode apagar a sessão nova.
           return throwError(() => error);
-        }),
-        finalize(() => {
-          this.refreshInFlight$ = null;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+        }
+        // Só 400/401/403 invalidam a dica; timeout, rede, 408, 429 e 5xx a preservam.
+        const rejected =
+          error instanceof HttpErrorResponse && SESSION_REJECTED_STATUSES.has(error.status);
+        this.clearLocalSession(rejected, rejected);
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
 
     return this.refreshInFlight$;
   }
@@ -442,11 +470,46 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.setState({ errorMessage: null });
   }
 
+  /**
+   * Executa `request$` com exclusividade entre as abas (`navigator.locks`), para o cookie rotativo não ser usado por
+   * duas ao mesmo tempo. Sem suporte, ou se a vez não chegar no prazo (aba congelada), segue sem a trava.
+   */
+  private withCrossTabLock<T>(request$: Observable<T>): Observable<T> {
+    const locks = globalThis.navigator?.locks;
+    if (!locks) {
+      return request$;
+    }
+
+    return new Observable<T>((subscriber) => {
+      const waiting = new AbortController();
+      const limit = setTimeout(() => waiting.abort(), SESSION_RESTORE_TIMEOUT_MS);
+      let isRunning = false;
+      const run = (): Promise<void> =>
+        new Promise<void>((release) => {
+          isRunning = true;
+          clearTimeout(limit);
+          subscriber.add(release);
+          subscriber.add(request$.subscribe(subscriber));
+        });
+
+      locks.request(SESSION_REFRESH_LOCK_NAME, { signal: waiting.signal }, run).catch(() => {
+        if (!isRunning && !subscriber.closed) {
+          void run();
+        }
+      });
+
+      return () => clearTimeout(limit);
+    });
+  }
+
   private hasSessionHint(): boolean {
     return this.storage.convenience.local.getBoolean(SESSION_HINT_STORAGE_KEY) === true;
   }
 
   private persistSessionState(loginData: LoginResponse): void {
+    for (const listener of this.sessionUserListeners) {
+      listener(loginData.user.id);
+    }
     this.purgeLegacyPersistedSession();
     this.storage.convenience.local.setBoolean(SESSION_HINT_STORAGE_KEY, true);
     this.sessionReadySignal.set(true);

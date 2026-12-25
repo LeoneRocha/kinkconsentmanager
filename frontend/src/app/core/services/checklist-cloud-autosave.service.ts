@@ -320,19 +320,22 @@ export class ChecklistCloudAutosaveService {
    * Exclui de forma idempotente o registro remoto em `DELETE /api/v1/checklists/current`.
    */
   async deleteRemote(timeoutMs?: number): Promise<boolean> {
+    const session = this.auth.sessionVersion;
     try {
       const request: Observable<boolean> = this.cloudApi.deleteCurrentChecklist();
       await firstValueFrom(
         timeoutMs === undefined ? request : request.pipe(timeout({ first: timeoutMs })),
       );
+      if (this.isStale(session)) {
+        return false;
+      }
       this.remoteVersionSignal.set(null);
       this.syncErrorSignal.set(false);
       this.hasUnappliedRemoteAnswersSignal.set(false);
       this.clearShareState();
       return true;
     } catch {
-      this.syncErrorSignal.set(true);
-      return false;
+      return this.failUnlessStale(session);
     }
   }
 
@@ -346,15 +349,18 @@ export class ChecklistCloudAutosaveService {
       'expiresPreset' | 'expiresAtUtc' | 'includeProfile' | 'allowPartnerExport'
     >,
   ): Promise<boolean> {
+    const session = this.auth.sessionVersion;
     try {
       const share = await firstValueFrom(this.cloudApi.generateShareToken(regenerate, options));
+      if (this.isStale(session)) {
+        return false;
+      }
       this.isServerCompletedSignal.set(true);
       this.applyShareDto(share);
       this.syncErrorSignal.set(false);
       return true;
     } catch {
-      this.syncErrorSignal.set(true);
-      return false;
+      return this.failUnlessStale(session);
     }
   }
 
@@ -362,14 +368,17 @@ export class ChecklistCloudAutosaveService {
    * Atualiza rótulo/expiração do link ativo (plano pago).
    */
   async updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Promise<boolean> {
+    const session = this.auth.sessionVersion;
     try {
       const share = await firstValueFrom(this.cloudApi.updateShareMetadata(payload));
+      if (this.isStale(session)) {
+        return false;
+      }
       this.applyShareDto(share);
       this.syncErrorSignal.set(false);
       return true;
     } catch {
-      this.syncErrorSignal.set(true);
-      return false;
+      return this.failUnlessStale(session);
     }
   }
 
@@ -377,8 +386,12 @@ export class ChecklistCloudAutosaveService {
    * Revoga o compartilhamento on-line e limpa os sinais locais de token.
    */
   async revokeShareToken(): Promise<boolean> {
+    const session = this.auth.sessionVersion;
     try {
       await firstValueFrom(this.cloudApi.revokeShareToken());
+      if (this.isStale(session)) {
+        return false;
+      }
       this.isShareEnabledSignal.set(false);
       this.shareTokenSignal.set(null);
       this.sharedAtUtcSignal.set(null);
@@ -389,8 +402,7 @@ export class ChecklistCloudAutosaveService {
       this.syncErrorSignal.set(false);
       return true;
     } catch {
-      this.syncErrorSignal.set(true);
-      return false;
+      return this.failUnlessStale(session);
     }
   }
 
@@ -434,11 +446,13 @@ export class ChecklistCloudAutosaveService {
     this.hasUnappliedRemoteAnswersSignal.set(false);
 
     try {
-      const remotePromise = firstValueFrom(
-        this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
-      );
-      const localDraft = await this.readPendingAnonymousDraft();
-      const remote = await remotePromise;
+      // Juntas: a falha da consulta não fica sem tratamento enquanto o rascunho é lido.
+      const [remote, localDraft] = await Promise.all([
+        firstValueFrom(
+          this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+        ),
+        this.readPendingAnonymousDraft(),
+      ]);
       this.assertSameSession(session);
 
       if (!remote) {
@@ -463,6 +477,14 @@ export class ChecklistCloudAutosaveService {
         this.isRestoringSignal.set(false);
       }
     }
+  }
+
+  /** Resultado de uma chamada que falhou: só marca erro se a sessão que a fez ainda é a atual. */
+  private failUnlessStale(session: number): boolean {
+    if (!this.isStale(session)) {
+      this.syncErrorSignal.set(true);
+    }
+    return false;
   }
 
   /** Indica que a sessão em que o trabalho começou já terminou. */
@@ -843,7 +865,9 @@ export class ChecklistCloudAutosaveService {
       }
       return null;
     } catch {
-      this.syncErrorSignal.set(true);
+      if (!this.isStale(session)) {
+        this.syncErrorSignal.set(true);
+      }
       return null;
     }
   }

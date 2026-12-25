@@ -360,6 +360,12 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       .filter((group) => group.items.length > 0);
   });
 
+  /**
+   * Conta a que pertencem as respostas em memória e o rascunho local (`null` = visitante). Não muda com a sessão
+   * expirada; só a limpeza de saída ou a entrada de outra conta a troca.
+   */
+  ownerAccountId: number | null = null;
+
   /** Inicia com o estado vazio e hidrata as preferências de navegação persistidas. */
   constructor() {
     super(createInitialChecklistState());

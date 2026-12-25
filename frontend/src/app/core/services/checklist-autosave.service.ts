@@ -169,6 +169,7 @@ export class ChecklistAutosaveService {
 
   /** Agenda o salvamento on-line com debounce sempre que o estado muda e o autosave está ativo. */
   constructor() {
+    this.auth.onSessionUser((userId) => this.claimChecklistData(userId));
     effect(() => {
       const running = this.isRunningSignal();
       const online = this.isOnlineMode();
@@ -283,7 +284,8 @@ export class ChecklistAutosaveService {
    * Executa o salvamento imediato no destino correspondente ao modo de sessão ativo.
    */
   async saveNow(options?: { readonly forceOverwrite?: boolean }): Promise<boolean> {
-    if (this.isSavingSignal()) {
+    // Com a consulta em curso ainda não se sabe o que a conta tem.
+    if (this.isSavingSignal() || (this.isOnlineMode() && this.isRestoringRemote())) {
       return false;
     }
     return this.runExclusive(() => this.persistCurrent(options));
@@ -390,6 +392,7 @@ export class ChecklistAutosaveService {
     this.stop();
     this.checklistState.resetAllAnswers();
     this.checklistState.clearStartModeConfirmation();
+    this.checklistState.ownerAccountId = null;
     this.localAutosave.clear();
     this.cloudAutosave.resetSessionState();
     this.localAutosave.resetRestoreAttempt();
@@ -400,23 +403,47 @@ export class ChecklistAutosaveService {
   }
 
   /**
+   * A conta informada vai assumir a sessão. Respostas e rascunho de outra conta são descartados antes de qualquer tela,
+   * comparação ou envio; os de visitante passam a ser dela, e os dela própria ficam como estão.
+   */
+  private claimChecklistData(userId: number): void {
+    const owner = this.checklistState.ownerAccountId;
+    if (owner !== null && owner !== userId) {
+      this.checklistState.resetAllAnswers();
+      this.checklistState.clearStartModeConfirmation();
+      this.localAutosave.clear();
+      this.localAutosave.resetRestoreAttempt();
+      this.cloudAutosave.resetSessionState();
+      this.lastAutosavedAtSignal.set(null);
+      this.markCurrentAsSaved();
+    }
+    this.checklistState.ownerAccountId = userId;
+  }
+
+  /**
    * "Limpar tudo": espera o envio em voo (ou a restauração), exclui o registro da conta e só então apaga as respostas em
    * memória e o rascunho local, tudo sob a mesma trava, para nada recriar o que foi excluído.
    * @returns `false` quando não foi possível garantir a exclusão; nesse caso as respostas continuam em memória.
    */
   async clearAutosave(): Promise<boolean> {
+    const session = this.auth.sessionVersion;
     this.clearDebounceTimer();
-    if (this.isBusy() && !(await this.waitForIdle())) {
+    if (this.isBusy() && !(await this.waitForIdle(session))) {
       return false;
     }
 
     return this.runExclusive(async () => {
+      // A sessão mudou enquanto esperava a vez: o registro agora pode ser de outra conta.
+      if (session !== this.auth.sessionVersion) {
+        return false;
+      }
       if (this.isOnlineMode()) {
         if (!(await this.cloudAutosave.deleteRemote(CLEAR_WAIT_MS))) {
           return false;
         }
       } else {
         this.cloudAutosave.resetSessionState();
+        this.checklistState.ownerAccountId = null;
       }
       this.checklistState.resetAllAnswers();
       this.localAutosave.clear();
@@ -431,8 +458,10 @@ export class ChecklistAutosaveService {
     return this.activeRun !== null || this.isRestoringRemote();
   }
 
-  /** Espera a trava e a restauração ficarem livres, até `CLEAR_WAIT_MS`; `false` quando o limite vence. */
-  private async waitForIdle(): Promise<boolean> {
+  /**
+   * Espera a trava e a restauração ficarem livres, até `CLEAR_WAIT_MS`; `false` quando o limite vence ou a sessão muda.
+   */
+  private async waitForIdle(session: number): Promise<boolean> {
     let expired = false;
     let handle: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<boolean>((resolve) => {
@@ -442,10 +471,10 @@ export class ChecklistAutosaveService {
       }, CLEAR_WAIT_MS);
     });
     const idle = (async (): Promise<boolean> => {
-      while (!expired && this.isBusy()) {
+      while (!expired && session === this.auth.sessionVersion && this.isBusy()) {
         await (this.activeRun?.catch(() => undefined) ?? this.cloudAutosave.restore());
       }
-      return !expired;
+      return !expired && session === this.auth.sessionVersion;
     })();
     try {
       return await Promise.race([idle, limit]);
