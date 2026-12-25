@@ -27,6 +27,30 @@ export const ROLE_PAIR_MAP = Object.freeze({
 /** Grupos de ordenação (`ChecklistOrderGroupType`); no catálogo, só como número. */
 export const ORDER_GROUP_MAP = Object.freeze({ multiple_choice: 0, scale_choice: 1 });
 
+/** Nomes de ícone aceitos no catálogo (`CHECKLIST_ICON_NAMES`, em `core/models/checklist-icon.model.ts`). */
+export const ICON_NAMES = Object.freeze([
+  'give',
+  'receive',
+  'dominant',
+  'submissive',
+  'leash',
+  'collar-leash',
+  'flogger',
+  'kneeling',
+  'kneeling-open',
+  'self',
+  'partner',
+  'shield',
+  'care',
+  'medical',
+  'mind',
+  'link',
+  'tools',
+  'camera',
+  'timer',
+  'eye',
+]);
+
 /** Papéis de participante. */
 export const PARTICIPANT_ROLE_MAP = Object.freeze({
   top: 0,

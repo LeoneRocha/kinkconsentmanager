@@ -36,20 +36,15 @@
     gap: 0.625rem;
   }
 
+  // Sem fundo: o ícone é só o desenho, na cor do tema, no painel ativo e no outro.
   &__icon {
     display: grid;
     place-items: center;
     flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: v.$radius-sm;
-    background-color: v.$accent-soft;
-    color: v.$text-primary;
-  }
-
-  &__panel--active &__icon {
-    background-color: v.$accent-primary;
-    color: v.$on-accent;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: v.$accent-text;
+    font-size: 1.375rem;
   }
 
   &__names {
@@ -284,9 +279,9 @@
   }
 
   .qf-scales__icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    font-size: 1.25rem;
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.625rem;
   }
 
   .qf-scales__role {

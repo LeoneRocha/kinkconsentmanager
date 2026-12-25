@@ -1,0 +1,68 @@
+:host {
+  display: inline-grid;
+  place-items: center;
+}
+
+// O desenho vem do arquivo SVG como máscara; a cor é a do texto (`currentColor`), para seguir o tema,
+// e as partes com `opacity` no arquivo viram tons mais claros dela.
+.role-icon__shape {
+  display: block;
+  width: 1.75em;
+  height: 1.75em;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+
+  &[data-role-icon='give'] {
+    mask-image: url('./icons/give.svg');
+  }
+
+  &[data-role-icon='receive'] {
+    mask-image: url('./icons/receive.svg');
+  }
+
+  &[data-role-icon='dominant'] {
+    mask-image: url('./icons/dominant.svg');
+  }
+
+  &[data-role-icon='submissive'] {
+    mask-image: url('./icons/submissive.svg');
+  }
+
+  &[data-role-icon='leash'] {
+    mask-image: url('./icons/leash.svg');
+  }
+
+  &[data-role-icon='collar-leash'] {
+    mask-image: url('./icons/collar-leash.svg');
+  }
+
+  &[data-role-icon='flogger'] {
+    mask-image: url('./icons/flogger.svg');
+  }
+
+  &[data-role-icon='kneeling'] {
+    mask-image: url('./icons/kneeling.svg');
+  }
+
+  &[data-role-icon='kneeling-open'] {
+    mask-image: url('./icons/kneeling-open.svg');
+  }
+
+  &[data-role-icon='self'] {
+    mask-image: url('./icons/self.svg');
+  }
+
+  &[data-role-icon='partner'] {
+    mask-image: url('./icons/partner.svg');
+  }
+}
+
+// Alto contraste do sistema: sem isto o fundo seria trocado e o desenho sumiria.
+@media (forced-colors: active) {
+  .role-icon__shape {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+}

@@ -60,6 +60,8 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 
 #### Painel e escolha da edição
 
+No Preenchimento Rápido, cada papel tem um ícone na cor do tema. O ícone vem do grupo de perguntas, e uma pergunta pode ter o seu próprio. Algumas perguntas de escolha e texto, como safeword, cuidados posteriores e alergias, também mostram um ícone ao lado do título.
+
 A barra de progresso mostra onde a pessoa está: recua ao voltar, enquanto o número de respondidas não muda.
 
 Com conta, o modo de preenchimento é salvo junto das respostas: o escolhido mais recentemente vale nos outros aparelhos. Nas perguntas de escolha única, clicar de novo na opção marcada desmarca (no Preenchimento Rápido, também). O sistema de safeword e a proteção e saúde sexual aceitam mais de uma opção, por exemplo uma palavra e um sinal não verbal.

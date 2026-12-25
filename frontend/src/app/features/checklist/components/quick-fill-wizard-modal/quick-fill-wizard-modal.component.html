@@ -102,6 +102,9 @@
           </button>
         </div>
         <div class="quick-fill__current-title">
+          @if (activeStep.icon; as icon) {
+            <app-role-icon class="quick-fill__current-icon" [name]="icon" />
+          }
           <span class="quick-fill__current-item" [attr.title]="activeStep.itemLabel">
             {{ activeStep.itemLabel }}
           </span>

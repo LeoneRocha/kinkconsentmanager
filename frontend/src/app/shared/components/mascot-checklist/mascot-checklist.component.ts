@@ -8,7 +8,7 @@ let nextInstanceId = 0;
 @Component({
   selector: 'app-mascot-checklist',
   imports: [SchemaTranslatePipe],
-  templateUrl: './mascot-checklist.component.html',
+  templateUrl: './mascot-checklist.component.svg',
   styleUrl: './mascot-checklist.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,4 +1,5 @@
 export * from './checklist-schema.model';
+export * from './checklist-icon.model';
 export * from './checklist-catalog.raw.model';
 export * from './checklist-options.helpers';
 export * from './checklist-answer.model';

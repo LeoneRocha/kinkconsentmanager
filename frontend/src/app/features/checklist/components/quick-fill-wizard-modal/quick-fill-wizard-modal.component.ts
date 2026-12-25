@@ -60,6 +60,7 @@ import {
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
 import { OptOutTextDrafts } from '../../../../core/utils/opt-out-text-drafts';
+import { RoleIconComponent } from '../role-icon';
 import {
   QUICK_FILL_PRIMARY_KEYS,
   QUICK_FILL_SECONDARY_KEYS,
@@ -137,6 +138,7 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
     OptOutChoicesComponent,
     QuickFillScalePanelsComponent,
     ReviewOnVisibleDirective,
+    RoleIconComponent,
   ],
   templateUrl: './quick-fill-wizard-modal.component.html',
   styleUrl: './quick-fill-wizard-modal.component.scss',

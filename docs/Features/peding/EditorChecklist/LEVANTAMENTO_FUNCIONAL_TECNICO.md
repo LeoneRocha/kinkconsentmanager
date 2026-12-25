@@ -36,7 +36,7 @@ Esta feature evolui a plataforma para **modelos dinâmicos no banco de dados**, 
 
 ---
 
-## 2. Decisões Arquiteturais e de Negócio (`EC-D01` a `EC-D20`)
+## 2. Decisões Arquiteturais e de Negócio (`EC-D01` a `EC-D22`)
 
 | ID | Decisão | Escopo |
 |---|---|---|
@@ -60,6 +60,8 @@ Esta feature evolui a plataforma para **modelos dinâmicos no banco de dados**, 
 | **EC-D18** | **Regra do `0` e validação de `AUTH_REQUIRED_ROUTE_URLS`:** incluir `/manager` e `/checklist/editor` em `AUTH_REQUIRED_ROUTE_URLS` para redirecionar automaticamente ao expirar sessão/logout. | FE |
 | **EC-D19** | **Padrão 4+1, `OnPush`, i18n 3 idiomas (`pt-BR`/`en-US`/`es-ES`) e testes Jest/NUnit.** | BE + FE |
 | **EC-D20** | **Proteção de concorrência otimista (`Version`)** em `ChecklistTemplate` para evitar sobrescrita silenciosa entre abas ou edições simultâneas. | BE + FE |
+| **EC-D21** | **Ordem dos grupos por tipo de resposta.** Todo grupo grava `orderGroup` (0 escolha e texto, 1 escala), que ordena antes do `order` (§5.1.1). | BE + FE |
+| **EC-D22** | **Ícones por grupo e por pergunta.** `icons` do grupo é o padrão; a pergunta pode ter o seu. Só nomes da lista aceita (§5.1.1). | BE + FE |
 
 ---
 
@@ -171,6 +173,7 @@ Observe que a **primeira pergunta** foi herdada do template (`origin: 0`, manten
       "id": "grp_safety_health",
       "order": 1,
       "orderGroup": 0,
+      "icons": null,
       "defaultDualRole": false,
       "rolePairId": 0,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -220,6 +223,34 @@ Observe que a **primeira pergunta** foi herdada do template (`origin: 0`, manten
   ]
 }
 ```
+
+### 5.1.1 `orderGroup` e `icons` (catálogo `3.1`, já entregues na Mínima e na Completa)
+
+Definição do PO em `2026-12-24`. O editor grava os dois campos no mesmo formato do catálogo base; descrição do que já funciona em [ARCHITECTURE.md §5.8](../../../ARCHITECTURE.md) e no [Preenchimento Rápido](../../PreenchimentoRapidoDarReceber/README.md).
+
+```json
+{
+  "id": "grp_impact_play",
+  "orderGroup": 1,
+  "icons": { "primary": "give", "secondary": "receive" },
+  "items": [
+    { "id": "item_flogger", "type": 3 },
+    { "id": "item_leash_walk", "type": 3, "icons": { "primary": "leash", "secondary": "collar-leash" } }
+  ]
+}
+```
+
+| Campo | Onde | Valores | Regra |
+| --- | --- | --- | --- |
+| `orderGroup` | Grupo, obrigatório | 0 escolha e texto, 1 escala | Calculado pelo tipo das perguntas (com alguma escala é 1). Grupos 0 aparecem antes dos 1; dentro de cada valor, no `UserCustom`, vale o `order` |
+| `icons` | Grupo, obrigatório | Objeto ou `null` | Ícone padrão das perguntas do grupo. Escala com dois papéis exige `primary` e `secondary`; com um papel, `primary`. Escolha e texto podem usar `null` |
+| `icons` | Pergunta, opcional | Objeto | Ícone próprio da pergunta. Só é gravado quando difere do grupo; para usar o do grupo, o campo é omitido, nunca `null` |
+
+- **Qual ícone aparece, por papel:** o da pergunta; se ela não definir, o do grupo; se nenhum definir, o do par de papéis (`rolePairId`), só na escala.
+- **Pergunta que troca o `rolePairId` do grupo:** não herda o ícone do grupo; usa o seu próprio ou o do novo par.
+- **Pergunta sem dois papéis em grupo com dois ícones:** não herda, porque cada ícone representa um papel. Usa o seu ou, na escala, o genérico (`self`).
+- **Nomes aceitos:** `give`, `receive`, `dominant`, `submissive`, `leash`, `collar-leash`, `flogger`, `kneeling`, `kneeling-open`, `self`, `partner`, `shield`, `care`, `medical`, `mind`, `link`, `tools`, `camera`, `timer`, `eye`. A pessoa escolhe de uma lista; não há envio de arquivo nem URL.
+- **Desenhos:** SVG com fundo transparente; a cor vem do tema e não é gravada no JSON.
 
 ### 5.2 `TranslationsJson` e Integração com `ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md`
 

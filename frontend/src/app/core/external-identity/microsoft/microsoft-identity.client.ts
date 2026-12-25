@@ -27,14 +27,8 @@ export const MICROSOFT_NAVIGATION_HANDLER = new InjectionToken<(url: string) => 
   },
 );
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-const MICROSOFT_SQUARES: ReadonlyArray<{ x: string; y: string; fill: string }> = [
-  { x: '1', y: '1', fill: '#F25022' },
-  { x: '11', y: '1', fill: '#7FBA00' },
-  { x: '1', y: '11', fill: '#00A4EF' },
-  { x: '11', y: '11', fill: '#FFB900' },
-];
+/** Logo oficial da Microsoft (4 quadrados). */
+const MICROSOFT_LOGO_URL = '/assets/icons/microsoft-logo.svg';
 
 /** Remove barras finais sem regex para evitar backtracking superlinear. */
 function trimTrailingSlashes(value: string): string {
@@ -133,27 +127,19 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
     button.style.cursor = 'pointer';
     button.style.boxSizing = 'border-box';
 
-    const svg = doc.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '20');
-    svg.setAttribute('height', '20');
-    svg.setAttribute('viewBox', '0 0 21 21');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.flexShrink = '0';
-
-    for (const square of MICROSOFT_SQUARES) {
-      const rect = doc.createElementNS(SVG_NS, 'rect');
-      rect.setAttribute('x', square.x);
-      rect.setAttribute('y', square.y);
-      rect.setAttribute('width', '9');
-      rect.setAttribute('height', '9');
-      rect.setAttribute('fill', square.fill);
-      svg.appendChild(rect);
-    }
+    // Decorativo: o nome acessível fica no botão.
+    const logo = doc.createElement('img');
+    logo.src = MICROSOFT_LOGO_URL;
+    logo.alt = '';
+    logo.width = 20;
+    logo.height = 20;
+    logo.setAttribute('aria-hidden', 'true');
+    logo.style.flexShrink = '0';
 
     const span = doc.createElement('span');
     span.textContent = labelText;
 
-    button.appendChild(svg);
+    button.appendChild(logo);
     button.appendChild(span);
 
     const onClick = (): void => {

@@ -31,6 +31,7 @@ import {
   rolePairToLegacyKey,
   scaleLevelToLegacyKey,
 } from '../models/enums';
+import { ChecklistOrderGroupType } from '../models/enums/checklist-order-group-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 
 const STATIC_REQUEST: ChecklistCatalogRequest = { version: '1.1.0', source: 'static' };
@@ -413,6 +414,69 @@ describe('ChecklistCatalogService', () => {
       declared.groups.map((group) => group.orderGroup),
     );
     expect(new Set(inferred.groups.map((group) => group.orderGroup))).toEqual(new Set([0, 1]));
+  });
+
+  // Cenário: catálogo real da Completa.
+  // Objetivo: ler os ícones como estão no arquivo; todo grupo de escala tem os seus.
+  it('should read the icons of every group from the real catalog', () => {
+    // Arrange / Act
+    const { groups } = normalizeChecklistCatalog(rawCompleteCatalog);
+    const rawIcons = new Map(
+      rawCompleteCatalog.groups.map((group) => [group.id, group.icons ?? undefined]),
+    );
+    const scaleGroups = groups.filter(
+      (group) => group.orderGroup === ChecklistOrderGroupType.ScaleChoice,
+    );
+
+    // Assert
+    for (const group of groups) {
+      expect(group.icons).toEqual(rawIcons.get(group.id));
+    }
+    expect(scaleGroups.length).toBeGreaterThan(0);
+    expect(scaleGroups.every((group) => group.icons !== undefined)).toBe(true);
+  });
+
+  // Cenário: uma pergunta com ícone próprio, outra com nome desconhecido e outra com `null`.
+  // Objetivo: ler só o nome conhecido; as demais ficam sem o campo e usam o do grupo.
+  it('should normalize the icons of a question', () => {
+    // Arrange
+    const values = [{ primary: 'leash' }, { primary: 'unknown' }, null];
+    const raw = {
+      ...rawCompleteCatalog,
+      groups: rawCompleteCatalog.groups.map((group) => ({
+        ...group,
+        items: group.items.map((item, index) => ({ ...item, icons: values[index] })),
+      })),
+    };
+
+    // Act
+    const [first, second, third] = normalizeChecklistCatalog(raw).groups[0].items;
+
+    // Assert
+    expect(first.icons).toEqual({ primary: 'leash' });
+    expect(second).not.toHaveProperty('icons');
+    expect(third).not.toHaveProperty('icons');
+  });
+
+  // Cenário: grupos sem `icons`, com `null`, com nome desconhecido e com só um nome válido.
+  // Objetivo: ignorar o que não é conhecido, sem recusar o catálogo.
+  it.each([
+    [undefined, undefined],
+    [null, undefined],
+    [{ primary: 'unknown' }, undefined],
+    [{ primary: 'give', secondary: 'unknown' }, { primary: 'give' }],
+  ])('should normalize icons %j to %j', (icons, expected) => {
+    // Arrange
+    const raw = {
+      ...rawCompleteCatalog,
+      groups: rawCompleteCatalog.groups.map((group) => ({ ...group, icons })),
+    };
+
+    // Act
+    const { groups } = normalizeChecklistCatalog(raw);
+
+    // Assert
+    expect(groups[0].icons).toEqual(expected);
   });
 
   it('should keep the questions that only exist in the Complete catalog out of the Minimal catalog', () => {

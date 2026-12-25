@@ -183,6 +183,7 @@ export class ChecklistEditorStateService {
 - [ ] Visitante não acessa `/checklist/editor` (redirecionado para `/signin`).
 - [ ] Hub exibe cota (`X/1` Free, `X/3` Paid), modelos disponíveis por categoria e opção "Criar do zero".
 - [ ] Clone mantém `legacyId` dos itens herdados; adição cria UID v4 + `legacyId` minificado e `origin = 1`.
+- [ ] `orderGroup` recalculado ao mudar as perguntas do grupo; ícone escolhido no grupo e, se a pessoa quiser, em cada pergunta, com "Usar o do grupo" como padrão ([levantamento, §5.1.1](../LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 - [ ] Perguntas e opções limitadas a `100` chars usando `CHECKLIST_EDITOR_VALIDATION_RULES` (`ui-validation-rules.json`).
 - [ ] Cores das escalas editáveis via ícone `fa-palette` com contraste WCAG automático e botão "Restaurar padrão".
 - [ ] `DeleteAccountPanelComponent` limpa rascunhos locais e estado do editor (`R-GOV-ACCOUNT-DELETION`).

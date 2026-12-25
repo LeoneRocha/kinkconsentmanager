@@ -241,6 +241,43 @@ describe('QuickFillWizardModalComponent', () => {
     expect(infoButton()).toBeNull();
   });
 
+  // Cenário: pergunta de escolha em grupo sem ícone e, depois, em grupo com ícone.
+  // Objetivo: o ícone aparece antes do título só quando o catálogo define um.
+  it('should show the icon next to the title of a choice question only when declared', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const icon = (): Element | null =>
+      hostEl.querySelector('.quick-fill__current-title [data-role-icon]');
+    const [safety, ...others] = MOCK_GROUPS;
+    const withoutIcon = icon();
+
+    // Act
+    await setBaseInputs({ groups: [{ ...safety, icons: { primary: 'dominant' } }, ...others] });
+
+    // Assert
+    expect(withoutIcon).toBeNull();
+    expect(icon()?.getAttribute('data-role-icon')).toBe('dominant');
+    expect(icon()?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // Cenário: a pergunta e o grupo dela definem ícones diferentes.
+  // Objetivo: o título mostra o da pergunta.
+  it('should show the question icon instead of the group one next to the title', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const [safety, ...others] = MOCK_GROUPS;
+    const items = safety.items.map((item) => ({ ...item, icons: { primary: 'leash' } as const }));
+
+    // Act
+    await setBaseInputs({
+      groups: [{ ...safety, items, icons: { primary: 'dominant' } }, ...others],
+    });
+
+    // Assert
+    const icon = hostEl.querySelector('.quick-fill__current-title [data-role-icon]');
+    expect(icon?.getAttribute('data-role-icon')).toBe('leash');
+  });
+
   // Cenário: Preenchimento de escolha única, múltipla escolha (com Outro) e texto restrito no Preenchimento Rápido.
   // Objetivo: Emitir answerChange corretamente para opções e manter Próximo verde quando o item atual está respondido.
   it('should support single_choice, multiple_choice with Other, and restricted_text inputs', async () => {

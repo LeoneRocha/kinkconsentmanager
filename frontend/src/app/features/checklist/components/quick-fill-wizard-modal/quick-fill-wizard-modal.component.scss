@@ -196,6 +196,13 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     min-width: 0;
   }
 
+  &__current-icon {
+    flex: none;
+    margin-inline-end: 0.25rem;
+    color: v.$accent-text;
+    font-size: 1.125rem;
+  }
+
   // Alvo de toque inteiro sem aumentar a altura do cartão.
   &__info-btn {
     flex: none;

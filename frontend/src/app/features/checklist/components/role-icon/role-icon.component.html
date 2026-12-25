@@ -1,0 +1,5 @@
+@if (fontIcon(); as icon) {
+  <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+} @else {
+  <span class="role-icon__shape" aria-hidden="true" [attr.data-role-icon]="name()"></span>
+}

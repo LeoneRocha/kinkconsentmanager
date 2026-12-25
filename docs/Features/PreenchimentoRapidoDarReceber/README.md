@@ -167,6 +167,59 @@ Cada grupo do catálogo passa a declarar o **grupo de ordenação**, no campo `o
 - **Editor de checklist (futuro):** todo grupo salvo precisa do `orderGroup`; arrastar um grupo só muda a posição dentro do mesmo valor. Regras nos [planos do editor](../peding/EditorChecklist/PLANO_IMPLEMENTACAO_FRONTEND.md).
 - **Sem impacto nas respostas:** UIDs, `schemaVersion` (`3.1`) e formato das respostas são os mesmos; não há migration.
 
+## Atualização: ícones dos papéis
+
+Pedido do PO em `2026-12-24`, a partir de quadros de referência. Os ícones dos dois lados passam a ser desenhos próprios, em SVG com três tons, a partir das referências (o protótipo mostra os antigos):
+
+| Papel | Desenho | Antes |
+| --- | --- | --- |
+| Dar | Pessoa em pé estendendo um objeto | Mão com coração |
+| Receber | Pessoa em pé com as mãos abertas | Pessoa com raios |
+| Dominante | Chicote | Coroa |
+| Submisso(a/e) | Coleira com elo | Corrente |
+
+- Componente `role-icon` (4+1, `OnPush`): um `name` por papel. Cada desenho é um arquivo em `role-icon/icons/`, aplicado como máscara CSS. Os ícones próprios de perguntas (`shield`, `camera` etc.) usam a fonte de ícones.
+- "Em Mim" (também o papel único) é uma pessoa de braços abertos; "Em Parceiro(a/e)", duas figuras iguais num anel. **Figuras de pessoas são sempre neutras:** sem roupa, cabelo ou corpo que indique gênero, e iguais entre si.
+- **Dar e Receber não indicam submissão:** quem recebe uma prática não é necessariamente submisso(a/e). Por isso o par padrão são pessoas em pé. As variantes `flogger` (mão com chicote de tiras) e `kneeling` (figura ajoelhada) ficam para perguntas de dominação e submissão; `kneeling-open` (ajoelhada de peito aberto) está disponível, sem uso.
+- São decorativos (`aria-hidden`): o nome do papel e a frase continuam em texto. A cor vem do tema.
+- Sem quadro colorido atrás: fundo transparente e desenho na cor de destaque do tema, nos dois lados; a borda é que indica o lado ativo. Área de 40px, e 48px no tamanho completo.
+- **Quem escolhe o ícone é o catálogo**, por grupo, no campo `icons`:
+
+```json
+"icons": { "primary": "give", "secondary": "receive" }
+```
+
+| Grupo | `icons` |
+| --- | --- |
+| Escala com dois papéis | `primary` e `secondary`, um por papel |
+| Escala com um papel (Grupo, exibição e voyeurismo) | só `primary` |
+| Escolha e texto | `null`; com `primary` (no grupo ou na pergunta), o ícone aparece ao lado do título da pergunta |
+
+- **Ícone próprio da pergunta:** o mesmo campo `icons`, opcional, dentro da pergunta. Vale o dela; o papel que ela não definir usa o do grupo, que é o padrão. Pergunta sem dois papéis não herda de grupo com dois ícones. Sem ícone próprio, o campo é omitido, nunca `null`. Só escala de dois papéis usa `secondary`.
+- **Para mudar um ícone:** edite o JSON e rode `npm.cmd run catalog:uids`; não é preciso alterar testes. Pergunta ou grupo que existe na Mínima e na Completa muda nos dois arquivos, porque a Mínima tem de ser idêntica dentro da Completa.
+
+```json
+{ "id": "item_safeword_system", "icons": { "primary": "shield" } }
+```
+
+| Pergunta | Ícone | Edição |
+| --- | --- | --- |
+| `item_safeword_system` | `shield` | Mínima e Completa |
+| `item_aftercare_preferences` | `care` | Mínima e Completa |
+| `item_medical_allergies` | `medical` | Mínima e Completa |
+| `item_psychological_triggers` | `mind` | Mínima e Completa |
+| `item_bondage_materials` | `link` | Mínima e Completa |
+| `item_impact_tools` | `tools` | Mínima e Completa |
+| `item_collar_leash` | `leash` e `collar-leash` | Mínima e Completa |
+| `item_ds_dynamic`, `item_consensual_discipline` | `flogger` e `kneeling` | Mínima e Completa |
+| `item_slave_training` | `flogger` e `kneeling` | Completa |
+| `item_photos_videos` | `camera` | Completa |
+| `item_bondage_duration` | `timer` | Completa |
+| `item_voyeurism` | `eye` | Completa |
+
+- Nomes aceitos: `give`, `receive`, `dominant`, `submissive`, `leash` (mão com guia), `collar-leash` (coleira com guia), `flogger`, `kneeling`, `kneeling-open`, `self`, `partner`, `shield`, `care`, `medical`, `mind`, `link`, `tools`, `camera`, `timer`, `eye`. Os dois com guia são usados em `item_collar_leash`. Para criar outro: nome em `CHECKLIST_ICON_NAMES` e no script do catálogo e, no componente `role-icon`, um glifo em `FONT_ICONS` ou um arquivo em `role-icon/icons/` com regra no SCSS.
+- `npm.cmd run catalog:uids` preenche o campo que faltar e recusa nome desconhecido.
+
 ## Testes
 
 - **Ordem dos grupos:** escolha antes de escala nas duas edições e nos três idiomas; as quatro edições no ordenador; campo ausente ou inválido; paridade do enum e dos catálogos entre frontend e backend.
@@ -198,3 +251,4 @@ Cada grupo do catálogo passa a declarar o **grupo de ordenação**, no campo `o
 | 13 | Correções do QA no navegador | ✅ |
 | 14 | Recusa marcada com a cor do tema nas perguntas de texto | ✅ |
 | 15 | Ordem dos grupos por tipo de resposta (`orderGroup`) | ✅ |
+| 16 | Ícones de Dar, Receber, Dominante e Submisso(a/e) | ✅ |

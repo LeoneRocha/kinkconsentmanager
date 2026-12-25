@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { CHECKLIST_ICON_NAMES } from '../../checklist-icon.model';
 import { ChecklistItemOriginType } from '../checklist-item-origin-type';
 import { ChecklistOptOutType } from '../checklist-opt-out-type';
 import { ChecklistOrderGroupType } from '../checklist-order-group-type';
@@ -163,6 +164,18 @@ describe('enum parity FE x BE (orderGroup, numeric only)', () => {
     expect(csMembers).toEqual({ MultipleChoice: 0, ScaleChoice: 1 });
     expect(tsMembers).toEqual(csMembers);
     expect(map).toEqual({ multiple_choice: 0, scale_choice: 1 });
+  });
+});
+
+describe('icon names parity app x catalog script', () => {
+  it('should accept in the script the same icon names as the app', () => {
+    // Cenário: a lista de ícones do script do catálogo e a do app.
+    // Objetivo: o script nunca aceita ou recusa um nome diferente do que a tela conhece.
+    // Arrange / Act
+    const { ICON_NAMES } = enumMaps as { ICON_NAMES: readonly string[] };
+
+    // Assert
+    expect([...ICON_NAMES]).toEqual([...CHECKLIST_ICON_NAMES]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { ChecklistIcons } from './checklist-icon.model';
 import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
 import { ChecklistOrderGroupType } from './enums/checklist-order-group-type';
 import { ChecklistParticipantRoleType } from './enums/checklist-participant-role-type';
@@ -73,6 +74,8 @@ export interface ItemDefinition {
   readonly type: ChecklistQuestionType;
   readonly dualRole?: boolean;
   readonly rolePairId?: ChecklistRolePairType;
+  /** Ícones próprios da pergunta; o que faltar vem do grupo. */
+  readonly icons?: ChecklistIcons;
   readonly scaleRef?: string;
   readonly scales?: readonly ScaleOption[];
   readonly options?: readonly ChoiceOptionDefinition[];
@@ -89,6 +92,8 @@ export interface GroupDefinition {
   readonly order: number;
   /** Grupo de ordenação: ordena antes do `orderLanguage` e do `order`; o normalizador sempre preenche. */
   readonly orderGroup?: ChecklistOrderGroupType;
+  /** Ícones definidos no catálogo; ausente quando o grupo não tem nenhum. */
+  readonly icons?: ChecklistIcons;
   readonly defaultDualRole: boolean;
   readonly rolePairId: ChecklistRolePairType;
   readonly participantRoles?: readonly ChecklistParticipantRoleType[];

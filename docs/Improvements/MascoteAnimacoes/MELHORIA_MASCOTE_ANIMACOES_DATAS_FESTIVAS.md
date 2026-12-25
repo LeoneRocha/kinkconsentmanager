@@ -40,7 +40,7 @@ Hoje, nessas datas, muda só a frase: a figura continua a mesma. As versões tem
 
 ### Regras herdadas do loading animado
 
-- Só SVG inline e CSS. Sem bibliotecas novas (Lottie, GSAP etc.) e sem imagens externas.
+- Só SVG e CSS, com o desenho em `nome.component.svg` (`PROJECT_GUIDELINES.md`, §4.2.1). Sem bibliotecas novas (Lottie, GSAP etc.) e sem imagens externas.
 - Animar só `transform`, `opacity` e `stroke-dashoffset`, com `transform-origin` correto.
 - Respeitar `prefers-reduced-motion` e `html.app-reduced-motion`: figura parada no estado final.
 - Fundo transparente, legível nos temas claro e escuro.
@@ -127,7 +127,7 @@ Regras aprovadas pelo PO (D10):
 
 ## Plano do arquiteto para B3 (20/12/2026)
 
-- **Componente:** `app-mascot-checklist` (`MascotChecklistComponent`) em `frontend/src/app/shared/components/mascot-checklist/`, com `.ts`, `.html` (SVG inline, como o `app-mascot`), `.scss`, `.spec.ts` e `index.ts`. `OnPush`, sem serviço injetado, sem `pose` e sem `@switch`.
+- **Componente:** `app-mascot-checklist` (`MascotChecklistComponent`) em `frontend/src/app/shared/components/mascot-checklist/`, com `.ts`, `.component.svg` (como o `app-mascot`; até `2026-12-24` era `.html`), `.scss`, `.spec.ts` e `index.ts`. `OnPush`, sem serviço injetado, sem `pose` e sem `@switch`.
 - **Inputs:** `size` (vira `--mascot-size`, mesmo `clamp()` padrão do `app-mascot`) e `animated` (padrão `true`; com `false`, figura parada no estado final).
 - **Gradiente:** id único por instância (`app-mascot-checklist-g-N`). O id fixo do protótipo colidiria entre instâncias.
 - **Movimento reduzido:** mixin `still` em `:host-context(html.app-reduced-motion)` e em `@media (prefers-reduced-motion: reduce)`. O estado base dos checks é "marcado" (`stroke-dashoffset: 0`) e a animação parte do traço apagado, para os checks nunca sumirem sem animação.

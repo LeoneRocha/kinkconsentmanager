@@ -8,7 +8,8 @@ import {
   input,
   output,
 } from '@angular/core';
-import { ScaleId } from '../../../../core/models';
+import { ChecklistIconName, ScaleId } from '../../../../core/models';
+import { RoleIconComponent } from '../role-icon';
 import { ScaleField } from '../../utils/quick-fill-steps';
 
 /** Opção da escala, já traduzida. */
@@ -25,7 +26,7 @@ export interface QuickFillRoleModel {
   readonly field: ScaleField;
   readonly label: string;
   readonly phrase?: string;
-  readonly icon: string;
+  readonly icon: ChecklistIconName;
   /** Tecla de cada opção, na ordem da escala. */
   readonly keys: readonly string[];
   /** Escala marcada; o 0 é válido, ausência é `undefined`. */
@@ -76,6 +77,7 @@ function isHidden(element: Element, root: Element): boolean {
 /** Os lados ("Dar" e "Receber") de uma pergunta de escala do Preenchimento Rápido; só apresentação. */
 @Component({
   selector: 'app-quick-fill-scale-panels',
+  imports: [RoleIconComponent],
   templateUrl: './quick-fill-scale-panels.component.html',
   styleUrl: './quick-fill-scale-panels.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

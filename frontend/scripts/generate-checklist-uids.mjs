@@ -24,6 +24,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
 import {
+  ICON_NAMES,
   ORDER_GROUP_MAP,
   ORIGIN_MAP,
   PARTICIPANT_ROLE_MAP,
@@ -237,6 +238,46 @@ function expectedOrderGroup(items) {
     : ORDER_GROUP_MAP.multiple_choice;
 }
 
+/** Ícones iniciais de um grupo de escala novo, pelo par de papéis. */
+const DEFAULT_SCALE_ICONS = {
+  [ROLE_PAIR_MAP.general]: { primary: 'self' },
+  [ROLE_PAIR_MAP.giving_receiving]: { primary: 'give', secondary: 'receive' },
+  [ROLE_PAIR_MAP.dominant_submissive]: { primary: 'dominant', secondary: 'submissive' },
+  [ROLE_PAIR_MAP.self_partner]: { primary: 'self', secondary: 'partner' },
+};
+
+/** Ícones do grupo: os declarados (`null` é "sem ícone") ou, se faltar o campo, os iniciais do tipo do grupo. */
+function groupIcons(icons, orderGroup, rolePairId) {
+  if (icons !== undefined) return icons;
+  return orderGroup === ORDER_GROUP_MAP.scale_choice ? DEFAULT_SCALE_ICONS[rolePairId] : null;
+}
+
+/** Acusa ícones inválidos: chave ou nome desconhecido, objeto vazio, papel sem ícone ou ícone sem papel e `null` em pergunta. */
+function validateGroupIcons(group) {
+  for (const node of [group, ...group.items]) {
+    const entries = Object.entries(node.icons ?? {});
+    if (node.icons && entries.length === 0) problems.push(`${node.id}: icons must not be empty`);
+    for (const [key, name] of entries) {
+      if (key !== 'primary' && key !== 'secondary')
+        problems.push(`${node.id}: unknown icons key "${key}"`);
+      if (!ICON_NAMES.includes(name)) problems.push(`${node.id}: unknown icon "${name}"`);
+    }
+  }
+  for (const item of group.items) {
+    const hasTwoRoles =
+      item.type === QUESTION_TYPE_MAP.scale_matrix && (item.dualRole ?? group.defaultDualRole);
+    if (item.icons && !item.icons.primary && !hasTwoRoles)
+      problems.push(`${item.id}: questions without two roles must declare icons.primary`);
+    if (item.icons?.secondary && !hasTwoRoles)
+      problems.push(`${item.id}: icons.secondary requires a question with two roles`);
+    if (item.icons === null) problems.push(`${item.id}: omit icons instead of using null`);
+  }
+  const { primary, secondary } = group.icons ?? {};
+  if (group.orderGroup !== ORDER_GROUP_MAP.scale_choice) return;
+  if (!primary || (group.defaultDualRole && !secondary))
+    problems.push(`${group.id}: scale groups must declare the icon of each role`);
+}
+
 /** Retorna uma cópia do catálogo com UIDs (`versionType` é gravado só na raiz), `languageStringKey`, ordem, origem e elegibilidade ao perfil. */
 function enrichCatalog(source, versionType) {
   const catalog = normalizeEnums(source);
@@ -289,14 +330,16 @@ function enrichCatalog(source, versionType) {
       items: _items,
       id,
       order,
-      orderGroup,
+      orderGroup = expectedOrderGroup(items),
+      icons,
       ...groupRest
     } = group;
     return {
       groupUid,
       id,
       order,
-      orderGroup: orderGroup ?? expectedOrderGroup(items),
+      orderGroup,
+      icons: groupIcons(icons, orderGroup, group.rolePairId),
       ...groupRest,
       languageStringKey: group.id,
       origin: ORIGIN_BASE,
@@ -338,6 +381,7 @@ function validateCatalog(catalog) {
   };
   for (const group of catalog.groups) {
     counts.groups++;
+    validateGroupIcons(group);
     if (group.orderGroup !== expectedOrderGroup(group.items))
       problems.push(`${group.id}: orderGroup ${group.orderGroup} does not match its questions`);
     track(group.groupUid, group.id);

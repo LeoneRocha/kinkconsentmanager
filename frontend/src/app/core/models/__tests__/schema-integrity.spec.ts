@@ -13,6 +13,7 @@ import {
   ChecklistSchema,
   ChoiceOptionDefinition,
 } from '../checklist-schema.model';
+import { isChecklistIconName } from '../checklist-icon.model';
 import { resolveOrderedChoiceOptions } from '../checklist-options.helpers';
 import {
   ChecklistItemOriginType,
@@ -295,6 +296,7 @@ describe('Checklist Schema & i18n Integrity', () => {
       expect(Object.keys(group).sort()).toEqual([
         'defaultDualRole',
         'groupUid',
+        'icons',
         'id',
         'items',
         'languageStringKey',
@@ -305,6 +307,15 @@ describe('Checklist Schema & i18n Integrity', () => {
         'rolePairId',
       ]);
     }
+  });
+
+  // Cenário: ícones declarados pelos grupos do arquivo.
+  // Objetivo: só nomes conhecidos.
+  it('should declare only known icon names in the groups', () => {
+    const names = schema.groups.flatMap((group) => Object.values(group.icons ?? {}));
+
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every(isChecklistIconName)).toBe(true);
   });
 
   it('should ensure every item has valid QuestionType, unique ID, groupId, participantRoles, and required properties', () => {
@@ -326,6 +337,7 @@ describe('Checklist Schema & i18n Integrity', () => {
       'options',
       'allowOtherOption',
       'maxLength',
+      'icons',
     ]);
 
     const seenItemIds = new Set<string>();
@@ -351,6 +363,7 @@ describe('Checklist Schema & i18n Integrity', () => {
         for (const key of Object.keys(item)) {
           expect(allowedItemKeys.has(key)).toBe(true);
         }
+        expect(Object.values(item.icons ?? {}).every(isChecklistIconName)).toBe(true);
 
         if (item.dualRole !== undefined) {
           expect(typeof item.dualRole).toBe('boolean');

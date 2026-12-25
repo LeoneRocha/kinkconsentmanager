@@ -22,7 +22,7 @@ let nextInstanceId = 0;
 @Component({
   selector: 'app-mascot',
   imports: [SchemaTranslatePipe],
-  templateUrl: './app-mascot.component.html',
+  templateUrl: './app-mascot.component.svg',
   styleUrl: './app-mascot.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

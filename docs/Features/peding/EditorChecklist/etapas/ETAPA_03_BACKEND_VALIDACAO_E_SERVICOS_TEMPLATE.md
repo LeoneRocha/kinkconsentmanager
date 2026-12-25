@@ -185,6 +185,7 @@ if (!string.IsNullOrEmpty(trimmedLabel) && trimmedLabel.Length > opts.MaxQuestio
 
 - [ ] `ChecklistTemplatePlanLimitValidatorTests`: `Free` (0/1 passa, 1/1 falha), `Paid` (2/3 passa, 3/3 falha).
 - [ ] `UpsertChecklistTemplateRequestValidatorTests`: pergunta/opção com 100 chars passa; 101 chars falha com `QuestionTextTooLong` / `OptionTextTooLong`; cor `#XYZ` falha.
+- [ ] `orderGroup` e `icons` (grupo e pergunta): ausente, incoerente com as perguntas, nome fora da lista e ícone faltando em grupo de dois papéis são recusados ([plano, §4.4](../PLANO_IMPLEMENTACAO_BACKEND.md)).
 - [ ] `LegacyIdGeneratorTests`: acentos (`"Amarração & Cordas!"` -> `"item_amarracao_cordas"`), colisão gera `_2`, título vazio cai em fallback de UID.
 - [ ] `ChecklistTemplateServiceTests`: isolamento estrito de `UserCustom` por `OwnerUserKinkId`.
 - **Comandos (em `backend/`):**

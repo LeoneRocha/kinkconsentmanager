@@ -439,7 +439,20 @@ public sealed partial class UpsertChecklistTemplateRequestValidator : AbstractVa
 }
 ```
 
-*(Na Etapa 03, incluir também validação de UIDs `^group_`, `^question_`, `^option_`, unicidade de `order`, `orderGroup` (0 ou 1) presente e coerente com os tipos das perguntas do grupo, existência de `Options` quando `type` for `SingleChoice (0)` ou `MultipleChoice (1)` sem `allowOtherOption`, e atribuição explícita de `ErrorCode` e `MessageKey` via `ValidationFailure`.)*
+*(Na Etapa 03, incluir também validação de UIDs `^group_`, `^question_`, `^option_`, unicidade de `order`, `orderGroup` (0 ou 1) presente e coerente com os tipos das perguntas do grupo, `icons` conforme §4.4, existência de `Options` quando `type` for `SingleChoice (0)` ou `MultipleChoice (1)` sem `allowOtherOption`, e atribuição explícita de `ErrorCode` e `MessageKey` via `ValidationFailure`.)*
+
+---
+
+### 4.4 Validação de `orderGroup` e `icons`
+
+Contrato e regras no [levantamento, §5.1.1](./LEVANTAMENTO_FUNCIONAL_TECNICO.md). Hoje o `ChecklistCatalogParser` lê `orderGroup` (`ChecklistSchemaGroupDefinition.OrderGroup`) e ignora `icons`, porque o backend não desenha nada. Ao salvar um checklist do editor, a API passa a validar:
+
+- **`orderGroup`:** 0 ou 1 (`ChecklistOrderGroupType`), presente em todo grupo e coerente com as perguntas. Valor incoerente é recusado, não corrigido em silêncio.
+- **`icons` do grupo:** presente, objeto ou `null`. Grupo de escala exige `primary`, e também `secondary` quando `defaultDualRole` é verdadeiro.
+- **`icons` da pergunta:** opcional e nunca `null` (sem ícone próprio, o campo é omitido). Quando existe, exige `primary`; na escala de dois papéis, basta um dos dois. `secondary` só é aceito na escala de dois papéis. Chave desconhecida é recusada.
+- **Nomes:** só os da lista aceita, com comparação exata. A lista fica em uma constante única no domínio, com teste de paridade contra `CHECKLIST_ICON_NAMES` do frontend. URL, HTML ou nome de arquivo são recusados.
+- **Erros:** `ErrorCode` e `MessageKey` próprios nos três `.resx`, sem ecoar o valor recebido.
+- **Clone:** copia os dois campos como estão. Sem coluna nova nem migration: ficam dentro do `SchemaJson`.
 
 ---
 

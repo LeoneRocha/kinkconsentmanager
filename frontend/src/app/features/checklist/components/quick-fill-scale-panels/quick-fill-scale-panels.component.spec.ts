@@ -13,14 +13,14 @@ const PRIMARY: QuickFillRoleModel = {
   field: 'primaryScale',
   label: 'Giving',
   phrase: 'I do it',
-  icon: 'fa-hand-holding-heart',
+  icon: 'give',
   keys: ['1', '2'],
 };
 const SECONDARY: QuickFillRoleModel = {
   field: 'secondaryScale',
   label: 'Receiving',
   phrase: 'Done to me',
-  icon: 'fa-person-rays',
+  icon: 'receive',
   keys: ['Q', 'W'],
 };
 const MODEL: QuickFillScalePanelsModel = {
@@ -237,7 +237,7 @@ describe('QuickFillScalePanelsComponent', () => {
     // Assert
     expect(phrases).toEqual(['I do it', 'Done to me']);
     expect(icons.map((icon) => icon?.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
-    expect(icons[0]?.querySelector('i')?.classList).toContain('fa-hand-holding-heart');
-    expect(icons[1]?.querySelector('i')?.classList).toContain('fa-person-rays');
+    expect(icons[0]?.querySelector('[data-role-icon="give"]')).not.toBeNull();
+    expect(icons[1]?.querySelector('[data-role-icon="receive"]')).not.toBeNull();
   });
 });

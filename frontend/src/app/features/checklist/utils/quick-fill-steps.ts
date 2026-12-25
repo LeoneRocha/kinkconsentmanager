@@ -1,4 +1,6 @@
 import {
+  ChecklistIconName,
+  ChecklistIcons,
   GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
@@ -24,7 +26,7 @@ export interface QuickFillStepRole {
   readonly field: ScaleField;
   readonly label: string;
   readonly phrase?: string;
-  readonly icon: string;
+  readonly icon: ChecklistIconName;
 }
 
 /** Passo do preenchimento rápido: um por pergunta. */
@@ -40,16 +42,36 @@ export interface QuickFillStep {
   readonly itemType: ChecklistQuestionType;
   /** Um ou dois papéis nas perguntas de escala; vazio nas demais. */
   readonly roles: readonly QuickFillStepRole[];
+  /** Ícone da pergunta sem escala, dela ou do grupo, quando o catálogo define um. */
+  readonly icon?: ChecklistIconName;
 }
 
-const SINGLE_ROLE_ICON = 'fa-user';
+const SINGLE_ROLE_ICON: ChecklistIconName = 'self';
 
-const ROLE_PAIR_ICONS: Readonly<Record<ChecklistRolePairType, readonly [string, string]>> = {
+/** Ícones usados quando o catálogo não os define, ou quando a pergunta troca o par do grupo. */
+const ROLE_PAIR_ICONS: Readonly<
+  Record<ChecklistRolePairType, readonly [ChecklistIconName, ChecklistIconName]>
+> = {
   [ChecklistRolePairType.General]: [SINGLE_ROLE_ICON, SINGLE_ROLE_ICON],
-  [ChecklistRolePairType.GivingReceiving]: ['fa-hand-holding-heart', 'fa-person-rays'],
-  [ChecklistRolePairType.DominantSubmissive]: ['fa-crown', 'fa-link'],
-  [ChecklistRolePairType.SelfPartner]: ['fa-user', 'fa-user-group'],
+  [ChecklistRolePairType.GivingReceiving]: ['give', 'receive'],
+  [ChecklistRolePairType.DominantSubmissive]: ['dominant', 'submissive'],
+  [ChecklistRolePairType.SelfPartner]: ['self', 'partner'],
 };
+
+/** Ícones do grupo que a pergunta herda: nenhum quando ela troca o par de papéis. */
+function inheritedIcons(group: GroupDefinition, item: ItemDefinition): ChecklistIcons {
+  const samePair = (item.rolePairId ?? group.rolePairId) === group.rolePairId;
+  return (samePair ? group.icons : undefined) ?? {};
+}
+
+/** Ícone único da pergunta: o dela ou o do grupo; com dois ícones no grupo, cada um é de um papel e não serve aqui. */
+function resolveSingleIcon(
+  group: GroupDefinition,
+  item: ItemDefinition,
+): ChecklistIconName | undefined {
+  const inherited = inheritedIcons(group, item);
+  return item.icons?.primary ?? (inherited.secondary ? undefined : inherited.primary);
+}
 
 /** Papéis da pergunta de escala: os dois do par, ou um só com o título genérico. */
 function buildRoles(
@@ -59,22 +81,24 @@ function buildRoles(
   singleRoleLabel: string,
 ): readonly QuickFillStepRole[] {
   if (!isDualRoleScaleItem(group, item)) {
-    return [{ field: 'primaryScale', label: singleRoleLabel, icon: SINGLE_ROLE_ICON }];
+    const icon = resolveSingleIcon(group, item) ?? SINGLE_ROLE_ICON;
+    return [{ field: 'primaryScale', label: singleRoleLabel, icon }];
   }
   const labels: ResolvedRolePairLabels = getItemRoleLabels(group, item, texts);
+  const icons = { ...inheritedIcons(group, item), ...item.icons };
   const [primaryIcon, secondaryIcon] = ROLE_PAIR_ICONS[item.rolePairId ?? group.rolePairId];
   return [
     {
       field: 'primaryScale',
       label: labels.primary,
       phrase: labels.primaryPhrase,
-      icon: primaryIcon,
+      icon: icons.primary ?? primaryIcon,
     },
     {
       field: 'secondaryScale',
       label: labels.secondary ?? labels.primary,
       phrase: labels.secondaryPhrase,
-      icon: secondaryIcon,
+      icon: icons.secondary ?? secondaryIcon,
     },
   ];
 }
@@ -103,6 +127,10 @@ export function buildQuickFillSteps(
           item.type === ChecklistQuestionType.ScaleMatrix
             ? buildRoles(group, item, texts, singleRoleLabel)
             : [],
+        icon:
+          item.type === ChecklistQuestionType.ScaleMatrix
+            ? undefined
+            : resolveSingleIcon(group, item),
       });
     }
   }

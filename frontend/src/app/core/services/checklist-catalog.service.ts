@@ -10,6 +10,7 @@ import {
   RawChoiceOptionDefinition,
   RawEnumValue,
   RawGroupDefinition,
+  RawIcons,
   RawItemDefinition,
   RawScaleOption,
 } from '../models/checklist-catalog.raw.model';
@@ -26,6 +27,7 @@ import {
   parseRolePair,
   parseScaleLevel,
 } from '../models/enums';
+import { ChecklistIcons, isChecklistIconName } from '../models/checklist-icon.model';
 import {
   ChecklistSchema,
   ChoiceOptionDefinition,
@@ -258,14 +260,17 @@ function normalizeItem(
     scales,
     rolePairId: rawRolePairId,
     participantRoles: rawParticipantRoles,
+    icons: rawIcons,
     ...rest
   } = raw;
+  const icons = normalizeIcons(rawIcons);
   const rolePairId = normalizeRolePair(rawRolePairId);
   const participantRoles = normalizeParticipantRoles(rawParticipantRoles);
   const normalized: ItemDefinition = {
     ...rest,
     type,
     ...(rolePairId !== undefined ? { rolePairId } : {}),
+    ...(icons ? { icons } : {}),
     ...(participantRoles ? { participantRoles } : {}),
     questionUid,
     groupUid,
@@ -307,6 +312,15 @@ function normalizeOrderGroup(
     : ChecklistOrderGroupType.MultipleChoice;
 }
 
+/** Lê os ícones do grupo ou da pergunta, ignorando nomes desconhecidos; sem nenhum válido devolve `undefined`. */
+function normalizeIcons(raw: RawIcons | null | undefined): ChecklistIcons | undefined {
+  const primary = isChecklistIconName(raw?.primary) ? raw.primary : undefined;
+  const secondary = isChecklistIconName(raw?.secondary) ? raw.secondary : undefined;
+  return primary || secondary
+    ? { ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) }
+    : undefined;
+}
+
 /** Normaliza um grupo: valida UID e unicidade, normaliza as perguntas e as ordena. */
 function normalizeGroup(raw: RawGroupDefinition, registry: UidRegistry): GroupDefinition {
   const groupUid = assertUid(raw.groupUid, GROUP_UID_PATTERN, 'groupUid', raw.id);
@@ -321,7 +335,8 @@ function normalizeGroup(raw: RawGroupDefinition, registry: UidRegistry): GroupDe
     `group "${raw.id}" questions`,
   );
 
-  const { participantRoles: rawParticipantRoles, ...groupRest } = raw;
+  const { participantRoles: rawParticipantRoles, icons: rawIcons, ...groupRest } = raw;
+  const icons = normalizeIcons(rawIcons);
   const participantRoles = normalizeParticipantRoles(rawParticipantRoles);
   return {
     ...groupRest,
@@ -329,6 +344,7 @@ function normalizeGroup(raw: RawGroupDefinition, registry: UidRegistry): GroupDe
     languageStringKey: raw.languageStringKey ?? raw.id,
     origin: parseOrigin(raw.origin) ?? DEFAULT_ORIGIN,
     orderGroup: normalizeOrderGroup(raw.orderGroup, items),
+    ...(icons ? { icons } : {}),
     rolePairId: normalizeRolePair(raw.rolePairId) ?? DEFAULT_ROLE_PAIR,
     ...(participantRoles ? { participantRoles } : {}),
     items: sortByOrder(items),

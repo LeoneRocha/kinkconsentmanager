@@ -55,7 +55,9 @@ describe('MicrosoftIdentityClient', () => {
     const btn = host.querySelector<HTMLButtonElement>('[data-testid="microsoft-sign-in-button"]');
     expect(btn).not.toBeNull();
     expect(btn?.textContent).toContain('Continuar com Microsoft');
-    expect(btn?.querySelectorAll('svg rect')).toHaveLength(4);
+    const logo = btn?.querySelector('img');
+    expect(logo?.getAttribute('src')).toBe('/assets/icons/microsoft-logo.svg');
+    expect(logo?.getAttribute('alt')).toBe('');
     expect(btn?.getAttribute('title')).toBe('Continuar com Microsoft');
 
     btn?.click();

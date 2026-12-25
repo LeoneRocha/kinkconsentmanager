@@ -4,6 +4,12 @@
  */
 export type RawEnumValue = string | number;
 
+/** Nomes de ícone como chegam do catálogo, ainda sem conferência. */
+export interface RawIcons {
+  readonly primary?: string;
+  readonly secondary?: string;
+}
+
 /** Escala crua: `id` e `value` em string legada (2.0) ou número (3.0). */
 export interface RawScaleOption {
   readonly id: RawEnumValue;
@@ -46,6 +52,8 @@ export interface RawItemDefinition {
   readonly type: RawEnumValue;
   readonly dualRole?: boolean;
   readonly rolePairId?: RawEnumValue;
+  /** Nomes dos ícones próprios da pergunta; `null` ou ausente usa os do grupo. */
+  readonly icons?: RawIcons | null;
   readonly scaleRef?: string;
   readonly scales?: readonly RawScaleOption[];
   readonly options?: readonly RawChoiceOptionDefinition[];
@@ -61,6 +69,8 @@ export interface RawGroupDefinition {
   readonly order: number;
   /** Grupo de ordenação (`ChecklistOrderGroupType`); ausente em catálogos antigos. */
   readonly orderGroup?: RawEnumValue;
+  /** Nomes dos ícones; `null` ou ausente quando o grupo não define nenhum. */
+  readonly icons?: RawIcons | null;
   readonly defaultDualRole: boolean;
   readonly rolePairId: RawEnumValue;
   readonly participantRoles?: readonly RawEnumValue[];
