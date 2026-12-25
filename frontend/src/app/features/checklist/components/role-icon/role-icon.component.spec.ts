@@ -6,21 +6,9 @@ import { RoleIconComponent } from './role-icon.component';
 
 const COMPONENT_DIR = join(process.cwd(), 'src/app/features/checklist/components/role-icon');
 
-const FONT_ICON_CLASSES = [
-  ['shield', 'fa-shield-halved'],
-  ['care', 'fa-hand-holding-heart'],
-  ['medical', 'fa-kit-medical'],
-  ['mind', 'fa-brain'],
-  ['link', 'fa-link'],
-  ['tools', 'fa-toolbox'],
-  ['camera', 'fa-camera'],
-  ['timer', 'fa-stopwatch'],
-  ['eye', 'fa-eye'],
-] as const;
-
-const DRAWN_ICONS = CHECKLIST_ICON_NAMES.filter(
-  (name) => !FONT_ICON_CLASSES.some(([fontName]) => fontName === name),
-);
+const isDrawn = (name: string): boolean => existsSync(join(COMPONENT_DIR, 'icons', `${name}.svg`));
+const DRAWN_ICONS = CHECKLIST_ICON_NAMES.filter(isDrawn);
+const FONT_ICONS = CHECKLIST_ICON_NAMES.filter((name) => !isDrawn(name));
 
 describe('RoleIconComponent', () => {
   let fixture: ComponentFixture<RoleIconComponent>;
@@ -50,18 +38,24 @@ describe('RoleIconComponent', () => {
     expect(shape?.getAttribute('aria-hidden')).toBe('true');
     expect(host.querySelector('svg')).toBeNull();
     expect(styles).toContain(`url('./icons/${name}.svg')`);
-    expect(existsSync(join(COMPONENT_DIR, 'icons', `${name}.svg`))).toBe(true);
   });
 
-  // Cenário: ícones próprios de perguntas.
-  // Objetivo: usam a fonte de ícones, sem desenho próprio.
-  it.each(FONT_ICON_CLASSES)('should use the icon font for %s', async (name, cssClass) => {
-    // Arrange / Act
-    const host = await render(name);
+  // Cenário: ícones do catálogo sem arquivo SVG.
+  // Objetivo: todos têm um glifo que existe na fonte de ícones instalada, como elemento decorativo.
+  it.each(FONT_ICONS)('should use an existing glyph of the icon font for %s', async (name) => {
+    // Arrange
+    const fontStyles = readFileSync(
+      join(process.cwd(), 'node_modules/@fortawesome/fontawesome-free/css/all.css'),
+      'utf8',
+    );
+
+    // Act
+    const glyph = (await render(name)).querySelector('i');
 
     // Assert
-    expect(host.querySelector('[data-role-icon]')).toBeNull();
-    expect(host.querySelector('i')?.classList).toContain(cssClass);
-    expect(host.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+    const cssClass = [...(glyph?.classList ?? [])].find((value) => /^fa-(?!solid)/.test(value));
+    expect(cssClass).toBeDefined();
+    expect(fontStyles).toMatch(new RegExp(`\\.${cssClass}[ ,{]`));
+    expect(glyph?.getAttribute('aria-hidden')).toBe('true');
   });
 });

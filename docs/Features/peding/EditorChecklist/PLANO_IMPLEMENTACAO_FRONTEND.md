@@ -222,7 +222,7 @@ export class ApiCatalogAdapter implements ChecklistCatalogAdapter {
   - `reorderGroups(prevIndex, currIndex)` e `reorderQuestions(prevGroupUid, currGroupUid, prevIndex, currIndex)` usando `moveItemInArray` / `transferArrayItem` e recalculando `order = index + 1`.
   - **`orderGroup` do grupo** (`ChecklistOrderGroupType`: 0 escolha e texto, 1 escala): obrigatório em todo grupo salvo. É recalculado ao adicionar, remover, mover ou trocar o tipo de uma pergunta (com alguma escala é 1). A tela mostra os grupos 0 antes dos 1, então `reorderGroups` só move dentro do mesmo `orderGroup`.
   - **`icons` do grupo:** `{ primary, secondary }` com nomes de `CHECKLIST_ICON_NAMES`, ou `null`. Grupo de escala novo recebe os ícones do seu par de papéis; os demais começam com `null`. A pergunta aceita o mesmo campo, opcional, e só o grava quando difere do grupo. Regras no [levantamento, §5.1.1](./LEVANTAMENTO_FUNCIONAL_TECNICO.md).
-  - **Escolha do ícone:** lista visual com `app-role-icon`, no grupo e em cada pergunta; na pergunta, a primeira opção é "Usar o do grupo", que remove o campo. Nomes dos ícones em i18n, nas três culturas.
+  - **Escolha do ícone:** lista visual com `app-role-icon`, carregada de `CHECKLIST_ICON_CATALOG` e separada por tema, com o tema do grupo primeiro; no grupo e em cada pergunta; na pergunta, a primeira opção é "Usar o do grupo", que remove o campo. Nomes dos ícones e dos temas em i18n (a criar nesta etapa), nas três culturas.
   - `updateScaleColor(scaleId, hexColor)` e `resetScaleColors()`.
 
 ### 4.2 Exemplo 4+1: `EditorQuestionCardComponent` (`OnPush` + Drag & Drop + 100 Chars)

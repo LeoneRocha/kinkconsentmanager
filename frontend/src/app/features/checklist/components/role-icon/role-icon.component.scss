@@ -57,6 +57,54 @@
   &[data-role-icon='partner'] {
     mask-image: url('./icons/partner.svg');
   }
+
+  &[data-role-icon='standing-give'] {
+    mask-image: url('./icons/standing-give.svg');
+  }
+
+  &[data-role-icon='standing-receive'] {
+    mask-image: url('./icons/standing-receive.svg');
+  }
+
+  &[data-role-icon='rope-tying'] {
+    mask-image: url('./icons/rope-tying.svg');
+  }
+
+  &[data-role-icon='bound-wrists'] {
+    mask-image: url('./icons/bound-wrists.svg');
+  }
+
+  &[data-role-icon='bound-hands'] {
+    mask-image: url('./icons/bound-hands.svg');
+  }
+
+  &[data-role-icon='guiding-touch'] {
+    mask-image: url('./icons/guiding-touch.svg');
+  }
+
+  &[data-role-icon='open-hands'] {
+    mask-image: url('./icons/open-hands.svg');
+  }
+
+  &[data-role-icon='hand-clasp'] {
+    mask-image: url('./icons/hand-clasp.svg');
+  }
+
+  &[data-role-icon='collar-hands'] {
+    mask-image: url('./icons/collar-hands.svg');
+  }
+
+  &[data-role-icon='whip'] {
+    mask-image: url('./icons/whip.svg');
+  }
+
+  &[data-role-icon='paddle'] {
+    mask-image: url('./icons/paddle.svg');
+  }
+
+  &[data-role-icon='touch-spark'] {
+    mask-image: url('./icons/touch-spark.svg');
+  }
 }
 
 // Alto contraste do sistema: sem isto o fundo seria trocado e o desenho sumiria.

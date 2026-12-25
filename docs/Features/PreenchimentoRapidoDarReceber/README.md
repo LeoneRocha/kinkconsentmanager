@@ -173,14 +173,14 @@ Pedido do PO em `2026-12-24`, a partir de quadros de referência. Os ícones dos
 
 | Papel | Desenho | Antes |
 | --- | --- | --- |
-| Dar | Pessoa em pé estendendo um objeto | Mão com coração |
+| Dar | Pessoa em pé estendendo o símbolo do BDSM | Mão com coração |
 | Receber | Pessoa em pé com as mãos abertas | Pessoa com raios |
 | Dominante | Chicote | Coroa |
 | Submisso(a/e) | Coleira com elo | Corrente |
 
 - Componente `role-icon` (4+1, `OnPush`): um `name` por papel. Cada desenho é um arquivo em `role-icon/icons/`, aplicado como máscara CSS. Os ícones próprios de perguntas (`shield`, `camera` etc.) usam a fonte de ícones.
 - "Em Mim" (também o papel único) é uma pessoa de braços abertos; "Em Parceiro(a/e)", duas figuras iguais num anel. **Figuras de pessoas são sempre neutras:** sem roupa, cabelo ou corpo que indique gênero, e iguais entre si.
-- **Dar e Receber não indicam submissão:** quem recebe uma prática não é necessariamente submisso(a/e). Por isso o par padrão são pessoas em pé. As variantes `flogger` (mão com chicote de tiras) e `kneeling` (figura ajoelhada) ficam para perguntas de dominação e submissão; `kneeling-open` (ajoelhada de peito aberto) está disponível, sem uso.
+- **Dar e Receber não indicam submissão:** quem recebe uma prática não é necessariamente submisso(a/e). Por isso o par padrão são pessoas em pé, em pose neutra. `guiding-touch` (mão que toca) e `open-hands` (mãos abertas com seta) são a alternativa sem pessoas; `standing-give` e `standing-receive`, a versão anterior do par em pé. Todos continuam no catálogo. As variantes `flogger` (mão com chicote de tiras) e `kneeling` (figura ajoelhada) ficam para perguntas de dominação e submissão; `kneeling-open` (ajoelhada de peito aberto) está disponível, sem uso.
 - São decorativos (`aria-hidden`): o nome do papel e a frase continuam em texto. A cor vem do tema.
 - Sem quadro colorido atrás: fundo transparente e desenho na cor de destaque do tema, nos dois lados; a borda é que indica o lado ativo. Área de 40px, e 48px no tamanho completo.
 - **Quem escolhe o ícone é o catálogo**, por grupo, no campo `icons`:
@@ -217,7 +217,7 @@ Pedido do PO em `2026-12-24`, a partir de quadros de referência. Os ícones dos
 | `item_bondage_duration` | `timer` | Completa |
 | `item_voyeurism` | `eye` | Completa |
 
-- Nomes aceitos: `give`, `receive`, `dominant`, `submissive`, `leash` (mão com guia), `collar-leash` (coleira com guia), `flogger`, `kneeling`, `kneeling-open`, `self`, `partner`, `shield`, `care`, `medical`, `mind`, `link`, `tools`, `camera`, `timer`, `eye`. Os dois com guia são usados em `item_collar_leash`. Para criar outro: nome em `CHECKLIST_ICON_NAMES` e no script do catálogo e, no componente `role-icon`, um glifo em `FONT_ICONS` ou um arquivo em `role-icon/icons/` com regra no SCSS.
+- Nomes aceitos: os do catálogo de ícones por tema ([lista completa](../../Features/peding/EditorChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md)). Para criar outro: nome em um tema de `CHECKLIST_ICON_CATALOG` e no script do catálogo e, no componente `role-icon`, um glifo em `FONT_ICONS` ou um arquivo em `role-icon/icons/` com regra no SCSS.
 - `npm.cmd run catalog:uids` preenche o campo que faltar e recusa nome desconhecido.
 
 ## Testes

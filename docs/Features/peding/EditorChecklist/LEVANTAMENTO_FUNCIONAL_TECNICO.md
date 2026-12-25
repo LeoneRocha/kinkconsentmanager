@@ -249,8 +249,29 @@ Definição do PO em `2026-12-24`. O editor grava os dois campos no mesmo format
 - **Qual ícone aparece, por papel:** o da pergunta; se ela não definir, o do grupo; se nenhum definir, o do par de papéis (`rolePairId`), só na escala.
 - **Pergunta que troca o `rolePairId` do grupo:** não herda o ícone do grupo; usa o seu próprio ou o do novo par.
 - **Pergunta sem dois papéis em grupo com dois ícones:** não herda, porque cada ícone representa um papel. Usa o seu ou, na escala, o genérico (`self`).
-- **Nomes aceitos:** `give`, `receive`, `dominant`, `submissive`, `leash`, `collar-leash`, `flogger`, `kneeling`, `kneeling-open`, `self`, `partner`, `shield`, `care`, `medical`, `mind`, `link`, `tools`, `camera`, `timer`, `eye`. A pessoa escolhe de uma lista; não há envio de arquivo nem URL.
+- **Nomes aceitos:** os do catálogo de ícones abaixo. A pessoa escolhe de uma lista; não há envio de arquivo nem URL. O tema só organiza a lista: qualquer ícone vale em qualquer grupo ou pergunta.
 - **Desenhos:** SVG com fundo transparente; a cor vem do tema e não é gravada no JSON.
+
+**Catálogo de ícones** (81 ícones, já entregues em `core/models/checklist-icon.model.ts`):
+
+| Tema (`CHECKLIST_ICON_CATALOG`) | Grupo da Completa | Ícones |
+| --- | --- | --- |
+| `questionTypes` (Tipos de pergunta) | — | `single-choice`, `multiple-choice`, `text`, `scale` |
+| `roles` (Papéis) | Padrão dos pares de papéis | `give`, `receive`, `dominant`, `submissive`, `self`, `partner`, `standing-give`, `standing-receive` |
+| `safety` (Segurança, saúde e aftercare) | `grp_safety_health` | `shield`, `care`, `medical`, `mind`, `camera`, `timer`, `traffic-light`, `stop`, `agreement`, `privacy`, `identity` |
+| `materials` (Materiais e instrumentos) | `grp_preferred_materials_tools` | `link`, `tools` |
+| `affection` (Carinho e intimidade) | `grp_affection_general` | `guiding-touch`, `open-hands`, `hand-clasp`, `heart`, `massage`, `kiss`, `feather`, `talk` |
+| `intimacy` (Atos sexuais) | `grp_sexual_acts` | `fire`, `bed` |
+| `fantasy` (Atração e fantasia) | `grp_attraction_fantasy` | `star`, `dragon`, `magic` |
+| `bondage` (Bondage e contenção) | `grp_bondage_restraint` | `leash`, `collar-leash`, `rope-tying`, `bound-wrists`, `bound-hands`, `handcuffs`, `key`, `blindfold` |
+| `scenes` (Cenas e papéis) | `grp_roleplay_scenes` | `theater`, `doctor`, `school`, `gavel` |
+| `power` (Dominação e submissão) | `grp_domination_power` | `kneeling`, `kneeling-open`, `collar-hands`, `crown`, `rules`, `journal`, `paw`, `service` |
+| `fluids` (Fluidos corporais) | `grp_body_fluids` | `droplet`, `shower` |
+| `group` (Grupo e exibição) | `grp_group_exhibition` | `eye`, `group`, `crowd`, `anonymous` |
+| `impact` (Impacto) | `grp_impact_play` | `flogger`, `whip`, `paddle`, `touch-spark`, `fist` |
+| `edge` (Respiração e risco) | `grp_breath_edge` | `lungs`, `wind`, `warning`, `waves` |
+| `sensation` (Sensação e dor) | `grp_sensation_pain` | `ice`, `bolt`, `heat` |
+| `gear` (Vestimenta e fetiche) | `grp_roleplay_gear` | `shirt`, `shoes`, `gloves`, `mask`, `gem` |
 
 ### 5.2 `TranslationsJson` e Integração com `ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md`
 
