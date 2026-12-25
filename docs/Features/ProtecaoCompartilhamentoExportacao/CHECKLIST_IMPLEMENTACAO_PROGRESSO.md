@@ -179,7 +179,5 @@ flowchart LR
 
 ## 6. Futuro, sem tarefas nesta entrega
 
-- Captura de tela no celular: levantamento, [seção 5](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#5-requisito-3-captura-de-tela-no-celular).
-- Criptografia ponta a ponta: levantamento, [seção 6](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#6-requisito-4-criptografia-ponta-a-ponta).
-- Marca d'água (D9).
+- Nova feature separada criada para captura de tela (Angular/PWA + adaptador nativo), marca d'água (D9) e criptografia ponta a ponta (E2EE reutilizável): [ProtecaoAvancadaE2EE](../ProtecaoAvancadaE2EE/LEVANTAMENTO_FUNCIONAL_TECNICO.md) ([Checklist](../ProtecaoAvancadaE2EE/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
 - Validade do link no cache, correção separada: levantamento, [seção 12](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-achado-fora-do-escopo-validade-do-link-e-cache).
