@@ -497,10 +497,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
    * duas ao mesmo tempo. Sem suporte, ou se a vez não chegar em `SESSION_LOCK_WAIT_MS` (aba congelada ou fila longa),
    * segue sem a trava; `onJumpedQueue` avisa o segundo caso.
    */
-  private withCrossTabLock<T>(
-    request$: Observable<T>,
-    onJumpedQueue: () => void,
-  ): Observable<T> {
+  private withCrossTabLock<T>(request$: Observable<T>, onJumpedQueue: () => void): Observable<T> {
     const locks = globalThis.navigator?.locks;
     if (!locks) {
       return request$;

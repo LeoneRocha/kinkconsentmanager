@@ -26,6 +26,7 @@ import {
   DEFAULT_AUTOSAVE_INTERVAL_MS,
   DEFAULT_ONLINE_DEBOUNCE_MS,
 } from './checklist-autosave.service';
+import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
@@ -1441,7 +1442,7 @@ describe('ChecklistAutosaveService', () => {
       const put = httpMock.expectOne(CURRENT_URL);
 
       expect(put.request.method).toBe('PUT');
-      expect(put.request.body.answersJson).toContain('favorite');
+      expect(put.request.body.answersJson).toContain('"primaryScale":5');
       put.flush(record(put.request.body.answersJson, 1));
       await settle();
     });
