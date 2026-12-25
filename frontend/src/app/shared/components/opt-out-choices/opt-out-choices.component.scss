@@ -52,6 +52,7 @@ $selected-check: var(--opt-out-selected-check, var(--kcm-on-success));
 // mantém o visual próprio.
 :host-context(.question-item) {
   width: 100%;
+  max-width: none;
   container-type: inline-size;
 
   .opt-out-choices {
@@ -84,6 +85,11 @@ $selected-check: var(--opt-out-selected-check, var(--kcm-on-success));
   @container (min-width: 22rem) {
     .opt-out-choices {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    // Uma recusa sozinha na linha ocupa a linha inteira.
+    .opt-out-choices__option:nth-of-type(odd):last-of-type {
+      grid-column: 1 / -1;
     }
   }
 }

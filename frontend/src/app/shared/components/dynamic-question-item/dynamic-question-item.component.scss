@@ -201,22 +201,19 @@
   }
 }
 
-// Campo, contador e recusas na mesma largura das opções de escolha; o contador fica junto do campo.
+// Campo, contador e recusas ocupam a largura do cartão, como as opções; o contador fica junto do campo.
 .question-item__text-area-wrapper {
   gap: 0.25rem;
-  max-width: 48rem;
 
   app-opt-out-choices {
     margin-top: 0.375rem;
   }
 }
 
-.question-item__options--single,
-.question-item__options--multiple {
+.question-item__options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
-  max-width: 48rem;
 
   .question-item__option {
     // Cartões da mesma linha têm a mesma altura, e o controle ocupa o cartão inteiro.
@@ -301,11 +298,27 @@
     .question-item__opt-out {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    // Sem vão ao lado: a opção que sobra sozinha na linha (posição ímpar e sem outra de meia largura depois: fim da
+    // lista, antes do "Outro" em largura total ou antes do "Outro" aberto) ocupa a linha inteira. A ordem não muda.
+    > .question-item__option:nth-child(odd):not(:has(+ .question-item__option)),
+    > .question-item__option:nth-child(odd):has(+ .question-item__option--other),
+    > .question-item__option:nth-child(odd):has(
+        + .question-item__option + .question-item__other-field
+      ),
+    .question-item__opt-out > .question-item__option:nth-of-type(odd):last-of-type {
+      grid-column: 1 / -1;
+    }
   }
 
   @container (min-width: 36rem) {
     &.question-item__options--trio {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      // Três colunas fecham a linha: a regra do ímpar não vale aqui.
+      > .question-item__option:nth-child(n) {
+        grid-column: auto;
+      }
     }
   }
 }
@@ -316,8 +329,7 @@
 
 // O cartão inteiro é clicável: o rótulo do Material ocupa toda a área.
 :host ::ng-deep {
-  .question-item__options--single,
-  .question-item__options--multiple {
+  .question-item__options {
     --mat-radio-selected-icon-color: var(--kcm-success);
     --mat-radio-selected-focus-icon-color: var(--kcm-success);
     --mat-radio-selected-hover-icon-color: var(--kcm-success);
