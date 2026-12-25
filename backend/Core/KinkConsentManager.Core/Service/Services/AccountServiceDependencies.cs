@@ -12,6 +12,34 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
+/// Dependências de aceite dos Termos de Uso do <see cref="AccountService"/>.
+/// </summary>
+public sealed class AccountTermsDependencies
+{
+    /// <summary>Repositório de aceitações dos Termos de Uso (opcional em testes legados).</summary>
+    public IUserKinkAcceptedTermRepository? AcceptedTermRepository { get; }
+
+    /// <summary>Opções de versionamento dos Termos de Uso.</summary>
+    public TermsOfUseOptions TermsOptions { get; }
+
+    /// <summary>Texto versionado dos Termos, usado para gravar idioma e hash no aceite (opcional em testes legados).</summary>
+    public ITermsDocumentService? TermsDocuments { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="AccountTermsDependencies"/>.
+    /// </summary>
+    public AccountTermsDependencies(
+        IUserKinkAcceptedTermRepository? acceptedTermRepository = null,
+        IOptions<TermsOfUseOptions>? termsOptions = null,
+        ITermsDocumentService? termsDocuments = null)
+    {
+        AcceptedTermRepository = acceptedTermRepository;
+        TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
+        TermsDocuments = termsDocuments;
+    }
+}
+
+/// <summary>
 /// Dependências de persistência e cache do <see cref="AccountService"/>.
 /// </summary>
 public sealed class AccountPersistenceDependencies
@@ -25,17 +53,11 @@ public sealed class AccountPersistenceDependencies
     /// <summary>Serviço de cache de checklists públicos compartilhados.</summary>
     public ISharedChecklistCacheService SharedChecklistCacheService { get; }
 
-    /// <summary>Repositório de aceitações dos Termos de Uso (opcional em testes legados).</summary>
-    public IUserKinkAcceptedTermRepository? AcceptedTermRepository { get; }
+    /// <summary>Dependências de aceite dos Termos de Uso.</summary>
+    public AccountTermsDependencies Terms { get; }
 
     /// <summary>Mapeador de entidades para DTOs públicos.</summary>
     public ISmartCoreHubMapper? Mapper { get; }
-
-    /// <summary>Opções de versionamento dos Termos de Uso.</summary>
-    public TermsOfUseOptions TermsOptions { get; }
-
-    /// <summary>Texto versionado dos Termos, usado para gravar idioma e hash no aceite (opcional em testes legados).</summary>
-    public ITermsDocumentService? TermsDocuments { get; }
 
     /// <summary>Cache multi-tier opcional de identidade na autenticação (invalidação pós-commit).</summary>
     public IAuthIdentityCacheService? AuthIdentityCache { get; }
@@ -47,20 +69,16 @@ public sealed class AccountPersistenceDependencies
         IUserKinkRepository userKinkRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
         ISharedChecklistCacheService sharedChecklistCacheService,
-        IUserKinkAcceptedTermRepository? acceptedTermRepository = null,
+        AccountTermsDependencies terms,
         ISmartCoreHubMapper? mapper = null,
-        IOptions<TermsOfUseOptions>? termsOptions = null,
-        ITermsDocumentService? termsDocuments = null,
         IAuthIdentityCacheService? authIdentityCache = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         SharedChecklistCacheService = sharedChecklistCacheService
             ?? throw new ArgumentNullException(nameof(sharedChecklistCacheService));
-        AcceptedTermRepository = acceptedTermRepository;
+        Terms = terms ?? throw new ArgumentNullException(nameof(terms));
         Mapper = mapper;
-        TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
-        TermsDocuments = termsDocuments;
         AuthIdentityCache = authIdentityCache;
     }
 }

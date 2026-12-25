@@ -235,42 +235,20 @@ public sealed partial class AuthenticationService : IAuthenticationService
             }
 
             var utcNow = DateTime.UtcNow;
-            var trimmedIdentifier = request.LoginOrEmail.Trim();
-            var validatedEmail = trimmedIdentifier.Contains('@')
-                && _identityProtection.TryParseEmail(trimmedIdentifier, out var parsedEmail)
-                ? parsedEmail
-                : null;
-
-            var shouldUpdateLastLogin = !fromCache
-                || validatedEmail is not null
-                || !user.LastLoginAt.HasValue
-                || (utcNow - user.LastLoginAt.Value) >= LastLoginUpdateThrottle;
+            var validatedEmail = ResolveValidatedEmail(request.LoginOrEmail);
+            var shouldUpdateLastLogin = ShouldUpdateLastLogin(user, fromCache, validatedEmail, utcNow);
 
             if (shouldUpdateLastLogin)
             {
-                var entityToUpdate = user;
-                if (fromCache)
+                var updatedUser = await UpdateLastLoginAsync(user, fromCache, validatedEmail, utcNow, cancellationToken);
+                if (updatedUser is null)
                 {
-                    var tracked = await _userKinkRepository.GetByIdAsync(user.Id, cancellationToken);
-                    if (tracked is null || !tracked.IsActive)
-                    {
-                        return BuildUnauthorizedResponse<LoginResponseDto>(
-                            AuthenticationMessageKeys.InvalidCredentials,
-                            "Invalid login credentials.");
-                    }
-
-                    entityToUpdate = _identityProtection.HydrateLogin(tracked)!;
+                    return BuildUnauthorizedResponse<LoginResponseDto>(
+                        AuthenticationMessageKeys.InvalidCredentials,
+                        "Invalid login credentials.");
                 }
 
-                entityToUpdate.LastLoginAt = utcNow;
-                if (validatedEmail is not null)
-                {
-                    _identityProtection.ApplyEmailPepper(entityToUpdate, validatedEmail);
-                }
-
-                entityToUpdate.UpdateTimestamp();
-                await _userKinkRepository.UpdateAsync(entityToUpdate, cancellationToken);
-                user = entityToUpdate;
+                user = updatedUser;
             }
 
             if (_authIdentityCache is not null && (!fromCache || shouldUpdateLastLogin))
@@ -518,20 +496,70 @@ public sealed partial class AuthenticationService : IAuthenticationService
         }
     }
 
+    private Email? ResolveValidatedEmail(string loginOrEmail)
+    {
+        var trimmed = loginOrEmail.Trim();
+        return trimmed.Contains('@') && _identityProtection.TryParseEmail(trimmed, out var email)
+            ? email
+            : null;
+    }
+
+    private static bool ShouldUpdateLastLogin(UserKink user, bool fromCache, Email? validatedEmail, DateTime utcNow) =>
+        !fromCache
+        || validatedEmail is not null
+        || !user.LastLoginAt.HasValue
+        || (utcNow - user.LastLoginAt.Value) >= LastLoginUpdateThrottle;
+
+    /// <summary>
+    /// Grava o último login; usuário vindo do cache é relido. Retorna <c>null</c> se ele não existir mais ou estiver inativo.
+    /// </summary>
+    private async Task<UserKink?> UpdateLastLoginAsync(
+        UserKink user,
+        bool fromCache,
+        Email? validatedEmail,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var entityToUpdate = user;
+        if (fromCache)
+        {
+            var tracked = await _userKinkRepository.GetByIdAsync(user.Id, cancellationToken);
+            if (tracked is null || !tracked.IsActive)
+            {
+                return null;
+            }
+
+            entityToUpdate = _identityProtection.HydrateLogin(tracked)!;
+        }
+
+        entityToUpdate.LastLoginAt = utcNow;
+        if (validatedEmail is not null)
+        {
+            _identityProtection.ApplyEmailPepper(entityToUpdate, validatedEmail);
+        }
+
+        entityToUpdate.UpdateTimestamp();
+        await _userKinkRepository.UpdateAsync(entityToUpdate, cancellationToken);
+        return entityToUpdate;
+    }
+
     private async Task<(UserKink? User, bool FromCache)> AuthenticateUserForLoginAsync(
         string loginOrEmail,
         string password,
         CancellationToken cancellationToken)
     {
+        // Retorna usuários ativos e pendentes de ativação; o chamador decide o desfecho após validar a senha.
         var (user, fromCache) = await FindUserForLoginAsync(loginOrEmail, cancellationToken);
         if (user is null)
         {
+            // Verificação dummy mantém tempo de resposta constante para evitar enumeração por latência.
             VerifyPassword(password, DummyPasswordHash.Value);
             return (null, false);
         }
 
         if (!user.HasPassword)
         {
+            // Contas criadas por identidade externa não têm senha: verificação dummy mantém tempo de resposta constante.
             VerifyPassword(password, DummyPasswordHash.Value);
             return (null, false);
         }
@@ -550,81 +578,95 @@ public sealed partial class AuthenticationService : IAuthenticationService
 
         var trimmed = loginOrEmail.Trim();
 
-        if (trimmed.Contains('@'))
+        // Como Login nunca aceita '@', a presença de '@' identifica e-mail deterministicamente.
+        if (!trimmed.Contains('@'))
         {
-            if (!_identityProtection.TryParseEmail(trimmed, out var email))
-            {
-                return (null, false);
-            }
-
-            var pepperedHashes = _identityProtection.ComputePepperedEmailHashes(email!);
-            var legacyHash = _identityProtection.ComputeLegacyEmailHash(email!);
-            if (_authIdentityCache is not null)
-            {
-                foreach (var hash in pepperedHashes)
-                {
-                    var cached = await _authIdentityCache.TryGetByEmailHashAsync(hash, cancellationToken);
-                    if (cached is not null)
-                    {
-                        return (_identityProtection.HydrateLogin(cached), true);
-                    }
-                }
-
-                var cachedLegacy = await _authIdentityCache.TryGetByEmailHashAsync(legacyHash, cancellationToken);
-                if (cachedLegacy is not null)
-                {
-                    return (_identityProtection.HydrateLogin(cachedLegacy), true);
-                }
-            }
-
-            var dbByEmail = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
-            return (_identityProtection.HydrateLogin(dbByEmail), false);
+            return await FindUserForLoginByLoginAsync(trimmed, cancellationToken);
         }
 
-        var blindIndexes = _identityProtection.ComputeLoginBlindIndexes(trimmed);
+        return _identityProtection.TryParseEmail(trimmed, out var email)
+            ? await FindUserForLoginByEmailAsync(email!, cancellationToken)
+            : (null, false);
+    }
+
+    private async Task<(UserKink? User, bool FromCache)> FindUserForLoginByEmailAsync(
+        Email email,
+        CancellationToken cancellationToken)
+    {
+        var pepperedHashes = _identityProtection.ComputePepperedEmailHashes(email);
+        var legacyHash = _identityProtection.ComputeLegacyEmailHash(email);
+
+        var cached = await FindCachedUserByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
+        if (cached is not null)
+        {
+            return (_identityProtection.HydrateLogin(cached), true);
+        }
+
+        var user = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
+        return (_identityProtection.HydrateLogin(user), false);
+    }
+
+    private async Task<UserKink?> FindCachedUserByEmailHashesAsync(
+        IReadOnlyCollection<string> pepperedHashes,
+        string legacyHash,
+        CancellationToken cancellationToken)
+    {
+        if (_authIdentityCache is null)
+        {
+            return null;
+        }
+
+        foreach (var hash in pepperedHashes)
+        {
+            var cached = await _authIdentityCache.TryGetByEmailHashAsync(hash, cancellationToken);
+            if (cached is not null)
+            {
+                return cached;
+            }
+        }
+
+        return await _authIdentityCache.TryGetByEmailHashAsync(legacyHash, cancellationToken);
+    }
+
+    private async Task<(UserKink? User, bool FromCache)> FindUserForLoginByLoginAsync(
+        string login,
+        CancellationToken cancellationToken)
+    {
+        var blindIndexes = _identityProtection.ComputeLoginBlindIndexes(login);
         if (blindIndexes.Count == 0)
         {
             return (null, false);
         }
 
-        if (_authIdentityCache is not null)
+        var cached = await FindCachedUserByLoginBlindIndexesAsync(blindIndexes, cancellationToken);
+        if (cached is not null)
         {
-            foreach (var blindIndex in blindIndexes)
+            return (_identityProtection.HydrateLogin(cached), true);
+        }
+
+        var user = await _userKinkRepository.GetByLoginBlindIndexesAsync(blindIndexes, cancellationToken);
+        return (_identityProtection.HydrateLogin(user), false);
+    }
+
+    private async Task<UserKink?> FindCachedUserByLoginBlindIndexesAsync(
+        IReadOnlyCollection<string> blindIndexes,
+        CancellationToken cancellationToken)
+    {
+        if (_authIdentityCache is null)
+        {
+            return null;
+        }
+
+        foreach (var blindIndex in blindIndexes)
+        {
+            var cached = await _authIdentityCache.TryGetByLoginBlindIndexAsync(blindIndex, cancellationToken);
+            if (cached is not null)
             {
-                var cached = await _authIdentityCache.TryGetByLoginBlindIndexAsync(blindIndex, cancellationToken);
-                if (cached is not null)
-                {
-                    return (_identityProtection.HydrateLogin(cached), true);
-                }
+                return cached;
             }
         }
 
-        var dbByLogin = await _userKinkRepository.GetByLoginBlindIndexesAsync(blindIndexes, cancellationToken);
-        return (_identityProtection.HydrateLogin(dbByLogin), false);
-    }
-
-    private async Task<UserKink?> AuthenticateUserAsync(
-        string loginOrEmail,
-        string password,
-        CancellationToken cancellationToken)
-    {
-        // Retorna usuários ativos e pendentes de ativação; o chamador decide o desfecho após validar a senha.
-        var user = await FindUserByLoginOrEmailAsync(loginOrEmail, cancellationToken);
-        if (user is null)
-        {
-            // Verificação dummy mantém tempo de resposta constante para evitar enumeração por latência.
-            VerifyPassword(password, DummyPasswordHash.Value);
-            return null;
-        }
-
-        if (!user.HasPassword)
-        {
-            // Contas criadas por identidade externa não têm senha: verificação dummy mantém tempo de resposta constante.
-            VerifyPassword(password, DummyPasswordHash.Value);
-            return null;
-        }
-
-        return VerifyPassword(password, user.PasswordHash!) ? user : null;
+        return null;
     }
 
     private async Task<UserKink?> FindUserByLoginAsync(string login, CancellationToken cancellationToken)
@@ -646,29 +688,6 @@ public sealed partial class AuthenticationService : IAuthenticationService
         var user = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
 
         return _identityProtection.HydrateLogin(user);
-    }
-
-    private async Task<UserKink?> FindUserByLoginOrEmailAsync(string loginOrEmail, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(loginOrEmail))
-        {
-            return null;
-        }
-
-        var trimmed = loginOrEmail.Trim();
-
-        // Como Login nunca aceita '@', a presença de '@' identifica e-mail deterministicamente.
-        if (trimmed.Contains('@'))
-        {
-            if (!_identityProtection.TryParseEmail(trimmed, out var email))
-            {
-                return null;
-            }
-
-            return await FindUserByEmailAsync(email!, cancellationToken);
-        }
-
-        return await FindUserByLoginAsync(trimmed, cancellationToken);
     }
 
     private bool VerifyPassword(string password, string hash)

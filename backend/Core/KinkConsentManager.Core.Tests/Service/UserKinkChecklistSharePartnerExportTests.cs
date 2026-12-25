@@ -43,7 +43,7 @@ public sealed class UserKinkChecklistSharePartnerExportTests
     private Mock<IChecklistPlanLimitService> _planLimitMock = null!;
     private Mock<IChecklistSharePlanLimitService> _shareLimitMock = null!;
     private Mock<ISharedChecklistCacheService> _cacheMock = null!;
-    private ISharedChecklistCacheService _realShareCache = null!;
+    private SharedChecklistCacheService _realShareCache = null!;
     private IChecklistPayloadProtector _payloadProtector = null!;
     private IProfilePayloadProtector _profileProtector = null!;
     private IChecklistSchemaCatalog _schemaCatalog = null!;

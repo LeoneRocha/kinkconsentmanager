@@ -56,6 +56,15 @@ const SUPPORTED_SCHEMA_MAJORS: ReadonlySet<string> = new Set(['1', '2', '3']);
 const SUPPORTED_FORMAT_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3]);
 /** Campos de escala do rascunho, lidos como string legada (v1/v2) ou número (v3). */
 const SCALE_FIELDS = ['primaryScale', 'secondaryScale'] as const;
+/** Campos de texto do rascunho, copiados quando preenchidos. */
+const STRING_FIELDS = [
+  'questionUid',
+  'legacyId',
+  'selectedOption',
+  'selectedOptionUid',
+  'otherText',
+  'customText',
+] as const;
 /** Tamanho máximo aceito para cada UID de opção do rascunho. */
 const MAX_KEY_LENGTH = 200;
 
@@ -87,46 +96,11 @@ function sanitizeAnswerEntry(
     optOut?: ChecklistOptOutType;
   } = {};
 
-  const stringFields = [
-    'questionUid',
-    'legacyId',
-    'selectedOption',
-    'selectedOptionUid',
-    'otherText',
-    'customText',
-  ] as const;
-
-  for (const field of stringFields) {
-    const value = raw[field];
-    if (value === undefined) {
-      continue;
-    }
-    if (typeof value !== 'string') {
-      errors.push(`Invalid "${field}" value for item "${itemId}".`);
-      continue;
-    }
-    if (value.length > 0) {
-      (cleaned as Record<string, unknown>)[field] = value;
-    }
-  }
-
+  sanitizeStringFields(itemId, raw, cleaned, errors);
   sanitizeScaleFields(itemId, raw, cleaned, errors);
   sanitizeOptOutField(itemId, raw['optOut'], cleaned, errors);
 
-  const rawSelectedOptions = raw['selectedOptions'];
-  if (rawSelectedOptions !== undefined) {
-    if (
-      !Array.isArray(rawSelectedOptions) ||
-      !rawSelectedOptions.every((entry) => typeof entry === 'string')
-    ) {
-      errors.push(`Invalid "selectedOptions" array for item "${itemId}".`);
-    } else {
-      const validOptions = rawSelectedOptions.filter((entry) => entry.length > 0);
-      if (validOptions.length > 0) {
-        cleaned.selectedOptions = validOptions;
-      }
-    }
-  }
+  sanitizeSelectedOptions(itemId, raw['selectedOptions'], cleaned, errors);
 
   sanitizeOptionUids(itemId, raw['selectedOptionUids'], cleaned, errors);
   // Origem e revisão voltam com o backup: sem elas o pré-preenchimento passaria a valer como resposta da pessoa.
@@ -139,6 +113,48 @@ function sanitizeAnswerEntry(
   );
 
   return hasAnswerValue(cleaned) ? (cleaned as DraftAnswerEntry) : null;
+}
+
+/** Copia os campos de texto preenchidos; string vazia é ignorada e valor de outro tipo gera erro. */
+function sanitizeStringFields(
+  itemId: string,
+  raw: Record<string, unknown>,
+  cleaned: Partial<Record<(typeof STRING_FIELDS)[number], string>>,
+  errors: string[],
+): void {
+  for (const field of STRING_FIELDS) {
+    const value = raw[field];
+    if (value === undefined) {
+      continue;
+    }
+    if (typeof value !== 'string') {
+      errors.push(`Invalid "${field}" value for item "${itemId}".`);
+      continue;
+    }
+    if (value.length > 0) {
+      cleaned[field] = value;
+    }
+  }
+}
+
+/** Valida a lista de opções e copia só as preenchidas; lista sem nenhuma não grava o campo. */
+function sanitizeSelectedOptions(
+  itemId: string,
+  rawOptions: unknown,
+  cleaned: { selectedOptions?: readonly string[] },
+  errors: string[],
+): void {
+  if (rawOptions === undefined) {
+    return;
+  }
+  if (!Array.isArray(rawOptions) || !rawOptions.every((entry) => typeof entry === 'string')) {
+    errors.push(`Invalid "selectedOptions" array for item "${itemId}".`);
+    return;
+  }
+  const validOptions = rawOptions.filter((entry) => entry.length > 0);
+  if (validOptions.length > 0) {
+    cleaned.selectedOptions = validOptions;
+  }
 }
 
 /**

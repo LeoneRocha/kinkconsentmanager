@@ -66,6 +66,7 @@ public static class AuthAndAccountExtensions
         services.AddScoped<AuthenticationSecurityDependencies>();
         services.AddScoped<AuthenticationValidationDependencies>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<AccountTermsDependencies>();
         services.AddScoped<AccountPersistenceDependencies>();
         services.AddScoped<AccountValidationDependencies>();
         services.AddScoped<AccountExternalIdentityDependencies>();

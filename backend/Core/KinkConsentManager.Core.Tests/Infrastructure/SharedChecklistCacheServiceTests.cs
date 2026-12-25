@@ -550,7 +550,7 @@ public sealed class SharedChecklistCacheServiceTests
             logger,
             transformService);
 
-    private static ICachePayloadTransformService CreateTransformServiceReal(out string keyBase64)
+    private static CachePayloadTransformService CreateTransformServiceReal(out string keyBase64)
     {
         keyBase64 = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var configuration = new ConfigurationBuilder()

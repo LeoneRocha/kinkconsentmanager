@@ -351,4 +351,100 @@ describe('draft-import.processor', () => {
     // Assert
     expect(Object.keys(answers ?? {})).toEqual(['item_d']);
   });
+
+  describe('answer entry fields', () => {
+    const parseEntry = (entry: Record<string, unknown>) =>
+      parseAndValidateDraftContent(
+        JSON.stringify({
+          formatVersion: 3,
+          schemaVersion: '3.0',
+          exportedAt: '2026-12-25T00:00:00.000Z',
+          answers: { item_a: entry },
+        }),
+        '3.0',
+      );
+
+    // Cenário: todos os campos inválidos na mesma entrada.
+    // Objetivo: uma mensagem por campo, na ordem da validação.
+    it('should report every invalid field in validation order', () => {
+      // Arrange
+      const entry = {
+        selectedOptionUids: 1,
+        selectedOptions: ['a', 2],
+        optOut: 9,
+        secondaryScale: 'x',
+        primaryScale: 'x',
+        customText: 1,
+        otherText: 1,
+        selectedOptionUid: 1,
+        selectedOption: null,
+        legacyId: 1,
+        questionUid: 1,
+      };
+
+      // Act
+      const { errors } = parseEntry(entry);
+
+      // Assert
+      const invalid = (field: string): string => `Invalid "${field}" value for item "item_a".`;
+      expect(errors).toEqual([
+        invalid('questionUid'),
+        invalid('legacyId'),
+        invalid('selectedOption'),
+        invalid('selectedOptionUid'),
+        invalid('otherText'),
+        invalid('customText'),
+        invalid('primaryScale'),
+        invalid('secondaryScale'),
+        invalid('optOut'),
+        'Invalid "selectedOptions" array for item "item_a".',
+        'Invalid "selectedOptionUids" array for item "item_a".',
+      ]);
+    });
+
+    // Cenário: strings vazias e listas só com vazios ao lado de uma resposta válida.
+    // Objetivo: ignorar sem erro e sem gravar o campo.
+    it('should ignore empty strings and lists made only of empty entries', () => {
+      // Act
+      const result = parseEntry({
+        primaryScale: 1,
+        questionUid: '',
+        otherText: '',
+        selectedOptions: [''],
+        selectedOptionUids: [''],
+      });
+
+      // Assert
+      expect(result.errors).toEqual([]);
+      expect(result.draft?.answers['item_a']).toEqual({ primaryScale: 1 });
+    });
+
+    // Cenário: textos preenchidos e listas com vazios misturados.
+    // Objetivo: manter os textos, filtrar opções vazias e trocar UIDs vazios por null.
+    it('should keep filled strings and clean the option lists', () => {
+      // Arrange
+      const strings = {
+        questionUid: 'uid-a',
+        legacyId: 'item_a',
+        selectedOption: 'opt',
+        selectedOptionUid: 'uid-opt',
+        otherText: 'other',
+        customText: 'custom',
+      };
+
+      // Act
+      const result = parseEntry({
+        ...strings,
+        selectedOptions: ['', 'b', 'a'],
+        selectedOptionUids: ['', 'uid-b'],
+      });
+
+      // Assert
+      expect(result.draft?.answers['item_a']).toEqual({
+        ...strings,
+        selectedOptions: ['b', 'a'],
+        selectedOptionUids: [null, 'uid-b'],
+      });
+    });
+  });
 });

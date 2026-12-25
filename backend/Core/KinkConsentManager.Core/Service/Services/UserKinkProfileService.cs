@@ -215,7 +215,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
     /// Normaliza os padrões de checklist: fixa o UID da pergunta pela chave e transforma textos em branco em <c>null</c>.
     /// </summary>
     private static Dictionary<string, ProfileChecklistDefault> NormalizeChecklistDefaults(
-        IReadOnlyDictionary<string, ProfileChecklistDefault> source)
+        Dictionary<string, ProfileChecklistDefault> source)
     {
         var result = new Dictionary<string, ProfileChecklistDefault>(source.Count, StringComparer.Ordinal);
         foreach (var (key, value) in source)

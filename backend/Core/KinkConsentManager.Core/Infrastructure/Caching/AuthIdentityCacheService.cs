@@ -175,12 +175,9 @@ public sealed class AuthIdentityCacheService : IAuthIdentityCacheService
 
         if (emailHashes is not null)
         {
-            foreach (var emailHash in emailHashes)
+            foreach (var emailHash in emailHashes.Where(hash => !string.IsNullOrWhiteSpace(hash)))
             {
-                if (!string.IsNullOrWhiteSpace(emailHash))
-                {
-                    keys.Add(BuildEmailKey(emailHash));
-                }
+                keys.Add(BuildEmailKey(emailHash!));
             }
         }
 

@@ -17,6 +17,9 @@ namespace KinkConsentManager.Core.Infrastructure.Caching.MultiTier;
 /// </summary>
 public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheService
 {
+    private const string CircuitOperation = "Circuit";
+    private const string RemoveOperation = "Remove";
+
     private static readonly JsonSerializerOptions EntrySerializerOptions = new(JsonSerializerDefaults.Web);
 
     private readonly ICacheService _cacheService;
@@ -377,12 +380,12 @@ public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheSer
             l2.CircuitBreakerBreakDurationSeconds,
             onBreak: () => _logger?.LogError(
                 "Cache circuit opened (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
+                CircuitOperation,
                 "L2",
                 "Open"),
             onReset: () => _logger?.LogInfo(
                 "Cache circuit closed (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
+                CircuitOperation,
                 "L2",
                 "Closed"));
 
@@ -526,12 +529,12 @@ public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheSer
             l2.CircuitBreakerBreakDurationSeconds,
             onBreak: () => _logger?.LogError(
                 "Cache circuit opened (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
+                CircuitOperation,
                 "L2",
                 "Open"),
             onReset: () => _logger?.LogInfo(
                 "Cache circuit closed (Operation={Operation}, Level={Level}, Result={Result}).",
-                "Circuit",
+                CircuitOperation,
                 "L2",
                 "Closed"));
 
@@ -552,6 +555,9 @@ public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheSer
         }
         catch (BrokenCircuitException)
         {
+            // Silencioso de propósito: a abertura do circuito já é registrada pelo onBreak da política, e logar cada
+            // gravação recusada só repetiria o aviso. A gravação no L2 é de melhor esforço (o banco segue como fonte)
+            // e a invalidação usa a política de remoção, que não passa pelo circuit breaker.
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -565,11 +571,11 @@ public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheSer
         try
         {
             await _cacheService.RemoveAsync(key, ECacheProvider.Memory);
-            LogOperation("Remove", "L1", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
+            LogOperation(RemoveOperation, "L1", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogError("Remove", "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
+            LogError(RemoveOperation, "L1", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
         }
     }
 
@@ -589,11 +595,11 @@ public sealed class ResilientMultiTierCacheService : IResilientMultiTierCacheSer
         {
             await policy.ExecuteAsync(
                 () => _cacheService.RemoveAsync(key, l2.Provider));
-            LogOperation("Remove", "L2", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
+            LogOperation(RemoveOperation, "L2", "Ok", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogError("Remove", "L2", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
+            LogError(RemoveOperation, "L2", Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, entryId, ex);
         }
     }
 

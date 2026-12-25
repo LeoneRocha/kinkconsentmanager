@@ -62,6 +62,12 @@ public sealed class DependencyInjectionGraphTests
 
             sp.GetRequiredService<IAuthenticationService>().Should().NotBeNull();
             sp.GetRequiredService<IAccountService>().Should().NotBeNull();
+            // Dependências opcionais não registradas virariam null em silêncio (ex.: invalidação pós-commit).
+            var accountPersistence = sp.GetRequiredService<AccountPersistenceDependencies>();
+            accountPersistence.AuthIdentityCache.Should().NotBeNull();
+            accountPersistence.Terms.TermsDocuments.Should().NotBeNull();
+            accountPersistence.Terms.AcceptedTermRepository.Should().NotBeNull();
+            accountPersistence.Mapper.Should().NotBeNull();
             sp.GetRequiredService<IValidator<ChangePasswordRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IValidator<DeleteAccountRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IUserKinkChecklistRepository>().Should().NotBeNull();

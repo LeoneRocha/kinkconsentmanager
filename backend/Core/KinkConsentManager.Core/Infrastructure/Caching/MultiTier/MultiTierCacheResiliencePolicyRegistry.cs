@@ -57,6 +57,13 @@ public sealed class MultiTierCacheResiliencePolicyRegistry : IMultiTierCacheResi
 
     private readonly ConcurrentDictionary<string, IAsyncPolicy> _policies = new(StringComparer.Ordinal);
 
+    private sealed record CircuitPolicySettings(
+        int TimeoutMilliseconds,
+        int FailureThreshold,
+        int BreakDurationSeconds,
+        Action? OnBreak,
+        Action? OnReset);
+
     /// <inheritdoc />
     public IAsyncPolicy GetOrCreateReadPolicy(
         string profileName,
@@ -70,11 +77,7 @@ public sealed class MultiTierCacheResiliencePolicyRegistry : IMultiTierCacheResi
             "read",
             profileName,
             provider,
-            readTimeoutMilliseconds,
-            failureThreshold,
-            breakDurationSeconds,
-            onBreak,
-            onReset);
+            new CircuitPolicySettings(readTimeoutMilliseconds, failureThreshold, breakDurationSeconds, onBreak, onReset));
 
     /// <inheritdoc />
     public IAsyncPolicy GetOrCreateWritePolicy(
@@ -89,11 +92,7 @@ public sealed class MultiTierCacheResiliencePolicyRegistry : IMultiTierCacheResi
             "write",
             profileName,
             provider,
-            writeTimeoutMilliseconds,
-            failureThreshold,
-            breakDurationSeconds,
-            onBreak,
-            onReset);
+            new CircuitPolicySettings(writeTimeoutMilliseconds, failureThreshold, breakDurationSeconds, onBreak, onReset));
 
     /// <inheritdoc />
     public IAsyncPolicy GetOrCreateRemovePolicy(
@@ -120,12 +119,9 @@ public sealed class MultiTierCacheResiliencePolicyRegistry : IMultiTierCacheResi
         string operation,
         string profileName,
         ECacheProvider provider,
-        int timeoutMilliseconds,
-        int failureThreshold,
-        int breakDurationSeconds,
-        Action? onBreak,
-        Action? onReset)
+        CircuitPolicySettings settings)
     {
+        var (timeoutMilliseconds, failureThreshold, breakDurationSeconds, onBreak, onReset) = settings;
         var safeTimeoutMs = Math.Max(10, timeoutMilliseconds);
         var safeThreshold = Math.Max(1, failureThreshold);
         var safeBreakSeconds = Math.Max(1, breakDurationSeconds);
@@ -154,7 +150,7 @@ public sealed class MultiTierCacheResiliencePolicyRegistry : IMultiTierCacheResi
 
     // O timeout pessimista abandona a tarefa do SDK. Sem observar a falha tardia dela, o tratador global de exceções
     // não observadas registraria mensagem, host e porta do Redis (RN-23 / RN-27).
-    private static IAsyncPolicy CreateTimeoutPolicy(int timeoutMilliseconds) =>
+    private static AsyncTimeoutPolicy CreateTimeoutPolicy(int timeoutMilliseconds) =>
         Policy.TimeoutAsync(
             TimeSpan.FromMilliseconds(timeoutMilliseconds),
             TimeoutStrategy.Pessimistic,

@@ -59,37 +59,10 @@ function toAnswer(
   resolver: ChecklistDefaultsKeyResolver,
 ): ItemResponseValue | null {
   switch (item.type) {
-    case ChecklistQuestionType.SingleChoice: {
-      const uid = value.selectedOptionUid;
-      if (!uid) {
-        return null;
-      }
-      if (uid === OTHER_OPTION_VALUE) {
-        return item.allowOtherOption
-          ? { selectedOption: OTHER_OPTION_VALUE, otherText: value.otherText ?? '' }
-          : null;
-      }
-      const legacyId = resolver.optionLegacyId(item.questionUid, uid);
-      return legacyId ? { selectedOption: legacyId } : null;
-    }
-    case ChecklistQuestionType.MultipleChoice: {
-      // Padrão salvo quando a pergunta ainda era de escolha única: vale como lista de um item.
-      const single = value.selectedOptionUid ? [value.selectedOptionUid] : [];
-      const selected = (value.selectedOptionUids ?? single)
-        .map((uid) => {
-          if (uid !== OTHER_OPTION_VALUE) {
-            return resolver.optionLegacyId(item.questionUid, uid);
-          }
-          return item.allowOtherOption ? OTHER_OPTION_VALUE : null;
-        })
-        .filter((id): id is string => !!id);
-      if (selected.length === 0) {
-        return null;
-      }
-      return selected.includes(OTHER_OPTION_VALUE)
-        ? { selectedOptions: selected, otherText: value.otherText ?? '' }
-        : { selectedOptions: selected };
-    }
+    case ChecklistQuestionType.SingleChoice:
+      return toSingleChoiceAnswer(item, value, resolver);
+    case ChecklistQuestionType.MultipleChoice:
+      return toMultipleChoiceAnswer(item, value, resolver);
     case ChecklistQuestionType.RestrictedText: {
       const text = value.customText ?? '';
       return text.length > 0 ? { customText: text } : null;
@@ -97,6 +70,56 @@ function toAnswer(
     default:
       return null;
   }
+}
+
+/** Converte o UID salvo no ID interno da opção; "Outro" só vale quando a pergunta o permite. */
+function toOptionId(
+  item: ItemDefinition,
+  uid: string,
+  resolver: ChecklistDefaultsKeyResolver,
+): string | null {
+  if (uid !== OTHER_OPTION_VALUE) {
+    return resolver.optionLegacyId(item.questionUid, uid);
+  }
+  return item.allowOtherOption ? OTHER_OPTION_VALUE : null;
+}
+
+/** Converte uma escolha única salva. */
+function toSingleChoiceAnswer(
+  item: ItemDefinition,
+  value: ProfileChecklistDefault,
+  resolver: ChecklistDefaultsKeyResolver,
+): ItemResponseValue | null {
+  const uid = value.selectedOptionUid;
+  if (!uid) {
+    return null;
+  }
+  const selected = toOptionId(item, uid, resolver);
+  if (!selected) {
+    return null;
+  }
+  return selected === OTHER_OPTION_VALUE
+    ? { selectedOption: selected, otherText: value.otherText ?? '' }
+    : { selectedOption: selected };
+}
+
+/** Converte uma escolha múltipla salva, mantendo a ordem e descartando UIDs desconhecidos. */
+function toMultipleChoiceAnswer(
+  item: ItemDefinition,
+  value: ProfileChecklistDefault,
+  resolver: ChecklistDefaultsKeyResolver,
+): ItemResponseValue | null {
+  // Padrão salvo quando a pergunta ainda era de escolha única: vale como lista de um item.
+  const single = value.selectedOptionUid ? [value.selectedOptionUid] : [];
+  const selected = (value.selectedOptionUids ?? single)
+    .map((uid) => toOptionId(item, uid, resolver))
+    .filter((id): id is string => !!id);
+  if (selected.length === 0) {
+    return null;
+  }
+  return selected.includes(OTHER_OPTION_VALUE)
+    ? { selectedOptions: selected, otherText: value.otherText ?? '' }
+    : { selectedOptions: selected };
 }
 
 /**

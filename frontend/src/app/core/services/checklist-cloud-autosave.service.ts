@@ -174,47 +174,80 @@ export class ChecklistCloudAutosaveService {
   async save(options?: { readonly forceOverwrite?: boolean }): Promise<ChecklistCloudSaveResult> {
     const expectedVersion = options?.forceOverwrite ? null : this.remoteVersionSignal();
     const session = this.auth.sessionVersion;
-    const stale: ChecklistCloudSaveResult = { saved: false, savedAt: null };
 
     try {
       return await this.uploadPayloadToCloud(expectedVersion);
     } catch (error: unknown) {
-      // Sessão encerrada com o envio em voo: nada de diálogo, recarga ou sinal para a sessão seguinte.
-      if (this.isStale(session)) {
-        return stale;
-      }
-      if (error instanceof HttpErrorResponse && error.status === 409) {
-        const sameAnswersResult = await this.resolveSameAnswersConflict();
-        if (this.isStale(session)) {
-          return stale;
-        }
-        if (sameAnswersResult !== null) {
-          return sameAnswersResult;
-        }
-
-        const useOnline = await this.promptSyncConflictChoice();
-        if (this.isStale(session)) {
-          return stale;
-        }
-        if (useOnline) {
-          const reloadedAt = await this.reloadRemoteChecklist();
-          if (this.isStale(session)) {
-            return stale;
-          }
-          return { saved: false, savedAt: reloadedAt, reloadedFromCloud: true };
-        }
-
-        try {
-          return await this.uploadPayloadToCloud(null);
-        } catch {
-          this.syncErrorSignal.set(true);
-          return { saved: false, savedAt: null };
-        }
-      }
-
-      this.syncErrorSignal.set(true);
-      return { saved: false, savedAt: null };
+      return await this.handleSaveFailure(error, session);
     }
+  }
+
+  /**
+   * Trata a falha do envio de `save`: só o `409` entra no conflito. `session` é a sessão capturada antes do envio.
+   */
+  private async handleSaveFailure(
+    error: unknown,
+    session: number,
+  ): Promise<ChecklistCloudSaveResult> {
+    // Sessão encerrada com o envio em voo: nada de diálogo, recarga ou sinal para a sessão seguinte.
+    if (this.isStale(session)) {
+      return this.notSavedResult();
+    }
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      return await this.resolveSaveConflict(session);
+    }
+    return this.failSave();
+  }
+
+  /**
+   * Resolve o `409` de `save`: sem divergência de respostas, resolve em silêncio; senão pergunta qual versão manter.
+   * A sessão é conferida depois de cada espera.
+   */
+  private async resolveSaveConflict(session: number): Promise<ChecklistCloudSaveResult> {
+    const sameAnswersResult = await this.resolveSameAnswersConflict();
+    if (this.isStale(session)) {
+      return this.notSavedResult();
+    }
+    if (sameAnswersResult !== null) {
+      return sameAnswersResult;
+    }
+
+    const useOnline = await this.promptSyncConflictChoice();
+    if (this.isStale(session)) {
+      return this.notSavedResult();
+    }
+    return useOnline
+      ? await this.reloadAfterConflict(session)
+      : await this.overwriteAfterConflict();
+  }
+
+  /** Recarrega a versão on-line escolhida no conflito. */
+  private async reloadAfterConflict(session: number): Promise<ChecklistCloudSaveResult> {
+    const reloadedAt = await this.reloadRemoteChecklist();
+    if (this.isStale(session)) {
+      return this.notSavedResult();
+    }
+    return { saved: false, savedAt: reloadedAt, reloadedFromCloud: true };
+  }
+
+  /** Mantém a versão local: reenvia uma única vez, sem versão esperada. */
+  private async overwriteAfterConflict(): Promise<ChecklistCloudSaveResult> {
+    try {
+      return await this.uploadPayloadToCloud(null);
+    } catch {
+      return this.failSave();
+    }
+  }
+
+  /** Marca o erro de sincronização e devolve o resultado sem gravação. */
+  private failSave(): ChecklistCloudSaveResult {
+    this.syncErrorSignal.set(true);
+    return this.notSavedResult();
+  }
+
+  /** Resultado de `save` quando nada foi gravado. */
+  private notSavedResult(): ChecklistCloudSaveResult {
+    return { saved: false, savedAt: null };
   }
 
   /**

@@ -50,7 +50,7 @@ public static class HostingAndObservabilityExtensions
     /// Lê os limites de rate limiting global de <c>PerformanceTuning:RateLimiting</c>,
     /// com fallback para 100 requisições por 60 segundos quando ausentes ou inválidos.
     /// </summary>
-    private static ApiPerformanceOptions BuildApiPerformanceOptions(IConfiguration configuration)
+    private static ApiPerformanceOptions BuildApiPerformanceOptions(ConfigurationManager configuration)
     {
         var rateLimitSection = configuration.GetSection("PerformanceTuning:RateLimiting");
         var permitLimit = rateLimitSection.GetValue("PermitLimit", 100);

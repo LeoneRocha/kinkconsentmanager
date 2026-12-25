@@ -84,6 +84,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
     private const string StartupOperation = "Startup";
     private const string DisabledResult = "Disabled";
     private const string L2Level = "L2";
+    private const string EnabledName = "Enabled";
 
     private readonly IOptionsMonitor<ChecklistSharingMultiTierCacheOptions>? _multiTierOptions;
     private readonly IOptionsMonitor<MultiTierCacheOptions>? _unifiedMultiTierOptions;
@@ -227,7 +228,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
                 "Cache startup (Operation={Operation}, Level={Level}, Result={Result}, L1Enabled={L1Enabled}, L1ExpirationSeconds={L1ExpirationSeconds}, L2Enabled={L2Enabled}, L2ExpirationSeconds={L2ExpirationSeconds}).",
                 StartupOperation,
                 DescribeEffectiveLevels(l1.IsEffective, l2.IsEffective),
-                l1.IsEffective || l2.IsEffective ? "Enabled" : DisabledResult,
+                l1.IsEffective || l2.IsEffective ? EnabledName : DisabledResult,
                 l1.IsEffective,
                 l1.ExpirationSeconds,
                 l2.IsEffective,
@@ -379,7 +380,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
     // aplicando apenas as chaves explicitamente presentes sobre o perfil unificado.
     private static void ApplyLegacyOverrides(ChecklistSharingMultiTierCacheOptions target, IConfigurationSection legacySection)
     {
-        if (bool.TryParse(legacySection["Enabled"], out var enabled))
+        if (bool.TryParse(legacySection[EnabledName], out var enabled))
         {
             target.Enabled = enabled;
         }
@@ -404,7 +405,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
         }
 
         var l1 = legacySection.GetSection("L1Memory");
-        if (bool.TryParse(l1["Enabled"], out var l1Enabled))
+        if (bool.TryParse(l1[EnabledName], out var l1Enabled))
         {
             target.L1Memory.Enabled = l1Enabled;
         }
@@ -414,7 +415,7 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
         }
 
         var l2 = legacySection.GetSection("L2Distributed");
-        if (bool.TryParse(l2["Enabled"], out var l2Enabled))
+        if (bool.TryParse(l2[EnabledName], out var l2Enabled))
         {
             target.L2Distributed.Enabled = l2Enabled;
         }
@@ -523,50 +524,9 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             return CreateDisabledL2Tier();
         }
 
-        if (cacheConfig is not null)
+        if (cacheConfig is not null && !HasAllowedRedisTransport(cacheConfig))
         {
-            if (HasCustomDistributedOverride(cacheConfig.ProviderOptions?.CustomDistributed))
-            {
-                if (Interlocked.Exchange(ref _loggedCustomDistributed, 1) == 0)
-                {
-                    _logger?.LogError(
-                        "Cache startup error (Operation={Operation}, Level={Level}, Result={Result}). CacheConfig CustomDistributed ConnectionString must be empty, the effective SSL scheme (SslScheme, else Scheme) must be rediss and SupportedSchemes, when set, must contain rediss; L2 disabled.",
-                        StartupOperation,
-                        L2Level,
-                        DisabledResult);
-                }
-
-                return CreateDisabledL2Tier();
-            }
-
-            var connectionString = cacheConfig.ProviderOptions?.Redis?.ConnectionString;
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                if (Interlocked.Exchange(ref _loggedMissingRedisConnection, 1) == 0)
-                {
-                    _logger?.LogWarning(
-                        "Cache startup warning (Operation={Operation}, Level={Level}, Result={Result}). Redis connection string is empty; running with L1 + database.",
-                        StartupOperation,
-                        L2Level,
-                        DisabledResult);
-                }
-
-                return CreateDisabledL2Tier();
-            }
-
-            if (!HasTlsEnabled(connectionString))
-            {
-                if (Interlocked.Exchange(ref _loggedInsecureRedisConnection, 1) == 0)
-                {
-                    _logger?.LogError(
-                        "Cache startup error (Operation={Operation}, Level={Level}, Result={Result}). Redis connection string must enforce TLS (rediss:// URI, or ssl=True in the classic format); L2 disabled.",
-                        StartupOperation,
-                        L2Level,
-                        DisabledResult);
-                }
-
-                return CreateDisabledL2Tier();
-            }
+            return CreateDisabledL2Tier();
         }
 
         return new ResolvedSharedChecklistL2Tier(
@@ -577,6 +537,55 @@ public sealed class SharedChecklistMultiTierCacheConfigurationResolver : IShared
             WriteTimeoutMilliseconds: Math.Max(10, options.WriteTimeoutMilliseconds),
             CircuitBreakerFailureThreshold: Math.Max(1, options.CircuitBreakerFailureThreshold),
             CircuitBreakerBreakDurationSeconds: Math.Max(1, options.CircuitBreakerBreakDurationSeconds));
+    }
+
+    // Fail-closed: sem conexão Redis com TLS obrigatório, o L2 não é usado.
+    private bool HasAllowedRedisTransport(CacheConfigurationDto cacheConfig)
+    {
+        if (HasCustomDistributedOverride(cacheConfig.ProviderOptions?.CustomDistributed))
+        {
+            if (Interlocked.Exchange(ref _loggedCustomDistributed, 1) == 0)
+            {
+                _logger?.LogError(
+                    "Cache startup error (Operation={Operation}, Level={Level}, Result={Result}). CacheConfig CustomDistributed ConnectionString must be empty, the effective SSL scheme (SslScheme, else Scheme) must be rediss and SupportedSchemes, when set, must contain rediss; L2 disabled.",
+                    StartupOperation,
+                    L2Level,
+                    DisabledResult);
+            }
+
+            return false;
+        }
+
+        var connectionString = cacheConfig.ProviderOptions?.Redis?.ConnectionString;
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            if (Interlocked.Exchange(ref _loggedMissingRedisConnection, 1) == 0)
+            {
+                _logger?.LogWarning(
+                    "Cache startup warning (Operation={Operation}, Level={Level}, Result={Result}). Redis connection string is empty; running with L1 + database.",
+                    StartupOperation,
+                    L2Level,
+                    DisabledResult);
+            }
+
+            return false;
+        }
+
+        if (!HasTlsEnabled(connectionString))
+        {
+            if (Interlocked.Exchange(ref _loggedInsecureRedisConnection, 1) == 0)
+            {
+                _logger?.LogError(
+                    "Cache startup error (Operation={Operation}, Level={Level}, Result={Result}). Redis connection string must enforce TLS (rediss:// URI, or ssl=True in the classic format); L2 disabled.",
+                    StartupOperation,
+                    L2Level,
+                    DisabledResult);
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     private static bool IsValidBase64Key(string? rawKey)

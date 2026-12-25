@@ -80,10 +80,11 @@ public sealed class AccountServiceTests
             _userRepositoryMock.Object,
             _refreshTokenRepositoryMock.Object,
             _shareCacheMock.Object,
-            _acceptedTermRepositoryMock.Object,
-            _serviceProvider.GetRequiredService<ISmartCoreHubMapper>(),
-            Options.Create(new TermsOfUseOptions()),
-            _termsDocumentsMock.Object);
+            new AccountTermsDependencies(
+                _acceptedTermRepositoryMock.Object,
+                Options.Create(new TermsOfUseOptions()),
+                _termsDocumentsMock.Object),
+            _serviceProvider.GetRequiredService<ISmartCoreHubMapper>());
         var validation = new AccountValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<ChangePasswordRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<DeleteAccountRequestDto>>(),

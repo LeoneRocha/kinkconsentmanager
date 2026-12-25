@@ -68,13 +68,13 @@ public sealed class AccountService : IAccountService
         _identityProtection = externalIdentity.IdentityProtection;
 
         _userKinkRepository = persistence.UserKinkRepository;
-        _acceptedTermRepository = persistence.AcceptedTermRepository;
+        _acceptedTermRepository = persistence.Terms.AcceptedTermRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
         _sharedChecklistCacheService = persistence.SharedChecklistCacheService;
         _authIdentityCache = persistence.AuthIdentityCache;
         _mapper = persistence.Mapper;
-        _termsOptions = persistence.TermsOptions;
-        _termsDocuments = persistence.TermsDocuments;
+        _termsOptions = persistence.Terms.TermsOptions;
+        _termsDocuments = persistence.Terms.TermsDocuments;
         _changePasswordValidator = validation.ChangePasswordValidator;
         _deleteAccountValidator = validation.DeleteAccountValidator;
         _acceptTermsValidator = validation.AcceptTermsValidator;

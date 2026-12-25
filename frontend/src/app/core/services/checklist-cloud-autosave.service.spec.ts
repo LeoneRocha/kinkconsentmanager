@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { defer, of, throwError } from 'rxjs';
+import { defer, of, throwError, Subject } from 'rxjs';
 import { CloudChecklistDto } from '../models';
 import { ChecklistVersionType } from '../models/enums';
 import {
@@ -1697,6 +1697,164 @@ describe('ChecklistCloudAutosaveService', () => {
 
       expect(unhandled).not.toHaveBeenCalled();
       expect(service.hasRestoreFailed()).toBe(true);
+    });
+  });
+
+  describe('save failures and conflicts', () => {
+    const API = 'https://api.example.test/api/v1/checklists/current';
+    const notSaved = { saved: false, savedAt: null };
+    const settleRequests = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 0));
+    const endSession = (): void => TestBed.inject(AuthService).clearSession();
+    const fail = async (status: number): Promise<void> => {
+      httpMock.expectOne(API).flush({}, { status, statusText: 'Error' });
+      await settleRequests();
+    };
+
+    beforeEach(() => {
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
+        buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
+      );
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+    });
+
+    // Cenário: a sessão termina com o primeiro envio em voo, que depois falha.
+    // Objetivo: sem diálogo, recarga nem sinal de erro para a sessão seguinte.
+    it.each([409, 500])(
+      'should stop when the session ends during the upload (%s)',
+      async (status) => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+        const pending = service.save();
+        await settleRequests();
+
+        // Act
+        endSession();
+        await fail(status);
+
+        // Assert
+        expect(await pending).toEqual(notSaved);
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(service.syncError()).toBe(false);
+        httpMock.expectNone(API);
+      },
+    );
+
+    // Cenário: a sessão termina durante a comparação das respostas após o 409.
+    // Objetivo: nenhum diálogo é aberto.
+    it('should stop when the session ends while comparing the answers', async () => {
+      // Arrange
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+      const pending = service.save();
+      await settleRequests();
+      await fail(409);
+
+      // Act
+      endSession();
+      await fail(500);
+
+      // Assert
+      expect(await pending).toEqual(notSaved);
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(service.syncError()).toBe(false);
+      httpMock.expectNone(API);
+    });
+
+    // Cenário: a sessão termina com o diálogo de conflito aberto.
+    // Objetivo: nem recarga nem reenvio, qualquer que seja a escolha.
+    it.each([true, false])(
+      'should stop when the session ends while the dialog is open (%s)',
+      async (useOnline) => {
+        // Arrange
+        const choice = new Subject<boolean>();
+        jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(choice);
+        const pending = service.save();
+        await settleRequests();
+        await fail(409);
+        await fail(500);
+
+        // Act
+        endSession();
+        choice.next(useOnline);
+        choice.complete();
+
+        // Assert
+        expect(await pending).toEqual(notSaved);
+        expect(service.syncError()).toBe(false);
+        httpMock.expectNone(API);
+      },
+    );
+
+    // Cenário: a sessão termina durante a recarga da versão on-line.
+    // Objetivo: o resultado não informa recarga.
+    it('should not report a reload when the session ends during it', async () => {
+      // Arrange
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
+      const pending = service.save();
+      await settleRequests();
+      await fail(409);
+      await fail(500);
+
+      // Act
+      endSession();
+      await fail(500);
+
+      // Assert
+      expect(await pending).toEqual(notSaved);
+      expect(service.syncError()).toBe(false);
+    });
+
+    // Cenário: falha diferente de 409.
+    // Objetivo: marca o erro sem abrir o conflito.
+    it('should flag a sync error for a non conflict failure', async () => {
+      // Arrange
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+      const pending = service.save();
+      await settleRequests();
+
+      // Act
+      await fail(500);
+
+      // Assert
+      expect(await pending).toEqual(notSaved);
+      expect(service.syncError()).toBe(true);
+      expect(confirmSpy).not.toHaveBeenCalled();
+      httpMock.expectNone(API);
+    });
+
+    // Cenário: o usuário mantém a versão local e o reenvio falha.
+    // Objetivo: uma única tentativa, com erro sinalizado.
+    it('should flag a sync error when overwriting with the local version fails', async () => {
+      // Arrange
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
+      const pending = service.save();
+      await settleRequests();
+      await fail(409);
+      await fail(500);
+
+      // Act
+      await fail(500);
+
+      // Assert
+      expect(await pending).toEqual(notSaved);
+      expect(service.syncError()).toBe(true);
+      httpMock.expectNone(API);
+    });
+
+    // Cenário: salvamento forçado com versão remota conhecida.
+    // Objetivo: o envio vai sem versão esperada.
+    it('should send no expected version when forcing the overwrite', async () => {
+      // Arrange
+      service.adoptStartedVersion(5);
+
+      // Act
+      const pending = service.save({ forceOverwrite: true });
+      await settleRequests();
+      const put = httpMock.expectOne(API);
+      put.flush({}, { status: 500, statusText: 'Error' });
+      await pending;
+
+      // Assert
+      expect(put.request.body.expectedVersion).toBeNull();
     });
   });
 });

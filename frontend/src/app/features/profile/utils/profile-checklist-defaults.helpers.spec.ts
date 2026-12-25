@@ -1,4 +1,4 @@
-import { ItemDefinition, OTHER_OPTION_VALUE } from '../../../core/models';
+import { ItemDefinition, OTHER_OPTION_VALUE, ProfileChecklistDefault } from '../../../core/models';
 import { SchemaKeyLookup } from '../../../core/services/answer-key-resolver.service';
 import {
   buildGroup,
@@ -177,6 +177,63 @@ describe('profile-checklist-defaults.helpers', () => {
     expect(draft).toEqual({
       defaults: { [complete.questionUid]: { selectedOptionUid: optionUid } },
       hasIncompleteOther: false,
+    });
+  });
+
+  describe('reading saved defaults', () => {
+    const uidC = fixtureUid('option', 'opt_c');
+    const uidD = fixtureUid('option', 'opt_d');
+    const read = (item: ItemDefinition, value: ProfileChecklistDefault) =>
+      defaultsToAnswers({ [item.questionUid]: value }, { ...resolver, itemByKey: () => item })[
+        item.id
+      ];
+
+    // Cenário: "Outro" permitido, sem texto salvo.
+    // Objetivo: o texto volta vazio.
+    it('should fall back to an empty other text', () => {
+      expect(read(SINGLE, { selectedOptionUid: OTHER_OPTION_VALUE })).toEqual({
+        selectedOption: OTHER_OPTION_VALUE,
+        otherText: '',
+      });
+      expect(read(MULTI, { selectedOptionUids: [OTHER_OPTION_VALUE] })).toEqual({
+        selectedOptions: [OTHER_OPTION_VALUE],
+        otherText: '',
+      });
+    });
+
+    // Cenário: pergunta que deixou de aceitar "Outro".
+    // Objetivo: descartar "Outro".
+    it('should drop "other" when the question does not allow it', () => {
+      const value = { selectedOptionUids: [OTHER_OPTION_VALUE, uidC], otherText: 'x' };
+
+      expect(
+        read({ ...SINGLE, allowOtherOption: false }, { selectedOptionUid: OTHER_OPTION_VALUE }),
+      ).toBeUndefined();
+      expect(read({ ...MULTI, allowOtherOption: false }, value)).toEqual({
+        selectedOptions: ['opt_c'],
+      });
+    });
+
+    // Cenário: UIDs fora de ordem com um desconhecido no meio.
+    // Objetivo: manter a ordem salva e descartar o desconhecido.
+    it('should keep the saved order and drop unknown option UIDs', () => {
+      expect(read(MULTI, { selectedOptionUids: [uidD, 'unknown', uidC] })).toEqual({
+        selectedOptions: ['opt_d', 'opt_c'],
+      });
+    });
+
+    // Cenário: valores sem nada aproveitável e tipo de pergunta desconhecido.
+    // Objetivo: nenhuma resposta.
+    it('should ignore values without a usable answer', () => {
+      expect(read(SINGLE, { otherText: 'x' })).toBeUndefined();
+      expect(read(SINGLE, { selectedOptionUid: 'unknown' })).toBeUndefined();
+      expect(read(MULTI, {})).toBeUndefined();
+      expect(read(MULTI, { selectedOptionUids: ['unknown'] })).toBeUndefined();
+      expect(read(TEXT, { customText: '' })).toBeUndefined();
+      expect(read(TEXT, {})).toBeUndefined();
+      expect(
+        read({ ...TEXT, type: 'unknown' as unknown as ChecklistQuestionType }, { customText: 'x' }),
+      ).toBeUndefined();
     });
   });
 });

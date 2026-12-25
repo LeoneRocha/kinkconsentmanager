@@ -231,7 +231,12 @@ public sealed class AuthIdentityCacheLifecycleTests
             .ReturnsAsync(new ValidationResult());
 
         var sut = new AccountService(
-            new AccountPersistenceDependencies(userRepo.Object, refreshRepo.Object, shareCache.Object, authIdentityCache: authCache.Object),
+            new AccountPersistenceDependencies(
+                userRepo.Object,
+                refreshRepo.Object,
+                shareCache.Object,
+                new AccountTermsDependencies(),
+                authIdentityCache: authCache.Object),
             new AccountValidationDependencies(changePwdValidator.Object, deleteValidator.Object, messages.Object, errors.Object),
             new AccountExternalIdentityDependencies(Mock.Of<IExternalIdentityService>(), extRepo.Object, Mock.Of<IUserIdentityProtectionService>()),
             logger.Object);
@@ -262,7 +267,7 @@ public sealed class AuthIdentityCacheLifecycleTests
         }
     }
 
-    private static ITokenConfigurationDto CreateTokenConfig() =>
+    private static TokenConfigurationDto CreateTokenConfig() =>
         new TokenConfigurationDto
         {
             Issuer = "issuer",

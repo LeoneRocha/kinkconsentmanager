@@ -189,8 +189,11 @@ public sealed class MultiTierCacheProfileResolver : IMultiTierCacheProfileResolv
         var keyNamespace = string.IsNullOrWhiteSpace(over?.KeyNamespace)
             ? defaultNamespace
             : over.KeyNamespace.Trim();
+        var defaultKeyVersion = string.IsNullOrWhiteSpace(defaults.KeyVersion)
+            ? "v1"
+            : defaults.KeyVersion.Trim();
         var keyVersion = string.IsNullOrWhiteSpace(over?.KeyVersion)
-            ? (string.IsNullOrWhiteSpace(defaults.KeyVersion) ? "v1" : defaults.KeyVersion.Trim())
+            ? defaultKeyVersion
             : over.KeyVersion.Trim();
 
         return new MultiTierCacheProfileOptions
