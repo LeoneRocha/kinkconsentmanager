@@ -38,6 +38,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly IOptionsMonitor<ExternalLinkingOptions> _linkingOptions;
     private readonly IAccountService _accountService;
     private readonly TermsOfUseOptions _termsOptions;
+    private readonly IUserKinkChecklistShareRepository? _checklistShareRepository;
+    private readonly ISharedChecklistCacheService? _sharedChecklistCache;
 
     private const string DeleteConfirmationLiteral = "DELETE";
 
@@ -72,6 +74,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _linkingOptions = linkingOptions ?? throw new ArgumentNullException(nameof(linkingOptions));
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
         _termsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
+        _checklistShareRepository = dependencies.ChecklistShareRepository;
+        _sharedChecklistCache = dependencies.SharedChecklistCache;
     }
 
     /// <inheritdoc />
@@ -471,6 +475,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                 return LoginAlreadyExists();
             }
 
+            await InvalidateActiveShareAfterLoginChangeAsync(user.Id);
             _logger.LogInfo("Login changed for UserKinkId {UserKinkId}.", user.Id);
 
             return _responses.Ok(
@@ -490,6 +495,32 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         {
             _logger.LogError(ex, "Error changing login for UserKinkId {UserKinkId}.", userKinkId);
             return _responses.Fail<UserKinkDto>(AccountMessageKeys.LoginChangeFailed, "Unable to change your login.", 500);
+        }
+    }
+
+    private async Task InvalidateActiveShareAfterLoginChangeAsync(long userKinkId)
+    {
+        if (_checklistShareRepository is null || _sharedChecklistCache is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var activeShare = await _checklistShareRepository.GetActiveByUserKinkIdAsync(
+                userKinkId,
+                CancellationToken.None);
+            if (activeShare is not null && activeShare.ShareToken != Guid.Empty)
+            {
+                await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, CancellationToken.None);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                "Failed to invalidate active share cache after login change for UserKinkId {UserKinkId} ({ExceptionType}).",
+                userKinkId,
+                ex.GetType().Name);
         }
     }
 

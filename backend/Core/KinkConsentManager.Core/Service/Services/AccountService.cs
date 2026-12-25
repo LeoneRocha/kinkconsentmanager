@@ -199,9 +199,19 @@ public sealed class AccountService : IAccountService
             }
 
             var shareTokens = await _userKinkRepository.HardDeleteWithCascadeAsync(user.Id, cancellationToken);
-            foreach (var token in shareTokens)
+            foreach (var token in shareTokens.Where(t => t != Guid.Empty).Distinct())
             {
-                await _sharedChecklistCacheService.InvalidateAsync(token, cancellationToken);
+                try
+                {
+                    await _sharedChecklistCacheService.InvalidateAsync(token, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(
+                        "Failed to invalidate share cache after account deletion for UserKinkId {UserKinkId} ({ExceptionType}).",
+                        user.Id,
+                        ex.GetType().Name);
+                }
             }
 
             _logger.LogInfo(

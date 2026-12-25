@@ -28,6 +28,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Cqrs.MediatR;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 using SmartCoreHub.Core.SDK.Infrastructure.Filters;
 using SmartCoreHub.Core.SDK.Infrastructure.Repositories.Generic;
@@ -75,11 +76,22 @@ public static class WebApplicationBuilderServicesConfigure
         // estado de recuperação compartilhado com /ready e worker de auto-recuperação do banco em modo degradado.
         builder.AddHostStartupResilience<KinkConsentManagerDbContext>();
 
-        // Cache L2 do SDK (ICacheService / Memory) + serviço dedicado do share checklist público
+        // Cache resiliente em 2 níveis (L1 Memory + L2 Redis TCP/TLS via SmartCoreHub.Core.SDK)
         builder.Services.AddSdkCachingFromConfiguration(builder.Configuration);
         builder.Services.Configure<ChecklistSharingCacheOptions>(
             builder.Configuration.GetSection(ChecklistSharingCacheOptions.SectionName));
-        builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
+        builder.Services.Configure<ChecklistSharingMultiTierCacheOptions>(
+            builder.Configuration.GetSection(ChecklistSharingMultiTierCacheOptions.SectionName));
+        builder.Services.AddSingleton<ISharedChecklistMultiTierCacheConfigurationResolver, SharedChecklistMultiTierCacheConfigurationResolver>();
+        builder.Services.AddSingleton<ISharedChecklistCacheResiliencePolicyRegistry, SharedChecklistCacheResiliencePolicyRegistry>();
+        builder.Services.AddScoped<ISharedChecklistCacheService>(sp => new SharedChecklistCacheService(
+            sp.GetRequiredService<ICacheService>(),
+            sp.GetRequiredService<ISharedChecklistMultiTierCacheConfigurationResolver>(),
+            sp.GetRequiredService<ISharedChecklistCacheResiliencePolicyRegistry>(),
+            sp.GetService<IAppLogger>(),
+            sp.GetRequiredService<ICachePayloadTransformService>()));
+        // Emite os logs de configuração do cache na subida (RN-17 / RN-27) e aquece a conexão do L2 em segundo plano.
+        builder.Services.AddHostedService<SharedChecklistCacheStartupCheck>();
         builder.Services.Configure<ExternalLinkingOptions>(
             builder.Configuration.GetSection(ExternalLinkingOptions.SectionName));
         // Cookie de refresh token do SDK com o nome e as chaves atuais do KCM (seção AuthCookie inalterada).

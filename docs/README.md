@@ -167,7 +167,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | **Salvar checklist** | Cria ou substitui a cópia sincronizada da conta na nuvem |
 | **Apagar checklist on-line** | Remove a cópia da nuvem preservando o rascunho local do navegador |
 | **Publicar link** | Gera URL somente leitura com prazo de validade |
-| **Revogar link** | Invalida imediatamente o link compartilhado |
+| **Revogar link** | Invalida o link na hora na réplica que atendeu (nas demais réplicas, pelo L1, em até 5 min) |
 
 O e-mail de ativação e o de senha temporária são os canais oficiais dessas duas jornadas. Detalhes funcionais em [Documento funcional de autenticação e sync](./others/Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md).
 
@@ -186,6 +186,16 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/done/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md));
 - Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/done/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente);
 - Endurecimento de segurança da API (Onda 7): rate limiting dedicado por IP (`auth` e `shared-public` com `Retry-After`), cabeçalhos de proteção (`Permissions-Policy`, CSP restritiva e `Cache-Control: no-store`/`Referrer-Policy: no-referrer`/`X-Robots-Tag: noindex, nofollow` na rota pública), Swagger bloqueado em `Production` e redação de dados sensíveis/tokens nos logs.
+
+### Adoção na Política de Privacidade — Categorias de Provedores (LGPD / GDPR)
+
+Por decisão de produto e governança adotada em `25/12/2026`, a Política de Privacidade nos 3 idiomas (`pt-BR`, `en-US`, `es-ES` e documentos `.md` embutidos no backend via `npm run legal:docs`) descreve os operadores de infraestrutura por **categorias e finalidades**, sem fixar nomes de fornecedores de infraestrutura (hospedagem em nuvem, segurança de rede, banco de dados gerenciado, cache temporário ou monitoramento/logs técnicos) nem códigos de região:
+
+- **Conformidade:** alinhado à LGPD (art. 9º, V) e ao GDPR (art. 13(1)(e)), que permitem informar categorias claras de destinatários/operadores junto com a finalidade do tratamento.
+- **Baixa manutenção jurídica:** trocar fornecedor ou região de hospedagem, banco de dados, cache ou observabilidade não exige alterar o texto legal a cada mudança de arquitetura.
+- **Transparência e transferência internacional:** o texto mantém explícito que o cache temporário de links compartilhados guarda apenas cópia cifrada e metadados técnicos mínimos (expiração de até 1 hora), e que os provedores podem operar no **Brasil ou no exterior**, sob medidas contratuais e técnicas de proteção.
+- **Login social explícito:** provedores escolhidos conscientemente pelo usuário (como Google e Microsoft) continuam nomeados.
+- **Direito de acesso do titular:** a política informa que a lista atualizada de provedores de infraestrutura pode ser solicitada a qualquer momento pelo canal de suporte.
 
 ### Próximas Funcionalidades Planejadas (Em Evolução)
 

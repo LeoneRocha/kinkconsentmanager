@@ -16,7 +16,7 @@ namespace KinkConsentManager.API.Tests.Integration;
 
 public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databaseName = $"InMemoryTestDb-{Guid.NewGuid()}";
+    private readonly string _databaseName;
     private readonly string _jwtSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(40));
     private readonly string _kcmPepperKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     private readonly string _kcmKekKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
@@ -25,6 +25,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly int _authPermitLimit;
     private readonly int _sharedPublicPermitLimit;
     private readonly bool _multipleProvidersEnabled;
+    private readonly Action<Dictionary<string, string?>>? _configureSettings;
+    private readonly Action<IServiceCollection>? _configureExtraServices;
 
     /// <param name="externalAuthPermitLimit">Limite da policy <c>external-auth</c> (alto por padrão para não interferir).</param>
     /// <param name="authPermitLimit">Limite da policy <c>auth</c> (alto por padrão para não interferir).</param>
@@ -33,16 +35,27 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     /// Valor de <c>Authentication:ExternalLinking:MultipleProvidersEnabled</c> (aplicado também como variável de ambiente
     /// <c>Authentication__ExternalLinking__MultipleProvidersEnabled</c>); padrão <c>false</c>.
     /// </param>
+    /// <param name="sharedDatabaseName">Nome opcional de banco em memória para compartilhar entre duas réplicas no mesmo teste.</param>
+    /// <param name="configureSettings">Hook opcional para sobrescrever settings antes da inicialização do host.</param>
+    /// <param name="configureExtraServices">Hook opcional para substituir serviços no DI do host de teste.</param>
     public CustomWebApplicationFactory(
         int externalAuthPermitLimit = 10_000,
         int authPermitLimit = 10_000,
         int sharedPublicPermitLimit = 10_000,
-        bool multipleProvidersEnabled = false)
+        bool multipleProvidersEnabled = false,
+        string? sharedDatabaseName = null,
+        Action<Dictionary<string, string?>>? configureSettings = null,
+        Action<IServiceCollection>? configureExtraServices = null)
     {
+        _databaseName = string.IsNullOrWhiteSpace(sharedDatabaseName)
+            ? $"InMemoryTestDb-{Guid.NewGuid()}"
+            : sharedDatabaseName;
         _multipleProvidersEnabled = multipleProvidersEnabled;
         _externalAuthPermitLimit = externalAuthPermitLimit;
         _authPermitLimit = authPermitLimit;
         _sharedPublicPermitLimit = sharedPublicPermitLimit;
+        _configureSettings = configureSettings;
+        _configureExtraServices = configureExtraServices;
     }
 
     /// <summary>Despachos de e-mail capturados (ativação e senha temporária) durante os testes.</summary>
@@ -99,6 +112,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["RateLimiting:Policies:1:WindowSeconds"] = "60"
         };
 
+        _configureSettings?.Invoke(testSettings);
+
         // Program.cs constrói o WebApplicationBuilder e chama Configure(builder) antes de builder.Build(),
         // aplicando AddJsonFile("appsettings.json") seguido de AddEnvironmentVariables().
         // Definir as variáveis de ambiente antes do startup garante que o container DI receba as
@@ -135,6 +150,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<IExternalIdentityProviderAdapter>();
             services.AddSingleton<IExternalIdentityProviderAdapter, FakeGoogleIdentityAdapter>();
             services.AddSingleton<IExternalIdentityProviderAdapter, FakeMicrosoftIdentityAdapter>();
+
+            _configureExtraServices?.Invoke(services);
         });
     }
 

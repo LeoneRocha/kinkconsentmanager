@@ -344,7 +344,7 @@ public sealed class UserKinkChecklistSharePartnerExportTests
     public async Task GenerateShareTokenAsync_WhenChangingProfileAndAllowPartnerExportTogether_ShouldApplyBothAndInvalidateOnce()
     {
         // Cenário: BE-T09 — Alterar IncludeProfile e AllowPartnerExport no mesmo pedido.
-        // Objetivo: Ambos são aplicados em uma única gravação e uma única invalidação de cache, com mensagem ShareEnabled.
+        // Objetivo: Ambos são aplicados em uma única gravação e uma única invalidação de cache (RN-02), com mensagem ShareEnabled.
         var sut = CreateService(_cacheMock.Object);
         var checklist = CreateCompletedChecklist(userKinkId: 10);
         var profile = CreateProfile(userKinkId: 10, "NickV1");
@@ -383,7 +383,7 @@ public sealed class UserKinkChecklistSharePartnerExportTests
                 r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
                 Times.Once);
             _cacheMock.Verify(
-                c => c.InvalidateAsync(token, It.IsAny<CancellationToken>()),
+                c => c.InvalidateAsync(token, CancellationToken.None),
                 Times.Once);
         }
     }

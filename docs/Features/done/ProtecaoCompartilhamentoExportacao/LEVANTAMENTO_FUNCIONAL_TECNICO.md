@@ -269,6 +269,8 @@ Decisões confirmadas pelo PO em 24/12/2026: todos os padrões assumidos foram a
 
 ## 12. Achado fora do escopo: validade do link e cache
 
+> **Status (`25/12/2026` — tratado em `CacheResilienteCompartilhamento` v0.6):** `SharedChecklistCacheEntry` agora preserva `ExpiresAtUtc` (exibindo "Expira em" também em acerto de cache), o `PATCH` de validade/rótulo invalida o cache após o commit com `CancellationToken.None` e a janela de abertura de link vencido enquanto estiver no cache foi formalmente aceita pelo PO (`RN-05`, `D11`, `D12` — sem consulta ao banco em acerto).
+
 A revisão encontrou um comportamento atual, anterior a esta feature. `SharedChecklistCacheEntry` não guarda `ExpiresAtUtc`, e a validade só é verificada na consulta ao banco. Pela leitura do código:
 
 - na leitura que vem do cache, a resposta pública sai sem a validade, e a página deixa de mostrar "Expira em";

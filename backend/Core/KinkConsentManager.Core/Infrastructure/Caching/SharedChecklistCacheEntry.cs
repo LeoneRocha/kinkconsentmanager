@@ -55,6 +55,9 @@ internal sealed class SharedChecklistCacheEntry
     /// <summary>Data/hora UTC da habilitação ou regeneração do compartilhamento.</summary>
     public DateTime? SharedAtUtc { get; set; }
 
+    /// <summary>Data/hora UTC de expiração do link compartilhado; <c>null</c> quando sem expiração.</summary>
+    public DateTime? ExpiresAtUtc { get; set; }
+
     /// <summary>Indica se o checklist está ativo.</summary>
     public bool IsActive { get; set; }
 

@@ -541,8 +541,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     /// <summary>
     /// Depois de gravar: checklist sem nenhuma resposta revoga o link ativo (mesmo efeito da exclusão) e, havendo link,
-    /// o cache dele é sempre invalidado. A gravação já foi confirmada, então falha na revogação não vira erro nem
-    /// conflito de versão: só o tipo é logado. Devolve o link que continua valendo.
+    /// invalida o cache dele com <c>CancellationToken.None</c> e falha isolada (RN-02, RN-03, RN-04).
+    /// A gravação já foi confirmada, então falha na revogação ou no cache não vira erro nem conflito de versão.
+    /// Devolve o link que continua valendo.
     /// </summary>
     private async Task<UserKinkChecklistShare?> RefreshShareAfterUpdateAsync(
         UserKinkCheclist checklist,
@@ -574,8 +575,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
         finally
         {
-            // Sem o token da requisição: o link não pode continuar servindo do cache as respostas antigas.
-            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, CancellationToken.None);
+            // RN-02 / RN-03 / RN-04: nunca SetAsync em escrita; invalida sempre sem o token da requisição.
+            await InvalidateShareTokensAsync([activeShare.ShareToken]);
         }
 
         return revoked ? null : activeShare;
@@ -692,11 +693,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var revokedShareTokens = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
                 userKinkId,
                 cancellationToken);
-            await InvalidateShareTokensAsync(revokedShareTokens, cancellationToken);
+            await InvalidateShareTokensAsync(revokedShareTokens);
             var removedShareTokens = await _checklistRepository.DeleteAllByUserKinkIdAsync(
                 userKinkId,
                 cancellationToken);
-            await InvalidateShareTokensAsync(removedShareTokens, cancellationToken);
+            await InvalidateShareTokensAsync(removedShareTokens);
         }
         else if (activeCount > 0)
         {
@@ -711,21 +712,37 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     {
         try
         {
+            var tokensToInvalidate = new List<Guid>();
             var current = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             if (current is not null)
             {
+                var allTokens = await _shareRepository.ListAllTokensByChecklistIdAsync(current.Id, cancellationToken);
+                if (allTokens is not null)
+                {
+                    tokensToInvalidate.AddRange(allTokens);
+                }
+
                 var revokedToken = await _shareRepository.RevokeActiveByChecklistIdAsync(
                     current.Id,
                     cancellationToken);
                 if (revokedToken is Guid token && token != Guid.Empty)
                 {
-                    await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
+                    tokensToInvalidate.Add(token);
                 }
             }
 
-            var (deleted, _) = await _checklistRepository.DeleteByUserKinkIdAsync(
+            var (deleted, deletedToken) = await _checklistRepository.DeleteByUserKinkIdAsync(
                 userKinkId,
                 cancellationToken);
+            if (deletedToken is Guid removedToken && removedToken != Guid.Empty)
+            {
+                tokensToInvalidate.Add(removedToken);
+            }
+
+            if (tokensToInvalidate.Count > 0)
+            {
+                await InvalidateShareTokensAsync(tokensToInvalidate);
+            }
 
             _logger.LogInfo(
                 "Checklist deletion processed for UserKinkId {UserKinkId} (Removed={Removed}).",
@@ -859,6 +876,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 existing.CompletedAtUtc = null;
                 existing.UpdateTimestamp();
                 await _checklistRepository.UpdateAsync(existing, cancellationToken);
+                await InvalidateActiveShareOfChecklistAsync(existing.Id);
             }
 
             return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
@@ -875,6 +893,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             existing.CompletedAtUtc ??= DateTime.UtcNow;
             existing.UpdateTimestamp();
             await _checklistRepository.UpdateAsync(existing, cancellationToken);
+            await InvalidateActiveShareOfChecklistAsync(existing.Id);
         }
 
         return null;
@@ -903,7 +922,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             return await RegenerateExistingShareAsync(
                 activeOnChecklist,
-                existing.Status,
+                existing,
                 request,
                 canEditMetadata,
                 userKinkId,
@@ -912,7 +931,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         return await UpdateExistingShareOptionsAsync(
             activeOnChecklist,
-            existing.Status,
+            existing,
             request,
             canEditMetadata,
             userKinkId,
@@ -920,12 +939,12 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Atualiza inclusão de perfil e/ou permissão de exportação em um link ativo sem trocar o token, gravando e invalidando o cache uma única vez.
+    /// Atualiza inclusão de perfil e/ou permissão de exportação em um link ativo sem trocar o token, gravando no banco e invalidando o cache após gravar (RN-02, RN-03).
     /// Só recaptura o snapshot do perfil quando a inclusão dele muda; sem mudança nas opções, devolve o link atual sem gravar.
     /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>> UpdateExistingShareOptionsAsync(
         UserKinkChecklistShare activeOnChecklist,
-        ChecklistCompletionStatusType status,
+        UserKinkCheclist checklist,
         GenerateChecklistShareRequestDto request,
         bool canEditMetadata,
         long userKinkId,
@@ -938,7 +957,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         if (!includeProfileChanged && !allowPartnerExportChanged)
         {
-            return BuildShareEnabledOk(activeOnChecklist, status, canEditMetadata);
+            return BuildShareEnabledOk(activeOnChecklist, checklist.Status, canEditMetadata);
         }
 
         if (includeProfileChanged)
@@ -964,7 +983,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         activeOnChecklist.UpdateTimestamp();
 
         var updated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
-        await _sharedChecklistCache.InvalidateAsync(updated.ShareToken, cancellationToken);
+        await InvalidateShareTokensAsync([updated.ShareToken]);
 
         var (messageKey, fallback) = ResolveShareOptionsUpdateMessage(
             updated,
@@ -972,7 +991,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             allowPartnerExportChanged);
 
         return ServiceResponse<ChecklistShareDto>.Ok(
-            MapShareDto(updated, status, canEditMetadata),
+            MapShareDto(updated, checklist.Status, canEditMetadata),
             _validationMessages.GetMessage(messageKey, fallback),
             messageKey);
     }
@@ -1003,11 +1022,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Troca o token de um link ativo por um novo, reaplica snapshot e expiração e invalida o cache do token anterior.
+    /// Troca o token de um link ativo por um novo, grava no banco primeiro e depois invalida o cache do token anterior com <c>CancellationToken.None</c>, sem gravar no cache (RN-02, RN-03).
     /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>> RegenerateExistingShareAsync(
         UserKinkChecklistShare activeOnChecklist,
-        ChecklistCompletionStatusType status,
+        UserKinkCheclist checklist,
         GenerateChecklistShareRequestDto request,
         bool canEditMetadata,
         long userKinkId,
@@ -1037,14 +1056,17 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         activeOnChecklist.UpdateTimestamp();
 
         var regenerated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
-        await _sharedChecklistCache.InvalidateAsync(previousToken, cancellationToken);
+        if (previousToken != Guid.Empty)
+        {
+            await InvalidateShareTokensAsync([previousToken]);
+        }
 
         _logger.LogInfo(
             "Checklist share token regenerated for UserKinkId {UserKinkId} (TokenPrefix={TokenPrefix}).",
             userKinkId,
             regenerated.ShareToken.ToString("N")[..8]);
 
-        return BuildShareEnabledOk(regenerated, status, canEditMetadata);
+        return BuildShareEnabledOk(regenerated, checklist.Status, canEditMetadata);
     }
 
     /// <summary>
@@ -1126,7 +1148,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 var reusedShare = await _shareRepository.UpdateAsync(latestFreeShare, cancellationToken);
                 if (previousFreeToken != Guid.Empty)
                 {
-                    await _sharedChecklistCache.InvalidateAsync(previousFreeToken, cancellationToken);
+                    await InvalidateShareTokensAsync([previousFreeToken]);
                 }
 
                 _logger.LogInfo(
@@ -1143,7 +1165,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var revoked = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
                 userKinkId,
                 cancellationToken);
-            await InvalidateShareTokensAsync(revoked, cancellationToken);
+            await InvalidateShareTokensAsync(revoked);
         }
 
         var createdAtUtc = DateTime.UtcNow;
@@ -1264,18 +1286,33 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            if (request.Label is not null)
+            var previousToken = activeShare.ShareToken;
+            var updateLabel = request.Label is not null;
+            var newLabel = updateLabel ? request.Label!.Trim() : null;
+            var updateExpiresAt = !string.IsNullOrWhiteSpace(request.ExpiresPreset);
+            var newExpiresAtUtc = updateExpiresAt
+                ? ResolveExpiresAtUtc(request.ExpiresPreset!.Trim(), request.ExpiresAtUtc)
+                : null;
+            var updatedAtUtc = DateTime.UtcNow;
+
+            var updated = await _shareRepository.UpdateMetadataAsync(
+                activeShare.Id,
+                updateLabel,
+                newLabel,
+                updateExpiresAt,
+                newExpiresAtUtc,
+                updatedAtUtc,
+                cancellationToken);
+            if (updated is null)
             {
-                activeShare.Label = request.Label.Trim();
+                await InvalidateShareTokensAsync([previousToken]);
+                return BuildLocalizedFailResponse<ChecklistShareDto>(
+                    ChecklistMessageKeys.ChecklistSharedNotFound,
+                    SharedChecklistUnavailableMessage,
+                    404);
             }
 
-            if (!string.IsNullOrWhiteSpace(request.ExpiresPreset))
-            {
-                activeShare.ExpiresAtUtc = ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
-            }
-
-            activeShare.UpdateTimestamp();
-            var updated = await _shareRepository.UpdateAsync(activeShare, cancellationToken);
+            await InvalidateShareTokensAsync([previousToken, updated.ShareToken]);
 
             _logger.LogInfo(
                 "Checklist share metadata updated for UserKinkId {UserKinkId} (TokenPrefix={TokenPrefix}).",
@@ -1314,12 +1351,24 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             if (existing is not null && existing.IsActive)
             {
+                var tokensToInvalidate = new List<Guid>();
+                var allTokens = await _shareRepository.ListAllTokensByChecklistIdAsync(existing.Id, cancellationToken);
+                if (allTokens is not null)
+                {
+                    tokensToInvalidate.AddRange(allTokens);
+                }
+
                 var previousShareToken = await _shareRepository.RevokeActiveByChecklistIdAsync(
                     existing.Id,
                     cancellationToken);
                 if (previousShareToken is Guid token && token != Guid.Empty)
                 {
-                    await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
+                    tokensToInvalidate.Add(token);
+                }
+
+                if (tokensToInvalidate.Count > 0)
+                {
+                    await InvalidateShareTokensAsync(tokensToInvalidate);
                 }
 
                 _logger.LogInfo("Checklist share deleted for UserKinkId {UserKinkId}.", userKinkId);
@@ -1685,7 +1734,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         if (activeShare is not null)
         {
-            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
+            await InvalidateShareTokensAsync([activeShare.ShareToken]);
         }
     }
 
@@ -1976,17 +2025,36 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Invalida no cache público cada token informado, ignorando tokens vazios.
+    /// Invalida o link ativo (se houver) de um checklist após mudança de status.
     /// </summary>
-    private async Task InvalidateShareTokensAsync(
-        IReadOnlyList<Guid> shareTokens,
-        CancellationToken cancellationToken)
+    private async Task InvalidateActiveShareOfChecklistAsync(long checklistId)
     {
-        foreach (var token in shareTokens)
+        var activeShare = await _shareRepository.GetActiveByChecklistIdAsync(checklistId, CancellationToken.None);
+        if (activeShare is not null && activeShare.ShareToken != Guid.Empty)
         {
-            if (token != Guid.Empty)
+            await InvalidateShareTokensAsync([activeShare.ShareToken]);
+        }
+    }
+
+    /// <summary>
+    /// Invalida no cache público cada token informado depois do commit, com <see cref="CancellationToken.None"/>
+    /// e falha isolada por token (RN-03, RN-04, RN-27).
+    /// </summary>
+    private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
+    {
+        foreach (var token in shareTokens.Where(t => t != Guid.Empty).Distinct())
+        {
+            try
             {
-                await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
+                await _sharedChecklistCache.InvalidateAsync(token, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    "Cache operation failed (Operation={Operation}, Level={Level}, ExceptionType={ExceptionType}).",
+                    "Remove",
+                    "L1+L2",
+                    ex.GetType().Name);
             }
         }
     }

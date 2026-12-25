@@ -63,7 +63,7 @@ flowchart LR
 | BE-T15 | CA-15 | L1 (chave) e L2 (conexão) | Chave ausente ou inválida: sem cache. Conexão ausente: L1 + banco. A API sobe nos dois casos |
 | BE-T16 | CA-16 | L1 (chave) e L2 (log) | Chave de cache sem token; nenhum evento de log tem token |
 | BE-T17 | CA-17 | L2 | Circuito abre após 3 falhas seguidas; não abre por cancelamento nem por erro de decifragem |
-| BE-T18 | CA-18 | L2 | Remoção é tentada com circuito aberto e com cache desligado |
+| BE-T18 | CA-18 | L2 | Remoção é tentada no L2 com circuito aberto; com cache desligado, alcança só o L1 |
 | BE-T19 | CA-19 | L1 e L2 | Valor que não decifra, no L1 ou no L2, vira falta de cache e é removido |
 | BE-T20 | CA-20 | L3 | Exclusão com remoção no L2 falhando: sucesso para a pessoa e erro no log. Na réplica que atendeu, nenhum link abre. Nas outras, até 5 min pelo L1 |
 | BE-T21 | CA-21 | L3 | L2 fora: GET, POST, PUT, PATCH e DELETE respondem sem 500 |
@@ -251,7 +251,7 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
 - Com o circuito aberto, a leitura pulada não gera Error por acesso. Só a abertura do circuito gera Error.
 - **Campos:** operação, nível (L1 ou L2), resultado, duração em ms, identificador da entrada (8 primeiros caracteres do SHA-256 do token), tipo da exceção (só nos erros), motivo da remoção e CorrelationId.
 - **Identificador:** o mesmo nas duas etapas, para seguir a entrada de ponta a ponta. Substitui o "prefixo de 8 caracteres do token" da RN-04.
-- **CorrelationId:** o middleware do SDK põe o ID no contexto do log (`Service/API/Middleware/CorrelationIdMiddleware.cs:73`), e a API usa `Enrich.FromLogContext()` (`backend/APIs/KinkConsentManager.API/Program.cs:126`). O ID chega a toda linha da requisição, sem passar por parâmetro. Mas os destinos `Console` e `File` do `appsettings.json` não têm `outputTemplate`, e o formato padrão não escreve essa propriedade. A CRC-39 inclui `{CorrelationId}` no `outputTemplate` dos dois, para o ID aparecer no texto.
+- **CorrelationId:** o middleware do SDK põe o ID no contexto do log (`Service/API/Middleware/CorrelationIdMiddleware.cs:73`), e a API usa `Enrich.FromLogContext()` (`backend/APIs/KinkConsentManager.API/Program.cs:126`). **Regra do PO (`25/12/2026`):** **não alterar a configuração do `Serilog` nos arquivos `appsettings*.json`** (`Console` e `File` permanecem sem `outputTemplate` customizado). O `CorrelationId` fica disponível apenas no `LogContext` / sinks estruturados.
 - **Nunca:** token, chave completa, conteúdo, login, connection string, chave de cifra, mensagem ou objeto da exceção (RN-13, RN-23).
 - **Nível mínimo:** `appsettings.json:306` deixa passar `Information` no namespace do cache. Não há override que bloqueie. Nenhum ajuste necessário.
 
@@ -301,7 +301,7 @@ _logger.LogError(
 1. **L1:** acerto válido (prefixo conhecido, decifra) responde sem ir ao banco. É o acesso quente.
 2. **L2:** acerto promove o mesmo payload ao L1 e responde. Não consulta o banco (RN-26).
 3. **Banco:** encontrou: grava L1 e L2 e responde. Não encontrou: 404, e nada é gravado.
-- Se o banco estiver fora e houver cache, o link responde pelo cache. Antes, era erro.
+- Com o banco fora e a entrada no cache, o link só responde se houver nome de exibição no snapshot do perfil; sem ele, a leitura do perfil no banco falha.
 
 **Sem chave válida:** nenhum nível grava e nenhum nível é lido. A leitura vai ao banco. A API sobe, com erro no log.
 **Sem connection string:** o L2 fica desligado, com aviso no log na subida. A API funciona com L1 + banco. É assim que o código pode ir para produção antes de contratar o serviço.
@@ -506,21 +506,53 @@ public async Task<SharedChecklistCacheEntry?> GetAsync(Guid token, CancellationT
 
 ```json
 "CacheConfig": {
+  "Enabled": true,
   "Provider": "Memory",
   "KeyPrefix": "kcm",
+  "FallbackToMemoryOnConnectionFailure": true,
   "DefaultEntryOptions": { "AbsoluteExpirationRelativeToNow": "00:05:00", "TimeoutSeconds": 2 },
-  "ProviderOptions": { "Redis": { "ConnectionString": "" } }
+  "Logging": { "Enabled": false },
+  "ProviderOptions": {
+    "Redis": { "ConnectionString": "", "InstanceName": "kcm:" },
+    "CustomDistributed": {
+      "Mode": "Rest",
+      "Endpoint": "",
+      "Token": "",
+      "KeyPrefix": "kcm:share:",
+      "TimeoutSeconds": 10,
+      "CryptographyType": 4,
+      "CryptographyKey": ""
+    }
+  }
 },
 "ChecklistSharing": {
   "Cache": { "Enabled": true, "ExpirationMinutes": 5 },
   "MultiTierCache": {
     "Enabled": true,
     "Protection": { "Compression": 3, "MinBytesToCompress": 1024, "CryptographyType": 2, "CryptographyKey": "" },
-    "L1Memory": { "Enabled": true, "ExpirationSeconds": 300 },
+    "L1Memory": {
+      "Enabled": true,
+      "Provider": "Memory",
+      "ExpirationSeconds": 300,
+      "Compression": 3,
+      "MinBytesToCompress": 1024,
+      "CryptographyType": 2,
+      "CryptographyKey": ""
+    },
     "L2Distributed": {
-      "Enabled": true, "Provider": "Redis", "ExpirationSeconds": 3600,
-      "ReadTimeoutMilliseconds": 300, "WriteTimeoutMilliseconds": 1000,
-      "CircuitBreakerFailureThreshold": 3, "CircuitBreakerBreakDurationSeconds": 30
+      "Enabled": true,
+      "Provider": "Redis",
+      "ExpirationSeconds": 3600,
+      "ReadTimeoutMilliseconds": 300,
+      "WriteTimeoutMilliseconds": 1000,
+      "CircuitBreakerFailureThreshold": 3,
+      "CircuitBreakerBreakDurationSeconds": 30,
+      "Compression": 3,
+      "MinBytesToCompress": 1024,
+      "KeyPrefix": "kcm:share:",
+      "TimeoutSeconds": 10,
+      "CryptographyType": 2,
+      "CryptographyKey": ""
     }
   }
 }
@@ -546,7 +578,7 @@ public async Task<SharedChecklistCacheEntry?> GetAsync(Guid token, CancellationT
 | BE-T15 (conexão) | CA-15 | `Core.Tests/Infrastructure/SharedChecklistL2ConfigurationTests.cs` (novo) | Conexão ausente: L2 desligado, L1 + banco, API sobe, aviso no log |
 | BE-T16 (log) | CA-16 | `Core.Tests/Infrastructure/SharedChecklistL2LoggingTests.cs` (novo) | Nenhum evento de log tem token, nem em falha |
 | BE-T17 | CA-17 | `Core.Tests/Infrastructure/SharedChecklistCacheResiliencePolicyTests.cs` (novo) | Circuito abre após 3 falhas seguidas; não abre por cancelamento nem por erro de decifragem |
-| BE-T18 | CA-18 | `SharedChecklistCacheServiceTests.cs` | Remoção é tentada com circuito aberto e com cache desligado |
+| BE-T18 | CA-18 | `SharedChecklistCacheServiceTests.cs` | Remoção é tentada no L2 com circuito aberto; com cache desligado, alcança só o L1 |
 | BE-T19 (L2) | CA-19 | `Core.Tests/Infrastructure/SharedChecklistRedisRoundTripTests.cs` (novo) | Valor que não decifra no Redis vira falta de cache e é removido. Usa multiplexer simulado `[S]` |
 | BE-T22 (L2) | CA-22 | `SharedChecklistRedisRoundTripTests.cs` | O L2 recebe o payload pronto, sem segunda cifra nem compressão |
 | BE-T23 | CA-23 | `SharedChecklistCacheServiceTests.cs` (cenário novo) | Acerto no L2 promove ao L1 sem consultar o banco; o acesso seguinte responde do L1 |
@@ -615,7 +647,7 @@ Só depois das ondas de código, e sem editar antes.
 | Revogação em outra réplica abre o link por até 5 min (L1 dela) | L2 | Aceito pelo PO (D11, D12). Janela na seção 5.2.1 |
 | Remoção no L2 falha, ou leitura em andamento regrava a entrada depois da remoção | L2 | Aceito pelo PO. Entrada some em até 60 min mais 5 min no L1 após promoção. Erro logado (RN-27) |
 | Link vencido abre enquanto a entrada estiver no cache | L1, L2 | Aceito pelo PO (RN-05). Até 5 min no L1; até cerca de 65 min no L2 |
-| Banco fora com cache: o link responde pelo cache | L1, L2 | Aceito pelo PO. Antes era erro |
+| Banco fora com cache: o link só responde se houver nome de exibição no snapshot do perfil | L1, L2 | Aceito pelo PO |
 | Invalidação perdida por cancelamento do cliente | F2 | `CancellationToken.None` e falha isolada (RN-03, RN-04) |
 | Escrita concorrente grava o token antigo | F3 | Reproduzir antes de corrigir; migration só com pedido do PO |
 | Chave do cache ausente ou inválida | L1 | Cache desligado, leitura no banco, erro no log (RN-17). Nunca cai para `SecuritySettings` |
@@ -637,7 +669,7 @@ Só depois das ondas de código, e sem editar antes.
 - `[S]` Número de instâncias em produção: os arquivos divergem entre 0 e 1 réplica. Não há medição. Não muda a ordem das ondas (D10 ✅).
 - `[S]` Estado em memória da API que impede escalar (limite de requisições, jobs e outros). A verificar na CRC-35.
 - `[S]` Se a primeira conexão síncrona do Redis cabe no timeout do Polly.
-- `[S]` Se `ChecklistSharing__Cache__Enabled=false` também desliga os níveis novos. D7 mantém o interruptor. Decidir na CRC-L1.
+- D7 (decidida pelo PO em 25/12/2026): `ChecklistSharing__Cache__Enabled=false` desliga o cache inteiro (L1 e L2, modo novo e legado).
 - `[S]` Custos medidos: Base64 (+33%), economia de compressão em conteúdo já cifrado, CPU da decifragem no L1.
 - `[S]` Plano do Upstash: limite de memória e de comandos. Porta e TLS conferidos no painel antes da publicação.
 - Região a registrar (D13): API em `westus2`, Container Apps em `brazilsouth`, Upstash conforme a escolha.

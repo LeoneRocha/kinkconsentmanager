@@ -22,9 +22,9 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
-| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:Cache`, Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
+| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261216.2150.0` (resiliência/auto-recuperação de startup e cache multi-tier) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:MultiTierCache` v0.6 (L1 Memory `300s` + L2 Redis TCP/TLS `3600s`, `Protection` única e Polly; fallback `ChecklistSharing:Cache`), Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
-**Baseline verificado (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`** / **2588 testes unitários**, cobertura global Jest de **92,93% Statements / 92,81% Lines / 93,41% Functions / 81,25% Branches**, **932** chaves i18n sincronizadas; Backend NUnit **1180 Core + 154 API (1334)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **287** UIDs (14 grupos, 185 perguntas, 88 opções).
+**Baseline verificado (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`** / **2588 testes unitários**, cobertura global Jest de **92,93% Statements / 92,81% Lines / 93,41% Functions / 81,25% Branches**, **932** chaves i18n sincronizadas; Backend NUnit **1265 Core + 156 API (1421)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **287** UIDs (14 grupos, 185 perguntas, 88 opções).
 
 ---
 
@@ -75,7 +75,7 @@ Runtime de container e DevContainer: **Node 24**. Entrega de produção: **Nginx
 
 | Pacote | Versão | Onde entra |
 | ------ | ------ | ---------- |
-| `SmartCoreHub.Core.SDK` | `20261206.2346.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API, resiliência de startup (`RunResilientWebApiAsync`, modo degradado, `[AutoRecovery]`) e `IExecutionStrategyTransactionExecutor` |
+| `SmartCoreHub.Core.SDK` | `20261216.2150.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API, `ICachePayloadTransformService`, resiliência de startup (`RunResilientWebApiAsync`, modo degradado, `[AutoRecovery]`) e `IExecutionStrategyTransactionExecutor` |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | `10.0.15` | Access token JWT |
 | `Microsoft.AspNetCore.OpenApi` | `10.0.15` | Documento OpenAPI |
 | `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.TestHost` | `10.0.15` | Testes de integração da API |

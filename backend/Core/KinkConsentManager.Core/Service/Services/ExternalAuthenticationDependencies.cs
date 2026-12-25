@@ -23,12 +23,16 @@ public sealed class ExternalAuthenticationPersistenceDependencies
         IUserKinkRepository userKinkRepository,
         IUserKinkExternalLoginRepository externalLoginRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
-        IExecutionStrategyTransactionExecutor transactionExecutor)
+        IExecutionStrategyTransactionExecutor transactionExecutor,
+        IUserKinkChecklistShareRepository? checklistShareRepository = null,
+        ISharedChecklistCacheService? sharedChecklistCache = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         ExternalLoginRepository = externalLoginRepository ?? throw new ArgumentNullException(nameof(externalLoginRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         TransactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
+        ChecklistShareRepository = checklistShareRepository;
+        SharedChecklistCache = sharedChecklistCache;
     }
 
     /// <summary>Repositório de usuários.</summary>
@@ -42,6 +46,12 @@ public sealed class ExternalAuthenticationPersistenceDependencies
 
     /// <summary>Executor de transações compatível com <c>EnableRetryOnFailure</c>.</summary>
     public IExecutionStrategyTransactionExecutor TransactionExecutor { get; }
+
+    /// <summary>Repositório opcional de compartilhamentos (invalidação na troca de login).</summary>
+    public IUserKinkChecklistShareRepository? ChecklistShareRepository { get; }
+
+    /// <summary>Serviço opcional de cache de compartilhamentos (invalidação na troca de login).</summary>
+    public ISharedChecklistCacheService? SharedChecklistCache { get; }
 }
 
 /// <summary>
@@ -102,6 +112,12 @@ public sealed class ExternalAuthenticationValidationDependencies
     /// <summary>Validador do login externo.</summary>
     public IValidator<ExternalLoginRequestDto> ExternalLoginValidator { get; }
 
+    /// <summary>Repositório opcional de compartilhamentos (invalidação na troca de login).</summary>
+    public IUserKinkChecklistShareRepository? ChecklistShareRepository { get; }
+
+    /// <summary>Serviço opcional de cache de compartilhamentos (invalidação na troca de login).</summary>
+    public ISharedChecklistCacheService? SharedChecklistCache { get; }
+
     /// <summary>Validador do vínculo externo.</summary>
     public IValidator<LinkExternalLoginRequestDto> LinkValidator { get; }
 
@@ -137,6 +153,8 @@ public sealed class ExternalAuthenticationDependencies
         ExternalLoginRepository = persistence.ExternalLoginRepository;
         RefreshTokenRepository = persistence.RefreshTokenRepository;
         TransactionExecutor = persistence.TransactionExecutor;
+        ChecklistShareRepository = persistence.ChecklistShareRepository;
+        SharedChecklistCache = persistence.SharedChecklistCache;
         SessionIssuer = security.SessionIssuer;
         JwtTokenService = security.JwtTokenService;
         IdentityProtection = security.IdentityProtection;
@@ -173,6 +191,12 @@ public sealed class ExternalAuthenticationDependencies
 
     /// <summary>Validador do login externo.</summary>
     public IValidator<ExternalLoginRequestDto> ExternalLoginValidator { get; }
+
+    /// <summary>Repositório opcional de compartilhamentos (invalidação na troca de login).</summary>
+    public IUserKinkChecklistShareRepository? ChecklistShareRepository { get; }
+
+    /// <summary>Serviço opcional de cache de compartilhamentos (invalidação na troca de login).</summary>
+    public ISharedChecklistCacheService? SharedChecklistCache { get; }
 
     /// <summary>Validador do vínculo externo.</summary>
     public IValidator<LinkExternalLoginRequestDto> LinkValidator { get; }

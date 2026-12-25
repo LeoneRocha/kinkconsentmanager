@@ -334,10 +334,20 @@ public sealed class ChecklistAnswersFormatBackfillJob
 
         var shareRepository = services.GetRequiredService<IUserKinkChecklistShareRepository>();
         var activeShare = await shareRepository.GetActiveByChecklistIdAsync(entity.Id, cancellationToken);
-        if (activeShare is not null)
+        if (activeShare is not null && activeShare.ShareToken != Guid.Empty)
         {
-            var cache = services.GetRequiredService<ISharedChecklistCacheService>();
-            await cache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
+            try
+            {
+                var cache = services.GetRequiredService<ISharedChecklistCacheService>();
+                await cache.InvalidateAsync(activeShare.ShareToken, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    "Checklist answers backfill failed to invalidate share cache for ChecklistId {ChecklistId} ({ExceptionType}).",
+                    entity.Id,
+                    ex.GetType().Name);
+            }
         }
 
         return RowOutcomeType.Converted;

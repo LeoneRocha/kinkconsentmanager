@@ -51,9 +51,29 @@ public interface IUserKinkChecklistShareRepository : IGenericRepository<UserKink
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lista todos os tokens de compartilhamento vinculados ao checklist (incluindo expirados), para invalidação de cache.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListAllTokensByChecklistIdAsync(
+        long checklistId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Exclui fisicamente o link ativo do checklist (desativar = delete); retorna o token anterior se houver.
     /// </summary>
     Task<Guid?> RevokeActiveByChecklistIdAsync(
         long checklistId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Atualiza somente as colunas de metadados informadas (Label, ExpiresAtUtc, UpdatedAt) sem sobrescrever <c>ShareToken</c>
+    /// (CRC-14: evita corrida PATCH x regeneração sem exigir migration).
+    /// </summary>
+    Task<UserKinkChecklistShare?> UpdateMetadataAsync(
+        long shareId,
+        bool updateLabel,
+        string? label,
+        bool updateExpiresAt,
+        DateTime? expiresAtUtc,
+        DateTime updatedAtUtc,
         CancellationToken cancellationToken = default);
 }

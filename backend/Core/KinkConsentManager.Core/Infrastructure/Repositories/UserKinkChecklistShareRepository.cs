@@ -156,6 +156,24 @@ public sealed class UserKinkChecklistShareRepository
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListAllTokensByChecklistIdAsync(
+        long checklistId,
+        CancellationToken cancellationToken = default)
+    {
+        if (checklistId <= 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        return await _dbSet
+            .AsNoTracking()
+            .Where(s => s.UserKinkCheclistId == checklistId && s.ShareToken != Guid.Empty)
+            .Select(s => s.ShareToken)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<Guid?> RevokeActiveByChecklistIdAsync(
         long checklistId,
         CancellationToken cancellationToken = default)
@@ -175,5 +193,96 @@ public sealed class UserKinkChecklistShareRepository
         _dbSet.Remove(share);
         await _context.SaveChangesAsync(cancellationToken);
         return token;
+    }
+
+    /// <inheritdoc />
+    public async Task<UserKinkChecklistShare?> UpdateMetadataAsync(
+        long shareId,
+        bool updateLabel,
+        string? label,
+        bool updateExpiresAt,
+        DateTime? expiresAtUtc,
+        DateTime updatedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        if (shareId <= 0)
+        {
+            return null;
+        }
+
+        if (_context.Database.IsRelational())
+        {
+            var query = _dbSet.Where(s => s.Id == shareId);
+            int affected;
+            if (updateLabel && updateExpiresAt)
+            {
+                affected = await query.ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(x => x.Label, label!)
+                        .SetProperty(x => x.ExpiresAtUtc, expiresAtUtc)
+                        .SetProperty(x => x.UpdatedAt, updatedAtUtc),
+                    cancellationToken);
+            }
+            else if (updateLabel)
+            {
+                affected = await query.ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(x => x.Label, label!)
+                        .SetProperty(x => x.UpdatedAt, updatedAtUtc),
+                    cancellationToken);
+            }
+            else if (updateExpiresAt)
+            {
+                affected = await query.ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(x => x.ExpiresAtUtc, expiresAtUtc)
+                        .SetProperty(x => x.UpdatedAt, updatedAtUtc),
+                    cancellationToken);
+            }
+            else
+            {
+                affected = await query.ExecuteUpdateAsync(
+                    s => s.SetProperty(x => x.UpdatedAt, updatedAtUtc),
+                    cancellationToken);
+            }
+
+            if (affected == 0)
+            {
+                return null;
+            }
+
+            // O commit já aconteceu: o cancelamento da requisição não pode impedir a invalidação do cache.
+            return await _dbSet
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == shareId, CancellationToken.None);
+        }
+
+        var tracked = _context.ChangeTracker
+            .Entries<UserKinkChecklistShare>()
+            .FirstOrDefault(e => e.Entity.Id == shareId);
+        if (tracked is not null)
+        {
+            await tracked.ReloadAsync(cancellationToken);
+        }
+
+        var entity = await _dbSet.FirstOrDefaultAsync(s => s.Id == shareId, cancellationToken);
+        if (entity is null)
+        {
+            return null;
+        }
+
+        if (updateLabel)
+        {
+            entity.Label = label!;
+        }
+
+        if (updateExpiresAt)
+        {
+            entity.ExpiresAtUtc = expiresAtUtc;
+        }
+
+        entity.UpdatedAt = updatedAtUtc;
+        await _context.SaveChangesAsync(cancellationToken);
+        return entity;
     }
 }

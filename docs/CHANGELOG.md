@@ -6,6 +6,20 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Cache resiliente em 2 níveis no compartilhamento — v0.6 (`2026-12-25`)
+
+- **Configuração (`appsettings.json` e `appsettings.Development.json` local):** estrutura v0.6 em `CacheConfig` (mantendo `Enabled = true`, `FallbackToMemoryOnConnectionFailure = true`, `Logging:Enabled = false` e `ProviderOptions` default + `KeyPrefix = "kcm"` e `TimeoutSeconds = 2`) e `ChecklistSharing:MultiTierCache` (`Protection` com `Zstd = 3`, `MinBytesToCompress = 1024`, `AesGcm = 2`; `L1Memory` `300s`; `L2Distributed` `Redis` `3600s`, `ReadTimeoutMilliseconds = 300`, `WriteTimeoutMilliseconds = 1000`, circuit breaker `3`/`30s`). Seção `Serilog` mantida intacta por regra do PO (`25/12/2026`).
+- **Backend (`CacheResilienteCompartilhamento` v0.6):** `SharedChecklistCacheService` atualizado com chave `share:v3:{sha256}` (e `checklist:share:v2:{token:N}` no modo legado), proteção única (`ProtectedCacheEntry`) cifrada uma vez com chave exclusiva de 32 bytes Base64 em `Protection:CryptographyKey` (`fail-closed`), Redis L2 exigindo TLS (`rediss://` em URI ou `ssl=True` no formato clássico), circuit breaker compartilhado entre leitura/escrita e remoção sempre tentando L2 com 1 retry e sem breaker, promoção L2→L1 sem consulta ao banco (`D11`), tempos fixos (`D2`/`D3`), logs estruturados (`RN-27`) e invalidação isolada após commit com `CancellationToken.None` em todos os fluxos (`PUT`, `PATCH`, mudança de status, `DELETE` incluindo vencidos, exclusão de conta, troca de login e backfill job) sem `SetAsync` em escrita (`RN-02`).
+- **Guia App Service (`CRC-27`):** `ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md` atualizado para o conjunto v0.6.
+- **Correções da revisão:** `ChecklistSharing:Cache:Enabled=false` passa a desligar L1 e L2 (D7); `redis://...?ssl=true` e `CustomDistributed` preenchido desligam o L2; só `AesGcm` com `Zstd` ou `None`; cache desligado sem o serviço de proteção; releitura do PATCH sem cancelamento após o commit; `SharedChecklistCacheStartupCheck` emite os logs na subida e aquece o Redis em segundo plano.
+- **Segunda revisão:** o L2 exige o esquema efetivo `rediss` (`SslScheme`, senão `Scheme`) e `SupportedSchemes` com `rediss`; `ICacheService` é resolvido só no aquecimento e a falha dele sai como `Error`.
+- **Timeout do L2:** a falha tardia da tarefa abandonada é observada, para mensagem, host e porta do Redis não chegarem ao log global (RN-23/RN-27).
+- **Validação oficial (`Release`):** `dotnet build` com **0 Aviso(s), 0 Erro(s)**; `dotnet test` com **1265 Core + 156 API = 1421/1421 aprovados**.
+- **Docs transversais:** `PROJECT_GUIDELINES.md`, `README.md` (`CRC-30`) e achado §12 de `ProtecaoCompartilhamentoExportacao` (`CRC-31`) atualizados.
+- **Pendências externas/manuais:** commit manual e movimentação da pasta para `done/` (`CRC-33`); publicação com os segredos em produção (`CRC-26`, pulada por decisão do PO).
+
+---
+
 ## Pergunta sobre amputação removida da Completa (`2026-12-25`)
 
 - **Remoção:** a pergunta `item_attraction_amputees` ("Pessoas com amputação") saiu da edição Completa, por decisão do PO (tema sensível e incomum). A Mínima não muda.

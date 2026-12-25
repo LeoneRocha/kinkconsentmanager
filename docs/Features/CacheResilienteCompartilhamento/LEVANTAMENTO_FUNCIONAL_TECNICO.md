@@ -2,7 +2,7 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
 **Versão:** 0.6 · **Criado em:** 25/12/2026 · **Atualizado em:** 25/12/2026  
-**Status:** Levantamento revisado. Confirmadas: D1 (Redis por TCP com TLS, no Upstash), D2, D3, D9, D10, D11 e D12 (sem consulta ao banco em acerto de cache). D13 está parcial: faltam região e Política de Privacidade. O PO aceitou as janelas da seção 6.4. **Nada implementado.**  
+**Status:** Levantamento revisado. Confirmadas: D1 (Redis por TCP com TLS, no Upstash), D2, D3, D9, D10, D11 e D12 (sem consulta ao banco em acerto de cache). D7 decidida. D13 concluída: região `brazilsouth` registrada e Política de Privacidade aprovada. O PO aceitou as janelas da seção 6.4. **Implementado**; situação no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).  
 **Documentos:** [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Referência de SDK:** `SmartCoreHub.Core.SDK` `20261216.2150.0` (`backend/Directory.Packages.props:8`). Os fatos do SDK foram conferidos na fonte local. Os pontos `ICachePayloadTransformService` e Polly também foram conferidos no pacote (seção 12).
 
@@ -61,7 +61,7 @@ A leitura pública (`GET /api/v1/shared-checklists/{token}`) usa hoje um cache s
 | Acerto no L1 | Checagem no banco a cada acerto (D11) | Responde direto, sem consultar o banco (D11) | Decisão do PO em 25/12/2026. Outra réplica pode abrir um link revogado por até 5 min (seção 6.4) |
 | Acerto no L2 | Checagem no banco a cada acerto | Responde sem consultar o banco e promove ao L1 (RN-14, RN-26) | Decisão do PO em 25/12/2026: menos complexidade. Pior caso de cerca de 65 min (seção 6.4) |
 | Promoção L2 para L1 | Não existe | Existe, em todo acerto do L2 (RN-26) | O acesso seguinte responde do L1, sem o L2 nem o banco |
-| Serviço do L2 | A definir (D13) | Upstash, por TCP com TLS. Falta registrar a região e atualizar a Política | Decisão do PO em 25/12/2026 |
+| Serviço do L2 | A definir (D13) | Upstash, por TCP com TLS. Região `brazilsouth` registrada e Política atualizada | Decisão do PO em 25/12/2026 |
 | Log do cache | Só do L2 (RN-23) | Information e Error em todo o processo, nas duas etapas (RN-27) | Rastreabilidade, pedido do PO |
 | Chave do cache | Prefixo `kcm`; token em hash SHA-256; versão no nome (RN-18) | Versão v3 com hash, igual nos dois níveis. Chave exclusiva de cifra (RN-22) | Cifra com chave própria, sem fallback para `SecuritySettings` |
 | Escala | Não citada | CRC-35: antes de escalar, conferir o estado em memória da API e o template de réplicas | Aumentar réplicas não é só ligar o L2. O template fixa 1 réplica |
@@ -206,14 +206,14 @@ Etapa 1 vale já. Etapa 2 vale com o L2 decidido (D10). Cada regra tem um jeito 
 | RN-17 | 2 | O L2 liga por padrão. Sem conexão válida: aviso no log na subida, e a API segue com L1 e banco. Sem chave de cifra válida (32 bytes em Base64): nenhum dos dois níveis grava, e nunca se usa a chave de `SecuritySettings`. Vale em todos os ambientes, inclusive local | Conexão ausente: API sobe com aviso (CA-15). Chave ausente ou inválida: nada grava e a API sobe (CA-15) |
 | RN-18 | 2 | A chave do cache não contém o token em claro: usa hash SHA-256 e a versão do formato | Chave não contém o token; log em falha não contém o token (CA-16) |
 | RN-19 | 2 | Timeout e circuit breaker no L2. Cancelamento do cliente e erro de decifragem não contam como falha do circuito | Três timeouts abrem o circuito; cancelamento e erro de decifragem não abrem (CA-17) |
-| RN-20 | 2 | A remoção sempre tenta o L2, mesmo com o circuito aberto, com nova tentativa. A invalidação não depende das flags de leitura. Falha de remoção vira log de erro (RN-27) | Remoção tentada com circuito aberto e com cache desligado (CA-18) |
+| RN-20 | 2 | A remoção sempre tenta o L2, mesmo com o circuito aberto, com nova tentativa. A invalidação não depende do token da requisição. Com o L2 ou o cache desligado por configuração, a remoção não chega ao L2; por isso o religar exige novo prefixo ou limpeza. Falha de remoção vira log de erro (RN-27) | Remoção tentada com circuito aberto; com cache desligado, só no L1 (CA-18) |
 | RN-21 | 2 | Religar o L2 depois de desligado exige nova versão de prefixo ou limpeza. Revogações feitas enquanto desligado não chegaram ao L2 | Prefixo antigo é ignorado (CA-12). Roteiro manual de religar (seção 9) |
 | RN-22 | 2 | Todo conteúdo é comprimido e cifrado antes de ir ao L1 e ao L2, com chave exclusiva. TLS obrigatório no L2. Nada de segredo no JSON versionado | Valor ilegível no L1 e no L2 é falta de cache (CA-19). Mesmo conteúdo nos dois níveis, cifrado uma vez (CA-22) |
 | RN-23 | 2 | Log do L2 registra camada, operação, resultado e tipo da exceção. Nunca a mensagem nem o objeto da exceção | Falha simulada: log sem mensagem nem token (CA-16) |
 | RN-24 | 2 | L2 externo só entra em produção depois de a região ser definida e a Política de Privacidade estar atualizada nos 3 idiomas. A connection string de produção só entra depois disso | Gate de publicação, verificado na revisão dos documentos (CRC-L3). Sem teste de código |
 | RN-25 | 2 | Proteção única: o serviço monta a entrada, serializa, comprime e cifra uma vez, e o mesmo conteúdo protegido vai aos dois níveis. Conteúdo sem envelope `czm:` ou `gcm:`, ou que não decifra, é falta de cache: a entrada sai do nível e a leitura vai ao banco | Cifra feita uma vez (CA-22). Conteúdo sem envelope ou ilegível é removido (CA-19) |
 | RN-26 | 2 | Acerto no L2 é promovido ao L1, com o mesmo conteúdo protegido, sem decifrar e cifrar de novo e sem consultar o banco. Acerto no L1 responde direto | Acesso seguinte ao promovido responde pelo L1, sem consultar o L2 nem o banco (CA-23) |
-| RN-27 | 1 e 2 | Log do cache. **Information:** acerto no L1 e no L2, falta de cache, gravação, promoção, remoção por nível, circuito fechado de novo e níveis ligados na subida. **Error:** falha ou timeout de leitura, gravação ou remoção, conteúdo ilegível, circuito aberto e chave de cifra ausente ou inválida. Falha não derruba a operação (RN-10). Cancelamento pelo cliente não é erro, e circuito aberto não gera Error por acesso. Sem connection string, Warning na subida. Campos: operação, nível (L1 ou L2), resultado, duração em ms, identificador (8 primeiros caracteres do SHA-256 do token), tipo da exceção, motivo da remoção e CorrelationId (o middleware do SDK já o põe no contexto do log e a API o lê em `backend/APIs/KinkConsentManager.API/Program.cs:126`; falta exibi-lo no texto, CRC-39). Nunca token, chave, conteúdo, login, connection string, chave de cifra ou mensagem da exceção | Eventos e campos em teste (CA-25). Nível mínimo do Serilog: `Default` Information (`backend/APIs/KinkConsentManager.API/appsettings.json:306`), então os eventos passam. O `outputTemplate` com `{CorrelationId}` entra na CRC-39 |
+| RN-27 | 1 e 2 | Log do cache. **Information:** acerto no L1 e no L2, falta de cache, gravação, promoção, remoção por nível, circuito fechado de novo e níveis ligados na subida. **Error:** falha ou timeout de leitura, gravação ou remoção, conteúdo ilegível, circuito aberto e chave de cifra ausente ou inválida. Falha não derruba a operação (RN-10). Cancelamento pelo cliente não é erro, e circuito aberto não gera Error por acesso. Sem connection string, Warning na subida. Campos: operação, nível (L1 ou L2), resultado, duração em ms, identificador (8 primeiros caracteres do SHA-256 do token), tipo da exceção, motivo da remoção e CorrelationId (disponível via `Enrich.FromLogContext()` em `Program.cs:126`). **Regra do PO (`25/12/2026`):** não alterar a configuração do `Serilog` nos `appsettings*.json`. Nunca token, chave, conteúdo, login, connection string, chave de cifra ou mensagem da exceção | Eventos e campos em teste (CA-25). Nível mínimo do Serilog: `Default` Information (`backend/APIs/KinkConsentManager.API/appsettings.json`), então os eventos passam |
 
 ---
 
@@ -358,7 +358,7 @@ A remoção do commit continua em toda escrita do dono, revogação e exclusão 
 | Remoção no L2 falhou, ou leitura em andamento regravou a entrada depois da remoção | Até 60 min no L2 mais 5 min no L1 após a promoção: cerca de 65 min |
 | Link vencido | Até cerca de 65 min (nada é removido no vencimento) |
 
-As duas causas da terceira linha (falha de remoção e corrida) podem mostrar conteúdo anterior a uma edição pelo mesmo prazo. Isso é consequência da decisão, registrada aqui sem nova complexidade. Se o banco estiver fora e houver entrada no cache, o link responde pelo cache. Antes, a resposta era erro.
+As duas causas da terceira linha (falha de remoção e corrida) podem mostrar conteúdo anterior a uma edição pelo mesmo prazo. Isso é consequência da decisão, registrada aqui sem nova complexidade. Se o banco estiver fora e houver entrada no cache, o acerto só responde se o link traz nome de exibição no snapshot do perfil; sem ele, a leitura do perfil no banco falha.
 
 **O que continua igual:**
 
@@ -366,6 +366,7 @@ As duas causas da terceira linha (falha de remoção e corrida) podem mostrar co
 - O PATCH continua invalidando (RN-03). A mudança de validade feita pelo dono vale sem esperar o tempo do cache.
 - Revogação e exclusão de conta continuam removendo do cache (RN-03, RN-12). A janela da tabela vale para o caso em que a remoção não chega.
 - Falha de remoção gera log de erro (RN-27).
+- Exclusão do checklist atual (`DeleteCurrentAsync`): o cache só é removido quando a exclusão conclui. Se falhar, a entrada permanece até expirar, mesmo que o link ativo já tenha sido removido no banco antes da falha (aceito pelo PO em 25/12/2026).
 - Sem entrada, o link vencido responde 404 pelo banco, com a mesma resposta dos demais casos (RN-11).
 
 ---
@@ -379,7 +380,7 @@ As duas causas da terceira linha (falha de remoção e corrida) podem mostrar co
 - **Trânsito.** TLS obrigatório no L2 (RN-22). Nada de segredo no JSON versionado.
 - **Janela em outras réplicas (D12).** Com várias réplicas, a remoção não chega ao L1 das outras. Elas podem abrir um link revogado ou de conta excluída por até 5 min. Decidido pelo PO. Com 1 réplica, não há essa janela, salvo leitura em andamento (RN-09).
 - **Terceiro (D13).** O L2 externo é um operador novo: Upstash. A Política de Privacidade lista fornecedores em `frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41`. Essa linha cita a Microsoft (Azure). A linha `:64` diz que a hospedagem fica nos Estados Unidos e que o banco pode ficar fora do Brasil. Antes de ligar o L2 em produção, atualizar a Política nos 3 idiomas (RN-24) e verificar se a cópia do texto de aceite exige nova versão.
-- **Região.** A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`). O template de Container Apps está em `brazilsouth` (`ci-cd/azure-container-apps/containerapp.template.yaml:11`). A região do L2 deve ser a mesma da API e registrada. Divergência a resolver em D13.
+- **Região.** A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`). O template de Container Apps está em `brazilsouth` (`ci-cd/azure-container-apps/containerapp.template.yaml:11`). **Decisão do PO em `25/12/2026` (`CRC-15`):** região do Upstash definida como **`brazilsouth` (São Paulo)**, alinhada ao `containerapp.template.yaml:11`. Alinhamento da URL de produção em `frontend/src/environments/environment.prod.ts:29` fica pendente para o corte de infraestrutura.
 - **Exclusão de conta.** O banco é apagado antes da invalidação (`backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs:201-205`). Se a remoção no L2 falhar, a pessoa recebe sucesso e o erro vai para o log (RN-27). A entrada no L2 pode ser servida até o fim do tempo fixo (até 60 min), e nas outras réplicas o L1 pode abrir o link por até 5 min (seção 6.4). Isso vale para CA-20.
 - **Retenção.** O DELETE de link vencido responde sucesso e deixa a linha e o snapshot de perfil no banco. Observação de LGPD fora de escopo (seção 11).
 - **Dados de teste.** Roteiro manual só com dados sintéticos.
@@ -388,7 +389,7 @@ As duas causas da terceira linha (falha de remoção e corrida) podem mostrar co
 
 ## 8. Decisões
 
-D1, D2, D3, D9, D10, D11 e D12 estão confirmadas. D13 está parcial: o serviço é o Upstash; faltam região e Política. D8 está confirmada para atualizar o guia. D14 está resolvida por D10. As janelas de cache foram aceitas pelo PO (seção 6.4). As demais estão pendentes: recomendação não é decisão. D4, D5, D6, D7 e D15 seguem a recomendação.
+D1, D2, D3, D7, D9, D10, D11 e D12 estão confirmadas. D13 está concluída: Upstash, região `brazilsouth`, Política aprovada. D8 está confirmada para atualizar o guia. D14 está resolvida por D10. As janelas de cache foram aceitas pelo PO (seção 6.4). As demais estão pendentes: recomendação não é decisão. D4, D5, D6 e D15 seguem a recomendação.
 
 | # | Pergunta | Opções | Recomendação | Impacto | Trava | Situação |
 |---|---|---|---|---|---|---|
@@ -399,12 +400,12 @@ D1, D2, D3, D9, D10, D11 e D12 estão confirmadas. D13 está parcial: o serviço
 | D4 | Falha no L2 não derruba a operação? | Sim; não | Sim, junto com D2 | Sem D2, falha de remoção deixa a entrada servida até o fim do tempo fixo | D2 | ⬜ Pendente. Segue a recomendação |
 | D5 | Evoluir o serviço existente ou criar um paralelo? | Evoluir; criar paralelo | Evoluir. Manter `ISharedChecklistCacheService` | Menos duplicação | — | ⬜ Pendente. Segue a recomendação |
 | D6 | Incluir `ExpiresAtUtc` na entrada, para a página mostrar "Expira em", com versão do formato na chave, e invalidar no PATCH? | Sim; não | Sim, nos dois pontos. `ExpiresAtUtc` só para exibir (RN-07). Sem conferência de validade no acerto (RN-05). Pode ser aprovada sozinha | Fecha o aviso "Expira em". Base da RN-08 | Etapa 1 (CA-01, CA-03, CA-04, CA-12) | ⬜ Pendente. Segue a recomendação |
-| D7 | Compatibilidade com `ChecklistSharing:Cache` | Manter como interruptor e TTL do L1; remover | Manter como interruptor e TTL do L1 | Desligar o cache sem mudar código (opção de desligar) | CRC-F0 | ⬜ Pendente. Segue a recomendação |
+| D7 | Compatibilidade com `ChecklistSharing:Cache` | Manter como interruptor e TTL do L1; remover | Manter como interruptor e TTL do L1 | Desligar o cache sem mudar código (opção de desligar) | CRC-F0 | ✅ Decidida pelo PO em 25/12/2026: `ChecklistSharing:Cache:Enabled=false` desliga o cache inteiro (L1 e L2, modo novo e legado) |
 | D8 | Guia de variáveis do App Service | Manter; revisar | Revisar. O guia documenta variáveis que nenhum código lê | Governança operacional | Documentação | ✅ Confirmado em 25/12/2026 (atualizar o guia). **Revisar** (seção 8.1) |
 | D9 | Comprimir e cifrar antes de gravar: apenas o L2, ou L1 e L2? | Apenas o L2; L1 e L2 | L1 e L2, com o mesmo conteúdo protegido | Proteção no serviço, antes do provedor. Chave exclusiva (RN-22, RN-25) | CRC-L1, CRC-L2 | ✅ Confirmado em 25/12/2026: L1 e L2, antes de gravar (seção 8.1) |
 | D11 | Com o L2 ligado, confirmar no banco em acerto de cache? | (a) Sim, no L1 e no L2; (b) só no L2; (c) não, nem no L1 nem no L2 | (c). Decidida pelo PO: acerto responde sem banco. O usuário abre enquanto a entrada existir | Janelas da seção 6.4 | RN-05, RN-09, RN-14, CA-13, CA-14, CA-20, CA-23, CA-24 | ✅ Confirmado em 25/12/2026: (c) |
 | D12 | Janela máxima para link revogado continuar abrindo | Zero; até 5 min nas outras réplicas | Na réplica que atendeu, a remoção vale na hora. Nas outras, até 5 min pelo L1 | Define RN-09 com várias réplicas e CA-24 | — | ✅ Confirmado em 25/12/2026 (seção 6.4) |
-| D13 | Fornecedor externo, região e Política de Privacidade | Upstash; outros | Upstash (decidido). Registrar a região e atualizar a Política nos 3 idiomas antes de produção | Publicação do L2. Sem connection string de produção antes da Política. Não trava código | RN-24 | Parcial: serviço definido. Falta região e Política |
+| D13 | Fornecedor externo, região e Política de Privacidade | Upstash; outros | Upstash (decidido). Região **`brazilsouth`** (São Paulo) definida em `25/12/2026`. Atualizar a Política nos 3 idiomas antes de produção | Publicação do L2. Sem connection string de produção antes da Política. Não trava código | RN-24 | Parcial: serviço (**Upstash**) e região (**`brazilsouth`**) definidos (`25/12/2026`). Falta Política (`CRC-29`) |
 | D14 | Seção `MultiTierCache` no `appsettings.json` sem leitor | Manter e substituir; remover | Manter e substituir pela versão corrigida na CRC-L2 (`appsettings.json:245-270`). Não remover | Configuração sem leitor engana quem opera, até a CRC-L2 | Configuração | ✅ Resolvida por D10 em 25/12/2026 |
 | D15 | Troca de login limpa o cache do link? | Sim; aceitar até o TTL | Sim (`ExternalLoginAccountService.cs:457-463`) | Dado pessoal fica no link até o TTL, se não | CA-08 | ⬜ Pendente. Segue a recomendação |
 
@@ -432,8 +433,8 @@ Estas confirmações ficam como estão. Mostramos o que foi confirmado, o fato n
 - **D11 e D12, confirmados em 25/12/2026:** sem consulta ao banco em acerto de cache, nem no L1 nem no L2. Motivo do PO: não precisa dessa complexidade. O usuário abre o link enquanto existir o cache; na próxima consulta, o banco não retorna e nada fica no cache. Valem para link vencido, revogado e de conta excluída.
   - **Fato novo:** `docs/README.md:170` diz "Invalida imediatamente o link". Com várias réplicas, isso vale só na réplica que atendeu.
   - **Pedido:** o PO decide se o texto de `docs/README.md:170` muda. Nada foi editado nesse arquivo.
-- **D13, parcial em 25/12/2026:** o serviço é o Upstash. O PO configura as variáveis antes de rodar e commitar.
-  - **Pedido:** registrar a região e atualizar a Política (RN-24) antes de produção. Não trava código.
+- **D13, parcial em 25/12/2026:** o serviço é o Upstash e a região definida pelo PO é **`brazilsouth` (São Paulo)**, alinhada ao `ci-cd/azure-container-apps/containerapp.template.yaml:11` (pendente apenas alinhar `frontend/src/environments/environment.prod.ts:29`, hoje em `westus2`, no corte de infraestrutura). O PO configura as variáveis antes de rodar e commitar.
+  - **Pedido:** atualizar a Política de Privacidade nos 3 idiomas (`CRC-29`, RN-24) antes de produção. Não trava código.
 
 ---
 
@@ -460,7 +461,7 @@ Testes em NUnit, no padrão AAA. Cada CA tem um teste BE-T de mesmo número. Arq
 | CA-15 | Conexão ausente: API sobe com aviso, L1 e banco. Chave ausente ou inválida: nada grava, e a API sobe nos dois casos | RN-17 | BE-T15 | CRC-L1; CRC-L2 |
 | CA-16 | Token não aparece na chave nem no log, inclusive em falha | RN-13, RN-18, RN-23 | BE-T16 | CRC-F2 (revisão); CRC-L1 (chave); CRC-L2 (log) |
 | CA-17 | Circuito abre após 3 timeouts; não abre por cancelamento nem por erro de decifragem | RN-19 | BE-T17 | CRC-L2 |
-| CA-18 | Remoção tentada com circuito aberto e com cache desligado | RN-20 | BE-T18 | CRC-L2 |
+| CA-18 | Remoção tentada no L2 com circuito aberto. Com o cache desligado por configuração, a remoção alcança só o L1 (o religar exige novo prefixo ou limpeza) | RN-20 | BE-T18 | CRC-L2 |
 | CA-19 | Valor ilegível no L1 e no L2 é falta de cache: a entrada sai e a leitura vai ao banco | RN-22, RN-25 | BE-T19 | CRC-L1; CRC-L2 |
 | CA-20 | Exclusão de conta com L2 fora: sucesso para a pessoa e erro no log (RN-27). A entrada no L2 some no fim do tempo fixo; nas outras réplicas, o L1 abre o link por até 5 min | RN-09, RN-12, RN-27 | BE-T20 | CRC-L3 |
 | CA-21 | Com L2 fora, GET, POST, PUT, PATCH e DELETE respondem sem erro 500 | RN-10, RN-19 | BE-T21 | CRC-L3 |

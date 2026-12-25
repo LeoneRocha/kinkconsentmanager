@@ -1321,7 +1321,14 @@ public sealed class UserKinkChecklistServiceTests
         response.StatusCode.Should().Be(403);
         response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistShareMetadataPaidOnly);
         _shareRepositoryMock.Verify(
-            r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+            r => r.UpdateMetadataAsync(
+                It.IsAny<long>(),
+                It.IsAny<bool>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -1361,11 +1368,36 @@ public sealed class UserKinkChecklistServiceTests
             .ReturnsAsync(share);
         UserKinkChecklistShare? updated = null;
         _shareRepositoryMock
-            .Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) =>
+            .Setup(r => r.UpdateMetadataAsync(
+                share.Id,
+                It.IsAny<bool>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                long _,
+                bool updateLabel,
+                string? label,
+                bool updateExpiresAt,
+                DateTime? expiresAtUtc,
+                DateTime updatedAtUtc,
+                CancellationToken _) =>
             {
-                updated = s;
-                return s;
+                if (updateLabel)
+                {
+                    share.Label = label!;
+                }
+
+                if (updateExpiresAt)
+                {
+                    share.ExpiresAtUtc = expiresAtUtc;
+                }
+
+                share.UpdatedAt = updatedAtUtc;
+                updated = share;
+                return share;
             });
 
         var before = DateTime.UtcNow;
@@ -1423,8 +1455,36 @@ public sealed class UserKinkChecklistServiceTests
             .Setup(r => r.GetActiveByChecklistIdAsync(55, It.IsAny<CancellationToken>()))
             .ReturnsAsync(share);
         _shareRepositoryMock
-            .Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+            .Setup(r => r.UpdateMetadataAsync(
+                share.Id,
+                It.IsAny<bool>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                long _,
+                bool updateLabel,
+                string? label,
+                bool updateExpiresAt,
+                DateTime? expiresAtUtc,
+                DateTime updatedAtUtc,
+                CancellationToken _) =>
+            {
+                if (updateLabel)
+                {
+                    share.Label = label!;
+                }
+
+                if (updateExpiresAt)
+                {
+                    share.ExpiresAtUtc = expiresAtUtc;
+                }
+
+                share.UpdatedAt = updatedAtUtc;
+                return share;
+            });
 
         var response = await _sut.UpdateShareMetadataAsync(
             42,

@@ -18,6 +18,7 @@ using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
@@ -316,6 +317,59 @@ public sealed class AccountServiceTests
 
         response.StatusCode.Should().Be(200);
         _userRepositoryMock.Verify(r => r.HardDeleteWithCascadeAsync(40, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenFirstShareInvalidationFails_ShouldStillInvalidateRemainingTokensAndReturnOk()
+    {
+        // Cenário: BE-T06 / BE-T20 — Exclusão de conta com dois tokens; a invalidação do 1º falha.
+        // Objetivo: Isolar a falha, invalidar o 2º com CancellationToken.None, retornar 200 e logar Error sem vazar mensagem.
+        var token1 = Guid.NewGuid();
+        var token2 = Guid.NewGuid();
+        ArrangeExternalAccount(44, "sub-44", DateTimeOffset.UtcNow.AddMinutes(-1), "sub-44");
+        _userRepositoryMock
+            .Setup(r => r.HardDeleteWithCascadeAsync(44, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([token1, token2]);
+        _shareCacheMock
+            .Setup(c => c.InvalidateAsync(token1, CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("redis-down-secret"));
+
+        var response = await _sut.DeleteAccountAsync(
+            44,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            _shareCacheMock.Verify(c => c.InvalidateAsync(token1, CancellationToken.None), Times.Once);
+            _shareCacheMock.Verify(c => c.InvalidateAsync(token2, CancellationToken.None), Times.Once);
+            _loggerMock.Verify(l => l.LogError(It.IsAny<string>(), It.IsAny<object[]>()), Times.Once);
+            _loggerMock.FlattenInvocations().Should().NotContain("redis-down-secret");
+        }
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenRequestIsCanceledAfterCommit_ShouldStillInvalidate()
+    {
+        // Cenário: BE-T05 (fluxo 17) — token cancelado logo após o hard delete.
+        // Objetivo: A invalidação acontece mesmo assim, com token não cancelável.
+        var token = Guid.NewGuid();
+        using var cts = new CancellationTokenSource();
+        ArrangeExternalAccount(45, "sub-45", DateTimeOffset.UtcNow.AddMinutes(-1), "sub-45");
+        _userRepositoryMock
+            .Setup(r => r.HardDeleteWithCascadeAsync(45, It.IsAny<CancellationToken>()))
+            .Callback(() => cts.Cancel())
+            .ReturnsAsync([token]);
+
+        await _sut.DeleteAccountAsync(
+            45,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"),
+            cts.Token);
+
+        _shareCacheMock.Verify(
+            c => c.InvalidateAsync(token, It.Is<CancellationToken>(t => !t.CanBeCanceled)),
+            Times.Once);
     }
 
     [Test]
