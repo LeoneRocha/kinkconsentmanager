@@ -1,9 +1,9 @@
 # Checklist de Implementação e Progresso — Cache Resiliente em 2 Níveis no Compartilhamento
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026  
+**Versão:** 0.4 · **Criado e atualizado em:** 25/12/2026  
 **Status geral:** ⬜ Etapa 1 não iniciada. Etapa 2 bloqueada até D10. Documentação revisada nesta versão.  
-**Próximo passo:** o PO responde D10 e reconfirma D1, D8 e D9 (CRC-04).  
+**Próximo passo:** o PO responde D10 e reconfirma D1, D8 e D9 (CRC-04). D2 e D3 já confirmadas.  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md)
 
 **Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ⛔ bloqueado
@@ -67,7 +67,7 @@ Coluna **Trava** é a decisão que impede o início. Coluna **Critério / teste*
 |:---:|---|---|---|---|---|---|
 | ⬜ | `CRC-05` | Desligar o cache por variável até a F1 (`ChecklistSharing__Cache__Enabled=false`). Opcional | F0 | `CRC-04` (pedido do PO) | Pedido do PO | Leitura pública responde a partir do banco. Plano 4.1 |
 | ⬜ | `CRC-06` | `ExpiresAtUtc` na entrada e chave `checklist:share:v2:` (RN-07, RN-08) | F1 | `CRC-04` | D6 | BE-T01, BE-T12 |
-| ⬜ | `CRC-07` | TTL mínimo e descarte de vencido no acerto (RN-05, RN-06) | F1 | `CRC-06` | D3 (300 s) | BE-T02, BE-T03 |
+| ⬜ | `CRC-07` | Tempo do L1 limitado pela validade e descarte de vencido no acerto (RN-05, RN-06) | F1 | `CRC-06` | — (D3 confirmada: 5 min) | BE-T02, BE-T03 |
 | ⬜ | `CRC-08` | Invalidar no PATCH (`Service/Services/UserKinkChecklistService.cs:1278`) (RN-03) | F1 | `CRC-06` | D6 | BE-T04 |
 | ⬜ | `CRC-09` | Rotina de invalidação com `CancellationToken.None` e falha isolada por token (RN-03, RN-04) | F2 | `CRC-08` | — | BE-T05, BE-T06 |
 | ⬜ | `CRC-10` | Invalidar nos fluxos que hoje não invalidam: POST que muda o status, DELETE de link vencido e exclusão em cascata do checklist atual | F2 | `CRC-09` | — | BE-T07, BE-T09 |
@@ -88,7 +88,7 @@ Coluna **Trava** é a decisão que impede o início. Coluna **Critério / teste*
 |:---:|---|---|---|---|---|---|
 | ⬜ | `CRC-16` | Consulta leve de confirmação no banco e comparação de carimbos (RN-14) | L1 | `CRC-15` | D11, D12 | BE-T14; parte de BE-T16 |
 | ⬜ | `CRC-17` | Chave v3 com hash SHA-256 e versão (RN-18) | L1 | `CRC-16` | — | BE-T16 (chave sem token) |
-| ⬜ | `CRC-18` | `ChecklistSharingMultiTierCacheOptions` e validação de configuração na subida (RN-17) | L2 | `CRC-17` | D1 reconfirmada | BE-T15 |
+| ⬜ | `CRC-18` | `ChecklistSharingMultiTierCacheOptions`, tempo fixo do L2 (padrão 3600 s, RN-15) e validação de configuração na subida (RN-17) | L2 | `CRC-17` | D1 reconfirmada | BE-T15; parte do L2 em BE-T02 e BE-T03 |
 | ⬜ | `CRC-19` | Redis TCP com TLS (`rediss://` ou `ssl=True`), cifra e compressão pela configuração do SDK (RN-22) | L2 | `CRC-18` | D9 (só L2) | BE-T19 |
 | ⬜ | `CRC-20` | Políticas Polly: circuito, timeout, cancelamento e ordem (RN-19) | L2 | `CRC-19` | D4 | BE-T17 |
 | ⬜ | `CRC-21` | Remoção sempre tenta o L2, com nova tentativa, mesmo com circuito aberto (RN-20) | L2 | `CRC-20` | D4 | BE-T13, BE-T18 |
@@ -122,8 +122,8 @@ Coluna **Trava** é a decisão que impede o início. Coluna **Critério / teste*
 | Código | Título | Situação |
 |---|---|---|
 | D1 | Provedor do L2 e L2 ligado por padrão | ✅ confirmado em 25/12/2026 (Redis ou `CustomDistributed`, ligado). **Reconfirmar:** a configuração corrigida deixa o L2 desligado e o provedor é Redis (plano 5.1 e 5.3; guia, seção 4) |
-| D2 | Validade no L2 | ⬜ Teto de `Min(1800 s, restante)`. Mudou em relação à versão anterior |
-| D3 | Tempo do L1 | ⬜ 300 s. Hoje o cache em uso tem 5 min (`ChecklistSharing:Cache`); a seção `MultiTierCache` diz 600 s, mas não tem efeito |
+| D2 | Tempo no L2 | ✅ confirmado em 25/12/2026: fixo para todos os links, 60 min por padrão, no `appsettings.json` |
+| D3 | Tempo do L1 | ✅ confirmado em 25/12/2026: 5 min. Hoje o cache em uso tem 5 min (`ChecklistSharing:Cache`); a seção `MultiTierCache` diz 600 s, mas não tem efeito |
 | D4 | Falha no L2 não derruba a operação | ⬜ Sim, junto com D2 e D11 |
 | D5 | Evoluir o serviço existente | ⬜ Sim |
 | D6 | `ExpiresAtUtc` na entrada e invalidar no PATCH | ⬜ Sim. Pode ser aprovada sozinha |
@@ -170,6 +170,7 @@ Coluna **Trava** é a decisão que impede o início. Coluna **Critério / teste*
 
 ## 6. Notas
 
+- **25/12/2026 (versão 0.4):** o PO definiu tempo fixo no L2 (60 min por padrão), para não elevar o custo de infraestrutura, e manteve 5 min na memória. Só documentação: o `appsettings.json` não foi alterado.
 - **25/12/2026 (versão 0.3):** reescrita em duas etapas. Etapa 1 corrige o cache atual. Etapa 2 é o L2, com gatilho. D1, D8 e D9 ficaram com pedido de reconfirmação, sem apagar as confirmações do PO. D14 virou tarefa de remoção. PAE-20 e PAE-21 ficam cobertos pela etapa 1.
 - **Fatos verificados no código nesta revisão:**
   - `CacheConfig:KeyPrefix` não está definido. O Redis usaria chaves sem prefixo (fonte do SDK `CacheProviderHelper.cs:30-31`).

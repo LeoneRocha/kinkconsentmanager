@@ -1,7 +1,7 @@
 # Guia de Configuração do Cache em 2 Níveis no Azure App Service
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026  
+**Versão:** 0.4 · **Criado e atualizado em:** 25/12/2026  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia geral do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) (precisa de revisão, ver a seção 11)
 
 > [!IMPORTANT]
@@ -43,7 +43,7 @@ Os valores abaixo já estão no JSON da etapa 2 (seção 4). Só mude em runtime
 |---|---|---|
 | `CacheConfig__KeyPrefix` | `kcm` | Prefixo das chaves do Redis. Deve estar definido. Trocar este valor é a forma de religar (seção 8.4) |
 | `ChecklistSharing__MultiTierCache__L1Memory__ExpirationSeconds` | `300` | TTL do L1 em memória (D3) |
-| `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `1800` | Teto do TTL no L2 (D2) |
+| `ChecklistSharing__MultiTierCache__L2Distributed__ExpirationSeconds` | `3600` | Tempo fixo no L2, igual para todos os links (D2). Não depende da validade do link. Precisa ser maior que zero. Mudar reinicia o app e só vale para entradas novas |
 | `ChecklistSharing__MultiTierCache__L2Distributed__ReadTimeoutMilliseconds` | `300` | Timeout da leitura no L2 `[S]` a medir |
 | `ChecklistSharing__MultiTierCache__L2Distributed__WriteTimeoutMilliseconds` | `1000` | Timeout da escrita e da remoção no L2 `[S]` a medir |
 | `ChecklistSharing__MultiTierCache__L2Distributed__CircuitBreakerFailureThreshold` | `3` | Falhas consecutivas para abrir o circuito |
@@ -85,7 +85,7 @@ Valor de referência. **Não aplicar agora.** Os segredos ficam fora do arquivo.
       "L2Distributed": {
         "Enabled": false,
         "Provider": "Redis",
-        "ExpirationSeconds": 1800,
+        "ExpirationSeconds": 3600,
         "ReadTimeoutMilliseconds": 300,
         "WriteTimeoutMilliseconds": 1000,
         "CircuitBreakerFailureThreshold": 3,
@@ -100,6 +100,7 @@ Diferenças em relação ao JSON atual (`backend/APIs/KinkConsentManager.API/app
 - `CacheConfig:KeyPrefix` não existe hoje. Sem ele, as chaves do Redis ficam sem prefixo (fonte do SDK `Infrastructure/Caching/Common/CacheProviderHelper.cs:30-31`).
 - `L1Memory` cai de 600 para 300 s. Saem `Compression`, `CryptographyType` e a chave do L1, que não têm efeito (D9).
 - `L2Distributed.Enabled` cai de `true` para `false`.
+- `L2Distributed.ExpirationSeconds` sobe de 1800 para 3600 s (D2).
 - Saem `CacheConfig:Enabled`, `FallbackToMemoryOnConnectionFailure` e `ProviderOptions:Redis:InstanceName`, que não têm efeito (seção 7).
 
 ---
@@ -192,7 +193,7 @@ Use dados sintéticos e um ambiente de teste.
 ### 8.3. Desligar (reinicia o app)
 
 1. Definir `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=false`. Salvar. O app reinicia.
-2. A API passa a ler e gravar só no L1 e no banco. As entradas no Redis expiram sozinhas em até 1800 s.
+2. A API passa a ler e gravar só no L1 e no banco. As entradas no Redis expiram sozinhas em até 60 min (tempo fixo padrão).
 3. Revogações feitas enquanto o L2 estava desligado não chegam ao Redis. Por isso, religar exige a seção 8.4 (RN-21).
 4. Opcional: apagar as chaves com prefixo `kcm:share:` no Redis, em lotes com `SCAN`.
 
@@ -243,4 +244,5 @@ Depois, seguir os passos 6 e 7 da seção 8.1.
 
 ## 12. Histórico
 
+- **0.4 (25/12/2026):** L2 com tempo fixo de 60 min por padrão, igual para todos os links (D2). L1 em 5 min (D3).
 - **0.3 (25/12/2026):** reescrita. Marcada como etapa 2. Variáveis sem efeito listadas. Configuração corrigida (L1 de 300 s, L2 desligado, prefixo `kcm`, chave em `CacheConfig:DefaultEntryOptions`). Passos de ligar, validar, desligar e religar. Removidas as duplicatas e a opção REST.

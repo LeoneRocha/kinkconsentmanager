@@ -1,7 +1,7 @@
 # Levantamento Funcional e Técnico — Cache Resiliente em 2 Níveis no Compartilhamento
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.3 · **Criado em:** 25/12/2026 · **Atualizado em:** 25/12/2026  
+**Versão:** 0.4 · **Criado em:** 25/12/2026 · **Atualizado em:** 25/12/2026  
 **Status:** Levantamento revisado. Decisões pendentes do PO (seção 8; D10 primeiro). **Nada implementado.**  
 **Documentos:** [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Referência de SDK:** `SmartCoreHub.Core.SDK` `20261216.2150.0` (`backend/Directory.Packages.props:8`). Os fatos do SDK foram conferidos em uma fonte local do SDK. Ainda não se confirmou que essa fonte é igual ao pacote (seção 12).
@@ -52,9 +52,9 @@ O PO ainda não decidiu D10. Este documento apresenta a etapa 2 como recomendaç
 | Estrutura | Um desenho L1 + L2 completo | Duas etapas; L2 só com D10 e gatilho medido | Sem medição, o L2 traz operador novo, dado sensível fora do banco e ganho pequeno com 1 instância |
 | Ordem de escrita | Apagar o token antigo antes de gravar o novo | Gravar no banco, confirmar e só depois invalidar | Apagar antes deixa um GET regravar o dado antigo. O código atual já faz a ordem certa |
 | Escrita no cache | Gravar (`SetAsync`) na escrita | Só invalidar | Nos fluxos de escrita o `UserKink` não vem carregado. Pré-aquecer reabre a corrida |
-| Revogação com L2 | TTL até `ExpiresAtUtc`, que pode ser de 90 dias ou mais | Checagem no banco a cada acerto (D11) e teto de TTL (D2) | Com falha na remoção do L2, o link revogado ficaria aberto até a expiração |
+| Revogação com L2 | TTL até `ExpiresAtUtc`, que pode ser de 90 dias ou mais | Checagem no banco a cada acerto (D11) e tempo fixo no L2 (D2) | Com falha na remoção do L2, o link revogado ficaria aberto até a expiração |
 | TTL do L1 | 600 s | 300 s (D3) | 600 s dobra a janela atual de revogação |
-| Teto de TTL do L2 | Até `ExpiresAtUtc` (D2) | `Min(1800 s, restante)` (D2) | Limita o tempo que o dado fica fora do banco |
+| Tempo no L2 | Até `ExpiresAtUtc` (D2) | Fixo para todos os links: 60 min por padrão, definido no `appsettings.json` (D2, ajustado na 0.4) | Guardar cada link até a validade dele aumenta a memória usada e o custo do Redis |
 | Falha no L2 | "Nunca falha a operação", sem ressalva | Não derruba leitura nem escrita do dono (RN-10). Remoção segue a RN-20 | Falha na remoção não pode virar sucesso silencioso |
 | Compressão e cifra | L1 e L2 | Só L2 (D9) | O provedor `Memory` do SDK ignora as duas opções |
 | Entrada antiga | "Continua sendo lida" | Descartada e relida (RN-08) | Entrada sem validade pode servir link vencido |
@@ -212,7 +212,7 @@ Etapa 1 vale já. Etapa 2 vale só se D10 = fazer o L2. Cada regra tem um jeito 
 | RN-12 | 1 | Exclusão de conta invalida todos os tokens do usuário, inclusive os de links vencidos | Exclusão com dois tokens, um vencido: os dois são invalidados (CA-06, CA-09) |
 | RN-13 | 1 | Log e telemetria não registram token completo, conteúdo, login, chave nem credencial | Revisão do código e teste de log em falha (CA-16) |
 | RN-14 | 2 | Com o L2 ligado, nenhuma entrada de cache (L1 ou L2) é servida sem confirmar no banco que o link continua válido e que os carimbos conferem | Remoção que falha no L2: o GET responde 404 (CA-13). Escrita entre leitura e `Set` não serve dado antigo (CA-14) |
-| RN-15 | 2 | O TTL do L2 tem teto obrigatório, mesmo para link sem validade | Captura das opções: link sem validade grava com 1800 s (CA-03) |
+| RN-15 | 2 | O tempo no L2 é fixo e igual para todos os links, definido em `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` (padrão 3600 s). Não depende da validade do link e não se renova a cada leitura. Link que vence antes disso é barrado no acerto (RN-05 e RN-14) | Captura das opções: link sem validade, de 10 minutos e de 90 dias gravam com o mesmo tempo (CA-03). Link vencido ainda no L2 responde 404 (CA-02) |
 | RN-16 | 2 | A chave do L2 carrega a versão do formato. Entrada de link E2EE não contém texto claro | Chave com versão (CA-12); ver seção 10 |
 | RN-17 | 2 | O L2 só liga com configuração válida: flag ligada, connection string, chave Base64 de 32 bytes. Senão: erro de log na subida, L2 desligado e API no ar | Configuração ausente ou inválida: API sobe e L2 fica desligado (CA-15) |
 | RN-18 | 2 | A chave do cache não contém o token em claro: usa hash SHA-256 e a versão do formato | Chave não contém o token; log em falha não contém o token (CA-16) |
@@ -260,7 +260,7 @@ Só entra com D10 = fazer o L2 e com o gatilho medido. O desenho fica pronto par
 | Camada ou operação | Leitura | Escrita | Remoção | TTL | Notas |
 |---|---|---|---|---|---|
 | L1 (memória do processo) | Acerto passa pela checagem no banco (D11) | Só depois de o banco responder, na leitura pública | Remove a entrada | `Min(300 s, restante)` | Sem cifra e sem compressão (D9). Sem checagem, o TTL do L1 volta a valer para revogação |
-| L2 (Redis TCP com TLS) | Timeout de 300 ms, sob circuit breaker. Acerto passa pela checagem | Timeout de 1000 ms, sob circuit breaker. Só depois da leitura do banco | Timeout de 1000 ms. Tenta sempre (RN-20), mesmo com circuito aberto, com uma nova tentativa | `Min(1800 s, restante)` (D2 e RN-15) | Cifra AesGcm e Zstd via configuração do SDK. Chave exclusiva (RN-22). Compressão só acima de 1024 bytes |
+| L2 (Redis TCP com TLS) | Timeout de 300 ms, sob circuit breaker. Acerto passa pela checagem | Timeout de 1000 ms, sob circuit breaker. Só depois da leitura do banco | Timeout de 1000 ms. Tenta sempre (RN-20), mesmo com circuito aberto, com uma nova tentativa | Fixo: 3600 s por padrão, configurável (D2 e RN-15) | Cifra AesGcm e Zstd via configuração do SDK. Chave exclusiva (RN-22). Compressão só acima de 1024 bytes |
 | Banco | Fonte da verdade (RN-01). Checagem a cada acerto: link ativo, não revogado, não vencido, checklist ativo e completo, e carimbos `UpdatedAt` do link, do checklist e do usuário iguais aos da entrada | Gravado antes de qualquer invalidação | Não é removido aqui | — | Se o banco estiver fora, a resposta é erro. Nunca serve o cache (RN-14) |
 | Circuit breaker (Polly) | Abre após 3 timeouts (`CircuitBreakerFailureThreshold`). Fica aberto 30 s (`CircuitBreakerBreakDurationSeconds`) | Mesma política | Remoção não depende do estado do circuito para tentar | — | Ordem: breaker por fora do timeout. Cancelamento do cliente e erro de decifragem não contam (RN-19) |
 
@@ -270,9 +270,11 @@ Só entra com D10 = fazer o L2 e com o gatilho medido. O desenho fica pronto par
 
 **Configuração:** segredo de conexão e chave de cifra ficam em variáveis de ambiente ou Key Vault. Nada versionado. JSON completo e nomes das variáveis no [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md).
 
-**Remoção com falha:** se a remoção no L2 falhar, o link revogado pode continuar no L2 até o TTL. A checagem no banco bloqueia o acesso mesmo assim (RN-14). Por isso o teto de TTL e a checagem são obrigatórios juntos (D2 e D11).
+**Remoção com falha:** se a remoção no L2 falhar, o link revogado pode continuar no L2 até o TTL. A checagem no banco bloqueia o acesso mesmo assim (RN-14). Por isso a checagem é obrigatória com o L2 ligado (D11). O tempo fixo só define quando a entrada some do Redis (D2).
 
-**Tarefa abandonada:** quando o timeout dispara, a tarefa pode continuar e gravar depois de uma remoção. O teto de TTL limita o dano (RN-15).
+**Tarefa abandonada:** quando o timeout dispara, a tarefa pode continuar e gravar depois de uma remoção. A checagem no banco impede que essa entrada seja servida (RN-14), e ela some do Redis no fim do tempo fixo (RN-15).
+
+**Por que 60 minutos:** as orientações da Microsoft e da AWS não fixam um número. Elas pedem que o tempo siga o padrão de acesso e a defasagem aceitável ([Microsoft, Cache-Aside](https://learn.microsoft.com/azure/architecture/patterns/cache-aside); [AWS, Cache Validity](https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/cache-validity.html)). Aqui a defasagem é controlada pela checagem no banco, então o tempo pesa só no custo e no aproveitamento. Uma hora cobre as aberturas próximas do mesmo link sem guardar por dias links pouco acessados. Para rever o valor, medir a taxa de acerto e a memória do Redis: aumentar se houver muitas faltas por expiração e memória livre; reduzir se a memória ficar perto do limite do plano.
 
 **Log:** camada, operação, resultado e tipo da exceção. Abertura e fechamento do circuito. Nunca a mensagem da exceção (RN-23).
 
@@ -287,7 +289,7 @@ flowchart TD
   CHK -->|"Carimbos diferentes: falta de cache"| DB
   CHK -->|"Vencido, revogado, incompleto ou excluído"| NF["404 padrão"]
   CHK -->|"Banco indisponível"| FAIL["Erro. Nunca serve o cache"]
-  DB -->|"Encontrado"| FILL["Grava L1 com min(300 s, restante) e L2 com min(1800 s, restante)"]
+  DB -->|"Encontrado"| FILL["Grava L1 com min(300 s, restante) e L2 com o tempo fixo (3600 s)"]
   FILL --> OK
   DB -->|"Não encontrado"| NF
   WRITE["Escrita do dono"] --> COMMIT["Grava no banco"]
@@ -327,7 +329,7 @@ flowchart TD
 - **Trânsito.** TLS obrigatório no L2 (RN-22). Nada de segredo no JSON versionado.
 - **Terceiro (D13).** O L2 externo é um operador novo. A Política de Privacidade lista fornecedores em `frontend/src/assets/i18n/pages/info/privacy/pt-BR.json:41`. Essa linha cita a Microsoft (Azure). A linha `:64` diz que a hospedagem fica nos Estados Unidos e que o banco pode ficar fora do Brasil. Antes de ligar o L2, atualizar a Política nos 3 idiomas (RN-24) e verificar se a cópia do texto de aceite exige nova versão.
 - **Região.** A API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`). O template de Container Apps está em `brazilsouth` (`ci-cd/azure-container-apps/containerapp.template.yaml:11`). A região do L2 deve ser a mesma da API e registrada. Divergência a resolver em D13.
-- **Exclusão de conta.** O banco é apagado antes da invalidação (`backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs:201-205`). Se a remoção no L2 falhar, a pessoa recebe sucesso, o erro vai para o log e nenhum link abre (RN-14 e CA-20). A entrada no L2 some até o teto de TTL.
+- **Exclusão de conta.** O banco é apagado antes da invalidação (`backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs:201-205`). Se a remoção no L2 falhar, a pessoa recebe sucesso, o erro vai para o log e nenhum link abre (RN-14 e CA-20). A entrada cifrada some do L2 no fim do tempo fixo (até 60 min por padrão).
 - **Retenção.** O DELETE de link vencido responde sucesso e deixa a linha e o snapshot de perfil no banco. Observação de LGPD fora de escopo (seção 11).
 - **Dados de teste.** Roteiro manual só com dados sintéticos.
 
@@ -335,14 +337,14 @@ flowchart TD
 
 ## 8. Decisões
 
-Só D1, D8 e D9 têm confirmação do PO, e as três pedem nova resposta (seção 8.1). As demais estão pendentes: recomendação não é decisão. **D10 vem primeiro:** as demais decisões do L2 dependem dela.
+D2 e D3 estão confirmadas. D1, D8 e D9 também têm confirmação, mas pedem nova resposta (seção 8.1). As demais estão pendentes: recomendação não é decisão. **D10 vem primeiro:** as demais decisões do L2 dependem dela.
 
 | # | Pergunta | Opções | Recomendação | Impacto | Trava | Situação |
 |---|---|---|---|---|---|---|
 | D10 | Fazer o L2 agora ou só corrigir o cache atual? (responder primeiro) | (a) Corrigir o cache atual; (b) L1 + L2; (c) sem cache (`ChecklistSharing__Cache__Enabled=false`) | Só a etapa 1 agora (a). L2 só com gatilho medido | Define se as decisões D1, D2, D4, D11, D12 e D13 entram agora | Tudo | ⬜ Pendente |
 | D1 | Qual provedor do L2, e ele liga por padrão? | Redis TCP com TLS; CustomDistributed (REST ou TCP); L2 ligado ou desligado | Redis TCP com TLS, desligado por padrão | Ativa o L2 em produção. Exige segredos e Política | CRC-L2, CRC-L3, RN-17, RN-24 | ✅ Confirmado em 25/12/2026. **Reconfirmar** (seção 8.1) |
-| D2 | Validade no L2: até `ExpiresAtUtc` ou com teto? | (i) Até `ExpiresAtUtc`; (ii) `Min(1800 s, restante)` | (ii) teto de 1800 s | Uma ida ao banco a cada 30 min por link. Limita o dano de revogação fora do banco | D4, D11, RN-15 | ⬜ Pendente. **Mudou em relação à 0.2**, que escolheu (i) |
-| D3 | TTL do L1 | 600 s; 300 s; 60 s | 300 s com 1 réplica. Com mais de 1 instância e sem checagem no banco, 60 s ou desligado | 600 s dobra a janela atual de revogação | RN-06, RN-09 | ⬜ Pendente. **Mudou**: a 0.2 tinha 600 s |
+| D2 | Quanto tempo o link fica no L2? | (i) Até `ExpiresAtUtc`; (ii) o menor entre um teto e o restante; (iii) tempo fixo para todos, no `appsettings.json` | (iii), com 60 min por padrão | Custo previsível no Redis. O conteúdo é relido por inteiro do banco no máximo uma vez por hora por link acessado | D4, D11, RN-15 | ✅ Confirmado em 25/12/2026: (iii), 60 min. Pode aumentar depois |
+| D3 | Tempo no L1 (memória) | 600 s; 300 s; 60 s | 300 s (5 min) | 600 s dobraria a janela atual de revogação | RN-06, RN-09 | ✅ Confirmado em 25/12/2026: 5 min |
 | D4 | Falha no L2 não derruba a operação? | Sim; não | Sim, só junto com D2 e D11 | Sem D2 e D11, falha de remoção vira revogação incompleta | D2, D11 | ⬜ Pendente |
 | D5 | Evoluir o serviço existente ou criar um paralelo? | Evoluir; criar paralelo | Evoluir. Manter `ISharedChecklistCacheService` | Menos duplicação | — | ⬜ Pendente |
 | D6 | Incluir `ExpiresAtUtc` na entrada, com versão do formato na chave, e invalidar no PATCH? | Sim; não | Sim, nos dois pontos. Pode ser aprovada sozinha | Fecha a validade no L1. Base da RN-08 | Etapa 1 (CA-01, CA-03, CA-04, CA-12) | ⬜ Pendente |
@@ -357,7 +359,10 @@ Só D1, D8 e D9 têm confirmação do PO, e as três pedem nova resposta (seçã
 
 ### 8.1 Confirmações do PO já registradas
 
-Estas confirmações ficam como estão. Mostramos o que foi confirmado, o fato novo e o que pedimos ao PO.
+Estas confirmações ficam como estão. Mostramos o que foi confirmado, o fato novo e o que pedimos ao PO. D2 e D3 não têm pedido pendente.
+
+- **D2 e D3, confirmados em 25/12/2026:** tempo fixo no L2, igual para todos os links e definido no `appsettings.json`, com 60 min por padrão. Memória em 5 min. Motivo do PO: guardar pelo tempo do link eleva o custo de infraestrutura.
+  - **Efeito em D11:** se a remoção no L2 falhar, a entrada pode ficar até 60 min no Redis. A checagem no banco é o que impede o acesso nesse intervalo.
 
 - **D1, confirmado em 25/12/2026:** L2 ligado por padrão, com `CustomDistributed` ou `Redis`.
   - **Fato novo:** sem endpoint ou connection string, o provedor lança exceção (seção 6.3). Por isso a recomendação agora é Redis TCP com TLS e L2 desligado por padrão.
@@ -378,8 +383,8 @@ Testes em NUnit, no padrão AAA. Cada CA tem um teste BE-T de mesmo número. Arq
 | CA | Critério | Regra | Teste | Onda |
 |---|---|---|---|---|
 | CA-01 | Acerto devolve `ExpiresAtUtc` igual ao do banco | RN-01, RN-07 | BE-T01 | CRC-F1 |
-| CA-02 | Entrada vencida é removida e a resposta é 404 | RN-05 | BE-T02 | CRC-F1 |
-| CA-03 | TTL limitado pelo restante; vencido não grava. Link sem validade grava com teto de 1800 s na etapa 2 | RN-06, RN-15 | BE-T03 | CRC-F1; E2 |
+| CA-02 | Entrada vencida é removida e a resposta é 404, no L1 e no L2 | RN-05, RN-15 | BE-T02 | CRC-F1; E2 |
+| CA-03 | No L1, o tempo é limitado pelo restante e link vencido não grava. No L2 (etapa 2), o tempo é o mesmo para todos os links e vem da configuração | RN-06, RN-15 | BE-T03 | CRC-F1; E2 |
 | CA-04 | PATCH invalida depois de gravar | RN-03 | BE-T04 | CRC-F1 |
 | CA-05 | Cancelamento depois do commit ainda invalida (fluxos 3, 5, 6, 9, 13, 14, 15 e 17) | RN-03 | BE-T05 | CRC-F2 |
 | CA-06 | Falha em um token não impede os outros nem falha a operação (exclusão de conta e substituição) | RN-04, RN-12 | BE-T06 | CRC-F2 |
@@ -475,3 +480,4 @@ Citar as decisões da outra feature como "E2EE D14", para não confundir com as 
 | 0.1 | 25/12/2026 | Levantamento inicial baseado no `MultiTierCache` da fonte do SDK sobre `SmartCoreHub.Core.SDK` `20261216.2150.0` |
 | 0.2 | 25/12/2026 | Inclusão da estratégia de compressão e criptografia sem dupla aplicação (chave segregada para L2), decisão `D9`, guia dedicado de App Service e atualização de `GUIA_VARIAVEIS_APP_SERVICE.md` |
 | 0.3 | 25/12/2026 | Feature dividida em etapa 1 (correções do cache em memória) e etapa 2 (L2, condicional a D10). Fluxos 1 a 25 com ação, corrida e onda. Regras RN-01 a RN-24. Decisões D1 a D15, com D10 primeiro. Critérios CA-01 a CA-21 com testes BE-T01 a BE-T21. Fatos do SDK que mudam a 0.2. Correções de referências, versões e links. Arquivos, código e JSON movidos para o plano backend |
+| 0.4 | 25/12/2026 | D2 e D3 confirmadas pelo PO: tempo fixo no L2 para todos os links (60 min por padrão, no `appsettings.json`) e 5 min na memória. RN-15, CA-02 e CA-03 ajustados |

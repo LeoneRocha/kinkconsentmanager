@@ -1,7 +1,7 @@
 # Plano de Implementação Backend — Cache Resiliente em 2 Níveis no Compartilhamento
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.3 · **Criado e atualizado em:** 25/12/2026  
+**Versão:** 0.4 · **Criado e atualizado em:** 25/12/2026  
 **Status:** Planejado. **Nada implementado.**  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md)
 
@@ -38,7 +38,7 @@ flowchart LR
 | CRC-F3 | Reproduzir a corrida PATCH x regeneração e, se confirmada, corrigir | Nenhuma (independente) | Migration só a pedido do PO | Teste de reprodução (sem número BE) |
 | Gatilho | Mais de uma instância em produção ou latência comprovada na leitura pública | F1 a F3 | D10 = "fazer o L2" | — |
 | CRC-L1 | Confirmação leve no banco e chave v3 com hash | Gatilho | D11 (confirmar a cada acerto do L2); D12 | BE-T14, parte de BE-T16 |
-| CRC-L2 | Redis TCP com TLS, Polly, configuração e logs | CRC-L1 | D1 (reconfirmar), D2, D4, D7, D9 | BE-T13, BE-T15 a BE-T19 |
+| CRC-L2 | Redis TCP com TLS, Polly, configuração e logs | CRC-L1 | D1 (reconfirmar), D2, D4, D7, D9 | BE-T13, BE-T15 a BE-T19; parte do L2 em BE-T02 e BE-T03 |
 | CRC-L3 | Falha do L2 em todas as rotas, exclusão de conta, Política e publicação | CRC-L2 | D13 (região e Política antes de ligar); RN-24 | BE-T20, BE-T21 |
 
 ---
@@ -92,7 +92,7 @@ flowchart LR
 **Trechos de referência:**
 
 ```csharp
-// TTL mínimo: a entrada nunca dura mais que a validade do link (RN-06)
+// TTL do L1: a entrada nunca dura mais que a validade do link (RN-06)
 internal static TimeSpan? ResolveTtl(DateTime? expiresAtUtc, TimeSpan maxTtl, DateTime utcNow)
 {
     if (expiresAtUtc is null)
@@ -125,7 +125,7 @@ if (cached.ExpiresAtUtc is { } expiresAt && expiresAt <= DateTime.UtcNow)
 |---|---|---|---|
 | BE-T01 | CA-01 | `Core.Tests/Infrastructure/SharedChecklistCacheServiceTests.cs` (novo cenário) | Acerto devolve `ExpiresAtUtc` igual ao do banco |
 | BE-T02 | CA-02 | `SharedChecklistCacheServiceTests.cs`; `Core.Tests/Service/UserKinkChecklistServiceTests.cs` | Entrada vencida é removida; leitura pública responde 404 |
-| BE-T03 | CA-03 | `SharedChecklistCacheServiceTests.cs` (com `ICacheService` substituto que captura as opções) | TTL é o menor entre o máximo e o restante; vencido não grava |
+| BE-T03 | CA-03 | `SharedChecklistCacheServiceTests.cs` (com `ICacheService` substituto que captura as opções) | No L1, o tempo é o menor entre 300 s e o restante; vencido não grava |
 | BE-T04 | CA-04 | `Core.Tests/Service/UserKinkChecklistShareCacheLifecycleTests.cs` (novo) | PATCH invalida depois de gravar (ordem com `MockSequence`) |
 | BE-T12 | CA-12 | `SharedChecklistCacheServiceTests.cs` | Entrada gravada na chave v1 é ignorada |
 
@@ -301,6 +301,7 @@ Nesta seção, `RedisCacheProvider.cs`, `CacheProviderHelper.cs`, `MemoryCachePr
 - `Enabled` verdadeiro.
 - Connection string presente e com TLS: `rediss://...` ou o formato do Azure, com `ssl=True`.
 - Chave presente e com exatamente 32 bytes em Base64.
+- `ExpirationSeconds` maior que zero.
 
 Motivo: o SDK aceita chave curta ou de texto e deriva por SHA-256 (fonte do SDK `Domain/Security/Cryptography/AesGcmCryptoAdapter.cs:210-233`). E, sem chave, cai para uma chave de `SecuritySettings` (fonte do SDK `Domain/Security/Cryptography/CryptoService.cs:73-85, 195`). Essas duas quedas quebram a segregação em silêncio.
 
@@ -324,11 +325,19 @@ var removePolicy = Policy.WrapAsync(
 - `IsCircuitFailure` ignora `OperationCanceledException` e erro de decifragem (RN-19). Cancelamento do cliente é verificado antes e a política roda com `CancellationToken.None`.
 - Valores iniciais: leitura 300 ms; escrita e remoção 1000 ms; breaker de 3 falhas por 30 s. `[S]` Medir antes de ajustar.
 - A primeira conexão é síncrona (fonte do SDK `CustomDistributedTcpCacheProvider.cs:74, 96`). O timeout do Polly pode não cobri-la. Aquecer a conexão no início e testar.
-- Tarefa abandonada pelo timeout pode gravar depois. O TTL com teto limita o dano (RN-15).
+- Tarefa abandonada pelo timeout pode gravar depois. A checagem no banco impede que a entrada seja servida (RN-14), e ela some no fim do tempo fixo (RN-15).
 
 **Promoção:** o acerto no L2 não grava no L1, porque isso reabre a corrida de dado antigo (levantamento, [seção 4](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#4-fluxos-que-afetam-o-link)).
 
-**TTL do L2:** `Min(ExpirationSeconds, restante)`. Sem `ExpiresAtUtc`, usa o máximo. O teto de 1800 s vem de D2. Sem teto, link de 90 dias ficaria no L2 pelo mesmo período.
+**TTL do L2 (D2, RN-15):** fixo, igual para todos os links, lido de `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` (padrão 3600 s). Não usa `ResolveTtl`, que é só do L1. É absoluto: a leitura não renova o tempo. A entrada continua levando `ExpiresAtUtc`, conferido no acerto: um link de 10 minutos pode ocupar o Redis por até 60, mas para de abrir quando vence.
+
+```csharp
+// L2: tempo fixo da configuração, sem relação com a validade do link (RN-15)
+var l2Options = new CacheEntryOptions
+{
+    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_multiTierOptions.L2Distributed.ExpirationSeconds)
+};
+```
 
 **Logs (RN-23):** camada, operação, resultado e tipo da exceção. Nunca mensagem nem objeto da exceção, porque mensagens do StackExchange podem incluir a chave `[S]`. Abrir e fechar o circuito também loga.
 - Não usar o `CustomDistributedCacheProvider`: ele registra a chave em falha (fonte do SDK `CustomDistributedCacheProvider.cs:224, 256, 276`).
@@ -347,7 +356,7 @@ var removePolicy = Policy.WrapAsync(
     "L2Distributed": {
       "Enabled": false,
       "Provider": "Redis",
-      "ExpirationSeconds": 1800,
+      "ExpirationSeconds": 3600,
       "ReadTimeoutMilliseconds": 300,
       "WriteTimeoutMilliseconds": 1000,
       "CircuitBreakerFailureThreshold": 3,
@@ -358,6 +367,7 @@ var removePolicy = Policy.WrapAsync(
 ```
 
 - L1 volta a 300 s (D3). Sai `Compression`, `CryptographyType` e chave do L1: não têm efeito (D9).
+- L2 com tempo fixo de 3600 s (D2). O valor atual no arquivo é 1800, sem efeito.
 - L2 desligado por padrão (D1 a reconfirmar).
 - Sai `TimeoutMilliseconds` e `KeyPrefix` do L2: não têm leitor. Os valores válidos são os do Polly e `CacheConfig:KeyPrefix`.
 - Segredos não ficam no JSON. Ver o [guia](./GUIA_APP_SERVICE_CACHE_MULTITIER.md).
@@ -368,6 +378,8 @@ var removePolicy = Policy.WrapAsync(
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
+| BE-T02 (parte do L2) | CA-02 | `SharedChecklistCacheServiceTests.cs` | Link vencido que ainda está no L2 responde 404 e a entrada é removida |
+| BE-T03 (parte do L2) | CA-03 | `SharedChecklistCacheServiceTests.cs` | Links sem validade, de 10 minutos e de 90 dias gravam com o mesmo tempo; mudar a configuração muda o tempo |
 | BE-T13 | CA-13 | `UserKinkChecklistServiceTests.cs` (com L2 falso que ignora `Remove`) | Remoção que falha não mantém link revogado aberto: o GET responde 404 |
 | BE-T15 | CA-15 | `Core.Tests/Infrastructure/SharedChecklistL2ConfigurationTests.cs` (novo) | Configuração ausente ou inválida desliga o L2 e a API sobe |
 | BE-T16 (parte do log) | CA-16 | `Core.Tests/Infrastructure/SharedChecklistL2LoggingTests.cs` (novo) | Nenhum evento de log tem token, nem em falha |
@@ -427,13 +439,14 @@ Só depois das ondas de código, e sem editar antes.
 
 | Risco | Onda | Mitigação |
 |---|---|---|
-| Revogação com L2 fora deixa o link aberto até o TTL | L2 | Checagem no acerto (CRC-L1) e TTL com teto (RN-15) |
+| Revogação com L2 fora deixa o link aberto até o TTL | L2 | Checagem no acerto (CRC-L1, RN-14). A entrada some do Redis em até 60 min (RN-15) |
 | Invalidação perdida por cancelamento do cliente | F2 | `CancellationToken.None` e falha isolada (RN-03, RN-04) |
 | Escrita concorrente grava o token antigo | F3 | Reproduzir antes de corrigir; migration só com pedido do PO |
 | Consulta extra de confirmação anula o ganho do cache | L1 | Fato aceito e documentado (levantamento, seção 3). É por isso que a etapa 2 só começa com gatilho medido |
 | Chave do L2 cai para a chave de `SecuritySettings` | L2 | Validação antes de ligar (RN-17) |
 | Log com token em falha do provedor | L2 | Não usar `CustomDistributed`; log só com tipo da exceção (RN-23) |
-| Tarefa abandonada grava depois de uma remoção | L2 | TTL com teto (RN-15) |
+| Tarefa abandonada grava depois de uma remoção | L2 | Checagem no acerto (RN-14) e tempo fixo (RN-15) |
+| Memória do Redis cresce com o tempo de 60 min | L2 | Tempo fixo e configurável (D2). Acompanhar memória e taxa de acerto antes de aumentar |
 | L2 de terceiro sem Política atualizada | L3 | RN-24; D13 |
 
 ---
@@ -451,4 +464,5 @@ Só depois das ondas de código, e sem editar antes.
 
 ## 9. Histórico de revisões
 
+- **0.4 (25/12/2026):** L2 com tempo fixo para todos os links, 60 min por padrão, definido no `appsettings.json` (D2). L1 confirmado em 5 min (D3).
 - **0.3 (25/12/2026):** reescrita em duas etapas. A etapa 1 corrige o cache atual. A etapa 2 é o L2, com gatilho. O desenho anterior de quatro ondas (B0 a B3) foi substituído. Mudanças de desenho: chave com hash e versão; `ApplyRuntimeDefaults` fora; validade conferida no acerto; invalidação com `CancellationToken.None`; `L2Distributed:Enabled` desligado na configuração corrigida.
