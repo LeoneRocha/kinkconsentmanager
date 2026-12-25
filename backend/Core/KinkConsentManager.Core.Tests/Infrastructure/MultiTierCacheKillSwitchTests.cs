@@ -28,7 +28,7 @@ public sealed class MultiTierCacheKillSwitchTests
     public void Resolve_WithVersionedSettingsAndValidSecrets_ShouldKeepBothTiersActive()
     {
         // Cenário: appsettings.json versionado com chave e conexão válidas.
-        // Objetivo: ChecklistSharing com L1 e L2 ativos e AuthIdentityLookup desligado.
+        // Objetivo: ChecklistSharing e AuthIdentityLookup com L1 e L2 ativos por padrão.
         var (sharing, profiles, _) = CreateResolvers([]);
 
         var config = sharing.Resolve();
@@ -38,7 +38,8 @@ public sealed class MultiTierCacheKillSwitchTests
             config.L1.IsEffective.Should().BeTrue();
             config.L2.IsEffective.Should().BeTrue();
             profiles.Resolve(MultiTierCacheProfileNames.ChecklistSharing).L2.IsEffective.Should().BeTrue();
-            profiles.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup).IsAnyTierEffective.Should().BeFalse();
+            profiles.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup).L1.IsEffective.Should().BeTrue();
+            profiles.Resolve(MultiTierCacheProfileNames.AuthIdentityLookup).L2.IsEffective.Should().BeTrue();
         }
     }
 

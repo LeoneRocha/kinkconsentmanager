@@ -1,7 +1,7 @@
 # Cache de Login por Usuário: o que mudou e por quê
 
 **Data:** 25/12/2026  
-**Situação:** implementado, testado e revisado. **Desligado no projeto** (`AuthIdentityLookup:Enabled = false`) até a aprovação do texto da Política de Privacidade.  
+**Situação:** implementado, testado e revisado. **Ligado por padrão** (`AuthIdentityLookup:Enabled = true`), por decisão do Product Owner em 25/12/2026. O texto da Política de Privacidade precisa sair na mesma publicação (seção 9).  
 **Base:** alterações feitas sobre o commit `1ff00811`, ainda sem commit na data deste documento.  
 **Documento relacionado:** [Levantamento funcional e técnico](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)
 
@@ -156,7 +156,7 @@ Com o Redis fora do ar, o primeiro login em cada instância levou cerca de 1,4 s
 
 ## 9. Como ligar e desligar
 
-### Antes de ligar em produção
+### Antes de publicar em produção
 
 1. Aprovar e publicar o texto da Política de Privacidade nos três idiomas (`D6`).
 2. Confirmar no servidor a variável `MultiTierCache__Defaults__Protection__CryptographyKey`. O login não usa a variável antiga, `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`.

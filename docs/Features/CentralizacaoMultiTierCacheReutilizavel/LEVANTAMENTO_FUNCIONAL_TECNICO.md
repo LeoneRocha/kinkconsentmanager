@@ -1,12 +1,12 @@
 # Levantamento Funcional e Técnico — Centralização do Cache Multi-Tier Reutilizável
 
 **Projeto:** KinkConsentManager · **Feature futura:** `CentralizacaoMultiTierCacheReutilizavel`  
-**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **desligado por padrão** via `AuthIdentityLookup:Enabled = false`). O cache de login foi refeito no mesmo dia, com uma entrada por usuário: ver [o que mudou e por quê](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md). **Não ligar em produção** antes das decisões `D3`/`D6`.  
+**Status:** 🟨 **Fase 1 e Fase 3 implementadas em `25/12/2026`** (motor centralizado `IResilientMultiTierCacheService` + `SharedChecklistCacheService` como wrapper fino + `IAuthIdentityCacheService` integrado ao login por senha e Google/Microsoft com throttle `LastLoginAt` de 15 min e invalidações pós-commit, **ligado por padrão** desde `25/12/2026` via `AuthIdentityLookup:Enabled = true`). O cache de login foi refeito no mesmo dia, com uma entrada por usuário: ver [o que mudou e por quê](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md). **Não publicar em produção** antes das decisões `D3`/`D6`.  
 **Criado em:** 25/12/2026  
 **Referências:** [CacheResilienteCompartilhamento](../CacheResilienteCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso da base](../CacheResilienteCompartilhamento/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Melhorias SDK (`SDK-M01`..`SDK-M09`)](../../Improvements/MELHORIA_SMARTCOREHUB_SDK_CACHE_MULTITIER.md)
 
 > [!NOTE]
-> Este documento registra a arquitetura e o estado da implementação do motor de cache em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) reutilizável. As Fases 1 e 3 estão implementadas. O perfil de login permanece desligado. As seções 1 a 6 preservam o desenho proposto, e as chaves, os prazos e as invalidações da seção 3 foram substituídos pelo [desenho por usuário](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md).
+> Este documento registra a arquitetura e o estado da implementação do motor de cache em 2 níveis (L1 `Memory` + L2 `Redis` TCP/TLS) reutilizável. As Fases 1 e 3 estão implementadas. O perfil de login está ligado por padrão. As seções 1 a 6 preservam o desenho proposto, e as chaves, os prazos e as invalidações da seção 3 foram substituídos pelo [desenho por usuário](./ALTERACOES_CACHE_LOGIN_POR_USUARIO.md).
 
 ---
 
