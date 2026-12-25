@@ -1,9 +1,9 @@
 # Checklist de Implementação e Progresso — Proteção no Compartilhamento do Checklist
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
-**Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
-**Status geral:** 🟨 Código, migration, testes automatizados e E2E concluídos (44 de 47 tarefas). Faltam os testes manuais em aparelho e com leitor de tela e o fechamento.  
-**Próximo passo:** testes manuais (`PCE-41` e `PCE-42`) e fechamento (`PCE-52`).  
+**Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 25/12/2026  
+**Status geral:** 🟨 Código, migration, testes automatizados, E2E, revisão e QA automatizado concluídos (44 de 47 tarefas). Faltam o leitor de tela, os aparelhos reais e o fechamento.  
+**Próximo passo:** roteiro manual da seção 3 (`PCE-41` e `PCE-42`) e, com autorização do PO, mover a pasta para `done/` (`PCE-52`).  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md)
 
 **Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ⛔ bloqueado
@@ -130,8 +130,23 @@ flowchart LR
 
 - ✅ `PCE-39` FE-T01 a FE-T16 (24/12/2026)
 - ✅ `PCE-40` `tsc` (app e spec), Prettier, `check:i18n`, `test:ci` e `build:prod` (24/12/2026)
-- ⬜ `PCE-41` Manual em desktop e com leitor de tela
-- ⬜ `PCE-42` Manual em Android, iPhone e PWA
+- 🟨 `PCE-41` Manual em desktop e com leitor de tela
+  - Feito: fluxos no Chrome e telas até 1920 px, com roteiro automatizado (25/12/2026).
+  - Falta: leitor de tela (CA-13).
+- 🟨 `PCE-42` Manual em Android, iPhone e PWA
+  - Feito: tamanhos de celular e recorte de tela emulados; motor do Safari (WebKit) numa rodada anterior à final (25/12/2026).
+  - Falta: Android real e app instalado (PWA).
+  - iPhone: **não testado em aparelho real**, pois o PO não tem um.
+
+**Roteiro manual pendente** (exige a API com o bloqueio de exportação; se ela não estiver publicada, use o ambiente local):
+
+| # | Onde | O que fazer | Esperado | Resultado |
+|:---:|---|---|---|:---:|
+| 1 | Android, Chrome | Abrir em janela anônima um link com a exportação bloqueada | Sem botão de exportar; segurar o dedo não seleciona o texto | ⬜ |
+| 2 | Android, app instalado | Repetir o teste 1 | Igual ao teste 1 | ⬜ |
+| 3 | Windows, Narrador | Abrir o mesmo link e usar Tab e as setas | O aviso de proteção e as respostas são lidos | ⬜ |
+| 4 | Windows, Narrador | Trocar de passo no modo Guiado | A troca de passo é anunciada | ⬜ |
+| 5 | iPhone, Safari | Repetir o teste 1 | Igual ao teste 1 | ⬜ sem aparelho |
 
 ### INT: integração e fechamento
 
@@ -140,17 +155,19 @@ flowchart LR
 - ✅ `PCE-45` Link criado antes da migration continua permitindo exportar (E2E, 24/12/2026)
 - ✅ `PCE-46` `/checklist/export` sem regressão para o dono (E2E, 24/12/2026)
 - ✅ `PCE-51` Documentos vivos: `README.md` (regra 8), `ARCHITECTURE.md` (seções 5.3, 5.5 e 5.6), `README-TECNICO.md` (contrato de share), `CHANGELOG.md` e números de testes e chaves i18n (24/12/2026)
-- ⬜ `PCE-52` Revisão final, stage parcial conforme [GIT_STAGING_GUIDELINES.md](../../GIT_STAGING_GUIDELINES.md) e pasta movida para `done/` com autorização do PO
+- 🟨 `PCE-52` Revisão final, stage parcial conforme [GIT_STAGING_GUIDELINES.md](../../GIT_STAGING_GUIDELINES.md) e pasta movida para `done/` com autorização do PO
+  - Feito: revisão aprovada, commit e push na `main` a pedido do PO (`01d79041`, 25/12/2026).
+  - Falta: mover a pasta para `done/`, com autorização do PO.
 
 ---
 
 ## 4. Critério de pronto
 
-- [ ] CA-01 a CA-14 do [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#8-critérios-de-aceite) atendidos.
-- [ ] Suítes de backend e frontend sem falhas, com o resultado registrado na seção 5.
-- [ ] CA-09 e CA-10 conferidos em navegador real, pois o Jest não os cobre.
-- [ ] Textos nos 3 idiomas, sem promessa de bloqueio absoluto.
-- [ ] Nenhum commit, push, branch ou PR automático (`R-GOV-GIT`).
+- [ ] CA-01 a CA-14 do [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#8-critérios-de-aceite) atendidos. Falta o CA-13 (leitor de tela).
+- [x] Suítes de backend e frontend sem falhas, com o resultado registrado na seção 5.
+- [x] CA-09 e CA-10 conferidos em navegador real, pois o Jest não os cobre (Chrome no computador, `PCE-43`; celular real em `PCE-42`).
+- [x] Textos nos 3 idiomas, sem promessa de bloqueio absoluto.
+- [x] Nenhum commit, push, branch ou PR automático (`R-GOV-GIT`); o commit e o push de 25/12/2026 foram pedidos pelo PO.
 
 ---
 

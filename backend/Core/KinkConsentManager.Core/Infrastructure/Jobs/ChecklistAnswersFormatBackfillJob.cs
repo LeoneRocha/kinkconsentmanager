@@ -269,9 +269,30 @@ public sealed class ChecklistAnswersFormatBackfillJob
             return RowOutcomeType.AlreadyCurrent;
         }
 
+        // v2 com descarte não é regravado: só o salvamento do dono apaga a resposta. Conta como linha pulada.
+        var hasDiscards = document.DiscardedUnknownKeys > 0 || document.DiscardedUnknownOptions > 0;
+        if (hasDiscards && document.SourceFormat.IsKeyed())
+        {
+            _logger.LogWarning(
+                "Checklist answers backfill skipped entries unknown to the catalog for ChecklistId {ChecklistId} (Keys {DiscardedKeys}, Options {DiscardedOptions}).",
+                id,
+                document.DiscardedUnknownKeys,
+                document.DiscardedUnknownOptions);
+            return RowOutcomeType.Unreadable;
+        }
+
         if (!convert)
         {
             return RowOutcomeType.Legacy;
+        }
+
+        if (hasDiscards)
+        {
+            _logger.LogInfo(
+                "Checklist answers backfill discarded unknown entries for UserKinkId {UserKinkId} (Keys {DiscardedKeys}, Options {DiscardedOptions}).",
+                entity.UserKinkId,
+                document.DiscardedUnknownKeys,
+                document.DiscardedUnknownOptions);
         }
 
         return await TryPersistAsync(scope.ServiceProvider, repository, entity, document, cancellationToken);

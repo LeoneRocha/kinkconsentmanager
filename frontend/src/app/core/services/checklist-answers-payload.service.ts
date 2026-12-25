@@ -36,6 +36,14 @@ const STORED_META_KEYS: ReadonlySet<string> = new Set([
   'reviewStatus',
 ]);
 
+/** Campos de opção, sempre reescritos pela reconciliação para que uma opção removida do catálogo não sobreviva. */
+const OPTION_KEYS: ReadonlySet<string> = new Set([
+  'selectedOption',
+  'selectedOptionUid',
+  'selectedOptions',
+  'selectedOptionUids',
+]);
+
 /** Opções de uma resposta já reconciliadas entre ID legado e UID. */
 interface ReconciledOptions {
   selectedOption?: string;
@@ -301,12 +309,25 @@ export class ChecklistAnswersPayloadService {
     }
 
     const reconciled = this.reconcileOptions(item, raw, context.lookup);
+    const rawWithoutOptions = Object.fromEntries(
+      Object.entries(raw).filter(([field]) => !OPTION_KEYS.has(field)),
+    );
+    if (item.options && !item.allowOtherOption) {
+      delete rawWithoutOptions['otherText'];
+    }
     const value = sanitizeResponseFields({
-      ...raw,
+      ...rawWithoutOptions,
       ...reconciled,
       questionUid: item.questionUid,
       legacyId: item.id,
     });
+    // Só havia opção que não existe mais: a pergunta volta a ficar sem resposta.
+    const lostAllOptions =
+      Object.keys(raw).some((field) => OPTION_KEYS.has(field)) &&
+      Object.keys(value).every((field) => STORED_META_KEYS.has(field));
+    if (lostAllOptions) {
+      return null;
+    }
     return {
       legacyId: item.id,
       value: clampOtherText(
@@ -386,7 +407,7 @@ export class ChecklistAnswersPayloadService {
     return result;
   }
 
-  /** Resolve uma opção pelo UID (prevalece) ou pelo ID legado; `other`/`__other__` não têm UID. */
+  /** Resolve uma opção pelo UID (prevalece) ou pelo ID legado; `__other__` não tem UID. Opção inexistente devolve `null`. */
   private reconcilePair(
     item: ItemDefinition,
     rawUid: unknown,
@@ -396,8 +417,9 @@ export class ChecklistAnswersPayloadService {
     const uid = nonEmptyString(rawUid);
     const legacy = nonEmptyString(rawLegacy);
 
+    const other = item.allowOtherOption ? { legacyId: OTHER_OPTION_VALUE, uid: null } : null;
     if (uid !== null && canonicalOption(uid) === OTHER_OPTION_VALUE) {
-      return { legacyId: OTHER_OPTION_VALUE, uid: null };
+      return other;
     }
     const legacyFromUid = uid === null ? null : lookup.optionLegacyId(item.questionUid, uid);
     if (legacyFromUid !== null) {
@@ -408,13 +430,13 @@ export class ChecklistAnswersPayloadService {
     }
     const canonical = canonicalOption(legacy);
     if (canonical === OTHER_OPTION_VALUE) {
-      return { legacyId: canonical, uid: null };
+      return other;
     }
-    const optionUid = lookup.optionUid(item.questionUid, canonical);
-    return {
-      legacyId: lookup.optionLegacyId(item.questionUid, canonical) ?? canonical,
-      uid: optionUid,
-    };
+    // Opção que não existe mais no catálogo é descartada.
+    const legacyFromId = lookup.optionLegacyId(item.questionUid, canonical);
+    return legacyFromId === null
+      ? null
+      : { legacyId: legacyFromId, uid: lookup.optionUid(item.questionUid, canonical) };
   }
 
   /** Monta a entrada v3 de um item para a API; devolve `null` quando não sobra conteúdo a enviar. */

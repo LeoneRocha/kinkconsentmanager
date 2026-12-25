@@ -59,4 +59,9 @@ public interface IChecklistAnswerKeyResolver
         string? optionUid,
         string? legacyId,
         [NotNullWhen(true)] out ChecklistSchemaOptionDefinition? option);
+
+    /// <summary>Indica se a opção existe em alguma pergunta de alguma edição registrada (UID ou ID legado).</summary>
+    /// <param name="schemaVersion">Versão do schema.</param>
+    /// <param name="optionUidOrLegacyId">UID ou ID legado da opção.</param>
+    bool OptionExistsInAnyQuestion(string schemaVersion, string? optionUidOrLegacyId);
 }

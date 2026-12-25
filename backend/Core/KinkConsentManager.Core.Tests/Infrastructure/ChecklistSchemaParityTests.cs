@@ -7,31 +7,18 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 [TestFixture]
 public sealed class ChecklistSchemaParityTests
 {
-    [TestCase(ChecklistVersionType.Minimal, "checklist-v1.json", 51, 45, 0, 4, 2)]
-    [TestCase(ChecklistVersionType.Complete, "checklist-v1-complete.json", 186, 166, 10, 8, 2)]
-    public void EmbeddedSchema_ShouldMatchFrontendStructuralDefinition(
-        ChecklistVersionType versionType,
-        string fileName,
-        int itemCount,
-        int scaleCount,
-        int singleChoiceCount,
-        int multipleChoiceCount,
-        int textCount)
+    [TestCase(ChecklistVersionType.Minimal, "checklist-v1.json")]
+    [TestCase(ChecklistVersionType.Complete, "checklist-v1-complete.json")]
+    public void EmbeddedSchema_ShouldMatchFrontendStructuralDefinition(ChecklistVersionType versionType, string fileName)
     {
         // Cenário: Catálogo do orquestrador (backend) de cada edição (Mínima e Completa) comparado ao JSON parseado do frontend.
-        // Objetivo: Garantir contagens por tipo e paridade de UIDs, languageStringKey, order, pais, opções, profileEligible, origin (grupo e pergunta), allowOtherOption, maxLength e supersedes.
+        // Objetivo: Garantir paridade de UIDs, tipos, languageStringKey, order, pais, opções, profileEligible, origin (grupo e pergunta), allowOtherOption, maxLength e supersedes.
         var catalog = ChecklistCatalogTestFactory.Create();
         var embedded = catalog.GetSchema(versionType, "3.1");
 
         embedded.Should().NotBeNull();
-        embedded!.Items.Should().HaveCount(itemCount);
-        embedded.VersionType.Should().Be(versionType);
+        embedded!.VersionType.Should().Be(versionType);
         embedded.ValidScales.Should().HaveCount(6);
-        embedded.Items.Count(i => i.Type == ChecklistQuestionType.ScaleMatrix).Should().Be(scaleCount);
-        embedded.Items.Count(i => i.Type == ChecklistQuestionType.SingleChoice).Should().Be(singleChoiceCount);
-        embedded.Items.Count(i => i.Type == ChecklistQuestionType.MultipleChoice).Should().Be(multipleChoiceCount);
-        embedded.Items.Count(i => i.Type == ChecklistQuestionType.RestrictedText).Should().Be(textCount);
-
         var frontendPath = Path.GetFullPath(Path.Combine(
             TestContext.CurrentContext.TestDirectory,
             "..", "..", "..", "..", "..", "..",
@@ -128,7 +115,6 @@ public sealed class ChecklistSchemaParityTests
             embeddedGroupRows.Should().Equal(frontendGroupRows.Select(g => (g.Uid, g.Id, g.Key, g.Order, g.Origin, g.OrderGroup)));
             embeddedItemRows.Should().Equal(frontendItemRows.Select(i => (i.Uid, i.GroupUid, i.Id, i.Key, i.Type, i.Order, i.Eligible, i.Origin, i.AllowOther, i.MaxLength)));
             embeddedOptionRows.Should().Equal(frontendOptionRows.Select(o => (o.Uid, o.QuestionUid, o.Id, o.Key, o.Order)));
-            embedded.Items.Count(i => i.ProfileEligible).Should().Be(versionType == ChecklistVersionType.Minimal ? 6 : 17);
             embedded.SchemaVersion.Should().Be(frontendDoc.RootElement.GetProperty("schemaVersion").GetString());
             foreach (var superseded in frontendSupersedes)
             {

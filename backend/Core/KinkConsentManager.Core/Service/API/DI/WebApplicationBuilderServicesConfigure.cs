@@ -183,6 +183,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<UserKinkChecklistFormatDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
+        builder.Services.AddScoped<UserKinkProfileValidationDependencies>();
         builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();
         builder.Services.AddApplicationCompression(builder.Configuration);
         builder.Services.AddKcmCrypto(builder.Configuration);

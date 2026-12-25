@@ -57,6 +57,7 @@ Mudança localizada: rode só o escopo alterado. Mudança que cruza camadas, i18
 
 Fluxo, detalhado em `.claude/agents/orquestrador.md`: `arquiteto` → aprovação do usuário → `implementador` → [`ux`] → `auxiliar` → [`qa`] → `revisor` → commit manual do usuário.
 
+- Sempre que possível, delegue aos subagentes em vez de executar sozinho, em paralelo quando os blocos não compartilham arquivos. A sessão principal analisa, monta os briefs, coordena e consolida o resultado; só faz direto o que for trivial (pergunta, leitura pontual ou ajuste de poucas linhas).
 - Só o `implementador` corrige código e testes; issues de Sonar, Roslyn ou TypeScript em lote vão ao `sonar`.
 - `ux` e `especialista` exigem aprovação explícita do usuário (Product Owner) a cada acionamento.
 - Conduta comum: sem `Edit`/`Write`, não altere arquivos por nenhum meio; achados e falhas com `arquivo:linha` e sem logs longos; arquivos temporários só no scratchpad; brief incompleto, diga o que falta e pare.

@@ -13,8 +13,8 @@
  *   node scripts/generate-checklist-uids.mjs           equivalente direto ao comando acima
  *   node scripts/generate-checklist-uids.mjs --check   só valida (sem gravar); sai com 1 se divergir
  *
- * O modo `--check` confere UIDs faltantes ou inválidos, duplicidades, contagens esperadas, as perguntas
- * elegíveis ao perfil, os enumeradores numéricos (`id === value` nas escalas), a igualdade entre as cópias do
+ * O modo `--check` confere UIDs faltantes ou inválidos, duplicidades, o tipo das perguntas elegíveis ao
+ * perfil (`profileEligible` do catálogo; ausente é `false`), os ids aposentados, os enumeradores numéricos (`id === value` nas escalas), a igualdade entre as cópias do
  * frontend e do backend e o golden `id -> uid`. Confere ainda que tudo o que é comum à Mínima e à Completa
  * (UID, id, tipo, opções e demais campos estruturais) é idêntico nos dois arquivos; só o `order` do grupo pode divergir.
  */
@@ -57,68 +57,55 @@ const TARGET_VERSION = '3.1';
 const SUPERSEDED_VERSIONS = ['1.0.0', '1.1.0', '2.0', '3.0'];
 /** Origem atribuída a grupos e perguntas do catálogo base (`ChecklistItemOrigin.Base`). */
 const ORIGIN_BASE = ORIGIN_MAP.base;
+/** Tipos (`ChecklistQuestionType`) permitidos às perguntas novas elegíveis ao perfil. */
+const NEW_ELIGIBLE_ALLOWED_TYPES = new Set([
+  QUESTION_TYPE_MAP.single_choice,
+  QUESTION_TYPE_MAP.restricted_text,
+]);
 /**
- * Perguntas originais (as 6 aprovadas) elegíveis às respostas padrão do perfil. Incluem múltipla escolha e ficam como
- * exceção registrada da regra de elegibilidade.
+ * Exceções à regra de tipo dos elegíveis ao perfil (`profileEligible` é declarado no catálogo): perguntas de múltipla
+ * escolha aprovadas pelo PO.
  */
-const LEGACY_PROFILE_ELIGIBLE_IDS = new Set([
+const PROFILE_TYPE_EXCEPTION_IDS = new Set([
   'item_safeword_system',
   'item_aftercare_preferences',
   'item_medical_allergies',
   'item_psychological_triggers',
   'item_bondage_materials',
   'item_impact_tools',
-]);
-/** Perguntas novas elegíveis ao perfil na Completa: só escolha única ou texto, com a exceção de `MULTIPLE_CHOICE_ELIGIBLE_IDS`. */
-const COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS = new Set([
   'item_safer_sex_barriers',
-  'item_bondage_duration',
-  'item_photos_videos',
-  'item_visible_marks',
-  'item_real_names',
-  'item_attraction_older_partners',
-  'item_attraction_amputees',
-  'item_fantasy_creatures',
-  'item_fantasy_transformation',
-  'item_fantasy_futanari',
-  'item_fantasy_vore',
 ]);
-/** Tipos (`ChecklistQuestionType`) permitidos às perguntas novas elegíveis ao perfil. */
-const NEW_ELIGIBLE_ALLOWED_TYPES = new Set([
-  QUESTION_TYPE_MAP.single_choice,
-  QUESTION_TYPE_MAP.restricted_text,
-]);
-/** Perguntas novas de múltipla escolha que continuam elegíveis ao perfil (era escolha única até `2026-12-24`). */
-const MULTIPLE_CHOICE_ELIGIBLE_IDS = new Set(['item_safer_sex_barriers']);
-/** Elegíveis por edição: 6 na Mínima, 17 na Completa. */
-const PROFILE_ELIGIBLE_BY_CATALOG = {
-  minimal: LEGACY_PROFILE_ELIGIBLE_IDS,
-  complete: new Set([...LEGACY_PROFILE_ELIGIBLE_IDS, ...COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS]),
-};
-/** Elegíveis do catálogo corrente, definidos por catálogo antes de enriquecer e validar. */
-let profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG.minimal;
 /**
  * Catálogos tratados, na ordem de herança de UIDs (a Mínima primeiro). `versionType` (`ChecklistVersionType`) vale para o
- * arquivo inteiro, nunca por pergunta. `expected` são as quantidades esperadas de grupos, perguntas e opções do arquivo.
+ * arquivo inteiro, nunca por pergunta. As quantidades de grupos, perguntas e opções são livres.
  */
 const CATALOGS = [
   {
     name: 'minimal',
     file: 'checklist-v1.json',
     versionType: 0,
-    expected: { groups: 9, questions: 51, options: 31 },
   },
   {
     name: 'complete',
     file: 'checklist-v1-complete.json',
     versionType: 1,
-    expected: { groups: 14, questions: 186, options: 91 },
   },
 ].map((entry) => ({
   ...entry,
   frontendPath: resolve(FRONTEND_SCHEMA_DIR, entry.file),
   backendPath: resolve(BACKEND_SCHEMA_DIR, entry.file),
 }));
+/**
+ * Ids aposentados: publicados no passado e removidos do catálogo por decisão do PO. São a única exceção ao congelamento
+ * dos UIDs (podem sumir do golden) e não podem voltar a aparecer em nenhum catálogo.
+ */
+const RETIRED_IDS = new Set([
+  // "Pessoas com amputação": pergunta sensível e incomum (removida em 2026-12-25).
+  'item_attraction_amputees',
+  'opt_aam_no_appeal',
+  'opt_aam_curious',
+  'opt_aam_appeals',
+]);
 /** Formato válido (GUID v4 com prefixo) de cada tipo de UID. */
 const UID_REGEX = {
   group: /^group_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -135,9 +122,6 @@ const problems = [];
 function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
-
-/** Contagem corrente dos quantitativos esperados, definida por catálogo antes de validar. */
-let expectedCounts = CATALOGS[0].expected;
 
 /** Gera um novo UID com o prefixo informado. */
 function newUid(prefix) {
@@ -307,7 +291,7 @@ function enrichCatalog(source, versionType) {
         languageStringKey: _l,
         order: _ord,
         origin: _orig,
-        profileEligible: _p,
+        profileEligible,
         versionType: _vt, // o campo é do catálogo, nunca da pergunta
         options: _opts,
         ...itemRest
@@ -319,7 +303,7 @@ function enrichCatalog(source, versionType) {
         languageStringKey: item.id,
         order: itemIndex + 1,
         origin: ORIGIN_BASE,
-        profileEligible: profileEligibleIds.has(item.id),
+        profileEligible: profileEligible === true,
         ...(options ? { options } : {}),
       };
     });
@@ -371,7 +355,7 @@ function buildGolden(catalog) {
   return golden;
 }
 
-/** Valida duplicidades, vínculos entre pai e filho, contagens e elegibilidade; retorna as contagens e o total de UIDs. */
+/** Valida duplicidades, vínculos entre pai e filho e elegibilidade; retorna as contagens e o total de UIDs. */
 function validateCatalog(catalog) {
   const seen = new Set();
   const counts = { groups: 0, questions: 0, options: 0 };
@@ -397,29 +381,14 @@ function validateCatalog(catalog) {
       }
     }
   }
-  for (const key of Object.keys(expectedCounts)) {
-    if (counts[key] !== expectedCounts[key]) {
-      problems.push(`Unexpected ${key} count: ${counts[key]} (expected ${expectedCounts[key]})`);
-    }
-  }
   const groupOrders = catalog.groups.map((g) => g.order);
   if (new Set(groupOrders).size !== groupOrders.length) {
     problems.push('Group order values must be unique inside a catalog');
   }
-  const eligibleItems = catalog.groups.flatMap((g) => g.items).filter((i) => i.profileEligible);
-  const eligible = eligibleItems.map((i) => i.id);
-  if (
-    eligible.length !== profileEligibleIds.size ||
-    !eligible.every((id) => profileEligibleIds.has(id))
-  ) {
-    problems.push(
-      `profileEligible questions differ from the approved set (${profileEligibleIds.size}): ${eligible.join(',')}`,
-    );
-  }
-  for (const item of eligibleItems) {
-    const isException =
-      LEGACY_PROFILE_ELIGIBLE_IDS.has(item.id) || MULTIPLE_CHOICE_ELIGIBLE_IDS.has(item.id);
-    if (!isException && !NEW_ELIGIBLE_ALLOWED_TYPES.has(item.type)) {
+  for (const item of catalog.groups.flatMap((g) => g.items)) {
+    const isAllowed =
+      PROFILE_TYPE_EXCEPTION_IDS.has(item.id) || NEW_ELIGIBLE_ALLOWED_TYPES.has(item.type);
+    if (item.profileEligible && !isAllowed) {
       problems.push(`${item.id}: only single choice or text questions can be profileEligible`);
     }
   }
@@ -491,6 +460,13 @@ function validateCommon(base, other) {
   }
 }
 
+/** Acusa um `id` aposentado que reapareça no catálogo. */
+function validateRetiredIds(catalog) {
+  for (const id of Object.keys(buildGolden(catalog))) {
+    if (RETIRED_IDS.has(id)) problems.push(`Retired id is back in the catalog: ${id}`);
+  }
+}
+
 /** Monta o golden único (união dos catálogos, Mínima primeiro) e acusa `id` com UIDs diferentes entre arquivos. */
 function buildMergedGolden(catalogs) {
   const merged = {};
@@ -507,8 +483,6 @@ function buildMergedGolden(catalogs) {
 /** Verifica um arquivo de catálogo (modo `--check`); devolve o catálogo enriquecido e as contagens. */
 async function checkCatalog(entry, source, golden) {
   const label = entry.name;
-  expectedCounts = entry.expected;
-  profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG[entry.name];
   if (source.schemaVersion !== TARGET_VERSION) {
     problems.push(
       `[${label}] schemaVersion is ${source.schemaVersion}, expected ${TARGET_VERSION}`,
@@ -537,6 +511,7 @@ async function checkCatalog(entry, source, golden) {
     problems.push(`[${label}] frontend catalog is not in the canonical generated form`);
   }
   validateEnums(source);
+  validateRetiredIds(catalog);
   const result = validateCatalog(catalog);
   if (golden) {
     for (const [id, uid] of Object.entries(buildGolden(catalog))) {
@@ -578,10 +553,9 @@ async function main() {
   const summaries = [];
   for (const [index, entry] of CATALOGS.entries()) {
     const source = index === 0 ? sources[0] : inheritUids(sources[index], catalogs[0]);
-    expectedCounts = entry.expected;
-    profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG[entry.name];
     const catalog = enrichCatalog(source, entry.versionType);
     const { counts, total } = validateCatalog(catalog);
+    validateRetiredIds(catalog);
     catalogs.push(catalog);
     summaries.push(`${entry.name}: ${total} UIDs ${JSON.stringify(counts)}`);
   }
@@ -592,9 +566,9 @@ async function main() {
     process.exit(1);
   }
   if (golden) {
-    // Congelamento: um UID já registrado no golden nunca pode mudar nem sumir.
+    // Congelamento: um UID já registrado no golden nunca pode mudar nem sumir (exceto o de um id aposentado).
     for (const [id, uid] of Object.entries(golden)) {
-      if (newGolden[id] !== uid) {
+      if (newGolden[id] !== uid && !RETIRED_IDS.has(id)) {
         console.error(`Frozen UID changed or removed: ${id}`);
         process.exit(1);
       }

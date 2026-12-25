@@ -176,7 +176,8 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             }
         }
 
-        if (document.SourceFormat.IsKeyed() && HasInconsistentOptionLists(request.AnswersJson))
+        if (document.SourceFormat.IsKeyed()
+            && HasInconsistentOptionLists(request.AnswersJson, document, answerKeyResolver.ForVersion(versionType)))
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInconsistentOptionLists);
         }
@@ -272,7 +273,10 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     }
 
     /// <summary>Em v2, <c>selectedOptionUids</c> e <c>selectedOptions</c> paralelas precisam ter o mesmo tamanho quando ambas existem.</summary>
-    private static bool HasInconsistentOptionLists(string? json)
+    private static bool HasInconsistentOptionLists(
+        string? json,
+        ChecklistAnswersDocument document,
+        IChecklistAnswerKeyResolver resolver)
     {
         using var parsed = JsonDocument.Parse(json!);
         if (!parsed.RootElement.TryGetProperty("answers", out var answers) || answers.ValueKind != JsonValueKind.Object)
@@ -280,7 +284,11 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             return false;
         }
 
-        foreach (var value in answers.EnumerateObject().Select(property => property.Value))
+        // Entradas descartadas pela leitura (pergunta ou opções que não existem mais) não são conferidas.
+        var values = answers.EnumerateObject()
+            .Where(property => IsKept(property, document, resolver))
+            .Select(property => property.Value);
+        foreach (var value in values)
         {
             if (value.ValueKind == JsonValueKind.Object
                 && value.TryGetProperty("selectedOptionUids", out var uids)
@@ -294,6 +302,19 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         }
 
         return false;
+    }
+
+    /// <summary>Indica se a entrada bruta corresponde a uma resposta mantida no documento lido.</summary>
+    private static bool IsKept(JsonProperty property, ChecklistAnswersDocument document, IChecklistAnswerKeyResolver resolver)
+    {
+        var id = property.Value.ValueKind == JsonValueKind.Object
+            && property.Value.TryGetProperty("questionUid", out var uid)
+            && uid.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(uid.GetString())
+                ? uid.GetString()
+                : property.Name;
+        return resolver.TryResolveQuestion(document.SchemaVersion, id, out var question)
+            && document.Answers.ContainsKey(question.QuestionUid);
     }
 
     /// <summary>Adiciona a chave de mensagem à lista somente se ainda não estiver presente.</summary>

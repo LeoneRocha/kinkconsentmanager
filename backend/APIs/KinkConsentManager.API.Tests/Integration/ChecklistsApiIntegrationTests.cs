@@ -569,10 +569,10 @@ public sealed class ChecklistsApiIntegrationTests
     }
 
     [Test]
-    public async Task PutCurrent_WhenV2BodyHasUnknownKey_ShouldReturn400AndNotPersist()
+    public async Task PutCurrent_WhenV2BodyHasUnknownKey_ShouldReturn200AndNotPersistIt()
     {
         // Cenário: PUT com corpo v2 (formatVersion 2) contendo uma chave de pergunta desconhecida.
-        // Objetivo: Confirmar a política estrita do v2: 400 e nada gravado.
+        // Objetivo: Pergunta inexistente é descartada: 200 e a chave não é gravada.
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"v2u_{suffix}", $"v2u_{suffix}@example.com", StrongPassword);
         const string body = "{\"formatVersion\":2,\"answers\":{\"q_unknown_uid\":{\"primaryScale\":\"enjoy\"}}}";
@@ -584,8 +584,12 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", body, DateTime.UtcNow));
         var getCurrent = await SendAuthorizedAsync(HttpMethod.Get, ChecklistCurrentUri, tokens.AccessToken);
 
-        put.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        getCurrent.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using (Assert.EnterMultipleScope())
+        {
+            put.StatusCode.Should().Be(HttpStatusCode.OK);
+            getCurrent.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await getCurrent.Content.ReadAsStringAsync()).Should().NotContain("q_unknown_uid");
+        }
     }
 
     [Test]

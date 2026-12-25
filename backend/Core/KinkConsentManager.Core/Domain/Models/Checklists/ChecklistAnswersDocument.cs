@@ -12,6 +12,8 @@ namespace KinkConsentManager.Core.Domain.Models.Checklists;
 /// Lê v1 (mapa plano por ID legado, tolerante), v2 (<c>formatVersion = 2</c>, enumeradores em string, estrito) e v3
 /// (<c>formatVersion = 3</c>, enumeradores numéricos, estrito) e emite JSON determinístico na ordem de
 /// <see cref="ChecklistSchemaDefinition.Items"/>. Enumeradores fora do mapa são preservados como bruto e nunca logados.
+/// Pergunta que não existe em nenhuma edição e opção que não existe mais na pergunta são descartadas e contadas em todos
+/// os formatos; o catálogo pode ganhar e perder perguntas sem invalidar documentos gravados.
 /// </summary>
 public sealed class ChecklistAnswersDocument
 {
@@ -78,8 +80,8 @@ public sealed class ChecklistAnswersDocument
     /// <param name="sourceFormat">Formato do JSON de origem.</param>
     /// <param name="schema">Definição do schema usada para ordenar a saída.</param>
     /// <param name="answers">Respostas normalizadas, chaveadas por <c>questionUid</c>.</param>
-    /// <param name="discardedUnknownKeys">Quantidade de chaves v1 descartadas.</param>
-    /// <param name="discardedUnknownOptions">Quantidade de opções v1 descartadas.</param>
+    /// <param name="discardedUnknownKeys">Quantidade de perguntas descartadas.</param>
+    /// <param name="discardedUnknownOptions">Quantidade de opções descartadas.</param>
     /// <param name="viewMode">Modo de preenchimento, quando informado.</param>
     private ChecklistAnswersDocument(
         ChecklistAnswersFormatType sourceFormat,
@@ -106,10 +108,10 @@ public sealed class ChecklistAnswersDocument
     /// <summary>Respostas normalizadas, chaveadas por <c>questionUid</c>.</summary>
     public IReadOnlyDictionary<string, ChecklistAnswerEntry> Answers => _answers;
 
-    /// <summary>Chaves/entradas v1 descartadas (desconhecidas ou malformadas); sempre zero em v2. Só o número deve ser logado.</summary>
+    /// <summary>Perguntas descartadas por não existirem (todos os formatos) ou, só em v1, por estarem malformadas ou em outra edição. Só o número deve ser logado.</summary>
     public int DiscardedUnknownKeys { get; }
 
-    /// <summary>Opções v1 descartadas por serem desconhecidas; sempre zero em v2 e v3. Só o número deve ser logado.</summary>
+    /// <summary>Opções descartadas por não existirem na pergunta. Só o número deve ser logado.</summary>
     public int DiscardedUnknownOptions { get; }
 
     /// <summary>Modo de preenchimento salvo com as respostas; <c>null</c> quando ausente ou inválido.</summary>
@@ -119,7 +121,9 @@ public sealed class ChecklistAnswersDocument
     public bool HasUnmappedValues => _answers.Values.Any(a => a.HasUnmappedValues);
 
     /// <summary>
-    /// Lê um <c>AnswersJson</c> v1, v2 ou v3. Em v2 e v3 chave, UID ou opção desconhecidos geram erro tipado; em v1 são descartados e contados.
+    /// Lê um <c>AnswersJson</c> v1, v2 ou v3. Pergunta ou opção inexistente é descartada e contada. Pergunta de outra edição,
+    /// opção de outra pergunta, opção em pergunta sem opções e item sem identificador geram erro tipado em v2 e v3; em v1
+    /// são descartados e contados.
     /// Em divergência de par UID/ID legado, o UID prevalece e o <c>legacyId</c> é corrigido pelo catálogo (R-08).
     /// </summary>
     /// <param name="json">JSON em texto plano.</param>
@@ -127,7 +131,7 @@ public sealed class ChecklistAnswersDocument
     /// <param name="catalog">Catálogo estrutural.</param>
     /// <param name="resolver">Resolvedor de chaves por UID ou ID legado.</param>
     /// <param name="versionType">Versão do checklist inteiro: escolhe o catálogo que lê e valida as respostas (padrão Mínima).</param>
-    /// <exception cref="ChecklistAnswersFormatException">JSON inválido, <c>formatVersion</c> desconhecido ou chave v2 desconhecida.</exception>
+    /// <exception cref="ChecklistAnswersFormatException">JSON inválido, <c>formatVersion</c> desconhecido ou estrutura/conteúdo incompatível em v2 e v3.</exception>
     public static ChecklistAnswersDocument Parse(
         string? json,
         string schemaVersion,
@@ -458,19 +462,14 @@ public sealed class ChecklistAnswersDocument
             var result = new Dictionary<string, ChecklistAnswerEntry>(StringComparer.Ordinal);
             foreach (var property in answersElement.EnumerateObject())
             {
-                if (!_resolver.TryResolveQuestion(_schemaVersion, property.Name, out var question))
-                {
-                    Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
-                    continue;
-                }
-
                 if (property.Value.ValueKind != JsonValueKind.Object)
                 {
                     Discard(ChecklistAnswersFormatErrorType.InvalidStructure, isOption: false);
                     continue;
                 }
 
-                var entry = ReadEntry(property.Value, question);
+                var question = ResolveEntryQuestion(property.Name, GetString(property.Value, QuestionUidProperty));
+                var entry = question is null ? null : ReadEntry(property.Value, question);
                 if (entry is not null)
                 {
                     result[entry.QuestionUid] = entry;
@@ -480,27 +479,50 @@ public sealed class ChecklistAnswersDocument
             return result;
         }
 
-        /// <summary>Lê uma resposta; o <c>questionUid</c> interno prevalece sobre a chave. Retorna <c>null</c> quando a entrada é descartada.</summary>
-        private ChecklistAnswerEntry? ReadEntry(JsonElement element, ChecklistSchemaItemDefinition keyQuestion)
+        /// <summary>
+        /// Escolhe a pergunta da resposta; o <c>questionUid</c> interno prevalece sobre a chave e sobre o legacyId (R-08).
+        /// Retorna <c>null</c> quando a entrada é descartada.
+        /// </summary>
+        private ChecklistSchemaItemDefinition? ResolveEntryQuestion(string key, string? innerUid)
         {
-            // O UID informado dentro da resposta prevalece sobre a chave e sobre o legacyId (R-08).
-            var question = keyQuestion;
-            var innerUid = GetString(element, QuestionUidProperty);
-            if (!string.IsNullOrWhiteSpace(innerUid))
+            var keyResolved = _resolver.TryResolveQuestion(_schemaVersion, key, out var byKey);
+            if (!keyResolved && _resolver.ExistsInAnyEdition(_schemaVersion, key))
             {
-                if (_resolver.TryResolveQuestion(_schemaVersion, innerUid, out var byUid))
-                {
-                    question = byUid;
-                }
-                else
-                {
-                    Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
-                    if (!_strict)
-                    {
-                        return null;
-                    }
-                }
+                Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
+                return null;
             }
+
+            if (string.IsNullOrWhiteSpace(innerUid))
+            {
+                if (!keyResolved)
+                {
+                    DiscardedKeys++;
+                }
+
+                return byKey;
+            }
+
+            if (_resolver.TryResolveQuestion(_schemaVersion, innerUid, out var byUid))
+            {
+                return byUid;
+            }
+
+            if (_resolver.ExistsInAnyEdition(_schemaVersion, innerUid))
+            {
+                Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
+            }
+            else
+            {
+                DiscardedKeys++;
+            }
+
+            return null;
+        }
+
+        /// <summary>Lê uma resposta. Retorna <c>null</c> quando só tinha opções que não existem mais.</summary>
+        private ChecklistAnswerEntry? ReadEntry(JsonElement element, ChecklistSchemaItemDefinition question)
+        {
+            var discardedOptionsBefore = DiscardedOptions;
 
             // A recusa é lida primeiro: quando vale, as opções serão descartadas e não são resolvidas no catálogo.
             var (optOut, rawOptOut) = ReadOptOut(element);
@@ -531,8 +553,22 @@ public sealed class ChecklistAnswersDocument
                 rawReviewStatus,
                 optOut,
                 rawOptOut);
-            return ApplyOptOutExclusivity(entry, question);
+            return DiscardedOptions > discardedOptionsBefore && !HasContent(entry)
+                ? null
+                : ApplyOptOutExclusivity(entry, question);
         }
+
+        /// <summary>Indica se sobrou alguma resposta: escala, opção, texto próprio ou recusa (0 é valor válido).</summary>
+        private static bool HasContent(ChecklistAnswerEntry entry) =>
+            entry.PrimaryScale.HasValue
+            || entry.SecondaryScale.HasValue
+            || entry.RawPrimaryScale is not null
+            || entry.RawSecondaryScale is not null
+            || entry.SelectedOptionUid is not null
+            || entry.SelectedOptionUids is { Count: > 0 }
+            || entry.CustomText is not null
+            || entry.OptOut.HasValue
+            || entry.RawOptOut is not null;
 
         /// <summary>A recusa é exclusiva: em pergunta sem escala descarta opções e textos (minimização de dados), sem gerar erro.</summary>
         private static ChecklistAnswerEntry ApplyOptOutExclusivity(ChecklistAnswerEntry entry, ChecklistSchemaItemDefinition question)
@@ -654,6 +690,15 @@ public sealed class ChecklistAnswersDocument
             out (string Uid, string Legacy) resolved)
         {
             var hasUid = !string.IsNullOrWhiteSpace(uid);
+
+            // Item sem identificador (vazio ou não textual) é conteúdo inválido, não opção removida.
+            if (!hasUid && string.IsNullOrWhiteSpace(legacy))
+            {
+                Discard(ChecklistAnswersFormatErrorType.UnknownOption, isOption: true);
+                resolved = default;
+                return false;
+            }
+
             if (IsOther(hasUid ? uid : legacy))
             {
                 resolved = (OtherOptionSentinel, OtherOptionSentinel);
@@ -666,7 +711,17 @@ public sealed class ChecklistAnswersDocument
                 return true;
             }
 
-            Discard(ChecklistAnswersFormatErrorType.UnknownOption, isOption: true);
+            // Pergunta sem opções (tipo incompatível) e opção de outra pergunta são recusadas; só a opção que não existe
+            // em nenhuma pergunta é descartada.
+            if (question.Options.Count == 0 || _resolver.OptionExistsInAnyQuestion(_schemaVersion, hasUid ? uid : legacy))
+            {
+                Discard(ChecklistAnswersFormatErrorType.UnknownOption, isOption: true);
+            }
+            else
+            {
+                DiscardedOptions++;
+            }
+
             resolved = default;
             return false;
         }

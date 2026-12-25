@@ -1,15 +1,33 @@
 import { TEST_OPT_OUT_LABELS } from './opt-out-labels.fixtures';
 import rawComplete from '../../../assets/schemas/checklist-v1-complete.json';
+import rawMinimal from '../../../assets/schemas/checklist-v1.json';
 import { ItemResponseValue, OTHER_OPTION_VALUE, ResolvedPreviewTexts } from '../models';
 import { ChecklistSchema, ItemDefinition } from '../models/checklist-schema.model';
 import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
 import { normalizeChecklistCatalog } from '../services/checklist-catalog.service';
 import { loadLocaleBundle } from './i18n-bundles.fixtures';
 
-/** Total de perguntas e de grupos da edição Completa (RC-41). */
-export const COMPLETE_QUESTION_COUNT = 186;
-export const COMPLETE_GROUP_COUNT = 14;
-export const COMPLETE_OPTION_COUNT = 91;
+/** Quantidades das duas edições, sempre derivadas dos catálogos (incluir ou remover pergunta não exige mudar testes). */
+export const COMPLETE_GROUP_COUNT = rawComplete.groups.length;
+
+/** Forma mínima do catálogo bruto usada nas contagens. */
+interface CountedCatalog {
+  readonly groups: readonly {
+    readonly items: readonly { readonly options?: readonly unknown[] }[];
+  }[];
+}
+
+function countedItems(catalog: CountedCatalog) {
+  return catalog.groups.flatMap((group) => group.items);
+}
+
+export const COMPLETE_QUESTION_COUNT = countedItems(
+  rawComplete as unknown as CountedCatalog,
+).length;
+export const COMPLETE_OPTION_COUNT = countedItems(rawComplete as unknown as CountedCatalog).flatMap(
+  (item) => item.options ?? [],
+).length;
+export const MINIMAL_QUESTION_COUNT = countedItems(rawMinimal as unknown as CountedCatalog).length;
 
 /** Texto livre usado nas respostas "outro" das fixtures da Completa. */
 export const COMPLETE_OTHER_TEXT = 'custom-other-text';
@@ -112,7 +130,7 @@ export function buildAnswerForItem(item: ItemDefinition): ItemResponseValue {
   }
 }
 
-/** Respostas das 186 perguntas da Completa, indexadas pelo ID legado. */
+/** Respostas de todas as perguntas da Completa, indexadas pelo ID legado. */
 export function buildCompleteAnswers(
   schema: ChecklistSchema,
 ): Readonly<Record<string, ItemResponseValue>> {

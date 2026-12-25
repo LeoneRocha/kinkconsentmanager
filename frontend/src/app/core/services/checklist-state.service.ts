@@ -16,12 +16,7 @@ import {
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import {
-  clampOtherText,
-  convertLegacyScaleAnswer,
-  convertSingleChoiceAnswer,
-  sanitizeResponseFields,
-} from '../utils/checklist-answer-sanitizer';
+import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
@@ -33,7 +28,6 @@ import { shouldAdoptRemoteViewMode, toTimestamp } from '../utils/checklist-view-
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
 import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
 import { sortSchemaItemsForLanguage } from '../utils/question-order.helpers';
-import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -202,7 +196,6 @@ function hasOwn(obj: object, key: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class ChecklistStateService extends BaseStateService<ChecklistState> {
   private readonly persistence = inject(LocalStoragePersistenceService);
-  private readonly answerKeys = inject(AnswerKeyResolver);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly catalog = inject(ChecklistCatalogService);
   private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
@@ -575,23 +568,12 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     ) {
       return; // versão desconhecida ou edição ainda não preenchível no app: recusada, como no processador de import
     }
-    const nextAnswers: Record<string, ItemResponseValue> = {};
-
-    for (const [key, response] of Object.entries(draft.answers)) {
-      const pair = this.answerKeys.normalizePair(response, key);
-      const normalized = this.normalizeResponse(pair);
-      if (normalized !== null) {
-        // Só um ID legado conhecido substitui a chave do mapa; desconhecidos mantêm a chave original.
-        const item = this.answerKeys.itemByKey(pair.legacyId ?? key);
-        const converted = convertSingleChoiceAnswer(
-          convertLegacyScaleAnswer(normalized, item),
-          item,
-        );
-        if (hasAnswerContent(converted)) {
-          nextAnswers[item?.id ?? key] = clampOtherText(converted, item);
-        }
-      }
-    }
+    // Mesma leitura do snapshot: pergunta ou opção que não existe mais no catálogo é descartada.
+    const nextAnswers = Object.fromEntries(
+      Object.entries(this.normalizeSnapshotAnswers(draft.answers)).filter(([, answer]) =>
+        hasAnswerContent(answer),
+      ),
+    );
 
     this.setState({
       answers: nextAnswers,

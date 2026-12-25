@@ -24,6 +24,10 @@ import {
 import { buildQuickFillSteps } from '../../utils/quick-fill-steps';
 import minimalCatalog from '../../../../../assets/schemas/checklist-v1.json';
 import completeCatalog from '../../../../../assets/schemas/checklist-v1-complete.json';
+import {
+  COMPLETE_QUESTION_COUNT,
+  MINIMAL_QUESTION_COUNT,
+} from '../../../../core/testing/complete-catalog.fixtures';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
@@ -1779,10 +1783,10 @@ describe('QuickFillWizardModalComponent', () => {
   });
 
   // Cenário: tamanho do catálogo entregue ao assistente.
-  // Objetivo: um passo por pergunta, 51 na Mínima e 186 na Completa.
+  // Objetivo: um passo por pergunta, em cada edição.
   it.each([
-    ['Minimal', minimalCatalog, 51],
-    ['Complete', completeCatalog, 186],
+    ['Minimal', minimalCatalog, MINIMAL_QUESTION_COUNT],
+    ['Complete', completeCatalog, COMPLETE_QUESTION_COUNT],
   ])('should build one step per question of the %s catalog', (_edition, catalog, total) => {
     // Arrange
     const groups = catalog.groups as unknown as readonly GroupDefinition[];

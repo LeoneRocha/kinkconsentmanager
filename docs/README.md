@@ -33,7 +33,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   5. **Gosta** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
-- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (186 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
+- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (185 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática. Nas perguntas sem escala, a pessoa também pode marcar "Não se aplica" ou "Prefiro não responder" ([OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md)).
 
 #### Grupos temáticos por edição
@@ -46,7 +46,7 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 | Materiais e instrumentos preferidos | 2 | 2 |
 | Afeto, Preliminares e Geral | 7 | 14 |
 | Atos sexuais | — | 15 |
-| Atração física e fantasia | — | 9 |
+| Atração física e fantasia | — | 8 |
 | Bondage e Contenção | 8 | 17 |
 | Cenas de roleplay | — | 14 |
 | Dominação, Submissão e Poder (D/s) | 7 | 23 |
@@ -56,7 +56,7 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 | Práticas de Borda e Alto Risco (RACK) | 4 | 13 |
 | Sensação e Dor Consensual | 7 | 19 |
 | Vestimenta, Fetiche e Brinquedos | 6 | 21 |
-| **Total de perguntas** | **51** | **186** |
+| **Total de perguntas** | **51** | **185** |
 
 #### Painel e escolha da edição
 
@@ -179,7 +179,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 ### Já Entregue (Base Atual — V1 & V2)
 
-- Checklist em duas edições (Mínima, com 51 perguntas, e Completa, com 186), escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
+- Checklist em duas edições (Mínima, com 51 perguntas, e Completa, com 185), escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft) com vínculo de mais de um provedor na mesma conta pelo perfil (opcional, desligado por padrão; Microsoft via MSAL — [ContasVinculadasMultiplas](./Features/done/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;

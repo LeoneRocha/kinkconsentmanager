@@ -67,7 +67,6 @@ export const LEGACY_SCALE_CHOICE_MAP: ReadonlyMap<string, LegacyScaleChoiceTarge
     conservativeTargets('opt_rn_nickname_only', 'opt_rn_maybe_talk', 'opt_rn_maybe_talk'),
   ],
   ['item_attraction_older_partners', attractionTargets('opt_aop')],
-  ['item_attraction_amputees', attractionTargets('opt_aam')],
   ['item_fantasy_creatures', attractionTargets('opt_fcr')],
   ['item_fantasy_transformation', attractionTargets('opt_ftr')],
   ['item_fantasy_futanari', attractionTargets('opt_ffu')],

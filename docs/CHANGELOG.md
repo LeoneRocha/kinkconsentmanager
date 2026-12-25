@@ -6,6 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Pergunta sobre amputação removida da Completa (`2026-12-25`)
+
+- **Remoção:** a pergunta `item_attraction_amputees` ("Pessoas com amputação") saiu da edição Completa, por decisão do PO (tema sensível e incomum). A Mínima não muda.
+- **Respostas e padrões do perfil:** respostas já salvas e padrões do perfil dessa pergunta deixam de aparecer e são descartados ao salvar, sem erro.
+- **Totais da Completa:** 185 perguntas (eram 186), 14 grupos, 88 opções (eram 91), 287 UIDs (eram 291), 16 perguntas elegíveis ao perfil (eram 17) e 8 perguntas convertidas de escala para escolha única (eram 9). O grupo "Atração física e fantasia" passa a ter 8 perguntas (eram 9).
+- **Mínima:** 51 perguntas, 9 grupos, 91 UIDs e 6 elegíveis ao perfil, sem alteração.
+- **Catálogo flexível:** a validação aceita incluir ou remover perguntas e opções, como preparação para o editor de checklist. Pergunta ou opção removida deixa de aparecer ao carregar, sem erro, e a resposta só é apagada quando o dono salva; pergunta incluída aparece como não respondida nos checklists existentes. As quantidades vêm do catálogo, sem número fixo no script, e os ids removidos entram em `RETIRED_IDS`.
+
+---
+
 ## Backup com conta vazia e seções do preenchimento (`2026-12-24`)
 
 - **Restaurar backup com conta:** o passo 0 de `/checklist` também aparece para quem está na conta e ainda não tem respostas (o pré-preenchimento do perfil não conta). Some quando há respostas e enquanto a conta não foi consultada sem falha, para não substituir um checklist salvo. Sem conta, nada muda. Texto `exportStep3Hint` ajustado nos 3 idiomas.

@@ -2,7 +2,9 @@
 
 Decisões do PO (`2026-12-23`). Nove perguntas da Edição **Completa** deixaram de usar a escala de seis níveis (`type` 3) e passaram a **escolha única** (`type` 0), sem escala e sem dar/receber. A Edição Mínima não tem nenhuma delas e não mudou. `schemaVersion` continua `3.1`.
 
-As nove são elegíveis às respostas padrão do perfil (`profileEligible: true`). `item_safer_sex_barriers` serviu só de referência de formato; em `2026-12-24` passou a múltipla escolha.
+As oito são elegíveis às respostas padrão do perfil (`profileEligible: true`). `item_safer_sex_barriers` serviu só de referência de formato; em `2026-12-24` passou a múltipla escolha.
+
+> **Nota (`2026-12-25`):** `item_attraction_amputees` ("Pessoas com amputação") foi removida da Edição Completa por decisão do PO (tema sensível e incomum). Era uma das nove; as oito restantes seguem. Respostas salvas e padrões do perfil dela deixam de aparecer e são descartados ao salvar, sem erro.
 
 ## Opções aprovadas
 
@@ -28,7 +30,7 @@ A ordem é a de exibição.
 
 ### Atração física e fantasia
 
-As seis usam o mesmo trio, com o prefixo da pergunta: `opt_aop` (`item_attraction_older_partners`), `opt_aam` (`item_attraction_amputees`), `opt_fcr` (`item_fantasy_creatures`), `opt_ftr` (`item_fantasy_transformation`), `opt_ffu` (`item_fantasy_futanari`) e `opt_fvo` (`item_fantasy_vore`).
+As cinco usam o mesmo trio, com o prefixo da pergunta: `opt_aop` (`item_attraction_older_partners`), `opt_fcr` (`item_fantasy_creatures`), `opt_ftr` (`item_fantasy_transformation`), `opt_ffu` (`item_fantasy_futanari`) e `opt_fvo` (`item_fantasy_vore`).
 
 | Sufixo | pt-BR | en-US | es-ES |
 | --- | --- | --- | --- |
@@ -38,7 +40,7 @@ As seis usam o mesmo trio, com o prefixo da pergunta: `opt_aop` (`item_attractio
 
 ## Conversão das respostas antigas (conservadora)
 
-Feita ao carregar (nuvem, autosave local, importação JSON e link compartilhado), só para os nove IDs. A lista e o destino de cada valor ficam num lugar só: `LEGACY_SCALE_CHOICE_MAP`, em [checklist-answer-sanitizer.ts](../../../../frontend/src/app/core/utils/checklist-answer-sanitizer.ts).
+Feita ao carregar (nuvem, autosave local, importação JSON e link compartilhado), só para os oito IDs. A lista e o destino de cada valor ficam num lugar só: `LEGACY_SCALE_CHOICE_MAP`, em [checklist-answer-sanitizer.ts](../../../../frontend/src/app/core/utils/checklist-answer-sanitizer.ts).
 
 | Pergunta | 0 Não se aplica | 1 Limite Rígido | 2 Limite Flexível | 3 Curiosidade | 4 e 5 |
 | --- | --- | --- | --- | --- | --- |

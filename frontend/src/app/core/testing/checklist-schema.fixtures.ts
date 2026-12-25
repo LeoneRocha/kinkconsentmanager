@@ -164,6 +164,7 @@ export function buildCompleteEditionSchema(): ChecklistSchema {
             id: EDITION_COMPLETE_ONLY_CHOICE_ID,
             type: ChecklistQuestionType.MultipleChoice,
             options: ['opt_a', 'opt_b'],
+            allowOtherOption: true,
           },
         ],
       }),

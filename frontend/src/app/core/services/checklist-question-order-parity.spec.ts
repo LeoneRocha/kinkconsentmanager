@@ -12,7 +12,7 @@ import { loadLocaleBundle, SUPPORTED_I18N_LOCALES } from '../testing/i18n-bundle
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService } from './i18n.service';
 
-/** Timeout folgado: renderiza as 186 perguntas. */
+/** Timeout folgado: renderiza todas as perguntas. */
 const TEST_TIMEOUT_MS = 30000;
 
 describe('Question order parity between state, export rows and preview', () => {

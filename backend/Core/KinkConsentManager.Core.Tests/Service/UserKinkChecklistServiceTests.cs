@@ -619,7 +619,7 @@ public sealed class UserKinkChecklistServiceTests
         }
     }
 
-    private const string ForeignQuestionUid = "question_00000000-0000-0000-0000-0000000000aa";
+    private string ForeignQuestionUid => CompleteOnlyQuestionUid();
 
     /// <summary>Semeia um checklist salvo com a pergunta da Mínima (scale Favorite) e uma pergunta fora da Mínima.</summary>
     private UserKinkCheclist SeedChecklistWithForeignAnswer(ChecklistVersionType versionType)
@@ -2327,6 +2327,129 @@ public sealed class UserKinkChecklistServiceTests
         response.StatusCode.Should().Be(404);
         response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharedNotFound);
         LoggedArguments().Should().NotContain(a => a.Contains(SensitiveMarker, StringComparison.Ordinal));
+    }
+
+    private const string RemovedQuestionUid = "question_0609eec6-567b-40e4-8c84-214e77d9b9ca";
+
+    /// <summary>Documento chaveado com a pergunta removida (como um app antigo gravou) e uma resposta válida da Completa.</summary>
+    private string BuildAnswersWithRemoved(int formatVersion)
+    {
+        var uid = CompleteOnlyQuestionUid();
+        return "{\"formatVersion\":" + formatVersion + ",\"answers\":{\"" + RemovedQuestionUid + "\":{\"questionUid\":\"" + RemovedQuestionUid
+            + "\",\"legacyId\":\"item_attraction_amputees\",\"selectedOption\":\"opt_aam_curious\"},\"" + uid + "\":{\"questionUid\":\"" + uid
+            + "\",\"legacyId\":\"" + CompleteOnlyLegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Favorite + "}}}";
+    }
+
+    [TestCase(2, false)]
+    [TestCase(2, true)]
+    [TestCase(3, false)]
+    [TestCase(3, true)]
+    public async Task GetCurrentAsync_WhenStoredHasRemovedQuestion_ShouldOmitItWithoutBumpingVersion(int formatVersion, bool persistOnRead)
+    {
+        // Cenário: Checklist Complete v2/v3 gravado com a pergunta removida e outra válida.
+        // Objetivo: GET em v3 sem a removida; Version intacta; a leitura não regrava por causa do descarte.
+        // Arrange
+        _formatOptions.PersistOnRead = persistOnRead;
+        var entity = CreateStoredChecklist(42, BuildAnswersWithRemoved(formatVersion));
+        entity.VersionType = ChecklistVersionType.Complete;
+        ArrangeGetAndUpdate(entity);
+
+        // Act
+        var response = await _sut.GetCurrentAsync(42);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.AnswersJson.Should().Contain(CompleteOnlyQuestionUid()).And.NotContain(RemovedQuestionUid);
+            entity.Version.Should().Be(5);
+            _repositoryMock.Verify(
+                r => r.UpdateConvertedAnswersAsync(entity, It.IsAny<CancellationToken>()),
+                Times.Never());
+            LoggedArguments().Should().Contain(a => a.Contains("discarded unknown entries", StringComparison.Ordinal))
+                .And.NotContain(a => a.Contains("opt_aam", StringComparison.Ordinal));
+            _loggerMock.Verify(l => l.LogDebug(It.IsAny<string>(), It.IsAny<object[]>()), Times.Once);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenBodyHasRemovedQuestion_ShouldSaveWithoutIt()
+    {
+        // Cenário: App antigo em cache faz PUT com versionType Complete e ainda envia a pergunta removida.
+        // Objetivo: PUT aceito e salvo só com a resposta válida, sem registrar conteúdo.
+        // Arrange
+        UserKinkCheclist? added = null;
+        ArrangeFirstSave(e => added = e);
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", BuildAnswersWithRemoved(2), DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            JsonNode.Parse(ReadStoredPlain(added!))!["answers"]!.AsObject().Select(p => p.Key)
+                .Should().Equal(CompleteOnlyQuestionUid());
+            response.Data!.AnswersJson.Should().NotContain(RemovedQuestionUid);
+            LoggedArguments().Should().NotContain(a => a.Contains("opt_aam", StringComparison.Ordinal));
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientOnCompleteWithStoredRemovedAnswer_ShouldNotMergeItBack()
+    {
+        // Cenário: App antigo (sem versionType) faz PUT em checklist Complete que guarda a pergunta removida.
+        // Objetivo: A mescla RC-61 mantém a resposta válida da Completa e descarta a removida, sem conflito de versão.
+        // Arrange
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>()
+            .ProtectAnswers(existing, BuildAnswersWithRemoved(3));
+        ArrangeGetAndUpdate(existing);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            ReadStoredPlain(existing).Should().Contain(CompleteOnlyQuestionUid()).And.NotContain(RemovedQuestionUid);
+            response.Data!.AnswersJson.Should().NotContain(RemovedQuestionUid);
+        }
+    }
+
+    [TestCase(2)]
+    [TestCase(3)]
+    public async Task GetSharedByTokenAsync_WhenStoredHasRemovedQuestion_ShouldOmitItFromThePublicLink(int formatVersion)
+    {
+        // Cenário: Link público (entidade vinda do cache) de um checklist com a pergunta removida.
+        // Objetivo: A visão pública responde com as demais respostas e sem a removida.
+        // Arrange
+        var token = Guid.NewGuid();
+        var entity = CreateStoredChecklist(42, BuildAnswersWithRemoved(formatVersion));
+        entity.VersionType = ChecklistVersionType.Complete;
+        entity.Status = ChecklistCompletionStatusType.Completed;
+        entity.CompletedAtUtc = DateTime.UtcNow;
+        entity.Shares = new List<UserKinkChecklistShare>
+        {
+            new() { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = entity.Id }
+        };
+        _sharedChecklistCacheMock
+            .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+
+        // Act
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.AnswersJson.Should().Contain(CompleteOnlyQuestionUid()).And.NotContain(RemovedQuestionUid);
+        }
     }
 
     /// <summary>Converte o JSON (v1, v2 ou v3) para o v3 esperado na resposta, usando o mesmo catálogo do serviço.</summary>

@@ -173,7 +173,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     [Test]
     public async Task Validate_WhenChecklistDefaultsAreValidForAllEligibleQuestions_ShouldSucceed()
     {
-        // Cenário: Defaults preenchidos para as 6 perguntas elegíveis (múltipla escolha e texto restrito).
+        // Cenário: Defaults preenchidos para todas as perguntas elegíveis (múltipla escolha e texto restrito).
         // Objetivo: Garantir que payload coerente com o catálogo seja aceito.
         var defaults = BuildValidDefaultsForAllEligible();
 
@@ -181,7 +181,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
 
         using (Assert.EnterMultipleScope())
         {
-            defaults.Should().HaveCount(6);
+            defaults.Should().HaveCount(_catalog.GetSchema(Version)!.Items.Count(i => i.ProfileEligible));
             result.IsValid.Should().BeTrue();
         }
     }
@@ -205,20 +205,42 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     }
 
     [Test]
-    public async Task Validate_WhenChecklistDefaultsQuestionIsUnknown_ShouldFailWithUnknownQuestionKey()
+    public async Task Validate_WhenChecklistDefaultsQuestionKeyIsLegacyId_ShouldFailWithUnknownQuestionKey()
     {
-        // Cenário: Chave que não existe no catálogo e chave pelo ID legado (só vale o questionUid).
+        // Cenário: Chave pelo ID legado de uma pergunta existente (só vale o questionUid).
         // Objetivo: Rejeitar com a chave de mensagem de pergunta desconhecida.
         var eligible = GetEligible(SingleChoice);
         var defaults = new Dictionary<string, ProfileChecklistDefault>
         {
-            ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" },
             [eligible.LegacyId] = new() { SelectedOptionUid = eligible.Options[0].OptionUid }
         };
 
         var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
 
         AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsUnknownQuestion);
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsQuestionOrOptionDoesNotExist_ShouldSucceed()
+    {
+        // Cenário: Padrão de pergunta removida e opção removida de pergunta existente.
+        // Objetivo: Ignorar ambos sem 422.
+        // Arrange
+        var multiple = GetEligible(MultipleChoice);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" },
+            [multiple.QuestionUid] = new()
+            {
+                SelectedOptionUids = [multiple.Options[0].OptionUid, "option_00000000-0000-4000-8000-000000000000"]
+            }
+        };
+
+        // Act
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        // Assert
+        result.IsValid.Should().BeTrue();
     }
 
     [Test]
@@ -240,13 +262,12 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     [Test]
     public async Task Validate_WhenChecklistDefaultsOptionIsInvalid_ShouldFailWithInvalidOptionKey()
     {
-        // Cenário: Opção inexistente, opção de outra pergunta e ID legado da opção (só vale o optionUid).
+        // Cenário: Opção de outra pergunta e ID legado de uma opção existente (só vale o optionUid).
         // Objetivo: Rejeitar com a chave de opção inválida.
         var single = GetEligible(SingleChoice);
         var multiple = GetEligible(MultipleChoice);
         var defaults = new Dictionary<string, ProfileChecklistDefault>
         {
-            [single.QuestionUid] = new() { SelectedOptionUid = "option_00000000-0000-4000-8000-000000000000" },
             [multiple.QuestionUid] = new()
             {
                 SelectedOptionUids = [single.Options[0].OptionUid, multiple.Options[0].LegacyId]
@@ -255,6 +276,25 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
 
         var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
 
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsInvalidOption);
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsOptionIsEmpty_ShouldFailWithInvalidOptionKey()
+    {
+        // Cenário: Lista de opções com um item vazio.
+        // Objetivo: Recusar; não é opção removida do catálogo.
+        // Arrange
+        var multiple = GetEligible(MultipleChoice);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [multiple.QuestionUid] = new() { SelectedOptionUids = [""] }
+        };
+
+        // Act
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        // Assert
         AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsInvalidOption);
     }
 
@@ -316,7 +356,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     }
 
     [TestCase("item_photos_videos")]
-    [TestCase("item_attraction_amputees")]
+    [TestCase("item_fantasy_vore")]
     public async Task Validate_WhenChecklistDefaultsAnswerConvertedQuestion_ShouldSucceed(string legacyId)
     {
         // Cenário: Padrão do perfil para uma pergunta que passou a escolha única.
@@ -329,6 +369,25 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
 
         var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
 
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase("question_0609eec6-567b-40e4-8c84-214e77d9b9ca")]
+    [TestCase("item_attraction_amputees")]
+    public async Task Validate_WhenChecklistDefaultsAnswerRemovedQuestion_ShouldSucceed(string key)
+    {
+        // Cenário: App antigo em cache envia o padrão da pergunta removida, por UID ou ID legado.
+        // Objetivo: A chave é ignorada na validação, sem 422.
+        // Arrange
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [key] = new() { SelectedOptionUid = "option_x" }
+        };
+
+        // Act
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        // Assert
         result.IsValid.Should().BeTrue();
     }
 

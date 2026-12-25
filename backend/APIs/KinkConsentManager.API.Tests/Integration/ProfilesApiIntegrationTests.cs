@@ -124,7 +124,7 @@ public sealed class ProfilesApiIntegrationTests
             {
                 ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
                 {
-                    ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" }
+                    [catalog.Items.First(i => !i.ProfileEligible).QuestionUid] = new() { CustomText = "x" }
                 }
             });
         var putCleared = await PutProfileAsync(

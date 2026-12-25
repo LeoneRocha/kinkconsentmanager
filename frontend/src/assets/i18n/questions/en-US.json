@@ -721,10 +721,6 @@
       "label": "Older partners",
       "tooltip": "Attraction to adult partners much older than you."
     },
-    "item_attraction_amputees": {
-      "label": "People with amputations",
-      "tooltip": "Attraction to people with amputations, always respecting the whole person."
-    },
     "item_fantasy_creatures": {
       "label": "Non-human fantasy",
       "tooltip": "Furries (animal characters with human traits), monsters, aliens and tentacles, as fantasy, art or costume. Liking the fantasy is not an agreement to act it out."
@@ -794,9 +790,6 @@
     "opt_aop_no_appeal": "Doesn't appeal to me",
     "opt_aop_curious": "I'm curious",
     "opt_aop_appeals": "Appeals to me",
-    "opt_aam_no_appeal": "Doesn't appeal to me",
-    "opt_aam_curious": "I'm curious",
-    "opt_aam_appeals": "Appeals to me",
     "opt_fcr_no_appeal": "Doesn't appeal to me",
     "opt_fcr_curious": "I'm curious",
     "opt_fcr_appeals": "Appeals to me",

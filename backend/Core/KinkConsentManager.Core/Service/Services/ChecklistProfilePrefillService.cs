@@ -118,7 +118,16 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
         out int order)
     {
         order = 0;
+
+        // Opção removida do catálogo é ignorada; as demais do mesmo padrão continuam valendo.
         if (value is null
+            || !ProfileChecklistDefaultsRules
+                .DiscardRemoved(
+                    new Dictionary<string, ProfileChecklistDefault>(1, StringComparer.Ordinal) { [key] = value },
+                    context.Resolver,
+                    out _,
+                    out _)
+                .TryGetValue(key, out value)
             || !context.Resolver.TryResolveQuestion(context.Schema.SchemaVersion, key, out var question)
             || !string.Equals(question.QuestionUid, key, StringComparison.Ordinal)
             || !question.ProfileEligible)

@@ -360,12 +360,19 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         var minimalUids = minimal.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
         try
         {
-            return (
-                ChecklistAnswersMerger.MergePreservingOutsideMinimal(
-                    _payloadProtector.ReadAnswers(existing),
-                    incomingJson,
-                    minimalUids),
-                null);
+            var merged = ChecklistAnswersMerger.MergePreservingOutsideMinimal(
+                _payloadProtector.ReadAnswers(existing),
+                incomingJson,
+                minimalUids);
+            if (!_schemaCatalog.HasCatalog(existing.VersionType))
+            {
+                return (merged, null);
+            }
+
+            // Relê o resultado na edição salva: o que foi preservado e não existe mais no catálogo não volta a ser gravado.
+            var document = ParseStoredDocument(merged, request.SchemaVersion.Trim(), existing.VersionType);
+            LogDiscardedCounters(existing.UserKinkId, document);
+            return (document.ToJson(), null);
         }
         catch (ChecklistAnswersFormatException ex)
         {
@@ -1619,7 +1626,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             return plainAnswers;
         }
 
+        LogDiscardedCounters(entity.UserKinkId, document, onRead: true);
+
+        // v2 com descarte não é regravado pela leitura: o salvo só muda quando o dono salvar.
+        var keyedWithDiscards = document.SourceFormat.IsKeyed()
+            && (document.DiscardedUnknownKeys > 0 || document.DiscardedUnknownOptions > 0);
         if (_formatOptions.PersistOnRead
+            && !keyedWithDiscards
             && document.SourceFormat != ChecklistAnswersFormatType.Numeric
             && !document.HasUnmappedValues)
         {
@@ -1674,8 +1687,6 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
         }
-
-        LogDiscardedCounters(entity.UserKinkId, document);
     }
 
     /// <summary>
@@ -1686,6 +1697,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         try
         {
             var document = ParseStoredDocument(_payloadProtector.ReadAnswers(entity), entity.SchemaVersion, entity.VersionType);
+            LogDiscardedCounters(entity.UserKinkId, document, onRead: true);
             return document.ToPublicJson();
         }
         catch (ChecklistAnswersFormatException ex)
@@ -1736,20 +1748,26 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Registra, sem conteúdo, quantas chaves e opções desconhecidas foram descartadas na conversão do formato legado.
+    /// Registra, sem conteúdo, quantas chaves e opções desconhecidas foram descartadas na leitura.
     /// </summary>
-    private void LogDiscardedCounters(long userKinkId, ChecklistAnswersDocument document)
+    private void LogDiscardedCounters(long userKinkId, ChecklistAnswersDocument document, bool onRead = false)
     {
         if (document.DiscardedUnknownKeys == 0 && document.DiscardedUnknownOptions == 0)
         {
             return;
         }
 
-        _logger.LogInfo(
-            "Legacy checklist answers discarded unknown entries for UserKinkId {UserKinkId} (Keys {DiscardedKeys}, Options {DiscardedOptions}).",
-            userKinkId,
-            document.DiscardedUnknownKeys,
-            document.DiscardedUnknownOptions);
+        // Na leitura o aviso se repete a cada acesso, por isso fica em Debug.
+        const string message =
+            "Checklist answers discarded unknown entries for UserKinkId {UserKinkId} (Keys {DiscardedKeys}, Options {DiscardedOptions}).";
+        object[] args = [userKinkId, document.DiscardedUnknownKeys, document.DiscardedUnknownOptions];
+        if (onRead)
+        {
+            _logger.LogDebug(message, args);
+            return;
+        }
+
+        _logger.LogInfo(message, args);
     }
 
     /// <summary>

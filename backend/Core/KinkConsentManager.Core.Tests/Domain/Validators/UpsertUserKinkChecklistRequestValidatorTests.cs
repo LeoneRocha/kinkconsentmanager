@@ -328,22 +328,22 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [TestCase("option_11111111-1111-4111-8111-111111111111")]
     [TestCase("question_not-a-guid")]
     [TestCase("question_11111111-1111-4111-8111-111111111111")]
-    public async Task ValidateAsync_WhenV2HasUnknownOrMalformedQuestionKey_ShouldFailWithUnknownQuestion(string key)
+    public async Task ValidateAsync_WhenV2HasUnknownOrMalformedQuestionKey_ShouldDiscardItAndSucceed(string key)
     {
         // Cenário: Corpo v2 com chave desconhecida, UID com prefixo errado, GUID inválido ou GUID inexistente.
-        // Objetivo: Rejeitar com Validation.Checklist.UnknownQuestion.
+        // Objetivo: Descartar a entrada sem rejeitar o documento.
         var request = CreateV2Request(new JsonObject { [key] = new JsonObject { ["primaryScale"] = "enjoy" } });
 
         var result = await _validator.ValidateAsync(request);
 
-        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistUnknownQuestion);
+        result.IsValid.Should().BeTrue();
     }
 
     [Test]
-    public async Task ValidateAsync_WhenV2OptionDoesNotBelongToQuestion_ShouldFailWithInvalidOption()
+    public async Task ValidateAsync_WhenV2OptionDoesNotExistInQuestion_ShouldDiscardItAndSucceed()
     {
         // Cenário: Corpo v2 com opção inexistente na pergunta.
-        // Objetivo: Rejeitar com Validation.Checklist.InvalidOption.
+        // Objetivo: Descartar a opção sem rejeitar o documento.
         var question = Item(i => i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateV2Request(new JsonObject
         {
@@ -352,7 +352,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
 
         var result = await _validator.ValidateAsync(request);
 
-        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+        result.IsValid.Should().BeTrue();
     }
 
     [Test]
@@ -617,12 +617,13 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [Test]
     public async Task ValidateAsync_WhenAnswersAreRejected_ShouldNotEchoAnswerContentInMessage()
     {
-        // Cenário: Corpo v2 rejeitado cuja chave e texto carregam um marcador sensível.
+        // Cenário: Corpo v2 rejeitado (opção em pergunta de escala) com um marcador sensível na opção e no texto.
         // Objetivo: Garantir que nenhuma mensagem de erro contenha o conteúdo enviado.
         const string marker = "SENSITIVE_MARKER_123";
+        var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix);
         var request = CreateV2Request(new JsonObject
         {
-            [marker] = new JsonObject { ["customText"] = marker }
+            [scale.QuestionUid] = new JsonObject { ["selectedOption"] = marker, ["customText"] = marker }
         });
 
         var result = await _validator.ValidateAsync(request);
@@ -636,10 +637,10 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [TestCase("en-US", "question")]
     public async Task ValidateAsync_WhenQuestionIsUnknown_ShouldLocalizeMessage(string culture, string expectedFragment)
     {
-        // Cenário: Chave v2 desconhecida com cultura ativa pt-BR, es-ES e en-US.
+        // Cenário: Pergunta só da Completa enviada como Mínima, com cultura ativa pt-BR, es-ES e en-US.
         // Objetivo: Garantir mensagem localizada para Validation.Checklist.UnknownQuestion.
         CultureInfo.CurrentUICulture = new CultureInfo(culture);
-        var request = CreateV2Request(new JsonObject { ["item_does_not_exist"] = new JsonObject() });
+        var request = CreateV2Request(new JsonObject { ["item_vaginal_sex"] = new JsonObject() });
 
         var result = await _validator.ValidateAsync(request);
 
@@ -673,7 +674,6 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [TestCase("item_visible_marks", 4)]
     [TestCase("item_real_names", 4)]
     [TestCase("item_attraction_older_partners", 3)]
-    [TestCase("item_attraction_amputees", 3)]
     [TestCase("item_fantasy_creatures", 3)]
     [TestCase("item_fantasy_transformation", 3)]
     [TestCase("item_fantasy_futanari", 3)]
@@ -752,6 +752,26 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         // Arrange
         var item = Item(i => i.Type == type);
         var request = CreateVersionedRequest(3, new JsonObject { [item.QuestionUid] = new JsonObject { ["optOut"] = optOut } });
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
+    [TestCase("[123]")]
+    [TestCase("[\"\"]")]
+    public async Task ValidateAsync_WhenOptionListItemHasNoIdentifier_ShouldFailWithInvalidOption(string list)
+    {
+        // Cenário: Lista de opções com item não textual ou vazio.
+        // Objetivo: Recusar; não é opção removida do catálogo.
+        // Arrange
+        var item = Item(i => i.Type == ChecklistQuestionType.MultipleChoice);
+        var request = CreateV2Request(new JsonObject
+        {
+            [item.QuestionUid] = new JsonObject { ["selectedOptionUids"] = JsonNode.Parse(list) }
+        });
 
         // Act
         var result = await _validator.ValidateAsync(request);

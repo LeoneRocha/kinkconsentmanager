@@ -59,8 +59,8 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
   });
 
   // Cenário: Completa carregada e ativada pelo serviço do catálogo, como na subida e no início de uma edição.
-  // Objetivo: 14 grupos, 186 perguntas, 91 opções e o índice de chaves cobrindo todas as perguntas, grupos e opções.
-  it('should load and activate the Complete with 186 questions, 14 groups and 91 options', async () => {
+  // Objetivo: grupos, perguntas e opções do arquivo e o índice de chaves cobrindo todas as perguntas, grupos e opções.
+  it('should load and activate the whole Complete catalog', async () => {
     // Arrange
     const request = {
       version: '3.1',
@@ -89,7 +89,7 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
   });
 
   // Cenário: resolvedor de chaves do catálogo ativo (Completa) consultando cada pergunta e opção por UID e ID legado.
-  // Objetivo: todas as 186 perguntas e 60 opções resolvem nas duas formas, com ida e volta idêntica.
+  // Objetivo: todas as perguntas e opções resolvem nas duas formas, com ida e volta idêntica.
   it('should resolve every question and option of the Complete by uid and legacy id', async () => {
     // Arrange
     await catalog.ensureEditionActive(ChecklistVersionType.Complete);
@@ -113,8 +113,8 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
     expect(unresolved.map((item) => item.id)).toEqual([]);
   });
 
-  // Cenário: respostas das 186 perguntas (escala, múltipla escolha com "outro" e a escolha única de duração) serializadas e lidas de volta.
-  // Objetivo: o payload v3 carrega 186 respostas e a leitura devolve as mesmas, sem perder "outro" nem a escolha única.
+  // Cenário: respostas de todas as perguntas (escala, múltipla escolha com "outro" e a escolha única de duração) serializadas e lidas de volta.
+  // Objetivo: o payload v3 carrega todas as respostas e a leitura devolve as mesmas, sem perder "outro" nem a escolha única.
   it('should round trip an answers payload covering every question of the Complete', async () => {
     // Arrange
     await catalog.ensureEditionActive(ChecklistVersionType.Complete);
@@ -144,7 +144,7 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
   });
 
   // Cenário: textos de cada idioma consultados pela languageStringKey de cada grupo, pergunta e opção da Completa.
-  // Objetivo: nenhuma chave falta (rótulo, dica, título, descrição e opção) e o orderLanguage dos 14 grupos é único de 1 a 14.
+  // Objetivo: nenhuma chave falta (rótulo, dica, título, descrição e opção) e o orderLanguage dos grupos é único.
   it.each(SUPPORTED_I18N_LOCALES)(
     'should resolve every i18n key of the Complete in %s',
     async (lang) => {

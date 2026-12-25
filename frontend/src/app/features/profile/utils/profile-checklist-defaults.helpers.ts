@@ -65,7 +65,9 @@ function toAnswer(
         return null;
       }
       if (uid === OTHER_OPTION_VALUE) {
-        return { selectedOption: OTHER_OPTION_VALUE, otherText: value.otherText ?? '' };
+        return item.allowOtherOption
+          ? { selectedOption: OTHER_OPTION_VALUE, otherText: value.otherText ?? '' }
+          : null;
       }
       const legacyId = resolver.optionLegacyId(item.questionUid, uid);
       return legacyId ? { selectedOption: legacyId } : null;
@@ -74,11 +76,12 @@ function toAnswer(
       // Padrão salvo quando a pergunta ainda era de escolha única: vale como lista de um item.
       const single = value.selectedOptionUid ? [value.selectedOptionUid] : [];
       const selected = (value.selectedOptionUids ?? single)
-        .map((uid) =>
-          uid === OTHER_OPTION_VALUE
-            ? OTHER_OPTION_VALUE
-            : resolver.optionLegacyId(item.questionUid, uid),
-        )
+        .map((uid) => {
+          if (uid !== OTHER_OPTION_VALUE) {
+            return resolver.optionLegacyId(item.questionUid, uid);
+          }
+          return item.allowOtherOption ? OTHER_OPTION_VALUE : null;
+        })
         .filter((id): id is string => !!id);
       if (selected.length === 0) {
         return null;

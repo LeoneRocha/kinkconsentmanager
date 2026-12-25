@@ -251,6 +251,32 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
     }
 
     [Test]
+    public async Task RunAsync_WhenV2RowHasRemovedQuestion_ShouldSkipItWithoutRewriting()
+    {
+        // Cenário: Checklist v2 com uma pergunta que não existe mais no catálogo.
+        // Objetivo: Não regravar: pular a linha, contar e registrar só contagens.
+        // Arrange
+        const string removedUid = "question_00000000-0000-4000-8000-000000000000";
+        var stored = "{\"formatVersion\":2,\"answers\":{\"" + removedUid + "\":{\"customText\":\"secret-answer\"}}}";
+        _rows.Add(NewRow(1, stored));
+
+        // Act
+        var result = await _job.RunAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            result.Converted.Should().Be(0);
+            result.Unreadable.Should().Be(1);
+            result.RemainingLegacy.Should().Be(0);
+            _rows[0].AnswersJsonProtected.Should().Be(stored);
+            _repositoryMock.Verify(r => r.UpdateConvertedAnswersAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()), Times.Never);
+            _loggerMock.Invocations.SelectMany(i => i.Arguments).OfType<string>()
+                .Should().Contain(a => a.Contains("unknown to the catalog"));
+        }
+    }
+
+    [Test]
     public async Task RunAsync_WhenRunTwice_ShouldNotChangeAnythingOnSecondRun()
     {
         // Cenário: Backfill executado duas vezes sobre checklists v1 e v2.

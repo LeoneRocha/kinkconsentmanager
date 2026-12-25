@@ -287,6 +287,28 @@ public sealed class ChecklistProfilePrefillServiceTests
             .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
     }
 
+    [Test]
+    public async Task BuildAsync_WhenProfileHasRemovedQuestionDefault_ShouldPrefillOnlyTheOthers()
+    {
+        // Cenário: Perfil antigo com padrão da pergunta removida e um padrão de texto válido.
+        // Objetivo: O pré-preenchimento não quebra e ignora a pergunta removida.
+        // Arrange
+        var text = Eligible(ChecklistQuestionType.RestrictedText);
+        ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
+        {
+            ["question_0609eec6-567b-40e4-8c84-214e77d9b9ca"] = new() { SelectedOptionUid = "option_x" },
+            [text.QuestionUid] = new() { CustomText = "x" }
+        });
+
+        // Act
+        var result = await _sut.BuildAsync(
+            UserKinkId,
+            _catalog.GetSchema(ChecklistVersionType.Complete, CurrentSchemaVersion)!);
+
+        // Assert
+        result.Entries.Select(e => e.QuestionUid).Should().Equal(text.QuestionUid);
+    }
+
     private ChecklistSchemaItemDefinition Eligible(ChecklistQuestionType type) =>
         _catalog.GetSchema(SchemaVersion)!.Items.First(i => i.ProfileEligible && i.Type == type);
 

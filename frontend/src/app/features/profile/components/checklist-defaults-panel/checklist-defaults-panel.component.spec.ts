@@ -204,13 +204,14 @@ describe('ChecklistDefaultsPanelComponent', () => {
     itemById(photos.id).triggerEventHandler('answerChange', { selectedOption: chosen.id });
     fixture.detectChanges();
 
-    expect(ids).toHaveLength(17);
+    expect(ids).toHaveLength(
+      flattenSchemaItems(schema).filter((item) => item.profileEligible).length,
+    );
     expect(ids).toEqual(
       expect.arrayContaining([
         'item_photos_videos',
         'item_visible_marks',
         'item_real_names',
-        'item_attraction_amputees',
         'item_fantasy_vore',
       ]),
     );

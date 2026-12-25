@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
+import rawComplete from '../../../assets/schemas/checklist-v1-complete.json';
 import { ItemResponseValue } from '../models';
+import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import {
   buildEditionCatalogAdapter,
@@ -12,6 +14,7 @@ import {
 } from '../testing/checklist-schema.fixtures';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
+import { ChecklistStateService } from './checklist-state.service';
 import {
   ChecklistItemOriginType,
   ChecklistOptOutType,
@@ -27,8 +30,18 @@ const CATALOG = buildSchema({
       id: 'g1',
       items: [
         { id: 'q_scale', type: ChecklistQuestionType.ScaleMatrix },
-        { id: 'q_single', type: ChecklistQuestionType.SingleChoice, options: ['opt_a', 'opt_b'] },
-        { id: 'q_multi', type: ChecklistQuestionType.MultipleChoice, options: ['opt_c', 'opt_d'] },
+        {
+          id: 'q_single',
+          type: ChecklistQuestionType.SingleChoice,
+          options: ['opt_a', 'opt_b'],
+          allowOtherOption: true,
+        },
+        {
+          id: 'q_multi',
+          type: ChecklistQuestionType.MultipleChoice,
+          options: ['opt_c', 'opt_d'],
+          allowOtherOption: true,
+        },
       ],
     }),
   ],
@@ -630,5 +643,148 @@ describe('ChecklistAnswersPayloadService other text limit', () => {
 
     // Assert
     expect(answers['item_toys'].otherText).toBe('a'.repeat(119));
+  });
+});
+
+describe('ChecklistAnswersPayloadService with a retired question', () => {
+  // Cenário: payload v3 salvo com a resposta de uma pergunta já removida da Completa real e outra ainda válida.
+  // Objetivo: `parse` descarta só a aposentada, sem erro, e `serialize` não a reenvia.
+  it('should drop the answer of a retired question and keep the others', async () => {
+    // Arrange
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: {
+            kind: 'static',
+            load: () => of(rawComplete as unknown as RawChecklistCatalog),
+          },
+          multi: true,
+        },
+      ],
+    });
+    await TestBed.inject(ChecklistCatalogService).ensureEditionActive(
+      ChecklistVersionType.Complete,
+    );
+    const service = TestBed.inject(ChecklistAnswersPayloadService);
+    const retiredUid = 'question_0609eec6-567b-40e4-8c84-214e77d9b9ca';
+    const validUid = 'question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c';
+    const rawJson = JSON.stringify({
+      formatVersion: 3,
+      answers: {
+        [retiredUid]: {
+          questionUid: retiredUid,
+          legacyId: 'item_attraction_amputees',
+          selectedOption: 'opt_aam_curious',
+          selectedOptionUid: 'option_6cea662c-540d-4dc8-9c67-6b710f5f1f4e',
+        },
+        [validUid]: {
+          questionUid: validUid,
+          legacyId: 'item_attraction_older_partners',
+          selectedOption: 'opt_aop_curious',
+        },
+      },
+    });
+
+    // Act
+    const parsed = service.parse(rawJson);
+    const wire = JSON.parse(service.serialize(parsed)) as { answers: Record<string, unknown> };
+
+    // Assert
+    expect(Object.keys(parsed)).toEqual(['item_attraction_older_partners']);
+    expect(Object.keys(wire.answers)).toEqual([validUid]);
+  });
+});
+
+describe('ChecklistAnswersPayloadService with an edited catalog', () => {
+  // Catálogo atual: `q_removed` e a opção `opt_gone` saíram; `q_added` entrou.
+  const EDITED = buildSchema({
+    groups: [
+      buildGroup({
+        id: 'g1',
+        items: [
+          { id: 'q_single', type: ChecklistQuestionType.SingleChoice, options: ['opt_a'] },
+          { id: 'q_multi', type: ChecklistQuestionType.MultipleChoice, options: ['opt_c'] },
+          { id: 'q_added', type: ChecklistQuestionType.ScaleMatrix },
+        ],
+      }),
+    ],
+  });
+  const STORED = {
+    q_removed: { primaryScale: ChecklistScaleLevelType.Enjoy },
+    q_single: { selectedOption: 'opt_gone', selectedOptionUid: fixtureUid('option', 'opt_gone') },
+    q_multi: { selectedOptions: ['opt_c', 'opt_gone'] },
+  };
+  const EXPECTED_ANSWERED = ['q_multi'];
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: { kind: 'static', load: () => of(EDITED) },
+          multi: true,
+        },
+      ],
+    });
+    await TestBed.inject(ChecklistCatalogService).ensureEditionActive(ChecklistVersionType.Minimal);
+  });
+
+  // Cenário: respostas da conta gravadas antes da edição do catálogo.
+  // Objetivo: pergunta e opção removidas somem sem erro, a nova fica sem resposta e nada volta no envio.
+  it('should drop removed questions and options from the account answers', () => {
+    // Arrange
+    const service = TestBed.inject(ChecklistAnswersPayloadService);
+
+    // Act
+    const parsed = service.parse(JSON.stringify({ formatVersion: 3, answers: STORED }));
+    const wire = JSON.parse(service.serialize(parsed)) as { answers: Record<string, unknown> };
+
+    // Assert
+    expect(Object.keys(parsed)).toEqual(EXPECTED_ANSWERED);
+    expect(parsed['q_multi'].selectedOptions).toEqual(['opt_c']);
+    expect(Object.keys(wire.answers)).toEqual([fixtureUid('question', 'q_multi')]);
+    expect(JSON.stringify(wire)).not.toContain('opt_gone');
+  });
+
+  // Cenário: rascunho local antigo comparado com a conta já sem os itens removidos.
+  // Objetivo: as duas leituras têm o mesmo conteúdo, sem conflito falso.
+  it('should compare an old local draft as equal to the account answers', () => {
+    // Arrange
+    const service = TestBed.inject(ChecklistAnswersPayloadService);
+    const state = TestBed.inject(ChecklistStateService);
+    const remote = service.parse(
+      JSON.stringify({ formatVersion: 3, answers: { q_multi: { selectedOptions: ['opt_c'] } } }),
+    );
+
+    // Act
+    state.restoreFromEncryptedAutosave({
+      versionType: ChecklistVersionType.Minimal,
+      answers: STORED,
+      savedAt: '2026-12-25T10:00:00Z',
+    });
+
+    // Assert
+    expect(Object.keys(state.answers())).toEqual(EXPECTED_ANSWERED);
+    expect(service.canonicalize(state.answers())).toEqual(service.canonicalize(remote));
+  });
+
+  // Cenário: importação de um JSON exportado antes da edição do catálogo.
+  // Objetivo: importar sem erro só o que ainda existe.
+  it('should import only what still exists in the catalog', async () => {
+    // Arrange
+    const state = TestBed.inject(ChecklistStateService);
+
+    // Act
+    await state.importDraftWithEdition({
+      schemaVersion: '3.1',
+      exportedAt: '2026-12-25T10:00:00Z',
+      language: 'pt-BR',
+      answers: STORED,
+    });
+
+    // Assert
+    expect(Object.keys(state.answers())).toEqual(EXPECTED_ANSWERED);
+    expect(state.answers()['q_multi'].selectedOptions).toEqual(['opt_c']);
   });
 });

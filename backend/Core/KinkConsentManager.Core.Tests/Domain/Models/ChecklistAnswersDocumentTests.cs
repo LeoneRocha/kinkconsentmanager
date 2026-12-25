@@ -101,29 +101,35 @@ public sealed class ChecklistAnswersDocumentTests
     }
 
     [Test]
-    public void Parse_WhenV2UnknownKey_ShouldThrowTypedException()
+    public void Parse_WhenV2UnknownKey_ShouldDiscardAndCount()
     {
-        // Cenário: v2 estrito com chave de pergunta inexistente.
-        // Objetivo: Garantir erro tipado UnknownQuestionKey.
+        // Cenário: v2 com chave de pergunta que não existe em nenhum catálogo.
+        // Objetivo: Descartar e contar, sem erro.
         var json = """{"formatVersion":2,"answers":{"question_00000000-0000-0000-0000-000000000000":{"primaryScale":"enjoy"}}}""";
 
-        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
-        act.Should().Throw<ChecklistAnswersFormatException>()
-            .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnknownQuestionKey);
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers.Should().BeEmpty();
+            document.DiscardedUnknownKeys.Should().Be(1);
+        }
     }
 
     [Test]
-    public void Parse_WhenV2UnknownOption_ShouldThrowTypedException()
+    public void Parse_WhenV2UnknownOption_ShouldDiscardTheOptionAndTheEmptyEntry()
     {
-        // Cenário: v2 estrito com opção inexistente na pergunta.
-        // Objetivo: Garantir erro tipado UnknownOption.
+        // Cenário: v2 cuja única opção não existe na pergunta.
+        // Objetivo: Descartar a opção e, sem conteúdo restante, a resposta inteira.
         var json = $$$$"""{"formatVersion":2,"answers":{"{{{{SingleLegacyId}}}}":{"selectedOption":"opt_does_not_exist"}}}""";
 
-        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
-        act.Should().Throw<ChecklistAnswersFormatException>()
-            .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnknownOption);
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers.Should().BeEmpty();
+            document.DiscardedUnknownOptions.Should().Be(1);
+        }
     }
 
     [Test]
@@ -143,8 +149,7 @@ public sealed class ChecklistAnswersDocumentTests
         {
             document.DiscardedUnknownKeys.Should().Be(1);
             document.DiscardedUnknownOptions.Should().Be(1);
-            document.Answers.Should().HaveCount(2);
-            document.Answers[Question(SingleLegacyId).QuestionUid].SelectedOption.Should().BeNull();
+            document.Answers.Keys.Should().Equal(Question(ScaleLegacyId).QuestionUid);
         }
     }
 
@@ -339,7 +344,7 @@ public sealed class ChecklistAnswersDocumentTests
     [Test]
     public void ToJson_WhenLegacyCorpus_ShouldKeyByUidAndPreserveContent()
     {
-        // Cenário: corpus v1 real com 51 perguntas (escalas, escolhas e textos).
+        // Cenário: corpus v1 real (escalas, escolhas e textos).
         // Objetivo: Garantir chave por questionUid, legacyId, origin=base, UIDs de opção e conteúdo intacto.
         var corpus = LoadCorpus();
         var original = JsonNode.Parse(corpus)!.AsObject();
@@ -667,14 +672,12 @@ public sealed class ChecklistAnswersDocumentTests
         }
     }
 
-    [TestCase(SingleLegacyId, "9")]
-    [TestCase(MultipleLegacyId, "\"nope\"")]
     [TestCase(ScaleLegacyId, "0")]
     [TestCase(ScaleLegacyId, "1")]
     public void Parse_WhenOptOutCannotApplyAndOptionUidIsUnknown_ShouldThrowUnknownOption(string legacyId, string wire)
     {
-        // Cenário: Recusa fora do mapa, ou recusa em pergunta de escala, junto de um UID de opção inexistente.
-        // Objetivo: Sem recusa válida as opções continuam sendo resolvidas e o modo estrito rejeita.
+        // Cenário: Recusa em pergunta de escala junto de um UID de opção (tipo incompatível).
+        // Objetivo: Pergunta sem opções recebendo opção continua rejeitada no modo estrito.
         // Arrange
         var question = Question(legacyId);
         var json = $$$$"""
@@ -688,6 +691,31 @@ public sealed class ChecklistAnswersDocumentTests
         // Assert
         act.Should().Throw<ChecklistAnswersFormatException>()
             .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnknownOption);
+    }
+
+    [TestCase(SingleLegacyId, "9")]
+    [TestCase(MultipleLegacyId, "\"nope\"")]
+    public void Parse_WhenOptOutCannotApplyAndOptionUidIsUnknown_ShouldDiscardTheOptionAndKeepTheRawOptOut(string legacyId, string wire)
+    {
+        // Cenário: Recusa fora do mapa junto de um UID de opção inexistente em pergunta de escolha.
+        // Objetivo: Descartar só a opção; o valor bruto da recusa mantém a resposta.
+        // Arrange
+        var question = Question(legacyId);
+        var json = $$$$"""
+            {"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":{{{{wire}}}},
+              "selectedOptionUid":"{{{{UnknownOptionUid}}}}"}}}
+            """;
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers[question.QuestionUid].SelectedOptionUid.Should().BeNull();
+            document.Answers[question.QuestionUid].RawOptOut.Should().Be(wire);
+            document.DiscardedUnknownOptions.Should().Be(1);
+        }
     }
 
     [TestCase("9")]

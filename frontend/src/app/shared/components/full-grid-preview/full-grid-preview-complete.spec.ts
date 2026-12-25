@@ -13,7 +13,7 @@ import {
 import { SUPPORTED_I18N_LOCALES } from '../../../core/testing/i18n-bundles.fixtures';
 import { FullGridPreviewComponent } from './full-grid-preview.component';
 
-/** Limite folgado (ms) do render com as 186 perguntas; estável em CI, serve só para pegar regressões grosseiras. */
+/** Limite folgado (ms) do render com todas as perguntas; estável em CI, serve só para pegar regressões grosseiras. */
 const RENDER_BUDGET_MS = 15000;
 /** Timeout do Jest maior que o orçamento, para que o `expect` do orçamento dispare antes do corte do teste. */
 const TEST_TIMEOUT_MS = 30000;
@@ -37,7 +37,7 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
   });
 
   describe.each(SUPPORTED_I18N_LOCALES)('in %s', (lang) => {
-    // Cenário: Completa inteira (14 grupos, 186 perguntas respondidas) renderizada nos dois layouts, com os textos reais do idioma.
+    // Cenário: Completa inteira (todas as perguntas respondidas) renderizada nos dois layouts, com os textos reais do idioma.
     // Objetivo: todos os grupos e perguntas aparecem, os grupos na ordem do orderLanguage e as perguntas em ordem alfabética dentro do grupo, dentro do orçamento de tempo.
     it.each(LAYOUTS)(
       'should render all groups and questions in order with the %s layout',
@@ -104,8 +104,8 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
   });
 
   // Cenário: Completa sem nenhuma resposta.
-  // Objetivo: as 186 perguntas ainda aparecem (como não respondidas), sem perda.
-  it('should render the 186 questions even when none is answered', async () => {
+  // Objetivo: todas as perguntas ainda aparecem (como não respondidas), sem perda.
+  it('should render every question even when none is answered', async () => {
     // Arrange
     fixture = TestBed.createComponent(FullGridPreviewComponent);
     fixture.componentRef.setInput('schema', schema);

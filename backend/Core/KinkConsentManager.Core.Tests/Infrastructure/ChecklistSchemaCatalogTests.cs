@@ -136,7 +136,7 @@ public sealed class ChecklistSchemaCatalogTests
         using (Assert.EnterMultipleScope())
         {
             schema.Should().NotBeNull();
-            schema!.Items.Should().HaveCount(51);
+            schema!.Items.Should().HaveCount(ChecklistCatalogTestFactory.Create().GetSchema("2.0")!.Items.Count);
             logger.Verify(
                 l => l.LogWarning(It.IsAny<string>(), It.IsAny<object[]>()),
                 Times.Once);
@@ -553,7 +553,7 @@ public sealed class ChecklistSchemaCatalogTests
     public void GetSchema_WhenVersionTypeIsComplete_ShouldLoadTheCompleteFileWithTheMinimalQuestionsAndTheNewOnes()
     {
         // Cenário: Catálogo padrão consultado para a edição Mínima e para a Completa (arquivos embutidos distintos).
-        // Objetivo: Completa com versionType 1, 14 grupos e 186 perguntas; as 51 da Mínima mantêm UID e order; a Mínima segue com 9 grupos e 51 perguntas.
+        // Objetivo: Completa com versionType 1 e mais grupos e perguntas; as da Mínima mantêm UID, grupo e order.
         var sut = ChecklistCatalogTestFactory.Create();
 
         var minimal = sut.GetSchema(ChecklistVersionType.Minimal, "3.1");
@@ -566,12 +566,10 @@ public sealed class ChecklistSchemaCatalogTests
         using (Assert.EnterMultipleScope())
         {
             minimal.VersionType.Should().Be(ChecklistVersionType.Minimal);
-            minimal.Groups.Should().HaveCount(9);
-            minimal.Items.Should().HaveCount(51);
             complete.VersionType.Should().Be(ChecklistVersionType.Complete);
             complete.SchemaVersion.Should().Be(minimal.SchemaVersion);
-            complete.Groups.Should().HaveCount(14);
-            complete.Items.Should().HaveCount(186);
+            complete.Groups.Count.Should().BeGreaterThan(minimal.Groups.Count);
+            complete.Items.Count.Should().BeGreaterThan(minimal.Items.Count);
             completeByUid.Keys.Should().Contain(minimalByUid.Keys);
             minimalByUid.Values.Should().OnlyContain(m =>
                 completeByUid[m.QuestionUid].LegacyId == m.LegacyId

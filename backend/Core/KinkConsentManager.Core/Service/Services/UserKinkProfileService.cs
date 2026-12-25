@@ -7,6 +7,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Validators.Profiles;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
@@ -28,6 +29,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
     private readonly IErrorGetLocalizationService _errorLocalizationService;
     private readonly IAppLogger _logger;
     private readonly IProfilePayloadProtector _profileProtector;
+    private readonly IChecklistAnswerKeyResolver _answerKeyResolver;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkProfileService"/>.
@@ -35,18 +37,17 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
     public UserKinkProfileService(
         IUserKinkProfileRepository profileRepository,
         IUserKinkRepository userKinkRepository,
-        IValidator<UpsertUserKinkProfileRequestDto> validator,
-        IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService,
+        UserKinkProfileValidationDependencies validation,
         IAppLogger logger,
         IProfilePayloadProtector profileProtector)
     {
         _profileRepository = profileRepository ?? throw new ArgumentNullException(nameof(profileRepository));
         _userKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
-        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
-        _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
-        _errorLocalizationService = errorLocalizationService
-            ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+        ArgumentNullException.ThrowIfNull(validation);
+        _validator = validation.UpsertValidator;
+        _validationMessages = validation.ValidationMessages;
+        _errorLocalizationService = validation.ErrorLocalizationService;
+        _answerKeyResolver = validation.AnswerKeyResolver;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _profileProtector = profileProtector ?? throw new ArgumentNullException(nameof(profileProtector));
     }
@@ -122,7 +123,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             }
 
             var existing = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-            var metadata = BuildMetadata(request, ResolveChecklistDefaults(request, existing));
+            var metadata = BuildMetadata(request, ResolveChecklistDefaults(userKinkId, request, existing));
             var displayName = request.DisplayName.Trim();
 
             if (existing is null)
@@ -180,23 +181,34 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
 
     /// <summary>
     /// Semântica do PUT: <c>null</c> preserva os defaults atuais; <c>{}</c> limpa; objeto preenchido substitui.
+    /// Perguntas e opções que não existem mais no catálogo nunca são gravadas; só as contagens vão para o log.
     /// </summary>
     private Dictionary<string, ProfileChecklistDefault> ResolveChecklistDefaults(
+        long userKinkId,
         UpsertUserKinkProfileRequestDto request,
         UserKinkProfile? existing)
     {
-        if (request.ChecklistDefaults is not null)
+        var source = request.ChecklistDefaults;
+        if (source is null && existing is not null && !string.IsNullOrEmpty(existing.MetadataProtected))
         {
-            return NormalizeChecklistDefaults(request.ChecklistDefaults);
+            source = _profileProtector.UnprotectMetadata(existing.MetadataProtected, existing.UserKinkId).ChecklistDefaults;
         }
 
-        if (existing is null || string.IsNullOrEmpty(existing.MetadataProtected))
+        var kept = ProfileChecklistDefaultsRules.DiscardRemoved(
+            source,
+            _answerKeyResolver,
+            out var discardedQuestions,
+            out var discardedOptions);
+        if (discardedQuestions > 0 || discardedOptions > 0)
         {
-            return new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal);
+            _logger.LogInfo(
+                "Profile checklist defaults discarded unknown entries for UserKinkId {UserKinkId} (Questions {DiscardedQuestions}, Options {DiscardedOptions}).",
+                userKinkId,
+                discardedQuestions,
+                discardedOptions);
         }
 
-        return _profileProtector.UnprotectMetadata(existing.MetadataProtected, existing.UserKinkId).ChecklistDefaults
-            ?? new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal);
+        return request.ChecklistDefaults is null ? kept : NormalizeChecklistDefaults(kept);
     }
 
     /// <summary>
@@ -351,7 +363,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             profile.CreatedAt,
             profile.UpdatedAt,
             metadata.IncludeProfileInShareByDefault,
-            metadata.ChecklistDefaults ?? new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal));
+            ProfileChecklistDefaultsRules.DiscardRemoved(metadata.ChecklistDefaults, _answerKeyResolver, out _, out _));
     }
 
     /// <summary>

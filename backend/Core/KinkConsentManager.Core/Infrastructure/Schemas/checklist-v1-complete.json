@@ -1313,44 +1313,6 @@
           ]
         },
         {
-          "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
-          "groupUid": "group_fe96063e-1a84-40c3-9f2c-f45f22a8fecf",
-          "id": "item_attraction_amputees",
-          "groupId": "grp_attraction_fantasy",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 0,
-          "languageStringKey": "item_attraction_amputees",
-          "order": 5,
-          "origin": 0,
-          "profileEligible": true,
-          "options": [
-            {
-              "optionUid": "option_053c5737-85bc-443d-86ea-886c1aed8afb",
-              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
-              "id": "opt_aam_no_appeal",
-              "value": "opt_aam_no_appeal",
-              "order": 1,
-              "languageStringKey": "opt_aam_no_appeal"
-            },
-            {
-              "optionUid": "option_6cea662c-540d-4dc8-9c67-6b710f5f1f4e",
-              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
-              "id": "opt_aam_curious",
-              "value": "opt_aam_curious",
-              "order": 2,
-              "languageStringKey": "opt_aam_curious"
-            },
-            {
-              "optionUid": "option_7c8f5423-b150-4907-aa70-853bb2ef3ef1",
-              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
-              "id": "opt_aam_appeals",
-              "value": "opt_aam_appeals",
-              "order": 3,
-              "languageStringKey": "opt_aam_appeals"
-            }
-          ]
-        },
-        {
           "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
           "groupUid": "group_fe96063e-1a84-40c3-9f2c-f45f22a8fecf",
           "id": "item_fantasy_creatures",
@@ -1358,7 +1320,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 0,
           "languageStringKey": "item_fantasy_creatures",
-          "order": 6,
+          "order": 5,
           "origin": 0,
           "profileEligible": true,
           "options": [
@@ -1396,7 +1358,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 0,
           "languageStringKey": "item_fantasy_transformation",
-          "order": 7,
+          "order": 6,
           "origin": 0,
           "profileEligible": true,
           "options": [
@@ -1434,7 +1396,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 0,
           "languageStringKey": "item_fantasy_futanari",
-          "order": 8,
+          "order": 7,
           "origin": 0,
           "profileEligible": true,
           "options": [
@@ -1472,7 +1434,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 0,
           "languageStringKey": "item_fantasy_vore",
-          "order": 9,
+          "order": 8,
           "origin": 0,
           "profileEligible": true,
           "options": [

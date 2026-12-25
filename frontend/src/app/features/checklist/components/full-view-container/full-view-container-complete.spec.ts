@@ -14,7 +14,7 @@ import { SUPPORTED_I18N_LOCALES } from '../../../../core/testing/i18n-bundles.fi
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import { FullViewContainerComponent } from './full-view-container.component';
 
-/** Limite folgado (ms) do render do preenchimento com as 186 perguntas; só pega regressões grosseiras. */
+/** Limite folgado (ms) do render do preenchimento com todas as perguntas; só pega regressões grosseiras. */
 const RENDER_BUDGET_MS = 20000;
 /** Timeout do Jest maior que o orçamento, para que o `expect` do orçamento dispare antes do corte do teste. */
 const TEST_TIMEOUT_MS = 40000;
@@ -35,7 +35,7 @@ describe('FullViewContainerComponent with the whole Complete catalog (RC-43)', (
     jest.restoreAllMocks();
   });
 
-  // Cenário: grade de preenchimento da Completa (14 grupos, 186 perguntas) com os grupos na ordem do idioma e as respostas completas.
+  // Cenário: grade de preenchimento da Completa (todas as perguntas) com os grupos na ordem do idioma e as respostas completas.
   // Objetivo: todos os grupos e perguntas aparecem na ordem do orderLanguage, com cada pergunta renderizada na ordem esperada, dentro do orçamento de tempo.
   it.each(SUPPORTED_I18N_LOCALES)(
     'should render every group and question in the language order in %s',

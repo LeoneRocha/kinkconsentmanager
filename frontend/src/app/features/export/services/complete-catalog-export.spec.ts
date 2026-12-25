@@ -30,7 +30,7 @@ import { ChecklistFlattenService } from './checklist-flatten.service';
 import { FileDownloadService } from './file-download.service';
 import { JsonDraftService } from './json-draft.service';
 
-/** Limite folgado (ms) da montagem de todos os formatos com as 186 perguntas; só pega regressões grosseiras. */
+/** Limite folgado (ms) da montagem de todos os formatos com todas as perguntas; só pega regressões grosseiras. */
 const EXPORT_BUDGET_MS = 20000;
 /** Timeout do Jest maior que o orçamento, para que o `expect` do orçamento dispare antes do corte do teste. */
 const TEST_TIMEOUT_MS = 40000;
@@ -76,9 +76,9 @@ describe('Export with the whole Complete catalog (RC-43)', () => {
   }
 
   // Cenário: Completa inteira respondida, achatada com os textos reais de cada idioma.
-  // Objetivo: 186 linhas, uma por pergunta, com os grupos na ordem do orderLanguage e sem rótulo vazio.
+  // Objetivo: uma linha por pergunta: uma por pergunta, com os grupos na ordem do orderLanguage e sem rótulo vazio.
   it.each(SUPPORTED_I18N_LOCALES)(
-    'should flatten the 186 questions in the language order in %s',
+    'should flatten every question in the language order in %s',
     (lang) => {
       // Arrange
       const texts = textsFor(lang);
@@ -144,7 +144,7 @@ describe('Export with the whole Complete catalog (RC-43)', () => {
   // Cenário: Completa inteira exportada em CSV, XLSX (os dois layouts), PDF (os dois layouts) e rascunho JSON, em pt-BR.
   // Objetivo: nenhum formato perde pergunta (todo rótulo aparece no conteúdo gerado) e a montagem fica dentro do orçamento de tempo.
   it(
-    'should keep all 186 questions in the CSV, XLSX, PDF and JSON exports within the time budget',
+    'should keep every question in the CSV, XLSX, PDF and JSON exports within the time budget',
     async () => {
       // Arrange
       const texts = textsFor('pt-BR');

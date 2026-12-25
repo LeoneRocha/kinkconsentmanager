@@ -35,6 +35,8 @@ namespace KinkConsentManager.Core.Tests.Service;
 [TestFixture]
 public sealed class UserKinkProfileServiceTests
 {
+    private const string RemovedQuestionUid = "question_0609eec6-567b-40e4-8c84-214e77d9b9ca";
+
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkProfileRepository> _profileRepositoryMock = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
@@ -95,9 +97,11 @@ public sealed class UserKinkProfileServiceTests
         _sut = new UserKinkProfileService(
             _profileRepositoryMock.Object,
             _userRepositoryMock.Object,
-            _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkProfileRequestDto>>(),
-            _serviceProvider.GetRequiredService<IValidationMessageService>(),
-            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
+            new UserKinkProfileValidationDependencies(
+                _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkProfileRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidationMessageService>(),
+                _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
+                _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>()),
             _loggerMock.Object,
             _profileProtector);
     }
@@ -462,7 +466,7 @@ public sealed class UserKinkProfileServiceTests
     [Test]
     public async Task UpsertAsync_WhenChecklistDefaultsAreInvalid_ShouldReturn422AndNotPersist()
     {
-        // Cenário: PUT com default de pergunta inexistente no catálogo.
+        // Cenário: PUT com default de pergunta não elegível ao perfil.
         // Objetivo: Rejeitar com 422 sem gravar nada.
         var response = await _sut.UpsertAsync(
             10,
@@ -470,7 +474,7 @@ public sealed class UserKinkProfileServiceTests
             {
                 ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
                 {
-                    ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" }
+                    [NotEligibleQuestionUid()] = new() { CustomText = "x" }
                 }
             });
 
@@ -529,6 +533,81 @@ public sealed class UserKinkProfileServiceTests
         }
     }
 
+    [Test]
+    public async Task UpsertAsync_WhenFilledDefaultsIncludeRemovedQuestion_ShouldSaveWithoutIt()
+    {
+        // Cenário: App antigo em cache envia o padrão da pergunta removida junto de um padrão válido.
+        // Objetivo: PUT aceito; só o padrão válido é gravado e devolvido.
+        // Arrange
+        var (existing, saved) = SetupExistingProfileWithDefaults();
+        var request = CreateValidRequest("Nick") with
+        {
+            ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+            {
+                [RemovedQuestionUid] = new() { SelectedOptionUid = "option_x" },
+                [saved.Key] = saved.Value
+            }
+        };
+
+        // Act
+        var response = await _sut.UpsertAsync(10, request);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.ChecklistDefaults!.Keys.Should().Equal(saved.Key);
+            _profileProtector.UnprotectMetadata(existing.MetadataProtected, 10).ChecklistDefaults!.Keys.Should().Equal(saved.Key);
+        }
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenPreservingDefaultsWithRemovedQuestion_ShouldRemoveIt()
+    {
+        // Cenário: O perfil gravado tem a pergunta removida e o PUT não envia ChecklistDefaults.
+        // Objetivo: Preservar os demais padrões e remover o removido na gravação.
+        // Arrange
+        var (existing, saved) = SetupExistingProfileWithDefaults();
+        AddRemovedDefault(existing);
+
+        // Act
+        var response = await _sut.UpsertAsync(10, CreateValidRequest("Nick"));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            _profileProtector.UnprotectMetadata(existing.MetadataProtected, 10).ChecklistDefaults!.Keys.Should().Equal(saved.Key);
+        }
+    }
+
+    [Test]
+    public async Task GetAsync_WhenStoredDefaultsIncludeRemovedQuestion_ShouldNotReturnItNorPersist()
+    {
+        // Cenário: Dono lê um perfil antigo com padrão da pergunta removida.
+        // Objetivo: O GET omite o padrão removido e não grava nada.
+        // Arrange
+        var (existing, saved) = SetupExistingProfileWithDefaults();
+        AddRemovedDefault(existing);
+
+        // Act
+        var response = await _sut.GetAsync(10);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Data!.ChecklistDefaults!.Keys.Should().Equal(saved.Key);
+            _profileRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+    }
+
+    private void AddRemovedDefault(UserKinkProfile profile)
+    {
+        var metadata = _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId);
+        metadata.ChecklistDefaults[RemovedQuestionUid] = new ProfileChecklistDefault { SelectedOptionUid = "option_x" };
+        profile.MetadataProtected = _profileProtector.ProtectMetadata(metadata, profile.UserKinkId, out _);
+    }
+
     private (UserKinkProfile Profile, KeyValuePair<string, ProfileChecklistDefault> Saved) SetupExistingProfileWithDefaults()
     {
         var user = CreateUser(10);
@@ -559,6 +638,10 @@ public sealed class UserKinkProfileServiceTests
             .ReturnsAsync((UserKinkProfile entity, CancellationToken _) => entity);
         return (existing, saved);
     }
+
+    private string NotEligibleQuestionUid() =>
+        _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!
+            .Items.First(i => !i.ProfileEligible).QuestionUid;
 
     private static UserKink CreateUser(long id) =>
         new()

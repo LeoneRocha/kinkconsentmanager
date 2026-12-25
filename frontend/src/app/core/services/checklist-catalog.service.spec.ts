@@ -33,6 +33,11 @@ import {
 } from '../models/enums';
 import { ChecklistOrderGroupType } from '../models/enums/checklist-order-group-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
+import {
+  COMPLETE_GROUP_COUNT,
+  COMPLETE_QUESTION_COUNT,
+  MINIMAL_QUESTION_COUNT,
+} from '../testing/complete-catalog.fixtures';
 
 const STATIC_REQUEST: ChecklistCatalogRequest = { version: '1.1.0', source: 'static' };
 
@@ -368,18 +373,20 @@ describe('ChecklistCatalogService', () => {
 
   it('should normalize the real checklist-v1.json without errors', () => {
     // Cenário: catálogo real empacotado.
-    // Objetivo: passa pela normalização e mantém 8 grupos e 51 perguntas.
+    // Objetivo: passa pela normalização e mantém os grupos e as perguntas do arquivo.
     const schema = normalizeChecklistCatalog(rawCatalog);
 
     expect(schema.schemaVersion).toBe('3.1');
     expect(schema.versionType).toBe(0);
-    expect(schema.groups).toHaveLength(9);
-    expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(51);
+    expect(schema.groups).toHaveLength(rawCatalog.groups.length);
+    expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(
+      MINIMAL_QUESTION_COUNT,
+    );
   });
 
-  it('should normalize the real checklist-v1-complete.json with the 51 minimal questions plus the 135 new ones', () => {
+  it('should normalize the real checklist-v1-complete.json with every minimal question plus the new ones', () => {
     // Cenário: catálogo real da Completa.
-    // Objetivo: versionType 1 na raiz, 14 grupos e 186 perguntas; as 51 da Mínima mantêm os mesmos UIDs.
+    // Objetivo: versionType 1 na raiz, os grupos e perguntas do arquivo; as da Mínima mantêm os mesmos UIDs.
     const minimal = normalizeChecklistCatalog(rawCatalog);
     const complete = normalizeChecklistCatalog(rawCompleteCatalog);
     const idsOf = (schema: ChecklistSchema): string[] =>
@@ -389,8 +396,8 @@ describe('ChecklistCatalogService', () => {
 
     expect(complete.versionType).toBe(1);
     expect(complete.schemaVersion).toBe(minimal.schemaVersion);
-    expect(complete.groups).toHaveLength(14);
-    expect(idsOf(complete)).toHaveLength(186);
+    expect(complete.groups).toHaveLength(COMPLETE_GROUP_COUNT);
+    expect(idsOf(complete)).toHaveLength(COMPLETE_QUESTION_COUNT);
     for (const id of idsOf(minimal)) {
       expect(uidOf(complete, id)).toBe(uidOf(minimal, id));
     }
@@ -489,7 +496,7 @@ describe('ChecklistCatalogService', () => {
       .flatMap((g) => g.items.map((i) => i.id))
       .filter((id) => !minimalIds.has(id));
 
-    expect(onlyComplete).toHaveLength(135);
+    expect(onlyComplete).toHaveLength(COMPLETE_QUESTION_COUNT - MINIMAL_QUESTION_COUNT);
     expect(onlyComplete).toEqual(
       expect.arrayContaining([
         'item_vaginal_sex',
@@ -503,7 +510,9 @@ describe('ChecklistCatalogService', () => {
       ]),
     );
     expect(minimal.groups.map((g) => g.id)).not.toContain('grp_sexual_acts');
-    expect(minimal.groups.reduce((total, g) => total + g.items.length, 0)).toBe(51);
+    expect(minimal.groups.reduce((total, g) => total + g.items.length, 0)).toBe(
+      MINIMAL_QUESTION_COUNT,
+    );
   });
 
   it('should cache each checklist version separately and forward the versionType to the adapter', () => {

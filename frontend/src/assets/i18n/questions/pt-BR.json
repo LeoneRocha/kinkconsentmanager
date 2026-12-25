@@ -724,10 +724,6 @@
       "label": "Pessoas mais velhas",
       "tooltip": "Atração por parceiros(as) adultos(as) com bem mais idade que você."
     },
-    "item_attraction_amputees": {
-      "label": "Pessoas com amputação",
-      "tooltip": "Atração por pessoas com amputação, sempre com respeito à pessoa por inteiro."
-    },
     "item_fantasy_creatures": {
       "label": "Fantasia não humana",
       "tooltip": "Furry (personagens de animal com traços humanos), monstros, alienígenas e tentáculos, na imaginação, em desenho ou em fantasia (cosplay). Gostar da fantasia não é um acordo para encená-la."
@@ -797,9 +793,6 @@
     "opt_aop_no_appeal": "Não me atrai",
     "opt_aop_curious": "Tenho curiosidade",
     "opt_aop_appeals": "Me atrai",
-    "opt_aam_no_appeal": "Não me atrai",
-    "opt_aam_curious": "Tenho curiosidade",
-    "opt_aam_appeals": "Me atrai",
     "opt_fcr_no_appeal": "Não me atrai",
     "opt_fcr_curious": "Tenho curiosidade",
     "opt_fcr_appeals": "Me atrai",

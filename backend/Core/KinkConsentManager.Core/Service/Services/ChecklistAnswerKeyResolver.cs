@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -79,4 +80,10 @@ public sealed class ChecklistAnswerKeyResolver : IChecklistAnswerKeyResolver
         return TryResolveOption(schemaVersion, questionUidOrLegacyId, optionUid, out option)
             || TryResolveOption(schemaVersion, questionUidOrLegacyId, legacyId, out option);
     }
+
+    /// <inheritdoc />
+    public bool OptionExistsInAnyQuestion(string schemaVersion, string? optionUidOrLegacyId) =>
+        !string.IsNullOrWhiteSpace(schemaVersion)
+        && !string.IsNullOrWhiteSpace(optionUidOrLegacyId)
+        && _catalog.OptionExistsInAnyEdition(schemaVersion, optionUidOrLegacyId.Trim());
 }
