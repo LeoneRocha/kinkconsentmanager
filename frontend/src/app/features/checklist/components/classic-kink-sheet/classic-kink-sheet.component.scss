@@ -24,6 +24,17 @@
   @media (max-width: 420px) {
     column-gap: 0.375rem;
   }
+
+  @media (max-width: 374px) {
+    column-gap: 0.25rem;
+  }
+}
+
+// Em telas estreitas, cabeçalho e linhas cedem a mesma margem para as bolinhas caberem sem sair do alinhamento.
+@mixin narrow-inline-padding {
+  @media (max-width: 374px) {
+    padding-inline: 0.5rem;
+  }
 }
 
 .classic-sheet {
@@ -92,11 +103,13 @@
       color 0.15s ease,
       transform 0.15s ease;
 
-    &:hover {
-      border-color: v.$accent-primary;
-      background-color: v.$accent-soft;
-      color: v.$accent-text;
-      transform: translateY(-1px);
+    @media (hover: hover) {
+      &:hover {
+        border-color: v.$accent-primary;
+        background-color: v.$accent-soft;
+        color: v.$accent-text;
+        transform: translateY(-1px);
+      }
     }
 
     &:focus-visible {
@@ -168,9 +181,11 @@
       background-color 0.15s ease,
       border-color 0.15s ease;
 
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.28);
-      border-color: rgba(255, 255, 255, 0.65);
+    @media (hover: hover) {
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.28);
+        border-color: rgba(255, 255, 255, 0.65);
+      }
     }
 
     &:focus-visible {
@@ -200,8 +215,10 @@
     @extend %classic-icon-btn;
     color: rgba(255, 255, 255, 0.88);
 
-    &:hover {
-      color: #ffffff;
+    @media (hover: hover) {
+      &:hover {
+        color: #ffffff;
+      }
     }
   }
 
@@ -222,6 +239,7 @@
     padding: 0.55rem 1rem;
     background-color: v.$surface-subtle;
     border-bottom: 1px solid v.$border-color;
+    @include narrow-inline-padding;
 
     &--dual {
       @include role-columns;
@@ -241,6 +259,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     text-align: center;
+    overflow-wrap: anywhere;
   }
 
   &__rows {
@@ -255,13 +274,16 @@
   gap: 0.7rem;
   padding: 0.85rem 1rem;
   border-bottom: 1px solid v.$border-color;
+  @include narrow-inline-padding;
 
   &:last-child {
     border-bottom: none;
   }
 
-  &:hover {
-    background-color: v.$surface-subtle;
+  @media (hover: hover) {
+    &:hover {
+      background-color: v.$surface-subtle;
+    }
   }
 
   &--complex {
@@ -283,23 +305,26 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 0;
   }
 
+  // A quebra só ocorre quando nem os espaçamentos menores bastam (ex.: texto ampliado em tela estreita).
   &__dot-group {
     display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 0.3rem;
+    max-width: 100%;
 
+    // Em px: o texto ampliado não deve aumentar o espaço entre as bolinhas.
     @media (max-width: 420px) {
-      gap: 0.2rem;
-    }
-
-    @media (max-width: 374px) {
-      gap: 0.1rem;
+      gap: 2px;
     }
   }
 
   &__dot {
+    position: relative;
     width: 22px;
     height: 22px;
     padding: 0;
@@ -315,8 +340,10 @@
       transform 0.12s ease,
       box-shadow 0.12s ease;
 
-    &:hover {
-      transform: scale(1.12);
+    @media (hover: hover) {
+      &:hover {
+        transform: scale(1.12);
+      }
     }
 
     &--selected {
@@ -324,6 +351,25 @@
         0 0 0 2px v.$surface-card,
         0 2px 6px rgba(0, 0, 0, 0.2);
       transform: scale(1.08);
+    }
+  }
+
+  // No toque, a área do botão alcança 44px de altura; na largura, seis bolinhas por coluna não permitem.
+  @media (pointer: coarse) {
+    &__dot::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 22px);
+      left: -1px;
+      right: -1px;
+      height: 44px;
+    }
+  }
+
+  @media (max-width: 340px) {
+    &__dot {
+      width: 20px;
+      height: 20px;
     }
   }
 
@@ -362,9 +408,11 @@
     color: v.$text-muted;
     font-size: 0.8rem;
 
-    &:hover {
-      color: v.$accent-text;
-      background-color: v.$accent-soft;
+    @media (hover: hover) {
+      &:hover {
+        color: v.$accent-text;
+        background-color: v.$accent-soft;
+      }
     }
   }
 }
@@ -383,8 +431,10 @@
       --mat-button-filled-label-text-color: var(--kcm-btn-enabled-fg);
       --mat-sys-primary: var(--kcm-btn-enabled-bg);
 
-      &:hover {
-        --mat-button-filled-container-color: var(--kcm-btn-enabled-hover);
+      @media (hover: hover) {
+        &:hover {
+          --mat-button-filled-container-color: var(--kcm-btn-enabled-hover);
+        }
       }
     }
   }

@@ -8,8 +8,10 @@
   gap: 0.875rem;
   padding: 1rem;
 
-  &:hover {
-    border-color: v.$border-strong;
+  @media (hover: hover) {
+    &:hover {
+      border-color: v.$border-strong;
+    }
   }
 
   @include m.respond-md {
@@ -84,10 +86,12 @@
       color 0.15s ease,
       border-color 0.15s ease;
 
-    &:hover {
-      color: v.$accent-text;
-      background-color: v.$accent-soft;
-      border-color: v.$accent-soft;
+    @media (hover: hover) {
+      &:hover {
+        color: v.$accent-text;
+        background-color: v.$accent-soft;
+        border-color: v.$accent-soft;
+      }
     }
 
     &:focus-visible {
@@ -355,6 +359,12 @@
 
 // Abaixo de 16px o iPhone amplia a página ao focar o campo.
 @media (pointer: coarse) {
+  .question-item__tooltip-btn,
+  .question-item__speak-btn {
+    min-width: v.$min-touch-target;
+    min-height: v.$min-touch-target;
+  }
+
   .question-item__textarea,
   .question-item__text-input {
     font-size: max(16px, 1rem);
