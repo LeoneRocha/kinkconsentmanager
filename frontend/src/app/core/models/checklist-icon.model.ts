@@ -16,6 +16,7 @@ export const CHECKLIST_ICON_CATALOG = {
     'partner',
     'standing-give',
     'standing-receive',
+    'give-symbol',
   ],
   /** Segurança, saúde e aftercare. */
   safety: [

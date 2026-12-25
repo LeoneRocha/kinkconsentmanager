@@ -41,6 +41,7 @@ export const ICON_NAMES = Object.freeze([
   'partner',
   'standing-give',
   'standing-receive',
+  'give-symbol',
   'shield',
   'care',
   'medical',

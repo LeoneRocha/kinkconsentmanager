@@ -18,6 +18,10 @@
     mask-image: url('./icons/give.svg');
   }
 
+  &[data-role-icon='give-symbol'] {
+    mask-image: url('./icons/give-symbol.svg');
+  }
+
   &[data-role-icon='receive'] {
     mask-image: url('./icons/receive.svg');
   }

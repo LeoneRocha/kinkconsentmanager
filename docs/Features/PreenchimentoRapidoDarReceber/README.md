@@ -173,14 +173,14 @@ Pedido do PO em `2026-12-24`, a partir de quadros de referência. Os ícones dos
 
 | Papel | Desenho | Antes |
 | --- | --- | --- |
-| Dar | Pessoa em pé estendendo o símbolo do BDSM | Mão com coração |
+| Dar | Pessoa em pé com o braço estendido | Mão com coração |
 | Receber | Pessoa em pé com as mãos abertas | Pessoa com raios |
 | Dominante | Chicote | Coroa |
 | Submisso(a/e) | Coleira com elo | Corrente |
 
 - Componente `role-icon` (4+1, `OnPush`): um `name` por papel. Cada desenho é um arquivo em `role-icon/icons/`, aplicado como máscara CSS. Os ícones próprios de perguntas (`shield`, `camera` etc.) usam a fonte de ícones.
 - "Em Mim" (também o papel único) é uma pessoa de braços abertos; "Em Parceiro(a/e)", duas figuras iguais num anel. **Figuras de pessoas são sempre neutras:** sem roupa, cabelo ou corpo que indique gênero, e iguais entre si.
-- **Dar e Receber não indicam submissão:** quem recebe uma prática não é necessariamente submisso(a/e). Por isso o par padrão são pessoas em pé, em pose neutra. `guiding-touch` (mão que toca) e `open-hands` (mãos abertas com seta) são a alternativa sem pessoas; `standing-give` e `standing-receive`, a versão anterior do par em pé. Todos continuam no catálogo. As variantes `flogger` (mão com chicote de tiras) e `kneeling` (figura ajoelhada) ficam para perguntas de dominação e submissão; `kneeling-open` (ajoelhada de peito aberto) está disponível, sem uso.
+- **Dar e Receber não indicam submissão:** quem recebe uma prática não é necessariamente submisso(a/e). Por isso o par padrão são pessoas em pé, em pose neutra. `guiding-touch` (mão que toca) e `open-hands` (mãos abertas com seta) são a alternativa sem pessoas; `standing-give` e `standing-receive`, a versão anterior do par em pé; `give-symbol`, a pessoa estendendo o símbolo do BDSM, que era o "Dar" até o PO pedir a retirada do símbolo. Todos continuam no catálogo. As variantes `flogger` (mão com chicote de tiras) e `kneeling` (figura ajoelhada) ficam para perguntas de dominação e submissão; `kneeling-open` (ajoelhada de peito aberto) está disponível, sem uso.
 - São decorativos (`aria-hidden`): o nome do papel e a frase continuam em texto. A cor vem do tema.
 - Sem quadro colorido atrás: fundo transparente e desenho na cor de destaque do tema, nos dois lados; a borda é que indica o lado ativo. Área de 40px, e 48px no tamanho completo.
 - **Quem escolhe o ícone é o catálogo**, por grupo, no campo `icons`:

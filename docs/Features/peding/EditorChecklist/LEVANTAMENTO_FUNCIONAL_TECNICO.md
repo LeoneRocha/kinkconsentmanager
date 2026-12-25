@@ -252,12 +252,12 @@ Definição do PO em `2026-12-24`. O editor grava os dois campos no mesmo format
 - **Nomes aceitos:** os do catálogo de ícones abaixo. A pessoa escolhe de uma lista; não há envio de arquivo nem URL. O tema só organiza a lista: qualquer ícone vale em qualquer grupo ou pergunta.
 - **Desenhos:** SVG com fundo transparente; a cor vem do tema e não é gravada no JSON.
 
-**Catálogo de ícones** (81 ícones, já entregues em `core/models/checklist-icon.model.ts`):
+**Catálogo de ícones** (82 ícones, já entregues em `core/models/checklist-icon.model.ts`):
 
 | Tema (`CHECKLIST_ICON_CATALOG`) | Grupo da Completa | Ícones |
 | --- | --- | --- |
 | `questionTypes` (Tipos de pergunta) | — | `single-choice`, `multiple-choice`, `text`, `scale` |
-| `roles` (Papéis) | Padrão dos pares de papéis | `give`, `receive`, `dominant`, `submissive`, `self`, `partner`, `standing-give`, `standing-receive` |
+| `roles` (Papéis) | Padrão dos pares de papéis | `give`, `receive`, `dominant`, `submissive`, `self`, `partner`, `standing-give`, `standing-receive`, `give-symbol` |
 | `safety` (Segurança, saúde e aftercare) | `grp_safety_health` | `shield`, `care`, `medical`, `mind`, `camera`, `timer`, `traffic-light`, `stop`, `agreement`, `privacy`, `identity` |
 | `materials` (Materiais e instrumentos) | `grp_preferred_materials_tools` | `link`, `tools` |
 | `affection` (Carinho e intimidade) | `grp_affection_general` | `guiding-touch`, `open-hands`, `hand-clasp`, `heart`, `massage`, `kiss`, `feather`, `talk` |
