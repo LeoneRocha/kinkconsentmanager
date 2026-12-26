@@ -119,7 +119,7 @@ Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory
 >
 > **Interruptores gerais:** `MultiTierCache__Defaults__Enabled=false` desliga todos os perfis; `MultiTierCache__Defaults__L2Distributed__Enabled=false` desliga o L2 de todos. Nenhum perfil nem chave legada religa. Para religar o L2, usar novo `CacheConfig:KeyPrefix` ou limpar o Redis.
 >
-> **Chave do cache:** o nome recomendado é `MultiTierCache__Defaults__Protection__CryptographyKey`. As variáveis `ChecklistSharing__MultiTierCache__*` são legadas, valem só para o compartilhamento e prevalecem quando definidas (D1). Ao trocar a chave, remova `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`; senão a nova não vale e a API registra um aviso na subida. O perfil de login (`AuthIdentityLookup`, desligado) não lê a chave legada.
+> **Chave do cache:** o nome recomendado é `MultiTierCache__Defaults__Protection__CryptographyKey`. As variáveis `ChecklistSharing__MultiTierCache__*` são legadas, valem só para o compartilhamento e prevalecem quando definidas (D1). Ao trocar a chave, remova `ChecklistSharing__MultiTierCache__Protection__CryptographyKey`; senão a nova não vale e a API registra um aviso na subida. O perfil de login (`AuthIdentityLookup`, ligado por padrão) não lê a chave legada.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |

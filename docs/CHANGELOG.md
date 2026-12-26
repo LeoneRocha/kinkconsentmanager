@@ -6,6 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Termo original em inglês nas perguntas de escala (`2026-12-25`)
+
+- **Títulos:** as perguntas de escala das edições Mínima e Completa passam a mostrar, em `pt-BR` e `es-ES`, o termo original em inglês entre parênteses no fim do título. Os 10 títulos iguais ao inglês (ex.: "Pet play") ficam sem parênteses.
+- **Decisões do PO:** títulos que misturavam os idiomas foram invertidos ("Chicote de tiras (Flogger)"); a podolatria usa "Foot fetish"; `item_gear_cross_dressing` passa a "Roupas de outro gênero" / "Ropa de otro género".
+- **Traduções corrigidas a pedido do PO:** `item_cnc_roleplay`, `item_blood_cutting` e `item_rp_medical` nos dois idiomas; `item_edging`, `item_body_slapping` e `item_genital_slapping` em `es-ES`.
+- **Ordem das perguntas:** a ordem alfabética dentro dos grupos acompanha os novos títulos, na tela e na exportação.
+- **Sem mudança:** `en-US`, textos de ajuda, ids, schemas e perguntas de outros tipos.
+- **Regra:** registrada em [PROJECT_GUIDELINES.md §4.2](./PROJECT_GUIDELINES.md) e coberta por `scale-question-english-term.spec.ts`.
+- **Validação (`frontend/`):** `tsc` do app e dos testes sem erros; Prettier e `check:i18n` conformes; `test:ci` com **270/270 suítes e 2610/2610 testes**; `build:prod` sem avisos.
+
+---
+
 ## Centralização do cache em 2 níveis reutilizável (`2026-12-25`)
 
 - **Motor:** `IResilientMultiTierCacheService` com perfis em `MultiTierCache` (`Defaults` + `Profiles`); o compartilhamento passou a ser um perfil, mantendo as chaves legadas `ChecklistSharing:MultiTierCache` (D1). Registro de dependências dividido em extensões por categoria.

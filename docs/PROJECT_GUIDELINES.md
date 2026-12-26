@@ -251,6 +251,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 - **Resolução Reativa e Validação Automática:** usar `provided` `SchemaTranslatePipe` / `I18nService` e validar paridade com `npm.cmd run check:i18n` antes de concluir qualquer entrega.
 - **Zero Perda na Troca de Idioma:** alternar entre as culturas suportadas deve re-renderizar rótulos mantendo 100% das respostas e notas preenchidas no `ChecklistStateService`.
 - **Textos de perguntas, opções e grupos (D-24):** resolva por `QuestionTextService` a partir de `languageStringKey` (provider `I18nQuestionTextProvider`). É proibido usar `TranslateService` diretamente para esses textos.
+- **Termo em inglês nas perguntas de escala:** em `pt-BR` e `es-ES`, o título (`label`) termina com o termo original entre parênteses, `<tradução> (<termo>)`, tirado do título em `en-US`; a sigla vem depois do termo (`, JOI`). Só um parêntese por título (a marca de gênero, como em "cuidador(a)", não conta). Avisos de segurança e consentimento ("entre adultos", "sem corte") nunca saem do título. Título igual ao inglês (ex.: "Pet play") fica sem parênteses. Exceções de termo e de título sem parênteses são listadas em `scale-question-english-term.spec.ts`.
 
 ### 4.2.1 SVG sempre em arquivo externo
 
