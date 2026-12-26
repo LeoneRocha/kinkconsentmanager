@@ -33,19 +33,6 @@ const SAME_AS_ENGLISH_IDS: readonly string[] = [
   'item_zentai',
 ];
 
-/** Termos que diferem do título em en-US sem os parênteses. */
-const TERM_EXCEPTIONS: Readonly<Record<string, string>> = {
-  item_dirty_talk: 'Dirty talk',
-  item_play_piercing: 'Play piercing',
-  item_rp_age_play: 'Ageplay',
-  item_rp_breeding: 'Breeding',
-  item_cuckold_scenes: 'Cuckold / cuckquean',
-  item_glory_hole_anonymity: 'Glory hole',
-  item_fire_play: 'Fire play',
-  item_foot_fetish: 'Foot fetish',
-  item_blood_cutting: 'Bloodplay',
-};
-
 /** Siglas que acompanham o termo, como em "(Masturbation instructions, JOI)". */
 const ACRONYMS: Readonly<Record<string, string>> = {
   item_electro_stimulation: 'E-stim',
@@ -60,8 +47,7 @@ const GENDER_SUFFIX = /(?<=\p{L})\((?:a|as|o|os)\)/gu;
 
 describe('Scale question titles with the original English term', () => {
   const english = loadLocaleBundle('en-US').dict.items;
-  const englishTerm = (id: string): string =>
-    TERM_EXCEPTIONS[id] ?? english[id].label.replace(/\s*\([^)]*\)/g, '').trim();
+  const englishTerm = (id: string): string => english[id].label.replace(/\s*\([^)]*\)/g, '').trim();
   const expectedEnding = (id: string): string => {
     const acronym = ACRONYMS[id];
     return acronym ? ` (${englishTerm(id)}, ${acronym})` : ` (${englishTerm(id)})`;

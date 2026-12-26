@@ -72,6 +72,7 @@
     "progressCompactDisable": "Expand progress details",
     "legendShow": "Expand legend",
     "legendHide": "Hide legend",
+    "legendCuriousHint": "\"Interested / Curious\": I would like to explore this or learn more about it. It is not a yes: we still need to talk.",
     "categoriesShow": "Expand categories",
     "categoriesHide": "Hide categories",
     "checklistCompletedTitle": "Checklist complete!",

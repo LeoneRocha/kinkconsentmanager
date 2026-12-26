@@ -130,6 +130,7 @@ const PT_BR_TRANSLATIONS = {
     loadingSchema: 'Carregando...',
     privacyNotice: 'Privacidade local.',
     legendTitle: 'Legenda',
+    legendCuriousHint: 'Não é um sim',
     quickNavTitle: 'Categorias',
     clearSelection: 'Limpar seleção',
     importJson: 'Importar JSON',
@@ -896,6 +897,19 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
 
     expect(checklistState.answers()).toEqual({});
+  });
+
+  // Cenário: a explicação do nível "Interesse / Curiosidade" sai do i18n e chega à legenda.
+  it('should pass the translated curious level hint to the legend section', async () => {
+    // Arrange
+    await createTestModule(() => of(MOCK_SCHEMA));
+
+    // Act
+    const hostEl = await startInMode('classic');
+
+    // Assert
+    const hint = hostEl.querySelector('.checklist-legend-section__hint');
+    expect(hint?.textContent).toBe('Não é um sim');
   });
 
   describe('account restore', () => {

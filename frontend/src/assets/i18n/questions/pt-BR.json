@@ -14,7 +14,7 @@
     },
     "item_psychological_triggers": {
       "label": "Gatilhos psicológicos e limites emocionais",
-      "tooltip": "Temas, palavras, contextos ou memórias sensoriais que devem ser estritamente evitados para preservar o bem-estar emocional."
+      "tooltip": "Temas, palavras, contextos ou estímulos sensoriais que devem ser estritamente evitados para preservar o bem-estar emocional."
     },
     "item_cuddling_affection": {
       "label": "Carinho, abraços e afeto físico (Cuddling & physical affection)",
@@ -41,7 +41,7 @@
       "tooltip": "Direcionamento explícito da velocidade, respiração e progressão de intensidade ao longo do encontro."
     },
     "item_dirty_talk": {
-      "label": "Conversa erótica (Dirty talk)",
+      "label": "Conversa erótica (Dirty talk / Erotic communication)",
       "tooltip": "Comunicação verbal explícita, comandos eróticos ou narração consensual durante a interação."
     },
     "item_cuffs_light": {
@@ -54,7 +54,7 @@
     },
     "item_blindfold": {
       "label": "Venda nos olhos (Blindfold)",
-      "tooltip": "Bloqueio temporário da visão para intensificar os demais sentidos e o elemento de surpresa consensual."
+      "tooltip": "Bloqueio temporário da visão para intensificar os demais sentidos e a expectativa consensual."
     },
     "item_gag": {
       "label": "Mordaça (Gag)",
@@ -66,7 +66,7 @@
     },
     "item_suspension_bondage": {
       "label": "Suspensão, bondage suspenso (Suspension bondage)",
-      "tooltip": "Elevação parcial ou total do corpo com cordas e pontos de ancoragem; exige conhecimento técnico avançado e monitoramento constante."
+      "tooltip": "Elevação parcial ou total do corpo com cordas e pontos de ancoragem próprios para a carga; exige conhecimento técnico avançado e monitoramento constante."
     },
     "item_sensory_deprivation": {
       "label": "Privação sensorial (Sensory deprivation)",
@@ -122,7 +122,7 @@
     },
     "item_scratching": {
       "label": "Arranhões (Scratching)",
-      "tooltip": "Marcas superficiais na pele com unhas ou acessórios pontiagudos sem furar a pele."
+      "tooltip": "Marcas superficiais na pele com unhas ou acessórios com textura, sem furar a pele."
     },
     "item_biting": {
       "label": "Mordidas (Biting)",
@@ -130,10 +130,10 @@
     },
     "item_electro_stimulation": {
       "label": "Eletroestimulação (Electro-stimulation, E-stim)",
-      "tooltip": "Uso de equipamentos próprios para estímulo elétrico erótico abaixo da linha da cintura; contraindicado com marcapasso ou cardiopatias."
+      "tooltip": "Uso de equipamentos próprios para estímulo elétrico erótico, somente abaixo da linha da cintura; contraindicado com marcapasso ou cardiopatias."
     },
     "item_play_piercing": {
-      "label": "Perfuração com agulhas (Play piercing)",
+      "label": "Perfuração com agulhas (Needles / Play piercing)",
       "tooltip": "Perfuração temporária com agulhas estéreis descartáveis; exige limpeza rigorosa, descarte seguro das agulhas e treinamento específico."
     },
     "item_ds_dynamic": {
@@ -174,7 +174,7 @@
     },
     "item_gear_lingerie_stockings": {
       "label": "Lingerie, meias e saltos (Lingerie, stockings & heels)",
-      "tooltip": "Uso de peças íntimas estilizadas, meias até a coxa (7/8), cintas-liga ou calçados específicos na composição visual."
+      "tooltip": "Uso de peças íntimas estilizadas, meias até a coxa (7/8), cintas-liga ou saltos na composição visual."
     },
     "item_gear_uniforms_costumes": {
       "label": "Uniformes e fantasias (Uniforms & costumes)",
@@ -190,7 +190,7 @@
     },
     "item_breathplay_choking": {
       "label": "Controle de respiração (Breathplay / Choking)",
-      "tooltip": "ALERTA RACK (Alto Risco): Envolve risco real de hipóxia, lesão vascular, desmaio e parada cardiorrespiratória. Nunca pratique sem estudo aprofundado, sinal não-verbal ativo e consentimento explícito."
+      "tooltip": "ALERTA RACK (Alto Risco): Envolve risco real de hipóxia, lesão vascular, desmaio e parada cardiorrespiratória. Nunca pratique sem estudo aprofundado, sinal não verbal ativo e consentimento explícito e informado."
     },
     "item_fear_play": {
       "label": "Fear play",
@@ -198,11 +198,11 @@
     },
     "item_cnc_roleplay": {
       "label": "Não consentimento consensual (Consensual Non-Con, CNC)",
-      "tooltip": "ALERTA RACK (Alto Risco): Encenação de não-consentimento baseada em consentimento prévio explícito e revogável a qualquer segundo. Requer roteiro claro, safeword de interrupção imediata e cuidados emocionais pós-cena."
+      "tooltip": "ALERTA RACK (Alto Risco): Encenação de não consentimento baseada em consentimento prévio explícito e revogável a qualquer segundo. Requer roteiro claro, safeword de interrupção imediata e cuidados emocionais pós-cena."
     },
     "item_blood_cutting": {
-      "label": "Sangue e cortes (Bloodplay)",
-      "tooltip": "ALERTA RACK (Alto Risco): Envolve risco de infecções, transmissão de patógenos sanguíneos, hemorragia e cicatrizes permanentes. Requer esterilização hospitalar, lâminas descartáveis e testagem prévia."
+      "label": "Sangue e cortes (Bloodplay & cutting)",
+      "tooltip": "ALERTA RACK (Alto Risco): Envolve risco de infecções, transmissão de patógenos sanguíneos, hemorragia e cicatrizes permanentes. Requer esterilização hospitalar, lâminas descartáveis e testagem prévia de ISTs e de doenças transmitidas pelo sangue."
     },
     "item_safer_sex_barriers": {
       "label": "Proteção e saúde sexual",
@@ -314,7 +314,7 @@
     },
     "item_anal_play_toys": {
       "label": "Brinquedos e estímulo anal (Anal play and toys)",
-      "tooltip": "Carícias, plugs (peças com base larga) e bolinhas anais, sem que haja sexo anal. Use só brinquedos com base larga e lubrificante."
+      "tooltip": "Carícias, plugs (peças com base larga) e bolinhas anais, não necessariamente com sexo anal. Use só brinquedos com base larga e lubrificante."
     },
     "item_deep_throat": {
       "label": "Garganta profunda (Deep throat)",
@@ -337,8 +337,8 @@
       "tooltip": "Assistir outras pessoas que consentem em ser vistas."
     },
     "item_cuckold_scenes": {
-      "label": "Parceiro(a) com outra pessoa (Cuckold / cuckquean)",
-      "tooltip": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com ou sem humilhação combinada. Cuckquean é a versão em que quem sente isso é uma mulher."
+      "label": "Parceiro(a) com outra pessoa (Cuckold / cuckquean scenes)",
+      "tooltip": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com ou sem humilhação combinada. Cuckquean é a versão em que quem assiste é uma mulher."
     },
     "item_rp_authority": {
       "label": "Figura de autoridade (Authority figure)",
@@ -398,7 +398,7 @@
     },
     "item_genital_slapping": {
       "label": "Tapas na genitália (Genital slapping)",
-      "tooltip": "Tapas leves ou moderadas na vulva, no pênis ou nos testículos. Combine a força e um sinal de parada."
+      "tooltip": "Tapas leves ou moderados na vulva, no pênis ou nos testículos. Combine a força e um sinal de parada."
     },
     "item_punching_beating": {
       "label": "Socos e surras (Punching and beatings)",
@@ -545,7 +545,7 @@
       "tooltip": "Uso de fraldas como fetiche entre adultos, sem qualquer referência a menores de idade."
     },
     "item_fire_play": {
-      "label": "Fogo e queimaduras (Fire play)",
+      "label": "Fogo e queimaduras (Fire play / burns)",
       "tooltip": "ALERTA RACK (Alto Risco): chama rápida sobre a pele com álcool. Exige treino, extintor e toalha úmida."
     },
     "item_sounding": {
@@ -574,7 +574,7 @@
     },
     "item_injections": {
       "label": "Injeções (Injections)",
-      "tooltip": "ALERTA RACK (Alto Risco): injeção de soro na pele. É procedimento de saúde: risco de infecção e embolia."
+      "tooltip": "ALERTA RACK (Alto Risco): injeção de soro sob a pele. É procedimento de saúde: risco de infecção e embolia."
     },
     "item_human_ashtray": {
       "label": "Servir de cinzeiro (Human ashtray)",
@@ -621,7 +621,7 @@
       "tooltip": "Uma pessoa é o foco sexual de três ou mais pessoas. Combine antes limites, barreiras, testagem e um sinal de parada."
     },
     "item_glory_hole_anonymity": {
-      "label": "Alguém que você não vê (Glory hole)",
+      "label": "Alguém que você não vê (Glory hole / unseen partner)",
       "tooltip": "Contato sexual através de uma abertura em parede ou divisória, sem ver quem está do outro lado. Use barreira de proteção e combine limites antes."
     },
     "item_bukkake": {
@@ -661,15 +661,15 @@
       "tooltip": "Ficar imóvel e sem reação enquanto a outra pessoa veste, posiciona e brinca com você como se fosse uma boneca. Combine pausas e um sinal de parada sem palavras."
     },
     "item_rp_breeding": {
-      "label": "Fantasia de engravidar (Breeding)",
-      "tooltip": "Falar ou encenar a ideia de engravidar. Só fantasia: a contracepção real é outro acordo."
+      "label": "Gozar dentro (Breeding)",
+      "tooltip": "Sexo com penetração e ejaculação dentro do corpo, com ou sem fantasia de gravidez. Combine contracepção e testagem antes: há risco de gravidez e de ISTs."
     },
     "item_rp_free_use": {
       "label": "Free use",
       "tooltip": "Disponibilidade sexual combinada em momentos definidos, sem pedir a cada vez. O acordo vale só dentro do combinado e pode ser retirado a qualquer momento."
     },
     "item_rp_age_play": {
-      "label": "Regressão de idade entre adultos (Ageplay)",
+      "label": "Regressão de idade entre adultos (Ageplay / regression between adults)",
       "tooltip": "Interpretar uma idade diferente da sua, entre adultos e sem qualquer referência a menores de idade."
     },
     "item_rp_raceplay": {
@@ -685,7 +685,7 @@
       "tooltip": "Atração pelo suor e pelos cheiros naturais do corpo."
     },
     "item_vaginal_fluids": {
-      "label": "Lubrificação vaginal / squirt (Vaginal fluids / squirting)",
+      "label": "Fluidos vaginais / squirt (Vaginal fluids / squirting)",
       "tooltip": "Contato com a lubrificação vaginal e a ejaculação feminina."
     },
     "item_watersports": {
@@ -744,7 +744,7 @@
   "options": {
     "opt_sw_traffic_light": "Semáforo (Verde = continuar / Amarelo = desacelerar / Vermelho = parar)",
     "opt_sw_custom_word": "Palavra ou frase específica personalizada",
-    "opt_sw_nonverbal": "Sinal não-verbal (ex.: bater duas vezes / soltar objeto)",
+    "opt_sw_nonverbal": "Sinal não verbal (ex.: bater duas vezes / soltar objeto)",
     "opt_sw_checkins": "Check-ins verbais periódicos combinados",
     "opt_ac_cuddling": "Carinho, abraços e contato pele a pele",
     "opt_ac_hydration_snacks": "Água, hidratação e lanche leve",

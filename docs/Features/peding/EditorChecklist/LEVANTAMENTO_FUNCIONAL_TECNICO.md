@@ -166,7 +166,7 @@ Observe que a **primeira pergunta** foi herdada do template (`origin: 0`, manten
     { "id": 0, "value": 0, "order": 1, "color": "#546E7A", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-circle-minus" },
     { "id": 1, "value": 1, "order": 2, "color": "#B71C1C", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-ban" },
     { "id": 2, "value": 2, "order": 3, "color": "#F57C00", "contrastColor": "#111827", "icon": "fa-solid fa-triangle-exclamation" },
-    { "id": 3, "value": 3, "order": 4, "color": "#FBC02D", "contrastColor": "#111827", "icon": "fa-solid fa-circle-question" },
+    { "id": 3, "value": 3, "order": 4, "color": "#FBC02D", "contrastColor": "#111827", "icon": "fa-solid fa-compass" },
     { "id": 4, "value": 4, "order": 5, "color": "#388E3C", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-circle-check" },
     { "id": 5, "value": 5, "order": 6, "color": "#7B1FA2", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-heart" }
   ],

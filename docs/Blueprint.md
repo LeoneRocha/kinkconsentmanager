@@ -68,7 +68,7 @@ O JSON contém **apenas estrutura lógica e IDs**, sem textos fixos, garantindo 
     { "id": "not_applicable", "order": 1, "color": "#546E7A", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-circle-minus" },
     { "id": "hard_limit",     "order": 2, "color": "#D32F2F", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-ban" },
     { "id": "soft_limit",     "order": 3, "color": "#F57C00", "contrastColor": "#111827", "icon": "fa-solid fa-triangle-exclamation" },
-    { "id": "curious",        "order": 4, "color": "#FBC02D", "contrastColor": "#111827", "icon": "fa-solid fa-circle-question" },
+    { "id": "curious",        "order": 4, "color": "#FBC02D", "contrastColor": "#111827", "icon": "fa-solid fa-compass" },
     { "id": "enjoy",          "order": 5, "color": "#388E3C", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-circle-check" },
     { "id": "favorite",       "order": 6, "color": "#7B1FA2", "contrastColor": "#FFFFFF", "icon": "fa-solid fa-heart" }
   ],

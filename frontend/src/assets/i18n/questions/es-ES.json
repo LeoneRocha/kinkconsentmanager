@@ -14,7 +14,7 @@
     },
     "item_psychological_triggers": {
       "label": "Detonantes psicológicos y límites emocionales",
-      "tooltip": "Temas, palabras, contextos o recuerdos sensoriales que deben evitarse estrictamente para cuidar el bienestar emocional."
+      "tooltip": "Temas, palabras, contextos o estímulos sensoriales que deben evitarse estrictamente para cuidar el bienestar emocional."
     },
     "item_cuddling_affection": {
       "label": "Cariño, abrazos y afecto físico (Cuddling & physical affection)",
@@ -41,7 +41,7 @@
       "tooltip": "Dirección explícita de la velocidad, la respiración y la progresión de intensidad durante el encuentro."
     },
     "item_dirty_talk": {
-      "label": "Charla erótica (Dirty talk)",
+      "label": "Charla erótica (Dirty talk / Erotic communication)",
       "tooltip": "Comunicación verbal explícita, órdenes eróticas o narración consensual durante la interacción."
     },
     "item_cuffs_light": {
@@ -54,7 +54,7 @@
     },
     "item_blindfold": {
       "label": "Antifaz o venda en los ojos (Blindfold)",
-      "tooltip": "Bloqueo temporal de la vista para intensificar los demás sentidos y el factor de sorpresa consensual."
+      "tooltip": "Bloqueo temporal de la vista para intensificar los demás sentidos y la expectativa consensual."
     },
     "item_gag": {
       "label": "Mordaza (Gag)",
@@ -66,7 +66,7 @@
     },
     "item_suspension_bondage": {
       "label": "Suspensión, bondage suspendido (Suspension bondage)",
-      "tooltip": "Elevación parcial o total del cuerpo con cuerdas y puntos de anclaje; exige conocimiento técnico avanzado y supervisión constante."
+      "tooltip": "Elevación parcial o total del cuerpo con cuerdas y puntos de anclaje aptos para la carga; exige conocimiento técnico avanzado y supervisión constante."
     },
     "item_sensory_deprivation": {
       "label": "Privación sensorial (Sensory deprivation)",
@@ -122,7 +122,7 @@
     },
     "item_scratching": {
       "label": "Arañazos (Scratching)",
-      "tooltip": "Marcas superficiales en la piel con uñas o accesorios sin perforar la piel."
+      "tooltip": "Marcas superficiales en la piel con uñas o accesorios con textura, sin perforar la piel."
     },
     "item_biting": {
       "label": "Mordiscos (Biting)",
@@ -130,10 +130,10 @@
     },
     "item_electro_stimulation": {
       "label": "Electroestimulación (Electro-stimulation, E-stim)",
-      "tooltip": "Uso de equipos diseñados para estímulo eléctrico erótico por debajo de la cintura; contraindicado con marcapasos o cardiopatías."
+      "tooltip": "Uso de equipos diseñados para estímulo eléctrico erótico, solo por debajo de la cintura; contraindicado con marcapasos o cardiopatías."
     },
     "item_play_piercing": {
-      "label": "Perforación con agujas (Play piercing)",
+      "label": "Perforación con agujas (Needles / Play piercing)",
       "tooltip": "Perforación temporal con agujas estériles desechables; exige limpieza estricta, descarte seguro de las agujas y formación específica."
     },
     "item_ds_dynamic": {
@@ -174,7 +174,7 @@
     },
     "item_gear_lingerie_stockings": {
       "label": "Lencería, medias y tacones (Lingerie, stockings & heels)",
-      "tooltip": "Uso de prendas íntimas estilizadas, medias hasta el muslo, ligueros o calzado específico en la composición visual."
+      "tooltip": "Uso de prendas íntimas estilizadas, medias hasta el muslo, ligueros o tacones en la composición visual."
     },
     "item_gear_uniforms_costumes": {
       "label": "Uniformes y disfraces (Uniforms & costumes)",
@@ -190,7 +190,7 @@
     },
     "item_breathplay_choking": {
       "label": "Control de respiración (Breathplay / Choking)",
-      "tooltip": "ALERTA RACK (Alto Riesgo): Implica riesgo real de hipoxia, lesión vascular, desmayo y paro cardiorrespiratorio. Nunca lo practiques sin estudio profundo, señal no verbal activa y consentimiento explícito."
+      "tooltip": "ALERTA RACK (Alto Riesgo): Implica riesgo real de hipoxia, lesión vascular, desmayo y paro cardiorrespiratorio. Nunca lo practiques sin estudio profundo, señal no verbal activa y consentimiento explícito e informado."
     },
     "item_fear_play": {
       "label": "Fear play",
@@ -198,11 +198,11 @@
     },
     "item_cnc_roleplay": {
       "label": "No consentimiento consensual (Consensual Non-Con, CNC)",
-      "tooltip": "ALERTA RACK (Alto Riesgo): Escenificación de no-consentimiento basada en consentimiento previo explícito y revocable en cualquier segundo. Requiere guion claro, safeword de detención inmediata y cuidado emocional posterior."
+      "tooltip": "ALERTA RACK (Alto Riesgo): Escenificación de no consentimiento basada en consentimiento previo explícito y revocable en cualquier segundo. Requiere guion claro, safeword de detención inmediata y cuidado emocional posterior."
     },
     "item_blood_cutting": {
-      "label": "Sangre y cortes (Bloodplay)",
-      "tooltip": "ALERTA RACK (Alto Riesgo): Conlleva riesgo de infecciones, transmisión de patógenos sanguíneos, hemorragia y cicatrices permanentes. Exige esterilización clínica, hojas desechables y pruebas previas."
+      "label": "Sangre y cortes (Bloodplay & cutting)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Conlleva riesgo de infecciones, transmisión de patógenos sanguíneos, hemorragia y cicatrices permanentes. Exige esterilización clínica, hojas desechables y pruebas previas de ITS y de enfermedades transmitidas por la sangre."
     },
     "item_safer_sex_barriers": {
       "label": "Protección y salud sexual",
@@ -337,12 +337,12 @@
       "tooltip": "Mirar a otras personas que consienten ser vistas."
     },
     "item_cuckold_scenes": {
-      "label": "Tu pareja con otra persona (Cuckold / cuckquean)",
-      "tooltip": "Ver o saber, por acuerdo previo, que tu pareja está con otra persona, con o sin humillación pactada. Cuckquean es la versión en la que quien lo vive es una mujer."
+      "label": "Tu pareja con otra persona (Cuckold / cuckquean scenes)",
+      "tooltip": "Ver o saber, por acuerdo previo, que tu pareja está con otra persona, con o sin humillación pactada. Cuckquean es la versión en la que quien mira es una mujer."
     },
     "item_rp_authority": {
       "label": "Figura de autoridad (Authority figure)",
-      "tooltip": "Relaciones entre adultos como jefe o jefa y empleado o empleada, profesor o profesora y alumno o alumna, o figura religiosa y fiel."
+      "tooltip": "Escenas entre adultos, como jefe o jefa y empleado o empleada, profesor o profesora y alumno o alumna, o figura religiosa y fiel."
     },
     "item_rp_medical": {
       "label": "Escena médica (Medical scene)",
@@ -422,7 +422,7 @@
     },
     "item_breast_torture": {
       "label": "Tortura de pechos (Breast torture)",
-      "tooltip": "Apretones y ataduras en los pechos; las pinzas de pezón y las cachetadas tienen su propia pregunta. Cuida la circulación y acuerda una señal para parar."
+      "tooltip": "Apretones y ataduras en los pechos; las pinzas de pezón y las palmadas tienen su propia pregunta. Cuida la circulación y acuerda una señal para parar."
     },
     "item_cupping": {
       "label": "Ventosas / succión (Cupping / suction)",
@@ -545,7 +545,7 @@
       "tooltip": "Uso de pañales como fetiche entre adultos, sin ninguna referencia a menores de edad."
     },
     "item_fire_play": {
-      "label": "Fuego y quemaduras (Fire play)",
+      "label": "Fuego y quemaduras (Fire play / burns)",
       "tooltip": "ALERTA RACK (Alto Riesgo): llama breve sobre la piel con alcohol. Requiere formación, extintor y toalla húmeda."
     },
     "item_sounding": {
@@ -578,7 +578,7 @@
     },
     "item_human_ashtray": {
       "label": "Servir de cenicero (Human ashtray)",
-      "tooltip": "ALERTA RACK (Alto Riesgo): recibir ceniza, con riesgo real de quemadura. Nunca acercar la brasa a la piel."
+      "tooltip": "ALERTA RACK (Alto Riesgo): recibir ceniza, con riesgo real de quemadura. Nunca apoyar la brasa en la piel."
     },
     "item_rimming": {
       "label": "Beso negro (Rimming)",
@@ -621,7 +621,7 @@
       "tooltip": "Una persona es el foco sexual de tres o más personas. Acuerda antes límites, barreras, pruebas y una señal para parar."
     },
     "item_glory_hole_anonymity": {
-      "label": "Alguien a quien no ves (Glory hole)",
+      "label": "Alguien a quien no ves (Glory hole / unseen partner)",
       "tooltip": "Contacto sexual a través de una abertura en una pared o tabique, sin ver quién está al otro lado. Usa protección y acuerda límites antes."
     },
     "item_bukkake": {
@@ -661,15 +661,15 @@
       "tooltip": "Quedarte inmóvil y sin reacción mientras la otra persona te viste, te coloca y juega contigo como si fueras una muñeca. Acuerda pausas y una señal para parar sin palabras."
     },
     "item_rp_breeding": {
-      "label": "Fantasía de embarazo (Breeding)",
-      "tooltip": "Hablar o escenificar la idea de un embarazo. Solo fantasía: la anticoncepción real es otro acuerdo."
+      "label": "Eyacular dentro (Breeding)",
+      "tooltip": "Sexo con penetración y eyaculación dentro del cuerpo, con o sin fantasía de embarazo. Acuerda antes anticoncepción y pruebas: hay riesgo de embarazo y de ITS."
     },
     "item_rp_free_use": {
       "label": "Free use",
       "tooltip": "Disponibilidad sexual acordada en momentos definidos, sin pedirlo cada vez. El acuerdo vale solo dentro de lo pactado y puede retirarse en cualquier momento."
     },
     "item_rp_age_play": {
-      "label": "Regresión de edad entre adultos (Ageplay)",
+      "label": "Regresión de edad entre adultos (Ageplay / regression between adults)",
       "tooltip": "Interpretar una edad distinta de la propia, entre adultos y sin ninguna referencia a menores de edad."
     },
     "item_rp_raceplay": {
@@ -721,7 +721,7 @@
       "tooltip": "Marca los que te atraen."
     },
     "item_attraction_older_partners": {
-      "label": "Personas mayores",
+      "label": "Personas mayores que tú",
       "tooltip": "Atracción por personas adultas con bastante más edad que tú."
     },
     "item_fantasy_creatures": {
@@ -772,7 +772,7 @@
     "opt_tool_nine_tails": "Látigo de nueve colas",
     "opt_tool_dragon_tail": "Cola de dragón",
     "opt_mat_padlocks": "Candados",
-    "opt_tool_club": "Garrote (club)",
+    "opt_tool_club": "Maza (club)",
     "opt_ssb_always_barriers": "Siempre con preservativo o barrera",
     "opt_ssb_fluid_bonded": "Sin barrera solo con pareja estable y pruebas al día",
     "opt_ssb_test_before": "Quiero ver una prueba reciente antes",

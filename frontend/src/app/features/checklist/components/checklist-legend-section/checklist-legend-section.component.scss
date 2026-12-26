@@ -75,4 +75,11 @@
       display: none;
     }
   }
+
+  &__hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: v.$text-secondary;
+  }
 }

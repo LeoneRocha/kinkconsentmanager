@@ -17,13 +17,13 @@
 
 Toda pergunta de escala (tipo `3`, `ScaleMatrix`) deve mostrar, entre parênteses, o termo original em inglês da prática. Assim fica fácil revisar a tradução e entender o contexto pelo nome usado em inglês.
 
-São **166 perguntas**, somando os catálogos Mínimo (`checklist-v1.json`) e Completo (`checklist-v1-complete.json`). A mudança vale para `pt-BR` e `es-ES`; o `en-US` não muda.
+São **166 perguntas**, somando os catálogos Mínimo (`checklist-v1.json`) e Completo (`checklist-v1-complete.json`). A mudança vale para `pt-BR` e `es-ES`; o `en-US` não muda, salvo os dois títulos citados na revisão posterior (seção 5).
 
 ## 2. Decisões do PO
 
 - O termo em inglês aparece em todas as perguntas de escala.
 - `item_cum_play` ("Jogos com sêmen") é **Cum play**: sêmen dentro ou sobre o corpo, sem relação com gravidez.
-- `item_rp_breeding` ("Fantasia de engravidar") é **Breeding**. As duas perguntas não se confundem.
+- `item_rp_breeding` é **Breeding**: era "Fantasia de engravidar" e passou a "Gozar dentro" na revisão posterior (seção 5). As duas perguntas não se confundem.
 
 ## 3. Regra dos títulos
 
@@ -80,6 +80,8 @@ Títulos definidos para D1 a D3 (texto proposto pela sessão, sujeito à revisã
 Por consistência, o termo passa a começar com maiúscula em `item_nipple_clamps`, `item_face_sitting` e `item_rimming`.
 
 **Ajustes após `ux` e `revisor`, aprovados pelo PO em 25/12/2026** (já refletidos na tabela acima e na seção 8): `item_glory_hole_anonymity`, `item_play_piercing`, `item_cuckold_scenes`, `item_rp_age_play`, `item_cnc_roleplay`, `item_blood_cutting` e `item_rp_medical` nos dois idiomas; `item_edging`, `item_body_slapping` e `item_genital_slapping` só em `es-ES`.
+
+**Revisão posterior, a pedido do PO em 25/12/2026:** o termo entre parênteses passa a ser sempre idêntico ao título em `en-US`, sem exceções; `item_rp_breeding` passa a "Gozar dentro (Breeding)"; em `en-US`, `item_rp_breeding` vira "Breeding" e `item_foot_fetish` vira "Foot fetish". Prevalece a tabela da seção 8.
 
 ### Texto original das pendências
 
@@ -145,7 +147,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_teasing_anticipation` | MC | Teasing & anticipation | Provocação e expectativa (Teasing & anticipation) | Provocación y expectativa (Teasing & anticipation) | Alterado |
 | `item_edging` | MC | Edging (Orgasm delay) | Controle pré-clímax (Edging) | Control preclímax (Edging) | Alterado |
 | `item_pace_control` | MC | Pace & intensity control | Controle de ritmo e intensidade (Pace & intensity control) | Control de ritmo e intensidad (Pace & intensity control) | Alterado |
-| `item_dirty_talk` | MC | Dirty talk / Erotic communication | Conversa erótica (Dirty talk) | Charla erótica (Dirty talk) | Alterado |
+| `item_dirty_talk` | MC | Dirty talk / Erotic communication | Conversa erótica (Dirty talk / Erotic communication) | Charla erótica (Dirty talk / Erotic communication) | Alterado |
 | `item_cuffs_light` | MC | Cuffs & light restraint | Algemas e contenção leve (Cuffs & light restraint) | Esposas y contención suave (Cuffs & light restraint) | Alterado |
 | `item_rope_shibari` | MC | Rope bondage (Shibari / Kinbaku) | Bondage com cordas, Shibari / Kinbaku (Rope bondage) | Bondage con cuerdas, Shibari / Kinbaku (Rope bondage) | Alterado |
 | `item_blindfold` | MC | Blindfold | Venda nos olhos (Blindfold) | Antifaz o venda en los ojos (Blindfold) | Alterado |
@@ -166,7 +168,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_scratching` | MC | Scratching | Arranhões (Scratching) | Arañazos (Scratching) | Alterado |
 | `item_biting` | MC | Biting | Mordidas (Biting) | Mordiscos (Biting) | Alterado |
 | `item_electro_stimulation` | MC | Electro-stimulation (E-stim) | Eletroestimulação (Electro-stimulation, E-stim) | Electroestimulación (Electro-stimulation, E-stim) | Alterado |
-| `item_play_piercing` | MC | Needles / Play piercing | Perfuração com agulhas (Play piercing) | Perforación con agujas (Play piercing) | Alterado |
+| `item_play_piercing` | MC | Needles / Play piercing | Perfuração com agulhas (Needles / Play piercing) | Perforación con agujas (Needles / Play piercing) | Alterado |
 | `item_ds_dynamic` | MC | D/s dynamic (Scene or 24/7) | Dinâmica D/s, cena ou 24/7 (D/s dynamic) | Dinámica D/s, escena o 24/7 (D/s dynamic) | Alterado |
 | `item_domestic_servitude` | MC | Domestic servitude | Serviço doméstico (Domestic servitude) | Servicio doméstico (Domestic servitude) | Alterado |
 | `item_pet_play` | MC | Pet play | Pet play | Pet play | Mantido |
@@ -183,7 +185,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_breathplay_choking` | MC | Breathplay / Choking | Controle de respiração (Breathplay / Choking) | Control de respiración (Breathplay / Choking) | Mantido |
 | `item_fear_play` | MC | Fear play | Fear play | Fear play | Mantido |
 | `item_cnc_roleplay` | MC | Consensual Non-Con (CNC) | Não consentimento consensual (Consensual Non-Con, CNC) | No consentimiento consensual (Consensual Non-Con, CNC) | Alterado |
-| `item_blood_cutting` | MC | Bloodplay & cutting | Sangue e cortes (Bloodplay) | Sangre y cortes (Bloodplay) | Alterado |
+| `item_blood_cutting` | MC | Bloodplay & cutting | Sangue e cortes (Bloodplay & cutting) | Sangre y cortes (Bloodplay & cutting) | Alterado |
 | `item_kissing` | C | Kissing on the mouth | Beijo na boca (Kissing on the mouth) | Besos en la boca (Kissing on the mouth) | Alterado |
 | `item_body_kissing_licking` | C | Kissing and licking the body | Beijos e lambidas pelo corpo (Kissing and licking the body) | Besos y lamidas por el cuerpo (Kissing and licking the body) | Alterado |
 | `item_stripping` | C | Striptease and erotic dance | Striptease e dança erótica (Striptease and erotic dance) | Striptease y baile erótico (Striptease and erotic dance) | Alterado |
@@ -225,9 +227,9 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_rp_paid_lent` | C | Prostitution / being lent out (roleplay) | Prostituição / ser cedido(a), encenado (Prostitution / being lent out) | Prostitución / que te cedan, escenificado (Prostitution / being lent out) | Alterado |
 | `item_rp_ritual` | C | Initiation / ritual | Iniciação / ritual (Initiation / ritual) | Iniciación / ritual (Initiation / ritual) | Alterado |
 | `item_rp_living_doll` | C | Living doll | Boneca viva (Living doll) | Muñeca viviente (Living doll) | Alterado |
-| `item_rp_breeding` | C | Breeding fantasy | Fantasia de engravidar (Breeding) | Fantasía de embarazo (Breeding) | Alterado |
+| `item_rp_breeding` | C | Breeding | Gozar dentro (Breeding) | Eyacular dentro (Breeding) | Alterado |
 | `item_rp_free_use` | C | Free use | Free use | Free use | Mantido |
-| `item_rp_age_play` | C | Ageplay / regression between adults | Regressão de idade entre adultos (Ageplay) | Regresión de edad entre adultos (Ageplay) | Alterado |
+| `item_rp_age_play` | C | Ageplay / regression between adults | Regressão de idade entre adultos (Ageplay / regression between adults) | Regresión de edad entre adultos (Ageplay / regression between adults) | Alterado |
 | `item_rp_raceplay` | C | Raceplay | Raceplay | Raceplay | Mantido |
 | `item_begging` | C | Begging | Implorar (Begging) | Suplicar (Begging) | Alterado |
 | `item_protocols_rules` | C | Protocols and rules | Protocolos e regras (Protocols and rules) | Protocolos y reglas (Protocols and rules) | Alterado |
@@ -248,7 +250,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_cum_play` | C | Cum play | Jogos com sêmen (Cum play) | Juegos con semen (Cum play) | Alterado |
 | `item_spit_saliva` | C | Spit / saliva | Saliva / cuspir (Spit / saliva) | Saliva / escupir (Spit / saliva) | Alterado |
 | `item_sweat_scent` | C | Sweat and scent | Suor e cheiros (Sweat and scent) | Sudor y olores (Sweat and scent) | Alterado |
-| `item_vaginal_fluids` | C | Vaginal fluids / squirting | Lubrificação vaginal / squirt (Vaginal fluids / squirting) | Fluidos vaginales / squirt (Vaginal fluids / squirting) | Alterado |
+| `item_vaginal_fluids` | C | Vaginal fluids / squirting | Fluidos vaginais / squirt (Vaginal fluids / squirting) | Fluidos vaginales / squirt (Vaginal fluids / squirting) | Alterado |
 | `item_watersports` | C | Watersports (urine) | Chuva dourada / urina (Watersports) | Lluvia dorada / orina (Watersports) | Alterado |
 | `item_lactation` | C | Lactation | Lactação (Lactation) | Lactancia (Lactation) | Alterado |
 | `item_menstruation` | C | Menstruation | Menstruação (Menstruation) | Menstruación (Menstruation) | Alterado |
@@ -257,10 +259,10 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_threesome` | C | Threesome | Trio ou ménage (Threesome) | Trío (Threesome) | Alterado |
 | `item_exhibitionism` | C | Exhibitionism | Exibicionismo (Exhibitionism) | Exhibicionismo (Exhibitionism) | Alterado |
 | `item_voyeurism` | C | Voyeurism | Voyeurismo (Voyeurism) | Voyeurismo (Voyeurism) | Alterado |
-| `item_cuckold_scenes` | C | Cuckold / cuckquean scenes | Parceiro(a) com outra pessoa (Cuckold / cuckquean) | Tu pareja con otra persona (Cuckold / cuckquean) | Alterado |
+| `item_cuckold_scenes` | C | Cuckold / cuckquean scenes | Parceiro(a) com outra pessoa (Cuckold / cuckquean scenes) | Tu pareja con otra persona (Cuckold / cuckquean scenes) | Alterado |
 | `item_orgy` | C | Orgy / group sex | Orgia / sexo em grupo (Orgy / group sex) | Orgía / sexo en grupo (Orgy / group sex) | Alterado |
 | `item_gangbang` | C | Gang bang | Gang bang | Gang bang | Mantido |
-| `item_glory_hole_anonymity` | C | Glory hole / unseen partner | Alguém que você não vê (Glory hole) | Alguien a quien no ves (Glory hole) | Alterado |
+| `item_glory_hole_anonymity` | C | Glory hole / unseen partner | Alguém que você não vê (Glory hole / unseen partner) | Alguien a quien no ves (Glory hole / unseen partner) | Alterado |
 | `item_bukkake` | C | Bukkake | Bukkake | Bukkake | Mantido |
 | `item_whip` | C | Whip | Chicote (Whip) | Látigo (Whip) | Alterado |
 | `item_body_slapping` | C | Body slapping | Tapas no corpo (Body slapping) | Palmadas en el cuerpo (Body slapping) | Alterado |
@@ -269,7 +271,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_bastinado` | C | Foot whipping | Bastinado (Foot whipping) | Bastinado (Foot whipping) | Alterado |
 | `item_trampling` | C | Trampling | Pisoteio (Trampling) | Pisoteo (Trampling) | Alterado |
 | `item_wrestling` | C | Consensual wrestling | Luta livre consensual (Consensual wrestling) | Lucha consensuada (Consensual wrestling) | Alterado |
-| `item_fire_play` | C | Fire play / burns | Fogo e queimaduras (Fire play) | Fuego y quemaduras (Fire play) | Alterado |
+| `item_fire_play` | C | Fire play / burns | Fogo e queimaduras (Fire play / burns) | Fuego y quemaduras (Fire play / burns) | Alterado |
 | `item_sounding` | C | Urethral sounding | Sondagem uretral (Urethral sounding) | Sondaje uretral (Urethral sounding) | Alterado |
 | `item_water_play` | C | Water play | Jogo com água (Water play) | Juego con agua (Water play) | Alterado |
 | `item_permanent_marks` | C | Permanent marks | Marcas permanentes (Permanent marks) | Marcas permanentes (Permanent marks) | Alterado |
@@ -290,7 +292,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_knife_play` | C | Knife and claw play (no cutting) | Facas e garras sem corte (Knife and claw play) | Cuchillos y garras sin corte (Knife and claw play) | Alterado |
 | `item_stretching` | C | Stretching | Dilatação (Stretching) | Dilatación (Stretching) | Alterado |
 | `item_enemas` | C | Enemas | Enemas | Enemas | Mantido |
-| `item_foot_fetish` | C | Feet (foot fetish) | Pés, podolatria (Foot fetish) | Pies, podolatría (Foot fetish) | Alterado |
+| `item_foot_fetish` | C | Foot fetish | Pés, podolatria (Foot fetish) | Pies, podolatría (Foot fetish) | Alterado |
 | `item_shoes_boots_gloves` | C | Shoes, boots and gloves | Sapatos, botas e luvas (Shoes, boots and gloves) | Zapatos, botas y guantes (Shoes, boots and gloves) | Alterado |
 | `item_corsets` | C | Corsets | Espartilhos (Corsets) | Corsés (Corsets) | Alterado |
 | `item_formal_clothing` | C | Formal clothing | Roupa social / formal (Formal clothing) | Ropa formal (Formal clothing) | Alterado |

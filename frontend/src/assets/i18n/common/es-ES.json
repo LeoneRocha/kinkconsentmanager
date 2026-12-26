@@ -189,9 +189,9 @@
   "scales": {
     "hard_limit": "Límite Rígido (No)",
     "soft_limit": "Límite Flexible (Con reservas)",
-    "curious": "Curiosidad / Tal vez",
+    "curious": "Interés / Curiosidad",
     "enjoy": "Me gusta / Apreciado",
     "favorite": "Favorito",
-    "not_applicable": "No aplica"
+    "not_applicable": "No aplica / No responder"
   }
 }

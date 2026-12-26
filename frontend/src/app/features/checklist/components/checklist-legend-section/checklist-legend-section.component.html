@@ -29,5 +29,8 @@
     [hidden]="!expanded()"
   >
     <app-legend-bar [scales]="scales()" [scaleLabels]="scaleLabels()" />
+    @if (labels().curiousHint; as hint) {
+      <p class="checklist-legend-section__hint">{{ hint }}</p>
+    }
   </div>
 </section>

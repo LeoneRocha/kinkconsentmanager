@@ -7,6 +7,8 @@ export interface ChecklistLegendSectionLabels {
   readonly title: string;
   readonly showLabel: string;
   readonly hideLabel: string;
+  /** Explica o nível "Interesse / Curiosidade"; sem texto, a nota não aparece. */
+  readonly curiousHint?: string;
 }
 
 export const DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS: ChecklistLegendSectionLabels = {

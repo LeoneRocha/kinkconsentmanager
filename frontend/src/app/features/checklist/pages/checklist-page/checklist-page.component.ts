@@ -307,6 +307,7 @@ export class ChecklistPageComponent implements OnInit {
       title: this.i18n.translateUi('legendTitle'),
       showLabel: this.translateWithFallback('legendShow', 'Expandir legenda'),
       hideLabel: this.translateWithFallback('legendHide', 'Ocultar legenda'),
+      curiousHint: this.translateWithFallback('legendCuriousHint', ''),
     };
   });
 

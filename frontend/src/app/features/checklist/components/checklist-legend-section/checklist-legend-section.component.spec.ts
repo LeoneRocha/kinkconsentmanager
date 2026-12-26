@@ -87,4 +87,32 @@ describe('ChecklistLegendSectionComponent', () => {
     expect(body.hidden).toBe(initiallyHidden);
     expect(toggle.getAttribute('aria-expanded')).toBe(String(!initiallyHidden));
   });
+
+  // Cenário: a página informa a explicação do nível "Interesse / Curiosidade".
+  it('should show the curious level hint when it is provided', async () => {
+    // Arrange
+    const labels = {
+      title: 'Legend',
+      showLabel: 'Show',
+      hideLabel: 'Hide',
+      curiousHint: 'Not a yes',
+    };
+
+    // Act
+    fixture.componentRef.setInput('labels', labels);
+    await fixture.whenStable();
+
+    // Assert
+    const hint = hostEl.querySelector('.checklist-legend-section__hint');
+    expect(hint?.textContent).toBe('Not a yes');
+  });
+
+  // Cenário: sem explicação, a legenda não deixa um parágrafo vazio.
+  it('should not render the hint when it is missing', () => {
+    // Act
+    const hint = hostEl.querySelector('.checklist-legend-section__hint');
+
+    // Assert
+    expect(hint).toBeNull();
+  });
 });

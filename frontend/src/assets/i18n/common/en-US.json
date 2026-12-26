@@ -189,9 +189,9 @@
   "scales": {
     "hard_limit": "Hard Limit (No)",
     "soft_limit": "Soft Limit (With caveats)",
-    "curious": "Curious / Maybe",
+    "curious": "Interested / Curious",
     "enjoy": "Enjoy / Like",
     "favorite": "Favorite",
-    "not_applicable": "Not Applicable (N/A)"
+    "not_applicable": "N/A / Prefer not to answer"
   }
 }
