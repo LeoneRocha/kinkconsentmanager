@@ -154,9 +154,20 @@ export function selectAgent(id, focus) {
   if (window.MonitorScene) window.MonitorScene.markSelected(id);
 }
 
+export function syncMonitorButton() {
+  const btn = document.getElementById("btnToggleMonitor");
+  if (!btn) return;
+  btn.textContent = state.monitoringStopped ? "Retomar monitoramento" : "Parar monitoramento";
+  btn.setAttribute("aria-pressed", String(state.monitoringStopped));
+  btn.classList.toggle("active", state.monitoringStopped);
+}
+
 export function updateLive() {
   els.liveState.classList.remove("paused", "demo", "error");
-  if (state.demo) {
+  if (state.monitoringStopped) {
+    els.liveState.classList.add("paused");
+    els.liveText.textContent = "Monitoramento parado";
+  } else if (state.demo) {
     els.liveState.classList.add("demo");
     els.liveText.textContent = "Demo ao vivo";
   } else if (state.intervalMs === 0) {
@@ -167,6 +178,7 @@ export function updateLive() {
   } else {
     els.liveText.textContent = "Ao vivo · " + state.source;
   }
+  syncMonitorButton();
 }
 
 export function setDemoButtons(on) {

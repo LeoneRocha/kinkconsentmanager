@@ -211,6 +211,7 @@ export class ContactPageComponent implements HasUnsavedContactDraft {
   private readonly subjectInputRef = viewChild<ElementRef<HTMLInputElement>>('subjectInput');
   private readonly emailInputRef = viewChild<ElementRef<HTMLInputElement>>('replyEmailInput');
   private readonly identityInputRef = viewChild<ElementRef<HTMLInputElement>>('identityInput');
+  private readonly categorySelectRef = viewChild(ContactCategorySelectComponent);
 
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
   protected readonly supportEmail = environment.supportEmail;
@@ -279,7 +280,7 @@ export class ContactPageComponent implements HasUnsavedContactDraft {
 
   readonly authenticatedLogin = computed<string | null>(() => {
     const login = this.authService.user()?.login?.trim();
-    return login ? login : null;
+    return login || null;
   });
 
   readonly selectedCategory = signal<ContactSupportCategory | null>(null);
@@ -754,10 +755,7 @@ export class ContactPageComponent implements HasUnsavedContactDraft {
 
   private focusFirstInvalidField(): void {
     if (this.form.controls.category.invalid) {
-      const firstRadio = document.querySelector<HTMLButtonElement>(
-        'app-contact-category-select button[role="radio"]',
-      );
-      firstRadio?.focus();
+      this.categorySelectRef()?.focus();
       return;
     }
     if (this.form.controls.subject.invalid) {

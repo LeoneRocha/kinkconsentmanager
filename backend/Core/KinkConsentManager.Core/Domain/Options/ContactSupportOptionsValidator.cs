@@ -13,6 +13,26 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         var failures = new List<string>();
         var section = ContactSupportOptions.SectionName;
 
+        ValidateTexts(section, options, failures);
+        ValidateChallenge(section, options, failures);
+        ValidateDuplicateControl(section, options, failures);
+        ValidateDispatch(section, options, failures);
+        ValidateHourlyLimits(section, options, failures);
+
+        if (options.Images is null)
+        {
+            failures.Add($"{section}:Images must not be null.");
+        }
+        else
+        {
+            ValidateImages(section, options.Images, failures);
+        }
+
+        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+    }
+
+    private static void ValidateTexts(string section, ContactSupportOptions options, List<string> failures)
+    {
         if (string.IsNullOrWhiteSpace(options.TemplateKey))
         {
             failures.Add($"{section}:TemplateKey must not be empty.");
@@ -27,7 +47,10 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         {
             failures.Add($"{section}:EmailCultureCode must not be empty.");
         }
+    }
 
+    private static void ValidateChallenge(string section, ContactSupportOptions options, List<string> failures)
+    {
         if (options.ChallengeMaxNumber <= 0)
         {
             failures.Add($"{section}:ChallengeMaxNumber must be greater than 0.");
@@ -42,7 +65,10 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         {
             failures.Add($"{section}:MinSubmitElapsedSeconds must be between 0 and ChallengeTtlSeconds.");
         }
+    }
 
+    private static void ValidateDuplicateControl(string section, ContactSupportOptions options, List<string> failures)
+    {
         if (options.DuplicateWindowSeconds < 1)
         {
             failures.Add($"{section}:DuplicateWindowSeconds must be at least 1.");
@@ -57,7 +83,10 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         {
             failures.Add($"{section}:MaxTrackedKeys must be at least 1.");
         }
+    }
 
+    private static void ValidateDispatch(string section, ContactSupportOptions options, List<string> failures)
+    {
         if (options.DispatchTimeoutSeconds is < 1 or > 60)
         {
             failures.Add($"{section}:DispatchTimeoutSeconds must be between 1 and 60.");
@@ -72,7 +101,10 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         {
             failures.Add($"{section}:DispatchRetryDelaySeconds must be 0 or greater.");
         }
+    }
 
+    private static void ValidateHourlyLimits(string section, ContactSupportOptions options, List<string> failures)
+    {
         if (options.OriginHourlyLimit < 1)
         {
             failures.Add($"{section}:OriginHourlyLimit must be at least 1.");
@@ -82,17 +114,6 @@ public sealed class ContactSupportOptionsValidator : IValidateOptions<ContactSup
         {
             failures.Add($"{section}:GlobalHourlyLimit must be at least 1.");
         }
-
-        if (options.Images is null)
-        {
-            failures.Add($"{section}:Images must not be null.");
-        }
-        else
-        {
-            ValidateImages(section, options.Images, failures);
-        }
-
-        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 
     private static void ValidateImages(string section, ContactImageOptions images, List<string> failures)

@@ -1,7 +1,4 @@
-export {
-  ContactCategorySelectComponent,
-  type ContactCategorySelectLayout,
-} from './contact-category-select.component';
+export { ContactCategorySelectComponent } from './contact-category-select.component';
 export {
   CONTACT_SUPPORT_CATEGORIES,
   type ContactSupportCategoryMeta,

@@ -1,65 +1,113 @@
-@if (layout() === 'select') {
-  <div class="contact-category-select contact-category-select--native">
-    <select
-      class="contact-category-select__native"
-      [disabled]="disabled()"
-      [value]="selectedCategory() ?? ''"
-      [attr.aria-labelledby]="groupLabelId() || null"
-      [attr.aria-label]="
-        groupLabelId() ? null : ('contactCategoryGroupAriaLabel' | schemaTranslate: 'ui')
-      "
-      [attr.aria-describedby]="errorId() || null"
-      [attr.aria-invalid]="errorId() ? 'true' : null"
-      [attr.aria-required]="required() ? 'true' : null"
-      (change)="onNativeSelectChange($event)"
-    >
-      <option value="">{{ 'contactCategoryPlaceholder' | schemaTranslate: 'ui' }}</option>
-      @for (item of availableCategories(); track item.value) {
-        <option [value]="item.value" [selected]="isSelected(item.value)">
-          {{ item.labelKey | schemaTranslate: 'ui' }}
-        </option>
-      }
-    </select>
-  </div>
-} @else {
-  <div
-    class="contact-category-select contact-category-select__grid"
-    role="radiogroup"
-    [attr.aria-labelledby]="groupLabelId() || null"
-    [attr.aria-label]="
-      groupLabelId() ? null : ('contactCategoryGroupAriaLabel' | schemaTranslate: 'ui')
-    "
+<div class="contact-category-select">
+  @if (!groupLabelId()) {
+    <span [id]="fallbackLabelId" hidden>
+      {{ 'contactCategoryGroupAriaLabel' | schemaTranslate: 'ui' }}
+    </span>
+  }
+
+  <button
+    #trigger
+    type="button"
+    role="combobox"
+    class="contact-category-select__trigger"
+    aria-haspopup="listbox"
+    [disabled]="disabled()"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-controls]="isOpen() ? listboxId : null"
+    [attr.aria-labelledby]="(groupLabelId() || fallbackLabelId) + ' ' + valueId"
     [attr.aria-describedby]="errorId() || null"
     [attr.aria-invalid]="errorId() ? 'true' : null"
     [attr.aria-required]="required() ? 'true' : null"
-    [attr.aria-disabled]="disabled() ? 'true' : null"
+    (click)="onTriggerClick()"
+    (keydown)="onTriggerKeydown($event)"
   >
-    @for (item of availableCategories(); track item.value; let idx = $index) {
-      <button
-        #categoryBtn
-        type="button"
-        role="radio"
-        class="contact-category-select__card"
-        [class.contact-category-select__card--selected]="isSelected(item.value)"
-        [disabled]="disabled()"
-        [attr.data-category]="item.value"
-        [attr.aria-checked]="isSelected(item.value)"
-        [attr.tabindex]="focusableCategory() === item.value ? 0 : -1"
-        (click)="onSelect(item.value)"
-        (keydown)="onKeydown($event, idx)"
+    @if (selectedMeta(); as selected) {
+      <app-icon [icon]="selected.icon" size="sm" [fixedWidth]="true" aria-hidden="true" />
+      <span [id]="valueId" class="contact-category-select__value">
+        {{ selected.labelKey | schemaTranslate: 'ui' }}
+      </span>
+    } @else {
+      <span
+        [id]="valueId"
+        class="contact-category-select__value contact-category-select__value--placeholder"
       >
-        <span class="contact-category-select__icon-wrap" aria-hidden="true">
-          <app-icon [icon]="item.icon" size="md" [fixedWidth]="true" />
-        </span>
-        <span class="contact-category-select__content">
-          <span class="contact-category-select__label">
-            {{ item.labelKey | schemaTranslate: 'ui' }}
-          </span>
-          <span class="contact-category-select__desc">
-            {{ item.descriptionKey | schemaTranslate: 'ui' }}
-          </span>
-        </span>
-      </button>
+        {{ 'contactCategoryPlaceholder' | schemaTranslate: 'ui' }}
+      </span>
     }
-  </div>
-}
+    <span class="contact-category-select__chevron" aria-hidden="true">
+      <app-icon [icon]="icons.chevron" size="xs" [fixedWidth]="true" />
+    </span>
+  </button>
+
+  @if (isOpen()) {
+    <div
+      #panel
+      class="contact-category-select__panel"
+      tabindex="-1"
+      (keydown)="onPanelKeydown($event)"
+    >
+      <input
+        #searchInput
+        type="text"
+        role="combobox"
+        class="contact-category-select__search"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="done"
+        [value]="query()"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="activeOptionId()"
+        [attr.aria-label]="'contactCategorySearchLabel' | schemaTranslate: 'ui'"
+        [attr.placeholder]="'contactCategorySearchLabel' | schemaTranslate: 'ui'"
+        (input)="onSearchInput($event)"
+      />
+
+      <p class="contact-category-select__empty" role="status">
+        @if (filteredCategories().length === 0) {
+          {{ 'contactCategoryNoResults' | schemaTranslate: 'ui' }}
+        }
+      </p>
+
+      <ul
+        class="contact-category-select__list"
+        role="listbox"
+        tabindex="-1"
+        [id]="listboxId"
+        [attr.aria-label]="'contactCategoryGroupLabel' | schemaTranslate: 'ui'"
+      >
+        @for (item of filteredCategories(); track item.value; let idx = $index) {
+          <li
+            role="option"
+            class="contact-category-select__option"
+            [id]="optionId(item.value)"
+            [class.contact-category-select__option--active]="activeIndex() === idx"
+            [class.contact-category-select__option--selected]="selectedCategory() === item.value"
+            [attr.data-category]="item.value"
+            [attr.aria-selected]="selectedCategory() === item.value"
+            (click)="choose(item.value)"
+          >
+            <span class="contact-category-select__icon-wrap" aria-hidden="true">
+              <app-icon [icon]="item.icon" size="md" [fixedWidth]="true" />
+            </span>
+            <span class="contact-category-select__content">
+              <span class="contact-category-select__label">
+                {{ item.labelKey | schemaTranslate: 'ui' }}
+              </span>
+              <span class="contact-category-select__desc">
+                {{ item.descriptionKey | schemaTranslate: 'ui' }}
+              </span>
+            </span>
+            <span class="contact-category-select__check" aria-hidden="true">
+              @if (selectedCategory() === item.value) {
+                <app-icon [icon]="icons.check" size="sm" [fixedWidth]="true" />
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>

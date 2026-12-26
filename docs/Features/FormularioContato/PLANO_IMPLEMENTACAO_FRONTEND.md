@@ -66,15 +66,16 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 | Membro | Tipo | Padrão |
 |---|---|---|
 | `selectedCategory` | `input<ContactSupportCategory \| null>` | `null` |
-| `layout` | `input<'grid' \| 'select'>` | `'grid'` |
 | `excludedCategories` | `input<readonly ContactSupportCategory[]>` | `[]` |
 | `disabled` | `input<boolean>` | `false` |
 | `errorId` | `input<string \| null>` | `null` |
+| `groupLabelId` | `input<string \| null>` | `null` |
+| `required` | `input<boolean>` | `false` |
 | `categoryChange` | `output<ContactSupportCategory>` | |
+| `focus()` | método público (foca o campo) | |
 
 - Enum e catálogo em `contact-support-category.enum.ts` e `contact-support-category.catalog.ts`, com chave de texto, descrição e ícone do `app-icon`.
-- Teclado: um único `tabindex="0"`; setas circulam; `Home` e `End` vão às pontas.
-- Avaliar antes o `radiogroup` de `scale-selector`, para seguir o mesmo comportamento.
+- Campo fechado abre um painel com busca (ARIA `combobox` + `listbox`). Abre com `Enter`, `Espaço` ou setas; na busca, setas circulam sem escolher, `Home` e `End` ficam com o cursor do texto, `Enter` escolhe e `Esc` ou `Tab` fecham.
 
 **i18n**
 - Criar `src/assets/i18n/pages/contact/{pt-BR,en-US,es-ES}.json`.
@@ -197,7 +198,7 @@ Regras na seção 5.6 do Levantamento.
 
 | Spec | Casos principais |
 |---|---|
-| Categoria | 10 opções, clique, setas, `Home`/`End`, exclusão, desabilitado, nenhuma marcada |
+| Categoria | Abrir e fechar, 10 opções, clique, teclado, busca com e sem acento e sem resultado, exclusão, desabilitado, ARIA |
 | Editor | **`usageStatistics: false`**, plugin UML sem renderizador, imagem ligada e desligada, tipo falso, limite, colagem com imagem externa, `revokeObjectURL`, falha aciona `textarea`, destruição durante o carregamento |
 | Configuração | Imagem permitida no JSON padrão, JSON conforme o schema, valor inválido falha, variável de ambiente sobrescreve |
 | `solvePow` | Encontra, não encontra e cancela |

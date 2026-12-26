@@ -93,11 +93,16 @@
       }
 
       <div class="contact-page__field">
-        <label id="contact-category-label" class="contact-page__label">
+        <label
+          id="contact-category-label"
+          class="contact-page__label"
+          (click)="categorySelect.focus()"
+        >
           {{ 'contactCategoryGroupLabel' | schemaTranslate: 'ui' }}
           <span class="contact-page__required-mark" aria-hidden="true">*</span>
         </label>
         <app-contact-category-select
+          #categorySelect
           [selectedCategory]="selectedCategory()"
           [disabled]="isFormDisabled()"
           [required]="true"

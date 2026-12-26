@@ -107,7 +107,7 @@ describe('ContactApiService', () => {
     const req = httpMock.expectOne(`${API}/api/v1/contact`);
 
     expect(req.request.method).toBe('POST');
-    expect(req.request.body instanceof FormData).toBe(true);
+    expect(req.request.body).toBeInstanceOf(FormData);
     expect(req.request.headers.has('Content-Type')).toBe(false);
     expect(req.request.headers.get('Accept-Language')).toBe('pt-BR');
     expect(req.request.context.get(SKIP_GLOBAL_RESILIENCE_HANDLING)).toBe(true);

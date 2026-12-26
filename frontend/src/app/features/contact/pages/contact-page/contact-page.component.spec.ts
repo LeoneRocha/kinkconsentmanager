@@ -153,6 +153,42 @@ describe('ContactPageComponent', () => {
     jest.restoreAllMocks();
   });
 
+  it('should focus the reason field first when it is invalid', async () => {
+    // Cenário: envio com o formulário vazio.
+    // Objetivo: foco no campo do motivo, que mostra o erro, sem POST.
+    // Arrange
+    document.body.appendChild(fixture.nativeElement);
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await component.onSubmit();
+    await fixture.whenStable();
+
+    // Assert
+    const field = hostEl.querySelector('app-contact-category-select button[role="combobox"]');
+    expect(document.activeElement).toBe(field);
+    expect(field?.getAttribute('aria-invalid')).toBe('true');
+    expect(field?.getAttribute('aria-describedby')).toBe('contact-category-error');
+    expect(contactApiMock.submit).not.toHaveBeenCalled();
+    fixture.nativeElement.remove();
+  });
+
+  it('should focus the reason field when its label is clicked', () => {
+    // Cenário: clique no rótulo do motivo.
+    // Objetivo: levar o foco ao campo.
+    // Arrange
+    document.body.appendChild(fixture.nativeElement);
+
+    // Act
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLElement>('#contact-category-label')!
+      .click();
+
+    // Assert
+    expect(document.activeElement?.getAttribute('role')).toBe('combobox');
+    fixture.nativeElement.remove();
+  });
+
   function fillValidForm(): void {
     component['onCategoryChange'](ContactSupportCategory.Suggestion);
     component.form.controls.subject.setValue('New shortcut idea');

@@ -292,6 +292,39 @@ describe('RichTextEditorComponent', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:http://localhost/mock-2');
   });
 
+  it('should rewrite and remove only the markdown of the edited image', async () => {
+    // Cenário: imagem anexada por item de clipboard (sem lista de arquivos) tem o texto alternativo editado e é removida.
+    // Objetivo: reescrever e apagar só a referência dela, escapando a URL, sem tocar no restante do texto.
+    component.valueChange.subscribe((next) => fixture.componentRef.setInput('value', next));
+    fixture.componentRef.setInput('images', ENABLED_IMAGES);
+    fixture.componentRef.setInput('value', 'intro');
+    await fixture.whenStable();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const textarea = hostEl.querySelector<HTMLTextAreaElement>('textarea')!;
+    textarea.setSelectionRange(5, 5);
+    const file = new File(['1'], 'one.png', { type: 'image/png' });
+    const event = createFakeClipboardEvent({ files: [file] });
+    Object.defineProperty(event.clipboardData, 'files', { value: [] });
+
+    textarea.dispatchEvent(event);
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    const altInput = hostEl.querySelector<HTMLInputElement>('.rich-text-editor__alt-input')!;
+    altInput.value = 'novo ]texto';
+    altInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(component.value()).toBe('intro\n![novo texto](blob:http://localhost/mock-1)');
+
+    hostEl.querySelector<HTMLButtonElement>('.rich-text-editor__remove-btn')!.click();
+    await fixture.whenStable();
+
+    expect(component.value()).toBe('intro');
+  });
+
   it('should forward invalid_type and too_large rejections from the image processor', async () => {
     // Cenário: processador recusa arquivo disfarçado (invalid_type) e arquivo grande (too_large).
     // Objetivo: emitir imageRejected correspondente sem criar blob URL.

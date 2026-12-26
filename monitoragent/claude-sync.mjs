@@ -554,7 +554,9 @@ if (isMain) {
   } else {
     const r = syncOnce({ force: process.argv.includes("--force") });
     const counts = {};
-    for (const a of [...r.data.agents, ...r.data.subagents]) counts[a.status] = (counts[a.status] || 0) + 1;
-    console.log("Sessão " + r.sessionId + " · " + r.definitions.length + " agentes predefinidos · " + r.data.subagents.length + " extras · " + JSON.stringify(counts) + (r.changed ? " · JSON atualizado" : " · sem mudanças"));
+    // O JSON gravado pode não ter a lista de extras.
+    const extras = r.data?.subagents ?? [];
+    for (const a of [...(r.data?.agents ?? []), ...extras]) counts[a.status] = (counts[a.status] || 0) + 1;
+    console.log("Sessão " + r.sessionId + " · " + r.definitions.length + " agentes predefinidos · " + extras.length + " extras · " + JSON.stringify(counts) + (r.changed ? " · JSON atualizado" : " · sem mudanças"));
   }
 }

@@ -174,11 +174,7 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
                 _notificationClient,
                 _retryPolicy,
                 _logger,
-                templateKey,
-                purpose,
-                email,
-                variables,
-                cultureCode,
+                new NotificationDispatchRequest(templateKey, purpose, email, variables, cultureCode),
                 cancellationToken);
 
             if (!response.Success)

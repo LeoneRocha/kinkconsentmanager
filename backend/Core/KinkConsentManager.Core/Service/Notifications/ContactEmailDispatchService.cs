@@ -100,11 +100,7 @@ public sealed class ContactEmailDispatchService : IContactEmailDispatchService
                 _notificationClient,
                 _retryPolicy,
                 _logger,
-                _options.TemplateKey,
-                DispatchPurpose,
-                recipient,
-                variables,
-                cultureCode,
+                new NotificationDispatchRequest(_options.TemplateKey, DispatchPurpose, recipient, variables, cultureCode),
                 budgetCts.Token);
 
             if (response.Success)

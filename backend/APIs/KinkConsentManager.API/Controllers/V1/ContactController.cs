@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using KinkConsentManager.Core.Domain.DTOs.Contact;
@@ -75,62 +76,15 @@ public sealed class ContactController : BaseApiController
         [FromForm(Name = "images")] List<IFormFile>? images,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(payloadJson))
+        if (!TryParsePayload(payloadJson, out var requestDto, out var payloadError))
         {
-            return BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
+            return payloadError;
         }
 
-        if (System.Text.Encoding.UTF8.GetByteCount(payloadJson) > MaxPayloadJsonBytes)
+        var (rawImages, imagesError) = await ReadImagesAsync(images, cancellationToken);
+        if (imagesError is not null)
         {
-            return BadRequestPayload(ContactMessageKeys.PayloadTooLarge, ContactErrorCodes.PayloadTooLarge, "The message is too large to send.", StatusCodes.Status413PayloadTooLarge);
-        }
-
-        ContactSubmissionRequestDto? requestDto;
-        try
-        {
-            requestDto = JsonSerializer.Deserialize<ContactSubmissionRequestDto>(
-                payloadJson,
-                _jsonOptions.Value.JsonSerializerOptions);
-        }
-        catch (JsonException)
-        {
-            return BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
-        }
-
-        if (requestDto is null)
-        {
-            return BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
-        }
-
-        var rawImages = new List<ContactRawImage>();
-        if (images is { Count: > 0 })
-        {
-            if (!_contactOptions.Value.Images.Enabled)
-            {
-                return BadRequestPayload(ContactMessageKeys.ImagesDisabled, ContactErrorCodes.ImagesDisabled, "Image attachments are currently disabled.");
-            }
-
-            var maxTotalBytes = _contactOptions.Value.Images.MaxTotalBytes;
-            long readBytes = 0;
-
-            for (var i = 0; i < images.Count; i++)
-            {
-                var file = images[i];
-                if (file is null || file.Length == 0)
-                {
-                    return BadRequestPayload(ContactMessageKeys.ImageInvalid, ContactErrorCodes.ImageInvalid, "One of the attached images is invalid or does not match the references in the message.");
-                }
-
-                readBytes += file.Length;
-                if (readBytes > maxTotalBytes)
-                {
-                    return BadRequestPayload(ContactMessageKeys.ImageLimit, ContactErrorCodes.ImageLimit, "You exceeded the maximum number or total size of attached images.");
-                }
-
-                await using var memoryStream = new MemoryStream((int)Math.Min(file.Length, maxTotalBytes + 1));
-                await file.CopyToAsync(memoryStream, cancellationToken);
-                rawImages.Add(new ContactRawImage(i + 1, string.Empty, memoryStream.ToArray()));
-            }
+            return imagesError;
         }
 
         var senderCulture = CultureInfo.CurrentUICulture.Name;
@@ -146,13 +100,99 @@ public sealed class ContactController : BaseApiController
                 senderCulture),
             cancellationToken);
 
+        ApplyRetryAfterHeader(response);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
+    private bool TryParsePayload(
+        string? payloadJson,
+        [NotNullWhen(true)] out ContactSubmissionRequestDto? requestDto,
+        [NotNullWhen(false)] out ObjectResult? error)
+    {
+        requestDto = null;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(payloadJson))
+        {
+            error = BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
+            return false;
+        }
+
+        if (System.Text.Encoding.UTF8.GetByteCount(payloadJson) > MaxPayloadJsonBytes)
+        {
+            error = BadRequestPayload(ContactMessageKeys.PayloadTooLarge, ContactErrorCodes.PayloadTooLarge, "The message is too large to send.", StatusCodes.Status413PayloadTooLarge);
+            return false;
+        }
+
+        try
+        {
+            requestDto = JsonSerializer.Deserialize<ContactSubmissionRequestDto>(
+                payloadJson,
+                _jsonOptions.Value.JsonSerializerOptions);
+        }
+        catch (JsonException)
+        {
+            error = BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
+            return false;
+        }
+
+        if (requestDto is null)
+        {
+            error = BadRequestPayload(ContactMessageKeys.PayloadInvalid, ContactErrorCodes.PayloadInvalid, "The submitted form data is invalid.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task<(List<ContactRawImage> Images, ObjectResult? Error)> ReadImagesAsync(
+        List<IFormFile>? images,
+        CancellationToken cancellationToken)
+    {
+        var rawImages = new List<ContactRawImage>();
+        if (images is not { Count: > 0 })
+        {
+            return (rawImages, null);
+        }
+
+        if (!_contactOptions.Value.Images.Enabled)
+        {
+            return (rawImages, BadRequestPayload(ContactMessageKeys.ImagesDisabled, ContactErrorCodes.ImagesDisabled, "Image attachments are currently disabled."));
+        }
+
+        var maxTotalBytes = _contactOptions.Value.Images.MaxTotalBytes;
+        long readBytes = 0;
+
+        for (var i = 0; i < images.Count; i++)
+        {
+            var file = images[i];
+            if (file is null || file.Length == 0)
+            {
+                return (rawImages, BadRequestPayload(ContactMessageKeys.ImageInvalid, ContactErrorCodes.ImageInvalid, "One of the attached images is invalid or does not match the references in the message."));
+            }
+
+            readBytes += file.Length;
+            if (readBytes > maxTotalBytes)
+            {
+                return (rawImages, BadRequestPayload(ContactMessageKeys.ImageLimit, ContactErrorCodes.ImageLimit, "You exceeded the maximum number or total size of attached images."));
+            }
+
+            await using var memoryStream = new MemoryStream((int)Math.Min(file.Length, maxTotalBytes + 1));
+            await file.CopyToAsync(memoryStream, cancellationToken);
+            rawImages.Add(new ContactRawImage(i + 1, string.Empty, memoryStream.ToArray()));
+        }
+
+        return (rawImages, null);
+    }
+
+    private void ApplyRetryAfterHeader(ServiceResponse<ContactSubmissionResultDto> response)
+    {
         if (response.StatusCode == StatusCodes.Status429TooManyRequests &&
             response.Data?.RetryAfterSeconds is int retryAfter && retryAfter > 0)
         {
             Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
         }
-
-        return StatusCode(response.StatusCode, response);
     }
 
     private ObjectResult BadRequestPayload(

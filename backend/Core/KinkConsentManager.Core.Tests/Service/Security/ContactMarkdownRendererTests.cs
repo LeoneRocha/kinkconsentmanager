@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace KinkConsentManager.Core.Tests.Service.Security;
 
 [TestFixture]
-public sealed class ContactMarkdownRendererTests
+public sealed partial class ContactMarkdownRendererTests
 {
     private ContactMarkdownRenderer _sut = null!;
 
@@ -148,7 +148,7 @@ public sealed class ContactMarkdownRendererTests
 
         var html = _sut.Render(markdown, images);
 
-        Regex.Matches(html, "<img ").Count.Should().Be(1);
+        ImageTagRegex().Count(html).Should().Be(1);
         html.Length.Should().BeLessThan(10_000);
     }
 
@@ -174,7 +174,7 @@ public sealed class ContactMarkdownRendererTests
 
         var html = _sut.Render($"![a](kcm-image:1) {typed}", images);
 
-        Regex.Matches(html, "<img ").Count.Should().Be(1);
+        ImageTagRegex().Count(html).Should().Be(1);
         html.Should().Contain(typed);
     }
 
@@ -188,7 +188,7 @@ public sealed class ContactMarkdownRendererTests
 
         var html = _sut.Render(markdown, images);
 
-        Regex.IsMatch(html, "href=\"[^\"]*(<img|data:|KCMIMG)").Should().BeFalse();
+        LeakedHrefRegex().IsMatch(html).Should().BeFalse();
         html.Should().Contain("href=\"https://example.com/");
     }
 
@@ -216,7 +216,7 @@ public sealed class ContactMarkdownRendererTests
 
         var html = _sut.Render(markdown, images);
 
-        Regex.Matches(html, "<img ").Count.Should().Be(3);
+        ImageTagRegex().Count(html).Should().Be(3);
     }
 
     [Test]
@@ -231,6 +231,12 @@ public sealed class ContactMarkdownRendererTests
 
         act.Should().Throw<ContactHtmlTooLargeException>();
     }
+
+    [GeneratedRegex("<img ")]
+    private static partial Regex ImageTagRegex();
+
+    [GeneratedRegex("href=\"[^\"]*(<img|data:|KCMIMG)")]
+    private static partial Regex LeakedHrefRegex();
 
     private static Dictionary<int, ContactInlineImage> CreateImages(int count, int size) =>
         Enumerable.Range(1, count).ToDictionary(i => i, _ => new ContactInlineImage("image/png", new byte[size]));

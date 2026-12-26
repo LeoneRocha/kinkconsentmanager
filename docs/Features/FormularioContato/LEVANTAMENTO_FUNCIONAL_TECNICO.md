@@ -136,7 +136,7 @@ As três primeiras foram pedidas; as demais são propostas. Os textos finais pas
 
 ### 4.3 Componente
 
-`ContactCategorySelectComponent` em `shared/components/contact-category-select/`, sem serviços injetados. Usa `radiogroup` com uma única parada de Tab, setas para mover e selecionar, `Home` e `End`, e erro associado por `aria-describedby`. Interface no [Plano Frontend, FE-1](./PLANO_IMPLEMENTACAO_FRONTEND.md).
+`ContactCategorySelectComponent` em `shared/components/contact-category-select/`, sem estado de domínio. É um campo que abre uma lista com busca (ARIA `combobox` + `listbox`): a busca ignora acentos e maiúsculas e procura no título e na descrição do idioma atual. Setas movem a opção ativa sem escolher, `Enter` ou clique escolhe, e `Esc`, `Tab` ou clique fora fecham sem mudar a escolha. O erro é associado por `aria-describedby`. Interface no [Plano Frontend, FE-1](./PLANO_IMPLEMENTACAO_FRONTEND.md).
 
 ---
 

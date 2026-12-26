@@ -7,6 +7,14 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
 namespace KinkConsentManager.Core.Service.Notifications;
 
+/// <summary>Dados de um envio. Contém destinatário e variáveis: nunca registrar em log.</summary>
+internal sealed record NotificationDispatchRequest(
+    string TemplateKey,
+    string Purpose,
+    string RecipientEmail,
+    IReadOnlyDictionary<string, string?> Variables,
+    string? CultureCode);
+
 /// <summary>
 /// Núcleo interno compartilhado de despacho via <see cref="INotificationDispatchClient"/>,
 /// permitindo políticas de retry e timeout independentes entre e-mails de conta e contato.
@@ -18,23 +26,11 @@ internal static class NotificationDispatchExecutor
         INotificationDispatchClient client,
         AsyncRetryPolicy retryPolicy,
         IAppLogger logger,
-        string templateKey,
-        string purpose,
-        string recipientEmail,
-        IReadOnlyDictionary<string, string?> variables,
-        string? cultureCode,
+        NotificationDispatchRequest request,
         CancellationToken cancellationToken)
     {
         return await retryPolicy.ExecuteAsync(
-            ct => EnqueueWithTransientRetrySignalAsync(
-                client,
-                logger,
-                templateKey,
-                purpose,
-                recipientEmail,
-                variables,
-                cultureCode,
-                ct),
+            ct => EnqueueWithTransientRetrySignalAsync(client, logger, request, ct),
             cancellationToken);
     }
 
@@ -56,19 +52,15 @@ internal static class NotificationDispatchExecutor
     private static async Task<ServiceResponse<InboundNotificationDispatchResultDto>> EnqueueWithTransientRetrySignalAsync(
         INotificationDispatchClient client,
         IAppLogger logger,
-        string templateKey,
-        string purpose,
-        string recipientEmail,
-        IReadOnlyDictionary<string, string?> variables,
-        string? cultureCode,
+        NotificationDispatchRequest request,
         CancellationToken cancellationToken)
     {
         var response = await client.EnqueueEmailAsync(
-            templateKey,
-            recipientEmail,
-            variables,
+            request.TemplateKey,
+            request.RecipientEmail,
+            request.Variables,
             EInboundValueProtection.Plain,
-            string.IsNullOrWhiteSpace(cultureCode) ? null : cultureCode,
+            string.IsNullOrWhiteSpace(request.CultureCode) ? null : request.CultureCode,
             cancellationToken);
 
         if (response.Success || !IsTransientDispatchFailure(response))
@@ -78,7 +70,7 @@ internal static class NotificationDispatchExecutor
 
         logger.LogWarning(
             "Notification dispatch ({Purpose}) transient failure; will retry if attempts remain. StatusCode {StatusCode}, MessageKey {MessageKey}.",
-            purpose,
+            request.Purpose,
             response.StatusCode,
             response.MessageKey);
 

@@ -52,14 +52,14 @@ public sealed class ContactImageProcessor : IContactImageProcessor, IDisposable
         }
 
         long totalBytes = 0;
-        foreach (var image in images)
+        foreach (var data in images.Select(image => image.Data))
         {
-            if (image.Data is null || image.Data.Length == 0)
+            if (data is null || data.Length == 0)
             {
                 return Failure(ContactImageProcessingError.Invalid);
             }
 
-            totalBytes += image.Data.Length;
+            totalBytes += data.Length;
             if (totalBytes > _options.Images.MaxTotalBytes)
             {
                 return Failure(ContactImageProcessingError.LimitExceeded);

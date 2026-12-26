@@ -315,9 +315,9 @@ export class RichTextEditorComponent {
     this.imagesChange.emit(updated);
 
     const markdown = this.value();
-    const escapedUrl = target.blobUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedUrl = target.blobUrl.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
     const updatedMarkdown = markdown.replace(
-      new RegExp(`!\\[[^\\]]*\\]\\(${escapedUrl}\\)`, 'g'),
+      new RegExp(String.raw`!\[[^\]]*\]\(${escapedUrl}\)`, 'g'),
       `![${newAlt.replaceAll(']', '')}](${target.blobUrl})`,
     );
     if (updatedMarkdown !== markdown) {
@@ -336,9 +336,9 @@ export class RichTextEditorComponent {
     this.attachedImages.set(remaining);
     this.imagesChange.emit(remaining);
 
-    const escapedUrl = target.blobUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedUrl = target.blobUrl.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
     const nextMarkdown = this.value()
-      .replace(new RegExp(`\\n?!\\[[^\\]]*\\]\\(${escapedUrl}\\)`, 'g'), '')
+      .replace(new RegExp(String.raw`\n?!\[[^\]]*\]\(${escapedUrl}\)`, 'g'), '')
       .trimEnd();
     this.valueChange.emit(nextMarkdown);
 
@@ -348,7 +348,7 @@ export class RichTextEditorComponent {
 
   private async handleIncomingImageFiles(files: readonly File[]): Promise<void> {
     const cfg = this.images();
-    if (!cfg || !cfg.enabled) {
+    if (!cfg?.enabled) {
       this.emitRejection('disabled', files[0]?.name);
       return;
     }
@@ -440,28 +440,21 @@ export class RichTextEditorComponent {
     items: DataTransferItemList | null | undefined,
     files: FileList | null | undefined,
   ): File[] {
-    const result: File[] = [];
-    if (files && files.length > 0) {
-      for (const file of Array.from(files)) {
-        if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)) {
-          result.push(file);
-        }
-      }
-      if (result.length > 0) {
-        return result;
-      }
-    }
-    if (items && items.length > 0) {
-      for (const item of Array.from(items)) {
-        if (item.kind === 'file' && item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) {
-            result.push(file);
-          }
-        }
-      }
-    }
-    return result;
+    const fromList = this.imageFilesFromList(files);
+    return fromList.length > 0 ? fromList : this.imageFilesFromItems(items);
+  }
+
+  private imageFilesFromList(files: FileList | null | undefined): File[] {
+    return Array.from(files ?? []).filter(
+      (file) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name),
+    );
+  }
+
+  private imageFilesFromItems(items: DataTransferItemList | null | undefined): File[] {
+    return Array.from(items ?? [])
+      .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
   }
 
   private insertTextAtCursor(rawText: string): void {

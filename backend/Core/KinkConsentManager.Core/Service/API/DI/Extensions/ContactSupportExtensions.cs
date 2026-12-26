@@ -1,6 +1,7 @@
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Contact;
+using KinkConsentManager.Core.Service.Cqrs.Contact.Commands;
 using KinkConsentManager.Core.Service.Notifications;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +49,7 @@ public static class ContactSupportExtensions
 
         // Validador do DTO reutilizado pelo validador do comando CQRS
         services.TryAddScoped<ContactSubmissionRequestValidator>();
+        services.TryAddScoped<ContactSubmissionProtectionDependencies>();
 
         return services;
     }

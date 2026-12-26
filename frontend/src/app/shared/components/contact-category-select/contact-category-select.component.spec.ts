@@ -15,12 +15,15 @@ import {
 describe('ContactCategorySelectComponent', () => {
   let fixture: ComponentFixture<ContactCategorySelectComponent>;
   let component: ContactCategorySelectComponent;
+  let emitSpy: jest.SpyInstance;
 
-  const ptBundle = loadLocaleBundle('pt-BR');
+  const bundles = { 'pt-BR': loadLocaleBundle('pt-BR'), 'en-US': loadLocaleBundle('en-US') };
+  const langSignal = signal<keyof typeof bundles>('pt-BR');
+  const text = (key: string): string => bundles[langSignal()].dict.ui[key] ?? key;
 
   const i18nServiceStub = {
-    currentLang: signal('pt-BR'),
-    translateUi: (key: string) => ptBundle.dict.ui[key] ?? key,
+    currentLang: langSignal,
+    translateUi: text,
     translateProfile: (key: string) => key,
     getScaleLabel: (key: string) => key,
   };
@@ -33,205 +36,368 @@ describe('ContactCategorySelectComponent', () => {
     optionLabel: (key: string) => key,
   };
 
-  const catalogStub = {
-    keyIndex: () => null,
-  };
-
   beforeEach(async () => {
+    langSignal.set('pt-BR');
     await TestBed.configureTestingModule({
       imports: [ContactCategorySelectComponent],
       providers: [
         { provide: I18nService, useValue: i18nServiceStub },
         { provide: QuestionTextService, useValue: questionTextStub },
-        { provide: ChecklistCatalogService, useValue: catalogStub },
+        { provide: ChecklistCatalogService, useValue: { keyIndex: () => null } },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ContactCategorySelectComponent);
     component = fixture.componentInstance;
+    emitSpy = jest.spyOn(component.categoryChange, 'emit');
+    document.body.appendChild(fixture.nativeElement);
     await fixture.whenStable();
   });
 
   afterEach(() => {
+    document.body.replaceChildren();
     jest.restoreAllMocks();
   });
 
-  it('should render all 10 categories with none selected initially and a single tab stop', () => {
-    // Cenário: componente montado sem categoria pré-selecionada.
-    // Objetivo: exibir os 10 cartões no radiogroup, nenhum marcado e apenas o primeiro com tabindex="0".
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radiogroup = hostEl.querySelector('[role="radiogroup"]');
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+  const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const trigger = (): HTMLButtonElement =>
+    host().querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+  const search = (): HTMLInputElement | null => host().querySelector<HTMLInputElement>('input');
+  const options = (): HTMLElement[] =>
+    Array.from(host().querySelectorAll<HTMLElement>('[role="option"]'));
+  const option = (value: ContactSupportCategory): HTMLElement =>
+    host().querySelector<HTMLElement>(`[data-category="${value}"]`)!;
+  const values = (): (string | null)[] => options().map((o) => o.getAttribute('data-category'));
+  const activeId = (): string | null => search()!.getAttribute('aria-activedescendant');
 
-    expect(radiogroup).not.toBeNull();
-    expect(radios).toHaveLength(10);
-    expect(radios.every((btn) => btn.getAttribute('aria-checked') === 'false')).toBe(true);
-    expect(radios.filter((btn) => btn.getAttribute('tabindex') === '0')).toHaveLength(1);
-    expect(radios[0].getAttribute('tabindex')).toBe('0');
+  async function setInput(name: string, value: unknown): Promise<void> {
+    fixture.componentRef.setInput(name, value);
+    await fixture.whenStable();
+  }
+
+  async function openPanel(): Promise<void> {
+    trigger().click();
+    await fixture.whenStable();
+  }
+
+  async function type(value: string): Promise<void> {
+    search()!.value = value;
+    search()!.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+  }
+
+  async function press(target: HTMLElement, key: string): Promise<KeyboardEvent> {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    await fixture.whenStable();
+    return event;
+  }
+
+  it('should render a closed field with the placeholder and a named combobox', () => {
+    // Cenário: componente montado sem categoria.
+    // Objetivo: campo fechado, sem lista, com nome acessível formado por rótulo e valor.
+    // Assert
+    const [labelId, valueId] = trigger().getAttribute('aria-labelledby')!.split(' ');
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(trigger().getAttribute('aria-controls')).toBeNull();
+    expect(host().querySelector('[role="listbox"]')).toBeNull();
+    expect(host().querySelector(`#${labelId}`)?.textContent?.trim()).toBe(
+      text('contactCategoryGroupAriaLabel'),
+    );
+    expect(host().querySelector(`#${valueId}`)?.textContent?.trim()).toBe(
+      text('contactCategoryPlaceholder'),
+    );
   });
 
-  it('should emit categoryChange when clicking a category card', () => {
-    // Cenário: usuário clica na categoria "Erro técnico".
-    // Objetivo: emitir o valor enum snake_case correspondente.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const bugButton = hostEl.querySelector<HTMLButtonElement>(
-      `button[data-category="${ContactSupportCategory.TechnicalBug}"]`,
+  it('should show the chosen category name and use the external label', async () => {
+    // Cenário: categoria e rótulo externo informados.
+    // Objetivo: exibir o nome escolhido e ligar o rótulo da página.
+    // Act
+    await setInput('groupLabelId', 'outer-label');
+    await setInput('selectedCategory', ContactSupportCategory.Help);
+
+    // Assert
+    const [labelId, valueId] = trigger().getAttribute('aria-labelledby')!.split(' ');
+    expect(labelId).toBe('outer-label');
+    expect(host().querySelector(`#${valueId}`)?.textContent?.trim()).toBe(
+      text('contactCategoryHelpLabel'),
     );
+  });
 
-    bugButton?.click();
+  it('should open with all categories, focus the search and mark the chosen one', async () => {
+    // Cenário: painel aberto com "Ajuda" escolhida.
+    // Objetivo: busca focada, listbox ligada e opção escolhida marcada e ativa.
+    // Arrange
+    await setInput('selectedCategory', ContactSupportCategory.Help);
 
-    expect(emitSpy).toHaveBeenCalledTimes(1);
+    // Act
+    await openPanel();
+
+    // Assert
+    const listbox = host().querySelector('[role="listbox"]')!;
+    const chosen = option(ContactSupportCategory.Help);
+    expect(options()).toHaveLength(10);
+    expect(document.activeElement).toBe(search());
+    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+    expect(trigger().getAttribute('aria-controls')).toBe(listbox.id);
+    expect(search()!.getAttribute('aria-controls')).toBe(listbox.id);
+    expect(activeId()).toBe(chosen.id);
+    expect(chosen.getAttribute('aria-selected')).toBe('true');
+    expect(chosen.querySelector('.contact-category-select__check app-icon')).not.toBeNull();
+    expect(options().filter((o) => o.getAttribute('aria-selected') === 'true')).toHaveLength(1);
+  });
+
+  it('should emit, close and return focus when an option is clicked', async () => {
+    // Cenário: escolha pelo ponteiro.
+    // Objetivo: emitir o valor, fechar e focar o campo.
+    // Arrange
+    await openPanel();
+
+    // Act
+    option(ContactSupportCategory.TechnicalBug).click();
+    await fixture.whenStable();
+
+    // Assert
     expect(emitSpy).toHaveBeenCalledWith(ContactSupportCategory.TechnicalBug);
+    expect(search()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
   });
 
-  it('should mark the selected category and move tabindex="0" to it', async () => {
-    // Cenário: categoria "Ajuda" selecionada via input.
-    // Objetivo: atualizar aria-checked e o roaming tabindex para o botão selecionado.
-    fixture.componentRef.setInput('selectedCategory', ContactSupportCategory.Help);
+  it.each([
+    ['the field again', () => trigger().click()],
+    ['a click outside', () => document.body.click()],
+    ['focus leaving', () => document.body.appendChild(document.createElement('button')).focus()],
+  ])('should close without choosing on %s', async (_name, act) => {
+    // Cenário: painel aberto e a pessoa desiste.
+    // Objetivo: fechar sem alterar a escolha.
+    // Arrange
+    await openPanel();
+
+    // Act
+    act();
     await fixture.whenStable();
 
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
-    const helpBtn = hostEl.querySelector<HTMLButtonElement>(
-      `button[data-category="${ContactSupportCategory.Help}"]`,
-    );
-
-    expect(helpBtn?.getAttribute('aria-checked')).toBe('true');
-    expect(helpBtn?.getAttribute('tabindex')).toBe('0');
-    expect(radios.filter((btn) => btn.getAttribute('tabindex') === '0')).toHaveLength(1);
-  });
-
-  it('should cycle forward and emit on ArrowDown and ArrowRight', () => {
-    // Cenário: foco no último item do radiogroup e teclas ArrowDown/ArrowRight.
-    // Objetivo: circular para o primeiro item, mover foco e emitir categoryChange.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
-    const focusFirstSpy = jest.spyOn(radios[0], 'focus');
-    const focusSecondSpy = jest.spyOn(radios[1], 'focus');
-
-    radios[9].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-
-    expect(focusFirstSpy).toHaveBeenCalledTimes(1);
-    expect(focusSecondSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenNthCalledWith(1, CONTACT_SUPPORT_CATEGORIES[0].value);
-    expect(emitSpy).toHaveBeenNthCalledWith(2, CONTACT_SUPPORT_CATEGORIES[1].value);
-  });
-
-  it('should cycle backward and emit on ArrowUp and ArrowLeft', () => {
-    // Cenário: foco no primeiro item e teclas ArrowUp/ArrowLeft.
-    // Objetivo: circular para o último item e depois para o penúltimo, emitindo as seleções.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
-    const focusLastSpy = jest.spyOn(radios[9], 'focus');
-    const focusPrevSpy = jest.spyOn(radios[8], 'focus');
-
-    radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-    radios[9].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-
-    expect(focusLastSpy).toHaveBeenCalledTimes(1);
-    expect(focusPrevSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenNthCalledWith(1, CONTACT_SUPPORT_CATEGORIES[9].value);
-    expect(emitSpy).toHaveBeenNthCalledWith(2, CONTACT_SUPPORT_CATEGORIES[8].value);
-  });
-
-  it('should jump to first and last items on Home and End', () => {
-    // Cenário: foco em um item intermediário e uso das teclas Home e End.
-    // Objetivo: focar e selecionar o primeiro e o último item disponíveis.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
-    const focusFirstSpy = jest.spyOn(radios[0], 'focus');
-    const focusLastSpy = jest.spyOn(radios[9], 'focus');
-
-    radios[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-    radios[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-
-    expect(focusFirstSpy).toHaveBeenCalledTimes(1);
-    expect(focusLastSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenNthCalledWith(1, CONTACT_SUPPORT_CATEGORIES[0].value);
-    expect(emitSpy).toHaveBeenNthCalledWith(2, CONTACT_SUPPORT_CATEGORIES[9].value);
-  });
-
-  it('should hide excluded categories', async () => {
-    // Cenário: duas categorias são excluídas via input.
-    // Objetivo: renderizar apenas as 8 categorias restantes.
-    fixture.componentRef.setInput('excludedCategories', [
-      ContactSupportCategory.PartnershipPress,
-      ContactSupportCategory.Other,
-    ]);
-    await fixture.whenStable();
-
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radios = hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]');
-
-    expect(radios).toHaveLength(8);
-    expect(
-      hostEl.querySelector(`button[data-category="${ContactSupportCategory.PartnershipPress}"]`),
-    ).toBeNull();
-    expect(
-      hostEl.querySelector(`button[data-category="${ContactSupportCategory.Other}"]`),
-    ).toBeNull();
-  });
-
-  it('should disable interactions when disabled is true', async () => {
-    // Cenário: seletor desabilitado.
-    // Objetivo: marcar botões como disabled, aria-disabled="true" no grupo e não emitir eventos.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    fixture.componentRef.setInput('disabled', true);
-    await fixture.whenStable();
-
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radiogroup = hostEl.querySelector('[role="radiogroup"]');
-    const radios = Array.from(hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
-
-    radios[0].click();
-    radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-
-    expect(radiogroup?.getAttribute('aria-disabled')).toBe('true');
-    expect(radios.every((btn) => btn.disabled)).toBe(true);
+    // Assert
+    expect(search()).toBeNull();
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
-  it('should bind aria-describedby and aria-invalid when errorId is provided', async () => {
-    // Cenário: erro de validação associado ao seletor.
-    // Objetivo: expor aria-describedby e aria-invalid="true" no radiogroup.
-    fixture.componentRef.setInput('errorId', 'contact-category-error');
-    await fixture.whenStable();
+  it('should close on Tab without blocking the focus move', async () => {
+    // Cenário: Tab dentro da busca.
+    // Objetivo: fechar sem escolher e sem impedir o comportamento padrão.
+    // Arrange
+    await openPanel();
 
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const radiogroup = hostEl.querySelector('[role="radiogroup"]');
+    // Act
+    const event = await press(search()!, 'Tab');
 
-    expect(radiogroup?.getAttribute('aria-describedby')).toBe('contact-category-error');
-    expect(radiogroup?.getAttribute('aria-invalid')).toBe('true');
+    // Assert
+    expect(event.defaultPrevented).toBe(false);
+    expect(search()).toBeNull();
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 
-  it('should render native select layout and emit on change', async () => {
-    // Cenário: layout alterado para "select" com erro associado.
-    // Objetivo: renderizar <select> acessível com 10 opções válidas mais placeholder e emitir seleção.
-    const emitSpy = jest.spyOn(component.categoryChange, 'emit');
-    fixture.componentRef.setInput('layout', 'select');
-    fixture.componentRef.setInput('errorId', 'native-category-error');
-    await fixture.whenStable();
+  it.each(['search', 'field'])(
+    'should consume Escape from the %s and keep the choice',
+    async (from) => {
+      // Cenário: Esc com o painel aberto.
+      // Objetivo: fechar, focar o campo e não deixar a tecla chegar a atalhos globais.
+      // Arrange
+      await openPanel();
+      const outer = jest.fn();
+      document.addEventListener('keydown', outer);
 
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const selectEl = hostEl.querySelector<HTMLSelectElement>('select');
+      // Act
+      const event = await press(from === 'search' ? search()! : trigger(), 'Escape');
 
-    expect(selectEl).not.toBeNull();
-    expect(selectEl?.options).toHaveLength(11);
-    expect(selectEl?.getAttribute('aria-describedby')).toBe('native-category-error');
-    expect(selectEl?.getAttribute('aria-invalid')).toBe('true');
+      // Assert
+      document.removeEventListener('keydown', outer);
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(search()).toBeNull();
+      expect(document.activeElement).toBe(trigger());
+      expect(emitSpy).not.toHaveBeenCalled();
+    },
+  );
 
-    if (selectEl) {
-      selectEl.value = ContactSupportCategory.PrivacyLgpd;
-      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+  it.each(['ArrowDown', 'ArrowUp'])('should open with %s', async (key) => {
+    // Cenário: setas no campo fechado.
+    // Objetivo: abrir sem escolher.
+    // Act
+    await press(trigger(), key);
 
-    expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenCalledWith(ContactSupportCategory.PrivacyLgpd);
+    // Assert
+    expect(search()).not.toBeNull();
+    expect(emitSpy).not.toHaveBeenCalled();
+  });
+
+  it('should move the active option with arrows and choose only on Enter', async () => {
+    // Cenário: navegação por setas com volta nas pontas e Enter.
+    // Objetivo: navegar não escolhe; Enter escolhe e não envia o formulário.
+    // Arrange
+    await openPanel();
+    const ids = options().map((o) => o.id);
+
+    // Act
+    await press(search()!, 'ArrowUp');
+    const wrappedUp = activeId();
+    await press(search()!, 'ArrowDown');
+    await press(search()!, 'ArrowDown');
+    const second = activeId();
+    const emittedWhileMoving = emitSpy.mock.calls.length;
+    const enter = await press(search()!, 'Enter');
+
+    // Assert
+    expect(wrappedUp).toBe(ids[9]);
+    expect(second).toBe(ids[1]);
+    expect(emittedWhileMoving).toBe(0);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(emitSpy).toHaveBeenCalledWith(CONTACT_SUPPORT_CATEGORIES[1].value);
+    expect(search()).toBeNull();
+  });
+
+  it('should leave Home and End to the text cursor', async () => {
+    // Cenário: Home e End na busca.
+    // Objetivo: não interceptar as teclas.
+    // Arrange
+    await openPanel();
+
+    // Act
+    const home = await press(search()!, 'Home');
+    const end = await press(search()!, 'End');
+
+    // Assert
+    expect(home.defaultPrevented).toBe(false);
+    expect(end.defaultPrevented).toBe(false);
+  });
+
+  it.each([
+    ['pt-BR', '  DUVIDA ', ContactSupportCategory.UsageQuestion],
+    ['pt-BR', 'dúvida de', ContactSupportCategory.UsageQuestion],
+    ['pt-BR', 'senha', ContactSupportCategory.AccountAccess],
+    ['en-US', 'password', ContactSupportCategory.AccountAccess],
+  ] as const)(
+    'should filter by title or description in %s with "%s"',
+    async (lang, query, expected) => {
+      // Cenário: busca com acento, sem acento, com espaços e por descrição.
+      // Objetivo: encontrar no idioma atual.
+      // Arrange
+      langSignal.set(lang);
+      await openPanel();
+
+      // Act
+      await type(query);
+
+      // Assert
+      expect(values()).toEqual([expected]);
+      expect(activeId()).toBe(options()[0].id);
+    },
+  );
+
+  it('should announce an empty search and reopen with a clean one', async () => {
+    // Cenário: busca sem resultado, Enter e nova abertura.
+    // Objetivo: aviso em região de status, nada escolhido e busca zerada ao reabrir.
+    // Arrange
+    await openPanel();
+    const status = host().querySelector('[role="status"]')!;
+
+    // Act
+    await type('zzz');
+    await press(search()!, 'ArrowDown');
+    await press(search()!, 'Enter');
+
+    // Assert
+    expect(status.textContent?.trim()).toBe(text('contactCategoryNoResults'));
+    expect(options()).toHaveLength(0);
+    expect(activeId()).toBeNull();
+    expect(emitSpy).not.toHaveBeenCalled();
+
+    // Act
+    await press(search()!, 'Escape');
+    await openPanel();
+
+    // Assert
+    expect(search()!.value).toBe('');
+    expect(options()).toHaveLength(10);
+  });
+
+  it('should hide excluded categories, including from the search', async () => {
+    // Cenário: duas categorias excluídas.
+    // Objetivo: não listar nem encontrar.
+    // Arrange
+    await setInput('excludedCategories', [
+      ContactSupportCategory.PartnershipPress,
+      ContactSupportCategory.Other,
+    ]);
+
+    // Act
+    await openPanel();
+    const listed = values();
+    await type(text('contactCategoryOtherLabel'));
+
+    // Assert
+    expect(listed).toHaveLength(8);
+    expect(listed).not.toContain(ContactSupportCategory.PartnershipPress);
+    expect(values()).not.toContain(ContactSupportCategory.Other);
+  });
+
+  it('should close when disabled, not reopen by itself and ignore interaction', async () => {
+    // Cenário: envio começa com o painel aberto.
+    // Objetivo: fechar, bloquear abertura e não reabrir ao reabilitar.
+    // Arrange
+    await openPanel();
+
+    // Act
+    await setInput('disabled', true);
+    await openPanel();
+    await press(trigger(), 'ArrowDown');
+
+    // Assert
+    expect(search()).toBeNull();
+    expect(trigger().disabled).toBe(true);
+
+    // Act
+    await setInput('disabled', false);
+
+    // Assert
+    expect(search()).toBeNull();
+    expect(emitSpy).not.toHaveBeenCalled();
+  });
+
+  it('should expose error and required state', async () => {
+    // Cenário: campo obrigatório com erro.
+    // Objetivo: aria-invalid, aria-required e aria-describedby no campo.
+    // Act
+    await setInput('required', true);
+    await setInput('errorId', 'contact-category-error');
+
+    // Assert
+    expect(trigger().getAttribute('aria-required')).toBe('true');
+    expect(trigger().getAttribute('aria-invalid')).toBe('true');
+    expect(trigger().getAttribute('aria-describedby')).toBe('contact-category-error');
+  });
+
+  it('should use different ids on each instance', async () => {
+    // Cenário: duas instâncias na mesma tela.
+    // Objetivo: IDs sem colisão.
+    // Act
+    const other = TestBed.createComponent(ContactCategorySelectComponent);
+    await other.whenStable();
+
+    // Assert
+    expect(other.nativeElement.querySelector('button').getAttribute('aria-labelledby')).not.toBe(
+      trigger().getAttribute('aria-labelledby'),
+    );
+  });
+
+  it('should focus the field through the public method', () => {
+    // Cenário: a página pede foco no campo inválido.
+    // Objetivo: focar o campo fechado.
+    // Act
+    component.focus();
+
+    // Assert
+    expect(document.activeElement).toBe(trigger());
   });
 
   it('should keep frontend enum values synchronized with backend ContactSupportCategory.cs', () => {
@@ -246,9 +412,8 @@ describe('ContactCategorySelectComponent', () => {
       csharpSource.matchAll(/\[JsonStringEnumMemberName\("([^"]+)"\)\]/g),
       (match) => match[1],
     );
-    const frontendValues = Object.values(ContactSupportCategory);
 
-    expect(frontendValues).toEqual(backendValues);
+    expect(Object.values(ContactSupportCategory)).toEqual(backendValues);
     expect(CONTACT_SUPPORT_CATEGORIES.map((item) => item.value)).toEqual(backendValues);
   });
 });

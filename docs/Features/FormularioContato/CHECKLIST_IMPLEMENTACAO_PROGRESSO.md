@@ -48,8 +48,8 @@ flowchart LR
 | FE-4 Página, serviço e rotas | FE-2, FE-3, contrato de BE-3 e BE-IMG, D2 | 7 | 6 | 🟨 |
 | FE-5 Testes do frontend | FE-4 | 3 | 3 | ✅ |
 | FIM Fechamento | BE-4, CFG, FE-5 | 3 | 3 | ✅ |
-| COR Correções pós-revisão | BE-3, BE-IMG | 9 | 9 | ✅ |
-| **Total** | | **71** | **66** | **✅** |
+| COR Correções pós-revisão | BE-3, BE-IMG | 11 | 11 | ✅ |
+| **Total** | | **73** | **68** | **✅** |
 
 ---
 
@@ -203,6 +203,8 @@ flowchart LR
 | FC-70 | Ajustes finais: quebras de linha no texto colado, arquivo solto fora do editor, teto por hora no README, `monitoragent/gemini-sync.mjs` e testes que faltavam | PO | ✅ | 26/12/2026 |
 | FC-71 | Achados do QA em navegador: status 0 online como indisponibilidade, e-mail de suporte nos erros sem correção, foco no sucesso e no resumo do erro, contagem longa em minutos | PO | ✅ | 26/12/2026 |
 | FC-72 | Envio ao Hub em até 3 tentativas (1 + 2) e limite de 30 s nas chamadas de contato do frontend, com envio não confirmado quando o POST estoura o prazo | PO | ✅ | 26/12/2026 |
+| FC-73 | Motivo do contato em dropdown com busca, no lugar dos cartões e do `<select>` nativo | PO | ✅ | 26/12/2026 |
+| FC-74 | Ajuste de estilo: texto e borda de erro dos campos em vermelho (`--kcm-btn-danger-color`), sem mudar regra, mensagem ou envio | PO | ✅ | 26/12/2026 |
 
 ---
 
@@ -242,3 +244,4 @@ Contexto e recomendação de cada uma no [Levantamento, seção 12](./LEVANTAMEN
 | 26/12/2026 | 0.5 | Mensagem como texto simples, imagens desativadas (futuro, dependente do Hub), limite por variável e contagem única; a API passou a executar o validador do formulário (FC-66) |
 | 26/12/2026 | 0.5 | QA em navegador real com Hub simulado: APROVADO COM RESSALVAS (anterior ao FC-71); ressalvas tratadas no FC-71 |
 | 26/12/2026 | 0.5 | Reteste curto do QA sobre FC-71 e FC-72: APROVADO COM RESSALVAS; a única ressalva (e-mail de suporte passando da caixa do aviso em telas estreitas) foi corrigida no CSS |
+| 26/12/2026 | 0.5 | Ajustes pedidos pelo PO: motivo do contato em dropdown com busca (FC-73) e erros de campo em vermelho, sem mudar regras de validação ou envio (FC-74) |

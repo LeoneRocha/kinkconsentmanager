@@ -28,6 +28,12 @@ const CHALLENGE_ERROR_CODE_SET = new Set<string>([
   CONTACT_ERROR_CODES.challengeAlreadyUsed,
 ]);
 
+interface HttpErrorDetails {
+  readonly message: string;
+  readonly errorCode: string | undefined;
+  readonly messageKey: string | undefined;
+}
+
 /**
  * Cliente HTTP da feature de Contato (`/api/v1/contact`).
  * Todas as requisições usam `SKIP_GLOBAL_RESILIENCE_HANDLING` para tratar 429/503/5xx localmente.
@@ -107,75 +113,80 @@ export class ContactApiService {
       });
     }
 
+    return this.mapHttpError(error);
+  }
+
+  private mapHttpError(error: HttpErrorResponse): ContactApiError {
     const body = this.asRecord(error.error);
-    const errorCode = this.extractErrorCode(body);
-    const messageKey = typeof body?.['messageKey'] === 'string' ? body['messageKey'] : undefined;
-    const message =
-      (typeof body?.['message'] === 'string' ? body['message'] : undefined) ??
-      error.message ??
-      `http_${error.status}`;
+    const details = this.readErrorDetails(body, error);
 
     if (error.status === 0) {
-      return new ContactApiError({
-        kind: 'offline',
-        statusCode: 0,
-        message,
-        errorCode,
-        messageKey,
-      });
+      return new ContactApiError({ ...details, kind: 'offline', statusCode: 0 });
     }
 
     if (error.status === 413) {
-      return new ContactApiError({
-        kind: 'tooLarge',
-        statusCode: 413,
-        message,
-        errorCode,
-        messageKey,
-      });
+      return new ContactApiError({ ...details, kind: 'tooLarge', statusCode: 413 });
     }
 
     if (error.status === 429) {
-      const retryAfterSeconds = this.resolveRetryAfterSeconds(body, error);
-      const isDuplicate = errorCode === CONTACT_ERROR_CODES.duplicateBlocked;
-      return new ContactApiError({
-        kind: isDuplicate ? 'duplicate' : 'rateLimited',
-        statusCode: 429,
-        message,
-        errorCode,
-        messageKey,
-        retryAfterSeconds,
-      });
+      return this.toThrottledError(details, body, error);
     }
 
     if (error.status >= 500) {
       return new ContactApiError({
+        ...details,
         kind: 'unavailable',
         statusCode: error.status,
-        message,
-        errorCode: errorCode ?? CONTACT_ERROR_CODES.dispatchFailed,
-        messageKey,
+        errorCode: details.errorCode ?? CONTACT_ERROR_CODES.dispatchFailed,
       });
     }
 
     if (error.status === 400) {
-      const isChallengeError = errorCode !== undefined && CHALLENGE_ERROR_CODE_SET.has(errorCode);
-      return new ContactApiError({
-        kind: isChallengeError ? 'challenge' : 'validation',
-        statusCode: 400,
-        message,
-        errorCode,
-        messageKey,
-        fieldErrors: isChallengeError ? undefined : this.extractFieldErrors(body),
-      });
+      return this.toBadRequestError(details, body);
     }
 
+    return new ContactApiError({ ...details, kind: 'unavailable', statusCode: error.status });
+  }
+
+  private readErrorDetails(
+    body: Record<string, unknown> | null,
+    error: HttpErrorResponse,
+  ): HttpErrorDetails {
+    return {
+      errorCode: this.extractErrorCode(body),
+      messageKey: typeof body?.['messageKey'] === 'string' ? body['messageKey'] : undefined,
+      message:
+        (typeof body?.['message'] === 'string' ? body['message'] : undefined) ??
+        error.message ??
+        `http_${error.status}`,
+    };
+  }
+
+  private toThrottledError(
+    details: HttpErrorDetails,
+    body: Record<string, unknown> | null,
+    error: HttpErrorResponse,
+  ): ContactApiError {
+    const isDuplicate = details.errorCode === CONTACT_ERROR_CODES.duplicateBlocked;
     return new ContactApiError({
-      kind: 'unavailable',
-      statusCode: error.status,
-      message,
-      errorCode,
-      messageKey,
+      ...details,
+      kind: isDuplicate ? 'duplicate' : 'rateLimited',
+      statusCode: 429,
+      retryAfterSeconds: this.resolveRetryAfterSeconds(body, error),
+    });
+  }
+
+  private toBadRequestError(
+    details: HttpErrorDetails,
+    body: Record<string, unknown> | null,
+  ): ContactApiError {
+    const isChallengeError =
+      details.errorCode !== undefined && CHALLENGE_ERROR_CODE_SET.has(details.errorCode);
+    return new ContactApiError({
+      ...details,
+      kind: isChallengeError ? 'challenge' : 'validation',
+      statusCode: 400,
+      fieldErrors: isChallengeError ? undefined : this.extractFieldErrors(body),
     });
   }
 

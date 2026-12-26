@@ -119,6 +119,48 @@ export function applyData(raw, source) {
   updateLive();
 }
 
+function buildAllIdlePayload() {
+  const baseAgents = (state.definitions && Array.isArray(state.definitions.agents))
+    ? state.definitions.agents
+    : state.agents;
+  return {
+    mission: {
+      title: "Monitoramento parado",
+      description: "Todos os agentes foram colocados em repouso. Clique em Retomar monitoramento para voltar ao vivo.",
+      progress: 0,
+      startedAt: null,
+      finishedAt: null,
+    },
+    agents: baseAgents.map((a) => ({
+      id: a.id,
+      status: "idle",
+      mainTask: "",
+      currentStep: "",
+      startedAt: null,
+      finishedAt: null,
+    })),
+  };
+}
+
+export function setMonitoringStopped(stopped) {
+  state.monitoringStopped = Boolean(stopped);
+  try {
+    localStorage.setItem("kcm-monitor-stopped", state.monitoringStopped ? "1" : "0");
+  } catch (e) { /* ignora */ }
+  if (state.monitoringStopped) {
+    state.demo = false;
+    state.localLock = false;
+    state.lastStatusRaw = null;
+    clearInterval(state.timer);
+    state.timer = null;
+    applyData(buildAllIdlePayload(), "monitoramento parado");
+  } else {
+    state.localLock = false;
+    poll();
+    schedule();
+  }
+}
+
 export async function poll() {
   if (state.demo || state.localLock) return;
   try {
@@ -126,6 +168,10 @@ export async function poll() {
       const dres = await fetch("agents-definitions.json?t=" + Date.now(), { cache: "no-store" });
       if (dres.ok) state.definitions = await dres.json();
     } catch (e) { /* sem definições: usa só o status */ }
+    if (state.monitoringStopped) {
+      applyData(buildAllIdlePayload(), "monitoramento parado");
+      return;
+    }
     const res = await fetch("agents-status.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const raw = await res.json();
@@ -142,7 +188,7 @@ export async function poll() {
 export function schedule() {
   clearInterval(state.timer);
   state.timer = null;
-  if (state.intervalMs > 0 && !state.demo) {
+  if (!state.monitoringStopped && state.intervalMs > 0 && !state.demo) {
     state.timer = setInterval(poll, state.intervalMs);
   }
   updateLive();

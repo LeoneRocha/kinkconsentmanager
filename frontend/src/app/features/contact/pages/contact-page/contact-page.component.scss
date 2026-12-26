@@ -132,7 +132,7 @@
     }
 
     &[aria-invalid='true'] {
-      border-color: var(--kcm-accent-primary);
+      border-color: var(--kcm-btn-danger-color);
     }
   }
 
@@ -146,7 +146,7 @@
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--kcm-accent-text);
+    color: var(--kcm-btn-danger-color);
   }
 
   &__privacy-fixed {

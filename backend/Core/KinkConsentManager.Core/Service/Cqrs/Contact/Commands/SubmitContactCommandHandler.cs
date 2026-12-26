@@ -35,18 +35,17 @@ public sealed partial class SubmitContactCommandHandler
 
     /// <summary>Inicializa uma nova instância de <see cref="SubmitContactCommandHandler"/>.</summary>
     public SubmitContactCommandHandler(
-        IContactChallengeService challengeService,
-        IContactSubmissionGuard submissionGuard,
-        IContactFingerprintService fingerprintService,
+        ContactSubmissionProtectionDependencies protection,
         IContactEmailDispatchService emailDispatchService,
         IValidationMessageService messages,
         IOptions<ContactSupportOptions> options,
         ILogger<SubmitContactCommandHandler> logger,
         TimeProvider? timeProvider = null)
     {
-        _challengeService = challengeService ?? throw new ArgumentNullException(nameof(challengeService));
-        _submissionGuard = submissionGuard ?? throw new ArgumentNullException(nameof(submissionGuard));
-        _fingerprintService = fingerprintService ?? throw new ArgumentNullException(nameof(fingerprintService));
+        ArgumentNullException.ThrowIfNull(protection);
+        _challengeService = protection.ChallengeService;
+        _submissionGuard = protection.SubmissionGuard;
+        _fingerprintService = protection.FingerprintService;
         _emailDispatchService = emailDispatchService ?? throw new ArgumentNullException(nameof(emailDispatchService));
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         ArgumentNullException.ThrowIfNull(options);
@@ -66,7 +65,7 @@ public sealed partial class SubmitContactCommandHandler
         // 1. Honeypot silencioso (D14): aceita sem enviar, sem processar imagem e sem consumir vaga.
         if (!string.IsNullOrWhiteSpace(request.Website))
         {
-            LogEvent(_logger, "honeypot_dropped", request.Category?.ToString() ?? "unknown", "accepted_silent", 0, "none");
+            LogSubmissionEvent("honeypot_dropped", request.Category, "accepted_silent", 0, "none");
             return AcceptedResponse();
         }
 
@@ -111,13 +110,13 @@ public sealed partial class SubmitContactCommandHandler
             if (reservation.IsGlobalLimitExceeded)
             {
                 LogGlobalLimitReached(_logger, reservation.RetryAfterSeconds);
-                LogEvent(_logger, "global_limit_exceeded", category.ToString(), "rejected_503", reservation.RetryAfterSeconds, originShort);
+                LogSubmissionEvent("global_limit_exceeded", category, "rejected_503", reservation.RetryAfterSeconds, originShort);
                 return ErrorResponse(503, ContactMessageKeys.DispatchFailed, ContactErrorCodes.DispatchFailed, "We could not send your message right now. Please try again later or email our support address.");
             }
 
             if (reservation.IsOriginLimitExceeded)
             {
-                LogEvent(_logger, "origin_limit_exceeded", category.ToString(), "rejected_429", reservation.RetryAfterSeconds, originShort);
+                LogSubmissionEvent("origin_limit_exceeded", category, "rejected_429", reservation.RetryAfterSeconds, originShort);
                 return ThrottledResponse(
                     ContactMessageKeys.OriginLimit,
                     ContactErrorCodes.OriginLimit,
@@ -125,7 +124,7 @@ public sealed partial class SubmitContactCommandHandler
                     reservation.RetryAfterSeconds);
             }
 
-            LogEvent(_logger, "duplicate_blocked", category.ToString(), "rejected_429", reservation.RetryAfterSeconds, originShort);
+            LogSubmissionEvent("duplicate_blocked", category, "rejected_429", reservation.RetryAfterSeconds, originShort);
             return ThrottledResponse(
                 ContactMessageKeys.DuplicateBlocked,
                 ContactErrorCodes.DuplicateBlocked,
@@ -138,19 +137,19 @@ public sealed partial class SubmitContactCommandHandler
 
         if (dispatchResult.Status == ContactEmailDispatchStatus.Accepted)
         {
-            LogEvent(_logger, "dispatch_accepted", category.ToString(), "accepted_202", 0, originShort);
+            LogSubmissionEvent("dispatch_accepted", category, "accepted_202", 0, originShort);
             return AcceptedResponse();
         }
 
         if (dispatchResult.Status == ContactEmailDispatchStatus.Rejected)
         {
             _submissionGuard.Release(reservation);
-            LogEvent(_logger, "dispatch_rejected", category.ToString(), "rejected_503", 0, originShort);
+            LogSubmissionEvent("dispatch_rejected", category, "rejected_503", 0, originShort);
             return ErrorResponse(503, ContactMessageKeys.DispatchFailed, ContactErrorCodes.DispatchFailed, "We could not send your message right now. Please try again later or email our support address.");
         }
 
         // Resultado incerto (timeout/5xx): mantém a reserva.
-        LogEvent(_logger, "dispatch_uncertain", category.ToString(), "uncertain_503", 0, originShort);
+        LogSubmissionEvent("dispatch_uncertain", category, "uncertain_503", 0, originShort);
         return ErrorResponse(503, ContactMessageKeys.DispatchFailed, ContactErrorCodes.DispatchFailed, "We could not send your message right now. Please try again later or email our support address.");
     }
 
@@ -286,6 +285,23 @@ public sealed partial class SubmitContactCommandHandler
         ContactSupportCategory.Other => "other",
         _ => "other"
     };
+
+    // A categoria só é convertida em texto quando o nível está habilitado.
+    private void LogSubmissionEvent(
+        string eventName,
+        ContactSupportCategory? category,
+        string outcome,
+        int retryAfterSeconds,
+        string originHash)
+    {
+        if (!_logger.IsEnabled(LogLevel.Information))
+        {
+            return;
+        }
+
+        var categoryName = category?.ToString() ?? "unknown";
+        LogEvent(_logger, eventName, categoryName, outcome, retryAfterSeconds, originHash);
+    }
 
     [LoggerMessage(
         EventId = 100,

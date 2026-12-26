@@ -17,6 +17,7 @@ export const state = {
   demoTick: 0,
   demoSeq: 1,
   localLock: false,
+  monitoringStopped: false,
   webgl: false,
   view: "podio",
 };
@@ -39,6 +40,9 @@ export function readSavedView() {
   return "podio";
 }
 state.view = readSavedView();
+try {
+  state.monitoringStopped = localStorage.getItem("kcm-monitor-stopped") === "1";
+} catch (e) { /* localStorage indisponível */ }
 
 export function refreshViewButtons() {
   document.querySelectorAll(".view-switch [data-view]").forEach((b) => {

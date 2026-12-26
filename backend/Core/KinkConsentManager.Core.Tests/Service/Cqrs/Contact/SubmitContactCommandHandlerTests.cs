@@ -8,6 +8,7 @@ using KinkConsentManager.Core.Service.Cqrs.Contact.Commands;
 using KinkConsentManager.Core.Service.Notifications;
 using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Tests.Service.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -231,6 +232,26 @@ public sealed class SubmitContactCommandHandlerTests
         _dispatchMock.Verify(d => d.SendContactSupportMessageAsync(It.IsAny<ContactEmailPayload>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [TestCase("", "Help", "dispatch_accepted", "accepted_202", "originhash12")]
+    [TestCase("https://spam.example", "Help", "honeypot_dropped", "accepted_silent", "none")]
+    public async Task HandleAsync_WhenInformationLogIsEnabled_ShouldLogEventFieldsWithoutPersonalData(
+        string website,
+        string category,
+        string eventName,
+        string outcome,
+        string originHash)
+    {
+        // Cenário: Log de informação habilitado no envio aceito e no honeypot.
+        // Objetivo: Registrar somente os campos do evento, com a categoria em texto e sem dado pessoal.
+        var logger = new RecordingLogger();
+        var sut = CreateSut(logger);
+
+        await sut.HandleAsync(CreateCommand(CreateRequest(website: website)));
+
+        logger.Messages.Should().Equal(
+            $"Contact submission event={eventName} category={category} outcome={outcome} retryAfterSeconds=0 originHash={originHash}");
+    }
+
     private void VerifyNothingConsumedNorSent()
     {
         _guardMock.Verify(g => g.TryConsumeChallenge(It.IsAny<string>(), It.IsAny<DateTimeOffset>()), Times.Never);
@@ -238,16 +259,30 @@ public sealed class SubmitContactCommandHandlerTests
         _dispatchMock.Verify(d => d.SendContactSupportMessageAsync(It.IsAny<ContactEmailPayload>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private SubmitContactCommandHandler CreateSut() =>
+    private SubmitContactCommandHandler CreateSut(ILogger<SubmitContactCommandHandler>? logger = null) =>
         new(
-            _challengeMock.Object,
-            _guardMock.Object,
-            _fingerprintMock.Object,
+            new ContactSubmissionProtectionDependencies(
+                _challengeMock.Object,
+                _guardMock.Object,
+                _fingerprintMock.Object),
             _dispatchMock.Object,
             _messagesMock.Object,
             Options.Create(new ContactSupportOptions { EmailCultureCode = "pt-BR" }),
-            NullLogger<SubmitContactCommandHandler>.Instance,
+            logger ?? NullLogger<SubmitContactCommandHandler>.Instance,
             _clock);
+
+    private sealed class RecordingLogger : ILogger<SubmitContactCommandHandler>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
+    }
 
     private static SubmitContactCommand CreateCommand(
         ContactSubmissionRequestDto request,

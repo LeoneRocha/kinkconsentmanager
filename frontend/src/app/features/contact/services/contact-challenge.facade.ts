@@ -208,7 +208,7 @@ export class ContactChallengeFacade {
 
     const handleMessage = (event: MessageEvent<PowWorkerResponse>): void => {
       const data = event.data;
-      if (!data || data.requestId !== requestId) {
+      if (data?.requestId !== requestId) {
         return;
       }
 
@@ -383,12 +383,10 @@ export class ContactChallengeFacade {
   }
 
   private ensureReadyPromise(): Promise<void> {
-    if (!this.readyPromise) {
-      this.readyPromise = new Promise<void>((resolve, reject) => {
-        this.resolveReady = resolve;
-        this.rejectReady = reject;
-      });
-    }
+    this.readyPromise ??= new Promise<void>((resolve, reject) => {
+      this.resolveReady = resolve;
+      this.rejectReady = reject;
+    });
     return this.readyPromise;
   }
 
@@ -409,9 +407,7 @@ export class ContactChallengeFacade {
   }
 
   private ensureWorker(): Worker | null {
-    if (!this.worker) {
-      this.worker = this.workerFactory();
-    }
+    this.worker ??= this.workerFactory();
     return this.worker;
   }
 

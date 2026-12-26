@@ -7,7 +7,7 @@ import {
   syncFilterButtons, toggleFilter, renderMission, renderCards, selectAgent,
 } from "./js/ui.js";
 import {
-  normalizePayload, mergeDefinitions, applyDoneGrace, poll, schedule, readFile,
+  normalizePayload, mergeDefinitions, applyDoneGrace, poll, schedule, readFile, setMonitoringStopped,
 } from "./js/data.js";
 import { startDemo, stopDemo, demoStep, addDemoAgent, removeDemoAgent } from "./js/demo.js";
 import { createMonitorScene } from "./js/scene.js";
@@ -52,9 +52,17 @@ if (soundVolEl) {
   soundVolEl.addEventListener("change", () => soundFX.setVolume(soundVolEl.value, true));
 }
 soundFX.syncButton();
+const btnToggleMonitorEl = document.getElementById("btnToggleMonitor");
+if (btnToggleMonitorEl) {
+  btnToggleMonitorEl.addEventListener("click", () => {
+    if (state.demo) stopDemo();
+    setMonitoringStopped(!state.monitoringStopped);
+  });
+}
 document.getElementById("btnReload").addEventListener("click", () => {
   state.localLock = false;
-  if (state.demo) stopDemo();
+  if (state.monitoringStopped) setMonitoringStopped(false);
+  else if (state.demo) stopDemo();
   else poll();
 });
 document.getElementById("btnLoad").addEventListener("click", async () => {
@@ -107,7 +115,7 @@ setInterval(() => {
   if (!state.data) return;
   renderMission();
   const before = state.agents.map((a) => a.status).join(",");
-  if (!state.demo && state.lastStatusRaw) {
+  if (!state.demo && !state.monitoringStopped && state.lastStatusRaw) {
     const data = normalizePayload(mergeDefinitions(state.definitions, state.lastStatusRaw));
     const now = Date.now();
     data.agents.forEach((a) => applyDoneGrace(a, now));
