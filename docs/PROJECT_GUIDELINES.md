@@ -364,11 +364,11 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-26`.
 
-- **Suíte:** `279 passed, 279 total` arquivos `.spec.ts` · `2842 passed, 2842 total` testes unitários (`0` falhas).
+- **Suíte:** `279 passed, 279 total` arquivos `.spec.ts` · `2854 passed, 2854 total` testes unitários (`0` falhas).
 - **Backend (NUnit):** `1180` em `KinkConsentManager.Core.Tests` · `154` em `KinkConsentManager.API.Tests`.
 - **i18n:** `944` chaves sincronizadas nos 3 idiomas.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `287` UIDs (14 grupos, 185 perguntas, 88 opções).
-- **Cobertura Global Jest:** Statements **`93,25%`** · Branches **`82,25%`** · Functions **`93,69%`** · Lines **`93,14%`**.
+- **Cobertura Global Jest:** Statements **`93,32%`** · Branches **`82,40%`** · Functions **`93,70%`** · Lines **`93,21%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 

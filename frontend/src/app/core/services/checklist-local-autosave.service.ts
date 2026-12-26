@@ -560,7 +560,7 @@ export class ChecklistLocalAutosaveService {
    * ficam guardadas como dele e a memória passa a ter as da conta; senão, passam a ser o rascunho da conta. Um rascunho
    * preterido, restaurado e não alterado, só sai da memória.
    */
-  private async claimGuestAnswers(
+  private claimGuestAnswers(
     accountId: number,
     account: ChecklistEncryptedAutosavePayload | null,
     guest: ChecklistEncryptedAutosavePayload | null,
@@ -569,7 +569,6 @@ export class ChecklistLocalAutosaveService {
   ): Promise<ChecklistEncryptedAutosavePayload | null> {
     const memoryTime = toTimestamp(draft.savedAt) ?? 0;
     const guestTime = Math.max(memoryTime, toTimestamp(guest?.savedAt) ?? 0);
-    const guestKey = this.draftKey(null);
 
     if (
       guest !== null &&
@@ -579,45 +578,70 @@ export class ChecklistLocalAutosaveService {
       return this.dropSetAsideAnswers(account, draft, isCurrent);
     }
     if (account !== null && this.isNewerDraft(account, guestTime)) {
-      // Alteradas desde a entrada ou desde a foto (ex.: importação): não vão ao visitante nem saem da memória.
-      const isAccountEdit = (): boolean =>
-        this.hasChangedSinceSignIn() || this.checklistState.lastUpdatedAt() !== draft.savedAt;
-      if (isAccountEdit()) {
-        this.hasGuestAnswers = false;
-        return this.memoryDraft();
-      }
-      const accountDraft = await this.prepareDraft(account);
-      if (!isCurrent()) {
-        return null;
-      }
-      if (isAccountEdit()) {
-        this.hasGuestAnswers = false;
-        return this.memoryDraft();
-      }
-      const isKept = await this.writeDraft(guestKey, {
-        ...this.buildPayload(),
-        savedAt: new Date(guestTime).toISOString(),
-        ownerAccountId: undefined,
-      });
-      if (!isCurrent()) {
-        return null;
-      }
-      if (!isKept) {
-        // Sem guardar as do visitante, trocar a memória as perderia: a consulta falha e pode ser refeita.
-        throw new Error('Guest answers could not be stored.');
-      }
-      this.setGuestDraftAside(accountId, new Date(guestTime).toISOString());
-      // Alteradas durante a cifra: o visitante fica com a cópia anterior e a memória não é trocada.
-      if (isAccountEdit()) {
-        this.hasGuestAnswers = false;
-        return this.memoryDraft();
-      }
-      this.checklistState.resetAnswersInMemory();
-      this.applyToState(accountDraft);
-      this.hasGuestAnswers = false;
-      return accountDraft;
+      return this.swapForAccountDraft(accountId, account, guestTime, draft, isCurrent);
     }
+    return this.moveAnswersToAccount(accountId, account, guest, draft);
+  }
 
+  /**
+   * O rascunho da conta é mais recente: as respostas do visitante ficam guardadas como dele e a memória passa a ter as
+   * da conta.
+   */
+  private async swapForAccountDraft(
+    accountId: number,
+    account: ChecklistEncryptedAutosavePayload,
+    guestTime: number,
+    draft: ChecklistEncryptedAutosavePayload,
+    isCurrent: () => boolean,
+  ): Promise<ChecklistEncryptedAutosavePayload | null> {
+    const guestKey = this.draftKey(null);
+    // Alteradas desde a entrada ou desde a foto (ex.: importação): não vão ao visitante nem saem da memória.
+    const isAccountEdit = (): boolean =>
+      this.hasChangedSinceSignIn() || this.checklistState.lastUpdatedAt() !== draft.savedAt;
+    if (isAccountEdit()) {
+      this.hasGuestAnswers = false;
+      return this.memoryDraft();
+    }
+    const accountDraft = await this.prepareDraft(account);
+    if (!isCurrent()) {
+      return null;
+    }
+    if (isAccountEdit()) {
+      this.hasGuestAnswers = false;
+      return this.memoryDraft();
+    }
+    const isKept = await this.writeDraft(guestKey, {
+      ...this.buildPayload(),
+      savedAt: new Date(guestTime).toISOString(),
+      ownerAccountId: undefined,
+    });
+    if (!isCurrent()) {
+      return null;
+    }
+    if (!isKept) {
+      // Sem guardar as do visitante, trocar a memória as perderia: a consulta falha e pode ser refeita.
+      throw new Error('Guest answers could not be stored.');
+    }
+    this.setGuestDraftAside(accountId, new Date(guestTime).toISOString());
+    // Alteradas durante a cifra: o visitante fica com a cópia anterior e a memória não é trocada.
+    if (isAccountEdit()) {
+      this.hasGuestAnswers = false;
+      return this.memoryDraft();
+    }
+    this.checklistState.resetAnswersInMemory();
+    this.applyToState(accountDraft);
+    this.hasGuestAnswers = false;
+    return accountDraft;
+  }
+
+  /** As respostas em memória passam a ser o rascunho da conta, a não ser que o dela não tenha sido lido. */
+  private async moveAnswersToAccount(
+    accountId: number,
+    account: ChecklistEncryptedAutosavePayload | null,
+    guest: ChecklistEncryptedAutosavePayload | null,
+    draft: ChecklistEncryptedAutosavePayload,
+  ): Promise<ChecklistEncryptedAutosavePayload> {
+    const guestKey = this.draftKey(null);
     if (this.unreadableKeys.has(this.draftKey(accountId))) {
       return draft;
     }

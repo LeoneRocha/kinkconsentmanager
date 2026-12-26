@@ -423,11 +423,13 @@ export class QuickFillWizardModalComponent {
         return labels.textHint ?? DEFAULT_QUICK_FILL_LABELS.textHint;
       default: {
         const [primary, secondary] = this.currentStep()?.roles ?? [];
-        return secondary
-          ? this.label(this.sameAnswerEnabled ? 'dualHint' : 'dualHintWithoutSame')
-              .replace('{primary}', primary.label)
-              .replace('{secondary}', secondary.label)
-          : labels.shortcutHint;
+        if (!secondary) {
+          return labels.shortcutHint;
+        }
+        const dualHintKey = this.sameAnswerEnabled ? 'dualHint' : 'dualHintWithoutSame';
+        return this.label(dualHintKey)
+          .replace('{primary}', primary.label)
+          .replace('{secondary}', secondary.label);
       }
     }
   });

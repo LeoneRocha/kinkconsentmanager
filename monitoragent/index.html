@@ -96,6 +96,12 @@
     <button type="button" id="btnDemo">Simular Ao Vivo (Demo)</button>
     <button type="button" id="btnAddDemo" hidden>+ Agente Demo</button>
     <button type="button" id="btnRemoveDemo" hidden>− Remover agente</button>
+    <div class="view-switch" role="radiogroup" aria-label="Modo de visualização">
+      <span class="view-switch-label">Visualização:</span>
+      <button type="button" role="radio" data-view="podium" aria-checked="true" class="active" title="Pódio: orquestrador no pódio e agentes enfileirados com mesinhas">Pódio</button>
+      <button type="button" role="radio" data-view="wall" aria-checked="false" title="Parede: agentes em grade da esquerda para a direita, em degraus">Parede</button>
+      <button type="button" role="radio" data-view="arena" aria-checked="false" title="Arena: anéis concêntricos ao redor do orquestrador">Arena</button>
+    </div>
     <button type="button" id="btnFrame">Enquadrar todos</button>
     <button type="button" id="btnReset">Resetar câmera</button>
     <span class="live" id="liveState"><i></i><span id="liveText">Ao vivo</span></span>

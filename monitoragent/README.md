@@ -145,3 +145,14 @@ Campos de status:
 - subagents: robôs extras (id, name, role, status, mainTask, currentStep, startedAt, finishedAt, progress, parentId).
 
 Grave os JSON em UTF-8 sem BOM.
+
+## Modos de visualização
+
+Na barra inferior, o seletor **Visualização: [ Pódio ] [ Parede ] [ Arena ]** troca o layout ao vivo, sem recarregar a página:
+
+- **Pódio** (padrão): o Orquestrador fica em destaque sobre um pódio elevado à esquerda e os demais agentes ficam enfileirados lado a lado à direita, em fileiras de até 5, cada um com uma mesinha e um cubinho holográfico que acende na cor do status.
+- **Parede**: o Orquestrador fica centralizado na plataforma elevada atrás e **todos** os demais agentes ficam em uma única fila horizontal contínua da esquerda para a direita, sobre uma bancada cuja largura acompanha a quantidade de agentes. Os rótulos se alternam acima e abaixo da fila para não se sobrepor.
+- **Arena**: o layout circular em anéis concêntricos.
+
+Ao trocar de modo, os robôs deslizam suavemente para as novas posições, o cenário do modo aparece/some com transição e a câmera se reenquadra. **Enquadrar todos** e **Resetar câmera** respeitam o modo ativo. O último modo escolhido fica salvo no navegador (`localStorage`, chave `kcm-monitor-view`). Para abrir direto em um modo, use `?view=podium`, `?view=wall` ou `?view=arena`.
+

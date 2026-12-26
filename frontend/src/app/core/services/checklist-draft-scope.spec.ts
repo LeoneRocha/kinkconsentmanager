@@ -694,6 +694,273 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
     });
   });
 
+  describe('claim of the guest answers in memory', () => {
+    const FUTURE = '2999-01-01T00:00:00.000Z';
+    const { Curious, Favorite, HardLimit } = ChecklistScaleLevelType;
+
+    const claim = (isCurrent: () => boolean = () => true) =>
+      local.takePendingDraft(isCurrent, local.snapshotAnswers());
+    const repository = () => TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+
+    /** Executa `action` durante o preparo do rascunho da conta. */
+    const duringPreparation = (action: () => void): void => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      const ensure = catalog.ensureEditionActive.bind(catalog);
+      jest.spyOn(catalog, 'ensureEditionActive').mockImplementationOnce((edition) => {
+        action();
+        return ensure(edition);
+      });
+    };
+
+    /** Executa `action` durante a próxima cifra. */
+    const duringEncryption = (action: () => void): void => {
+      const crypto = TestBed.inject(CryptoService);
+      const encrypt = crypto.encrypt.bind(crypto);
+      jest.spyOn(crypto, 'encrypt').mockImplementationOnce((text: string) => {
+        action();
+        return encrypt(text);
+      });
+    };
+
+    const refuseWrites = (): void => {
+      jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      });
+    };
+
+    /** Visitante responde e entra numa conta com rascunho mais recente. */
+    const signInOverNewerAccountDraft = async (): Promise<() => void> => {
+      const nextInstant = controlClock();
+      await putDraft(draftKey(19), HardLimit, FUTURE, 19);
+      answer(Curious);
+      login(19);
+      return () => {
+        nextInstant();
+        answer(Favorite);
+      };
+    };
+
+    /** Visitante com o rascunho preterido restaurado em memória entra na conta. */
+    const signInWithSetAsideAnswers = async (): Promise<void> => {
+      answer(Curious);
+      const savedAt = state.lastUpdatedAt() as string;
+      await putDraft(draftKey(null), Curious, savedAt);
+      repository().set(
+        resolveScopedStorageKey(CHECKLIST_DECLINED_GUEST_DRAFT_KEY, 19),
+        savedAt,
+        undefined,
+        'local',
+      );
+      login(19);
+    };
+
+    // Cenário: a resposta é alterada enquanto o rascunho mais novo da conta é preparado.
+    // Objetivo: a alteração fica em memória e nada é guardado no visitante.
+    it('should keep an edit made while the account draft is prepared', async () => {
+      // Arrange
+      const edit = await signInOverNewerAccountDraft();
+      duringPreparation(edit);
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result?.answers['item_rope']?.primaryScale).toBe(Favorite);
+      expect(scaleInMemory()).toBe(Favorite);
+      expect(local.hasGuestAnswers).toBe(false);
+      expect(localStorage.getItem(draftKey(null))).toBeNull();
+    });
+
+    // Cenário: a conta muda enquanto o rascunho dela é preparado.
+    // Objetivo: nada é gravado nem trocado.
+    it('should give up when the account changes while its draft is prepared', async () => {
+      // Arrange
+      await signInOverNewerAccountDraft();
+      const isCurrent = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+
+      // Act
+      const result = await claim(isCurrent);
+
+      // Assert
+      expect(result).toBeNull();
+      expect(isCurrent).toHaveBeenCalledTimes(2);
+      expect(scaleInMemory()).toBe(Curious);
+      expect(local.hasGuestAnswers).toBe(true);
+      expect(localStorage.getItem(draftKey(null))).toBeNull();
+    });
+
+    // Cenário: a conta muda enquanto as respostas do visitante são gravadas, com ou sem falha na gravação.
+    // Objetivo: a memória não é trocada, nada é marcado como preterido e não há erro.
+    it.each([['stored'], ['refused']])(
+      'should give up when the account changes and the guest copy is %s',
+      async (outcome) => {
+        // Arrange
+        await signInOverNewerAccountDraft();
+        const isCurrent = jest
+          .fn()
+          .mockReturnValueOnce(true)
+          .mockReturnValueOnce(true)
+          .mockReturnValue(false);
+        if (outcome === 'refused') {
+          duringEncryption(refuseWrites);
+        }
+
+        // Act
+        const result = await claim(isCurrent);
+
+        // Assert
+        expect(result).toBeNull();
+        expect(isCurrent).toHaveBeenCalledTimes(3);
+        expect(scaleInMemory()).toBe(Curious);
+        expect(local.hasGuestAnswers).toBe(true);
+        expect(
+          localStorage.getItem(resolveScopedStorageKey(CHECKLIST_DECLINED_GUEST_DRAFT_KEY, 19)),
+        ).toBeNull();
+      },
+    );
+
+    // Cenário: o navegador recusa a gravação das respostas do visitante.
+    // Objetivo: a consulta falha antes de trocar a memória.
+    it('should fail without swapping the memory when the guest answers cannot be stored', async () => {
+      // Arrange
+      await signInOverNewerAccountDraft();
+      refuseWrites();
+
+      // Act
+      const claiming = claim();
+
+      // Assert
+      await expect(claiming).rejects.toThrow('Guest answers could not be stored.');
+      expect(scaleInMemory()).toBe(Curious);
+      expect(local.hasGuestAnswers).toBe(true);
+    });
+
+    // Cenário: a resposta é alterada durante a cifra das respostas do visitante.
+    // Objetivo: o visitante fica com a cópia anterior e a memória não é trocada.
+    it('should keep an edit made while the guest answers are stored', async () => {
+      // Arrange
+      const edit = await signInOverNewerAccountDraft();
+      duringEncryption(edit);
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result?.answers['item_rope']?.primaryScale).toBe(Favorite);
+      expect(scaleInMemory()).toBe(Favorite);
+      expect(local.hasGuestAnswers).toBe(false);
+      expect(await storedScale(draftKey(null))).toBe(Curious);
+    });
+
+    // Cenário: o rascunho da conta não decifra e a chave criptográfica está indisponível.
+    // Objetivo: ele não é sobrescrito e as respostas continuam pendentes.
+    it('should not write over an account draft that cannot be read', async () => {
+      // Arrange
+      await putDraft(draftKey(19), HardLimit, OLD, 19);
+      const before = localStorage.getItem(draftKey(19));
+      answer(Curious);
+      login(19);
+      jest.spyOn(repository(), 'getEncrypted').mockResolvedValue(null);
+      jest
+        .spyOn(TestBed.inject(CryptoService), 'getOrInitializeSessionKey')
+        .mockRejectedValue(new Error('unavailable'));
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result?.answers['item_rope']?.primaryScale).toBe(Curious);
+      expect(localStorage.getItem(draftKey(19))).toBe(before);
+      expect(local.hasGuestAnswers).toBe(true);
+    });
+
+    // Cenário: a gravação na conta é recusada.
+    // Objetivo: o rascunho do visitante fica e as respostas continuam pendentes.
+    it('should keep the guest draft when the account draft cannot be written', async () => {
+      // Arrange
+      await putDraft(draftKey(null), Curious, OLD);
+      answer(Favorite);
+      login(19);
+      refuseWrites();
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result?.answers['item_rope']?.primaryScale).toBe(Favorite);
+      expect(localStorage.getItem(draftKey(null))).not.toBeNull();
+      expect(local.hasGuestAnswers).toBe(true);
+    });
+
+    // Cenário: o rascunho do visitante muda enquanto a conta é gravada.
+    // Objetivo: a origem alterada não é removida.
+    it('should keep a guest draft changed while the account draft is written', async () => {
+      // Arrange
+      await putDraft(draftKey(null), Curious, OLD);
+      answer(Favorite);
+      login(19);
+      duringEncryption(() => localStorage.setItem(draftKey(null), 'changed'));
+
+      // Act
+      await claim();
+
+      // Assert
+      expect(localStorage.getItem(draftKey(null))).toBe('changed');
+      expect(await storedScale(draftKey(19))).toBe(Favorite);
+      expect(local.hasGuestAnswers).toBe(false);
+    });
+
+    // Cenário: o rascunho preterido está em memória e a conta não tem rascunho.
+    // Objetivo: a memória é esvaziada e o do visitante continua guardado.
+    it('should drop the set aside answers when the account has no draft', async () => {
+      // Arrange
+      await signInWithSetAsideAnswers();
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result).toBeNull();
+      expect(state.answers()).toEqual({});
+      expect(local.hasGuestAnswers).toBe(false);
+      expect(await storedScale(draftKey(null))).toBe(Curious);
+    });
+
+    // Cenário: o rascunho preterido está em memória sem alteração e a conta tem o dela.
+    // Objetivo: a memória passa a ter só o da conta.
+    it('should replace the set aside answers with the account draft', async () => {
+      // Arrange
+      await putDraft(draftKey(19), HardLimit, FUTURE, 19);
+      await signInWithSetAsideAnswers();
+
+      // Act
+      const result = await claim();
+
+      // Assert
+      expect(result?.answers['item_rope']?.primaryScale).toBe(HardLimit);
+      expect(scaleInMemory()).toBe(HardLimit);
+      expect(local.hasGuestAnswers).toBe(false);
+    });
+
+    // Cenário: a conta muda enquanto o rascunho dela é preparado para substituir o preterido.
+    // Objetivo: a memória não é alterada.
+    it('should keep the set aside answers when the account changes', async () => {
+      // Arrange
+      await putDraft(draftKey(19), HardLimit, FUTURE, 19);
+      await signInWithSetAsideAnswers();
+      const isCurrent = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+
+      // Act
+      const result = await claim(isCurrent);
+
+      // Assert
+      expect(result).toBeNull();
+      expect(isCurrent).toHaveBeenCalledTimes(2);
+      expect(scaleInMemory()).toBe(Curious);
+      expect(local.hasGuestAnswers).toBe(true);
+    });
+  });
+
   describe('navigation without owner', () => {
     // Cenário: boot com a dica de uma conta e restauração do rascunho do visitante.
     // Objetivo: a navegação é gravada na chave do visitante e a da conta não muda.
