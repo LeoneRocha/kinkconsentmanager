@@ -284,6 +284,10 @@ export class ChecklistPageComponent implements OnInit {
       autosaveToggleLabel: isOnline
         ? this.translateWithFallback('autosaveOnlineToggleLabel', 'Salvamento automático (on-line)')
         : this.translateWithFallback('autosaveToggleLabel', 'Salvamento automático'),
+      autosaveCountdownLabel: this.translateWithFallback(
+        'autosaveCountdownLabel',
+        'Próximo salvamento automático',
+      ),
       autosaveCountdownTooltip: this.translateWithFallback(
         'autosaveCountdownTooltip',
         'Próximo salvamento automático, se houver alteração',
@@ -427,6 +431,7 @@ export class ChecklistPageComponent implements OnInit {
       clearConfirmYes: this.i18n.translateUi('quickFillClearConfirmYes'),
       roleMissing: this.i18n.translateUi('quickFillRoleMissing'),
       dualHint: this.i18n.translateUi('quickFillDualHint'),
+      dualHintWithoutSame: this.i18n.translateUi('quickFillDualHintWithoutSame'),
       info: this.i18n.translateUi('notificationTitleInfo'),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),

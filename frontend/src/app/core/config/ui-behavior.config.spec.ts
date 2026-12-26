@@ -15,6 +15,12 @@ describe('UI_BEHAVIOR_CONFIG', () => {
     expect(config).toEqual(uiBehaviorJson);
   });
 
+  // Cenário: valor entregue no ui-behavior.json para "usar a mesma resposta nos dois".
+  // Objetivo: a opção do Preenchimento Rápido sai desligada.
+  it('should ship the quick fill same answer option disabled', () => {
+    expect(TestBed.inject(UI_BEHAVIOR_CONFIG).quickFill.sameAnswerEnabled).toBe(false);
+  });
+
   // Cenário: modo do loading no ui-behavior.json.
   // Objetivo: ser um dos 2 valores aceitos (sober ou festive).
   it('should expose a valid loading mode', () => {

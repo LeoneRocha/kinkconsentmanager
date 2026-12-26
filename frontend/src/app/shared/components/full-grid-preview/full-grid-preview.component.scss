@@ -475,4 +475,26 @@
   .classic-preview__expires {
     display: none !important;
   }
+
+  // Impressão pelo navegador, layout Clássico: uma categoria indivisível mais alta que o resto da folha
+  // deixava a página 1 só com cabeçalho e legenda. A primeira e as de resposta escrita podem quebrar,
+  // sempre entre linhas e sem separar o título da primeira resposta.
+  .full-grid-preview--print.full-grid-preview--classic {
+    .classic-preview__group:first-child,
+    .classic-preview__group:has(.classic-preview__text-row) {
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+
+    .classic-preview__row,
+    .classic-preview__text-row {
+      break-inside: avoid;
+    }
+
+    .classic-preview__group-title,
+    .classic-preview__group-roles {
+      break-inside: avoid;
+      break-after: avoid;
+    }
+  }
 }

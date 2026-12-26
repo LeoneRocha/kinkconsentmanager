@@ -1,5 +1,8 @@
 <span
   class="autosave-countdown"
+  role="timer"
+  aria-live="off"
+  [attr.aria-label]="ariaLabel()"
   [attr.title]="label()"
   [matTooltip]="label()"
   matTooltipPosition="below"

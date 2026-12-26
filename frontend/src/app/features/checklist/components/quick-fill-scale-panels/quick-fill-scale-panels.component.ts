@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChecklistIconName, ScaleId } from '../../../../core/models';
+import { SilentTooltipDescriptionDirective } from '../../../../shared/directives/silent-tooltip-description.directive';
 import { RoleIconComponent } from '../role-icon';
 import { ScaleField } from '../../utils/quick-fill-steps';
 
@@ -28,6 +29,8 @@ export interface QuickFillRoleModel {
   readonly label: string;
   readonly phrase?: string;
   readonly tooltip?: string;
+  /** Nome acessível curto do botão que explica o papel. */
+  readonly infoLabel?: string;
   readonly icon: ChecklistIconName;
   /** Tecla de cada opção, na ordem da escala. */
   readonly keys: readonly string[];
@@ -55,6 +58,8 @@ export interface QuickFillScalePanelsModel {
   readonly roles: readonly QuickFillRoleModel[];
   /** Lado em destaque, o único aberto no celular. */
   readonly activeRole: number;
+  /** Mostra o botão de usar a mesma resposta nos dois lados. */
+  readonly sameAnswerEnabled: boolean;
   readonly texts: QuickFillScalePanelsTexts;
 }
 
@@ -79,7 +84,7 @@ function isHidden(element: Element, root: Element): boolean {
 /** Os lados ("Dar" e "Receber") de uma pergunta de escala do Preenchimento Rápido; só apresentação. */
 @Component({
   selector: 'app-quick-fill-scale-panels',
-  imports: [MatTooltipModule, RoleIconComponent],
+  imports: [MatTooltipModule, RoleIconComponent, SilentTooltipDescriptionDirective],
   templateUrl: './quick-fill-scale-panels.component.html',
   styleUrl: './quick-fill-scale-panels.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,7 +106,7 @@ export class QuickFillScalePanelsComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Com dois lados há botão de repetir e lado recolhível. */
+  /** Com dois lados há lado recolhível e, se ligado, botão de repetir. */
   protected readonly isDual = computed<boolean>(() => this.model().roles.length > 1);
 
   constructor() {

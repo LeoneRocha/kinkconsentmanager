@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { UiFeedbackHostService } from '../../../core/services';
 import { RoleInfoButtonComponent } from './role-info-button.component';
@@ -12,7 +13,11 @@ describe('RoleInfoButtonComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RoleInfoButtonComponent],
+      providers: [provideTranslateService({ lang: 'pt-BR' })],
     }).compileComponents();
+    TestBed.inject(TranslateService).setTranslation('pt-BR', {
+      ui: { roleExplanationLabel: 'Explicação: {{role}}' },
+    });
     fixture = TestBed.createComponent(RoleInfoButtonComponent);
     fixture.componentRef.setInput('roleName', 'Top');
     fixture.componentRef.setInput('explanation', explanation);
@@ -24,11 +29,12 @@ describe('RoleInfoButtonComponent', () => {
   });
 
   // Cenário: botão renderizado ao lado do papel.
-  // Objetivo: title e nome acessível trazem a explicação e o botão anuncia que abre um diálogo.
-  it('should expose the explanation as title and accessible name', () => {
+  // Objetivo: nome acessível e title curtos, sem a explicação como descrição, e anúncio de diálogo.
+  it('should expose a short accessible name without describing the whole explanation', () => {
     // Assert
-    expect(button().getAttribute('title')).toBe(explanation);
-    expect(button().getAttribute('aria-label')).toBe(`Top: ${explanation}`);
+    expect(button().getAttribute('title')).toBe('Explicação: Top');
+    expect(button().getAttribute('aria-label')).toBe('Explicação: Top');
+    expect(button().hasAttribute('aria-describedby')).toBe(false);
     expect(button().getAttribute('aria-haspopup')).toBe('dialog');
     expect(button().closest('[aria-hidden="true"]')).toBeNull();
   });

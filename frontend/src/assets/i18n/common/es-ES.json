@@ -68,6 +68,7 @@
     "langEnUs": "English (US)",
     "langEsEs": "Español (ES)",
     "languageChanged": "Idioma cambiado a Español (ES).",
+    "roleExplanationLabel": "Explicación: {{role}}",
     "accessibilityButtonLabel": "Accesibilidad y lectura audiovisual",
     "accessibilityPanelTitle": "Accesibilidad y Audiovisual",
     "accessibilityAudioAssist": "Lectura en voz alta automática",

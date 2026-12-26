@@ -17,6 +17,7 @@ export interface ChecklistProgressBarLabels {
   readonly clearButton: string;
   readonly autosaveToggleLabel: string;
   readonly autosaveCountdownTooltip: string;
+  readonly autosaveCountdownLabel: string;
   readonly compactEnableLabel?: string;
   readonly compactDisableLabel?: string;
 }
@@ -29,6 +30,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
   clearButton: 'Apagar preenchimento',
   autosaveToggleLabel: 'Salvamento automático',
   autosaveCountdownTooltip: 'Próximo salvamento automático, se houver alteração',
+  autosaveCountdownLabel: 'Próximo salvamento automático',
   compactEnableLabel: 'Ocultar detalhes do progresso',
   compactDisableLabel: 'Expandir detalhes do progresso',
 };

@@ -325,6 +325,13 @@
   }
 }
 
+// No toque, o botão que explica o papel tem a área mínima, em pé e deitado.
+@media (pointer: coarse) {
+  .qf-scales__icon--interactive {
+    @include m.touch-target;
+  }
+}
+
 // Só toque: não há teclado para as teclas mostradas.
 @media (hover: none) and (pointer: coarse) {
   .qf-scales__key,

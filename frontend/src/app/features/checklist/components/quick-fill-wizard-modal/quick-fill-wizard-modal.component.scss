@@ -422,13 +422,6 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     padding-top: 0.25rem;
   }
 
-  &__nav-end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   &__empty {
     @extend %qf-col;
     align-items: center;
@@ -487,17 +480,13 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
 :host ::ng-deep {
   .quick-fill__prev-btn,
   .quick-fill__next-btn,
-  .quick-fill__review-btn,
-  .quick-fill__finish-btn,
   .quick-fill__close-btn {
     min-height: v.$min-touch-target;
   }
 
   // Branco sobre o verde habilitado fica abaixo de 4,5:1; aqui o fundo usa o tom de hover do tema.
   .quick-fill__prev-btn,
-  .quick-fill__next-btn,
-  .quick-fill__review-btn,
-  .quick-fill__finish-btn {
+  .quick-fill__next-btn {
     --kcm-btn-enabled-bg: var(--kcm-btn-enabled-hover);
 
     &:not(:disabled):hover {
@@ -515,8 +504,7 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     cursor: not-allowed;
   }
 
-  .quick-fill__next-btn--ready:not(:disabled):not([aria-disabled='true']),
-  .quick-fill__finish-btn--ready:not(:disabled) {
+  .quick-fill__next-btn--ready:not(:disabled):not([aria-disabled='true']) {
     --mat-button-filled-container-color: var(--kcm-btn-enabled-bg);
     --mat-button-filled-label-text-color: var(--kcm-btn-enabled-fg);
     --mat-sys-primary: var(--kcm-btn-enabled-bg);

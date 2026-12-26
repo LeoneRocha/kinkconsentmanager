@@ -23,6 +23,7 @@ import { finalize, map, take } from 'rxjs';
 import {
   CompletionBannerComponent,
   openRoleExplanation,
+  roleExplanationLabel,
   OptOutChoicesComponent,
 } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
@@ -42,7 +43,8 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';
-import { UiFeedbackHostService } from '../../../../core/services';
+import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
+import { I18nService, UiFeedbackHostService } from '../../../../core/services';
 import { getItemAnswer, isQuestionAnswered } from '../../utils/checklist-view.helpers';
 import {
   buildQuickFillSteps,
@@ -136,6 +138,9 @@ export class QuickFillWizardModalComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly feedbackHost = inject(UiFeedbackHostService);
+  private readonly i18n = inject(I18nService);
+  /** "Usar a mesma resposta nos dois" ligada em `ui-behavior.json`. */
+  private readonly sameAnswerEnabled = inject(UI_BEHAVIOR_CONFIG).quickFill.sameAnswerEnabled;
 
   /** Sem cursor não há tooltip: no toque ele cobriria as opções. */
   protected readonly isTouchOnly = toSignal(
@@ -164,8 +169,6 @@ export class QuickFillWizardModalComponent {
   readonly otherPlaceholder = input<string>('Descreva brevemente sua preferência...');
   /** Rótulo acessível do botão de leitura em voz alta. */
   readonly readAloudLabel = input<string>('Ouvir leitura deste item');
-  /** Rótulo do botão de finalização. */
-  readonly finishLabel = input<string>('Finalizar e Exportar');
   /** Rótulo da ação de revisar respostas no banner de conclusão. */
   readonly reviewLabel = input<string>('Revisar respostas');
   /** Título do banner de conclusão. */
@@ -210,6 +213,10 @@ export class QuickFillWizardModalComponent {
   private hasUserInteracted = false;
   /** Passos da última avaliação, para reconhecer a pergunta atual quando a sequência mudar. */
   private previousSteps: readonly QuickFillStep[] = [];
+  /** O checklist esteve incompleto desde a última conclusão exibida: a resposta que o completar a abre. */
+  private completionPending = false;
+  /** Último item que a pessoa respondeu aqui: só o passo dele antecipa a conclusão antes do último passo. */
+  private answeredItemId: string | undefined;
   /** Estado anterior de "checklist concluído", para detectar quando uma resposta é limpa. */
   private wasReadyToFinish = false;
   /** Última tela desenhada (chave da pergunta, ou vazio na conclusão), para reconhecer a troca de pergunta. */
@@ -319,12 +326,14 @@ export class QuickFillWizardModalComponent {
         const selected = answer?.[role.field];
         return {
           ...role,
+          infoLabel: this.roleInfoLabel(role.label),
           keys: index === 0 ? QUICK_FILL_PRIMARY_KEYS : QUICK_FILL_SECONDARY_KEYS,
           selected,
           answerLabel: selected === undefined ? undefined : this.getScaleLabel(selected),
         };
       }),
       activeRole: this.chosenRole() ?? Math.max(0, firstMissing),
+      sameAnswerEnabled: this.sameAnswerEnabled,
       texts: {
         answered: this.label('answered'),
         pending: this.label('pending'),
@@ -415,7 +424,7 @@ export class QuickFillWizardModalComponent {
       default: {
         const [primary, secondary] = this.currentStep()?.roles ?? [];
         return secondary
-          ? this.label('dualHint')
+          ? this.label(this.sameAnswerEnabled ? 'dualHint' : 'dualHintWithoutSame')
               .replace('{primary}', primary.label)
               .replace('{secondary}', secondary.label)
           : labels.shortcutHint;
@@ -490,7 +499,7 @@ export class QuickFillWizardModalComponent {
 
   /** O avanço fica bloqueado enquanto a pergunta atual não tiver resposta. */
   protected readonly nextBlocked = computed<boolean>(
-    () => this.canGoNext() && !this.isCurrentStepAnswered(),
+    () => this.currentStep() !== null && !this.isCurrentStepAnswered(),
   );
 
   /** Identificador da descrição do Próximo bloqueado nos aparelhos sem tooltip. */
@@ -518,9 +527,9 @@ export class QuickFillWizardModalComponent {
   protected readonly canGoPrev = computed<boolean>(() =>
     this.isShowingCompletionScreen() ? this.steps().length > 0 : this.safeIndex() > 0,
   );
-  /** Indica se existe próximo passo. */
-  protected readonly canGoNext = computed<boolean>(
-    () => !this.isShowingCompletionScreen() && this.safeIndex() < this.steps().length - 1,
+  /** Indica se a pergunta atual é a última. */
+  private readonly isLastStep = computed<boolean>(
+    () => this.safeIndex() >= this.steps().length - 1,
   );
   /** Indica se o checklist pode ser finalizado (valor explícito ou todos os itens respondidos). */
   protected readonly isReadyToFinish = computed<boolean>(() => {
@@ -566,6 +575,15 @@ export class QuickFillWizardModalComponent {
         this.currentIndex.set(this.resolveResumeIndex(steps, answers, false));
       }
       this.wasReadyToFinish = complete;
+    });
+
+    // O progresso conta a escala com um papel só; por isso a pendência só é baixada quando a conclusão aparece.
+    effect(() => {
+      if (this.isShowingCompletionScreen()) {
+        this.completionPending = false;
+      } else if (!this.isReadyToFinish()) {
+        this.completionPending = true;
+      }
     });
 
     effect(() => {
@@ -678,7 +696,8 @@ export class QuickFillWizardModalComponent {
     }
 
     const action = resolveQuickFillKey(event);
-    if (action === null) {
+    // Desligada, a tecla `=` segue como uma tecla sem atalho, inclusive quando mantida pressionada.
+    if (action === null || (action.kind === 'same' && !this.sameAnswerEnabled)) {
       this.applyArrowNavigation(event);
       return;
     }
@@ -802,22 +821,29 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Clique/seta de avanço: bloqueia quando a pergunta atual não tem resposta e mostra o alerta. */
+  /**
+   * Clique/seta de avanço: bloqueia a pergunta sem resposta. No último passo com pendências em outras perguntas, leva à
+   * primeira pendente.
+   */
   protected onNextClick(): void {
+    const step = this.currentStep();
+    if (!step) {
+      return;
+    }
     if (this.nextBlocked()) {
       this.showIncompleteAlert.set(true);
       return;
     }
-    this.nextStep();
+    if (!this.advance(step) && this.isLastStep()) {
+      this.goToStep(this.resolveResumeIndex(this.steps(), this.effectiveAnswers(), false));
+    }
   }
 
-  /** Avança ao próximo passo, se existir. */
-  protected nextStep(): void {
+  /** Vai ao passo pedido; o total de passos é a tela de conclusão. */
+  private goToStep(index: number): void {
     this.hasUserInteracted = true;
     this.showIncompleteAlert.set(false);
-    if (this.canGoNext()) {
-      this.currentIndex.set(this.safeIndex() + 1);
-    }
+    this.currentIndex.set(index);
   }
 
   /** Registra a escala de um papel e avança quando todos os papéis da pergunta têm resposta. */
@@ -831,7 +857,7 @@ export class QuickFillWizardModalComponent {
     this.hasUserInteracted = true;
     this.emitScales(step, { [role.field]: choice.value });
     if (missingStepRoles(step, this.currentAnswer()).length === 0) {
-      this.advanceAfterAnswer(step);
+      this.advance(step);
     }
   }
 
@@ -885,7 +911,7 @@ export class QuickFillWizardModalComponent {
   private executeApplySameAnswer(step: QuickFillStep, value: ScaleId): void {
     this.hasUserInteracted = true;
     this.emitScales(step, { primaryScale: value, secondaryScale: value });
-    this.advanceAfterAnswer(step);
+    this.advance(step);
   }
 
   /** Guarda o lado tocado ou focado. */
@@ -904,11 +930,11 @@ export class QuickFillWizardModalComponent {
     const optOut = this.findOptOut(optionId);
     if (optOut !== undefined) {
       this.emitOptOut(step, optOut);
-      this.advanceAfterAnswer(step);
+      this.advance(step);
       return;
     }
     if (step.item.allowOtherOption) {
-      this.answerChange.emit({
+      this.emitAnswer({
         itemId: step.itemId,
         patch: {
           selectedOption: optionId,
@@ -916,14 +942,14 @@ export class QuickFillWizardModalComponent {
         },
       });
     } else {
-      this.answerChange.emit({
+      this.emitAnswer({
         itemId: step.itemId,
         patch: { selectedOption: optionId },
       });
     }
 
     if (optionId !== OTHER_OPTION_VALUE) {
-      this.advanceAfterAnswer(step);
+      this.advance(step);
     }
   }
 
@@ -999,7 +1025,7 @@ export class QuickFillWizardModalComponent {
 
     if (step.item.allowOtherOption) {
       const hasOther = nextSelectedOptions.includes(OTHER_OPTION_VALUE);
-      this.answerChange.emit({
+      this.emitAnswer({
         itemId: step.itemId,
         patch: {
           selectedOptions: nextSelectedOptions,
@@ -1009,7 +1035,7 @@ export class QuickFillWizardModalComponent {
       return;
     }
 
-    this.answerChange.emit({
+    this.emitAnswer({
       itemId: step.itemId,
       patch: { selectedOptions: nextSelectedOptions },
     });
@@ -1032,7 +1058,7 @@ export class QuickFillWizardModalComponent {
 
   /** Marca ou desmarca a recusa do passo. */
   private emitOptOut(step: QuickFillStep, optOut: ChecklistOptOutType | undefined): void {
-    this.answerChange.emit({
+    this.emitAnswer({
       itemId: step.itemId,
       patch: this.drafts.toggle(step.item, this.currentAnswer(), optOut),
     });
@@ -1078,7 +1104,7 @@ export class QuickFillWizardModalComponent {
     const bounded = value.length > maxLen ? value.slice(0, maxLen) : value;
 
     if (step.itemType === ChecklistQuestionType.SingleChoice) {
-      this.answerChange.emit({
+      this.emitAnswer({
         itemId: step.itemId,
         patch: {
           selectedOption: OTHER_OPTION_VALUE,
@@ -1093,7 +1119,7 @@ export class QuickFillWizardModalComponent {
       const selectedOptions = current.includes(OTHER_OPTION_VALUE)
         ? [...current]
         : [...current, OTHER_OPTION_VALUE];
-      this.answerChange.emit({
+      this.emitAnswer({
         itemId: step.itemId,
         patch: {
           selectedOptions,
@@ -1120,7 +1146,7 @@ export class QuickFillWizardModalComponent {
     this.hasUserInteracted = true;
     const maxLen = this.currentMaxTextLength();
     const bounded = value.length > maxLen ? value.slice(0, maxLen) : value;
-    this.answerChange.emit({
+    this.emitAnswer({
       itemId: step.itemId,
       patch: { customText: bounded },
     });
@@ -1198,19 +1224,19 @@ export class QuickFillWizardModalComponent {
         );
         break;
       case ChecklistQuestionType.SingleChoice:
-        this.answerChange.emit({
+        this.emitAnswer({
           itemId: step.itemId,
           patch: { selectedOption: undefined, otherText: undefined, optOut: undefined },
         });
         break;
       case ChecklistQuestionType.MultipleChoice:
-        this.answerChange.emit({
+        this.emitAnswer({
           itemId: step.itemId,
           patch: { selectedOptions: [], otherText: undefined, optOut: undefined },
         });
         break;
       case ChecklistQuestionType.RestrictedText:
-        this.answerChange.emit({
+        this.emitAnswer({
           itemId: step.itemId,
           patch: { customText: '', optOut: undefined },
         });
@@ -1247,6 +1273,12 @@ export class QuickFillWizardModalComponent {
     return this.texts().scales[legacyKey] ?? legacyKey;
   }
 
+  /** Emite a resposta dada pela pessoa e guarda qual item ela respondeu. */
+  private emitAnswer(change: { itemId: string; patch: Partial<ItemResponseValue> }): void {
+    this.answeredItemId = change.itemId;
+    this.answerChange.emit(change);
+  }
+
   /** Emite o patch das escalas alteradas e o guarda até `answers()` refleti-lo. */
   private emitScales(
     step: QuickFillStep,
@@ -1257,7 +1289,7 @@ export class QuickFillWizardModalComponent {
       ...pending,
       [step.itemId]: { ...getItemAnswer(pending, step.itemId), ...patch },
     }));
-    this.answerChange.emit({ itemId: step.itemId, patch });
+    this.emitAnswer({ itemId: step.itemId, patch });
   }
 
   /** Respostas recebidas, somadas às escalas ainda pendentes. */
@@ -1283,6 +1315,12 @@ export class QuickFillWizardModalComponent {
     });
   }
 
+  /** Nome acessível do botão que explica o papel, no idioma atual. */
+  private roleInfoLabel(roleName: string): string {
+    this.i18n.currentLang();
+    return roleExplanationLabel(this.i18n, roleName);
+  }
+
   /** Abre a legenda explicativa do papel (ex.: Top/Bottom vs. Dom/Sub) ao clicar/tocar no ícone. */
   protected openRoleInfoPopup(role: QuickFillRoleModel): void {
     openRoleExplanation(this.feedbackHost, role.label, role.tooltip);
@@ -1306,24 +1344,33 @@ export class QuickFillWizardModalComponent {
   }
 
   /**
-   * Avança após responder; no último passo, abre a conclusão quando o checklist fica completo pela
-   * mesma regra do progresso e do modo Guiado (o item recém-respondido conta como respondido, pois
-   * `answers()` só é atualizado depois do patch emitido).
+   * Avança a partir de um passo respondido. No último passo, abre a conclusão com o checklist completo pelo progresso ou
+   * com todos os passos respondidos. Antes dele, só quando a resposta do passo completa o checklist e nenhum passo fica
+   * pendente (o progresso conta a escala com um lado só). Fora isso segue para o próximo; no último devolve `false`.
+   * O item do passo conta como respondido, pois `answers()` só é atualizado depois do patch emitido.
    */
-  private advanceAfterAnswer(answeredStep: QuickFillStep): void {
-    if (this.canGoNext()) {
-      this.nextStep();
-      return;
-    }
+  private advance(step: QuickFillStep): boolean {
     const answers = this.effectiveAnswers();
-    const allItemsAnswered = this.areAllItemsAnswered(this.groups(), answers, answeredStep.itemId);
+    const isLast = this.isLastStep();
+    const progressComplete = this.areAllItemsAnswered(this.groups(), answers, step.itemId);
     const allStepsAnswered = this.steps().every(
-      (candidate) =>
-        candidate.key === answeredStep.key || isQuickFillStepAnswered(candidate, answers),
+      (candidate) => candidate.key === step.key || isQuickFillStepAnswered(candidate, answers),
     );
-    if (allItemsAnswered || allStepsAnswered) {
-      this.currentIndex.set(this.steps().length);
+    const opensCompletion = isLast
+      ? progressComplete || allStepsAnswered
+      : this.completionPending &&
+        this.answeredItemId === step.itemId &&
+        progressComplete &&
+        allStepsAnswered;
+    if (opensCompletion) {
+      this.goToStep(this.steps().length);
+      return true;
     }
+    if (isLast) {
+      return false;
+    }
+    this.goToStep(this.safeIndex() + 1);
+    return true;
   }
 
   /**

@@ -23,8 +23,9 @@
             aria-haspopup="dialog"
             [matTooltip]="role.tooltip"
             matTooltipPosition="above"
-            [attr.title]="role.tooltip"
-            [attr.aria-label]="role.label + ': ' + role.tooltip"
+            appSilentTooltipDescription
+            [attr.title]="role.infoLabel"
+            [attr.aria-label]="role.infoLabel"
             (keydown)="onActivationKeydown($event)"
             (click)="$event.stopPropagation(); roleInfoRequested.emit(role)"
           >
@@ -106,7 +107,7 @@
 </div>
 
 <div class="qf-scales__actions">
-  @if (isDual()) {
+  @if (isDual() && view.sameAnswerEnabled) {
     <button
       type="button"
       class="qf-scales__action qf-scales__action--same"

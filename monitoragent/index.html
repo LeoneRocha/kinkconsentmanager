@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monitor 3D de Agentes · KCM</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <div id="labels" class="labels"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="mission glass" id="mission">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="eye"></span><span class="eye"></span>
+      </div>
+      <div>
+        <div class="brand-kicker">Kink Consent Manager</div>
+        <div class="brand-title">Monitor de Agentes</div>
+      </div>
+    </div>
+
+    <div class="mission-main">
+      <div class="mission-kicker">Tarefa principal</div>
+      <h1 id="missionTitle">Carregando missão…</h1>
+      <p id="missionDesc" class="mission-desc"></p>
+      <div class="progress-row">
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="missionBarWrap">
+          <div class="bar-fill" id="missionBar"></div>
+        </div>
+        <strong id="missionPct">0%</strong>
+      </div>
+    </div>
+
+    <div class="mission-times">
+      <div><span>Hora iniciada</span><strong id="missionStart">—</strong></div>
+      <div><span id="missionEndLabel">Tempo decorrido</span><strong id="missionEnd">—</strong></div>
+      <div><span>Última atualização</span><strong id="lastUpdate">—</strong></div>
+    </div>
+
+    <div class="counters" id="counters">
+      <button type="button" class="counter c-working" data-filter="working"><b id="cntWorking">0</b><span>Trabalhando</span></button>
+      <button type="button" class="counter c-waiting" data-filter="waiting"><b id="cntWaiting">0</b><span>Aguardando</span></button>
+      <button type="button" class="counter c-done" data-filter="done"><b id="cntDone">0</b><span>Concluídos</span></button>
+      <button type="button" class="counter c-idle" data-filter="idle"><b id="cntIdle">0</b><span>Inativos</span></button>
+    </div>
+  </header>
+
+  <aside class="side glass" id="side">
+    <div class="side-head">
+      <h2>Agentes <span id="agentCount" class="pill">0</span></h2>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Buscar agente, tarefa ou passo…" autocomplete="off" />
+      </div>
+      <div class="filters" id="filters" role="tablist" aria-label="Filtrar por status">
+        <button type="button" class="chip active" data-filter="all">Todos</button>
+        <button type="button" class="chip" data-filter="working">Trabalhando</button>
+        <button type="button" class="chip" data-filter="waiting">Aguardando</button>
+        <button type="button" class="chip" data-filter="done">Concluídos</button>
+        <button type="button" class="chip" data-filter="idle">Inativos</button>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <section class="inspector" id="inspector" hidden>
+      <div class="inspector-head">
+        <h3 id="inspName">Agente</h3>
+        <button type="button" class="icon-btn" id="inspClose" aria-label="Fechar detalhes">×</button>
+      </div>
+      <div id="inspBody"></div>
+    </section>
+  </aside>
+
+  <div class="legend glass" id="legend">
+    <span><i class="dot idle"></i>Cinza · Inativo</span>
+    <span><i class="dot working"></i>Laranja · Trabalhando</span>
+    <span><i class="dot done"></i>Verde · Concluído</span>
+    <span><i class="dot waiting"></i>Roxo · Aguardando</span>
+    <span><i class="dot waiting_user"></i>Amarelo · Aguardando usuário</span>
+  </div>
+
+  <div class="toolbar glass" id="toolbar">
+    <label class="tool">
+      Intervalo
+      <select id="interval">
+        <option value="1000">1 s</option>
+        <option value="2000" selected>2 s</option>
+        <option value="5000">5 s</option>
+        <option value="0">Pausado</option>
+      </select>
+    </label>
+    <button type="button" id="btnReload">Recarregar agora</button>
+    <button type="button" id="btnLoad">Carregar JSON local</button>
+    <input id="fileInput" type="file" accept="application/json,.json" hidden />
+    <button type="button" id="btnDemo">Simular Ao Vivo (Demo)</button>
+    <button type="button" id="btnAddDemo" hidden>+ Agente Demo</button>
+    <button type="button" id="btnRemoveDemo" hidden>− Remover agente</button>
+    <button type="button" id="btnFrame">Enquadrar todos</button>
+    <button type="button" id="btnReset">Resetar câmera</button>
+    <span class="live" id="liveState"><i></i><span id="liveText">Ao vivo</span></span>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <div class="fallback" id="fallback" hidden>
+    <h2>Não foi possível iniciar a cena 3D</h2>
+    <p id="fallbackText">O navegador não conseguiu usar WebGL. Os agentes continuam listados no painel.</p>
+  </div>
+  <div class="hint" id="hint">Arraste para orbitar · scroll para zoom · clique em um robozinho para inspecionar</div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

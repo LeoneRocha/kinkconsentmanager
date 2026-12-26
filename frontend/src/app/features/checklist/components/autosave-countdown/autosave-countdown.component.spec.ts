@@ -44,6 +44,7 @@ describe('AutosaveCountdownComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(AutosaveCountdownComponent);
     fixture.componentRef.setInput('label', LABEL);
+    fixture.componentRef.setInput('ariaLabel', 'Próximo salvamento automático');
     await setNextSaveAt(null);
   });
 
@@ -54,7 +55,7 @@ describe('AutosaveCountdownComponent', () => {
   });
 
   // Cenário: há um próximo salvamento agendado.
-  // Objetivo: a contagem segue o relógio em m:ss, com a explicação no title e sem região viva.
+  // Objetivo: a contagem segue o relógio em m:ss, com a explicação no title, como temporizador rotulado e sem anúncio.
   it('should count down in m:ss and never go below zero', async () => {
     // Arrange
     await setNextSaveAt(NOW + 62_000);
@@ -66,7 +67,9 @@ describe('AutosaveCountdownComponent', () => {
     // Assert
     expect(badge().textContent?.trim()).toBe('0:42');
     expect(badge().getAttribute('title')).toBe(LABEL);
-    expect((fixture.nativeElement as HTMLElement).querySelector('[aria-live], [role]')).toBeNull();
+    expect(badge().getAttribute('role')).toBe('timer');
+    expect(badge().getAttribute('aria-label')).toBe('Próximo salvamento automático');
+    expect(badge().getAttribute('aria-live')).toBe('off');
 
     // Act
     await advance(60_000);

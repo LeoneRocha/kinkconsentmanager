@@ -345,58 +345,24 @@
           </button>
         }
 
-        @if (canGoNext()) {
-          @if (isTouchOnly() && nextBlocked()) {
-            <span class="sr-only" [id]="nextDescriptionId()">{{ nextBlockedTooltip() }}</span>
-          }
-          <button
-            mat-flat-button
-            type="button"
-            class="quick-fill__next-btn"
-            [class.quick-fill__next-btn--ready]="isCurrentStepAnswered()"
-            [class.quick-fill__next-btn--blocked]="nextBlocked()"
-            [aria-disabled]="nextBlocked()"
-            [matTooltip]="nextBlockedTooltip()"
-            [matTooltipDisabled]="!nextBlocked() || isTouchOnly()"
-            [attr.aria-describedby]="isTouchOnly() && nextBlocked() ? nextDescriptionId() : null"
-            (click)="onNextClick()"
-          >
-            <span>{{ labels().next }}</span>
-            <i class="fa-solid fa-arrow-right" [attr.title]="labels().next" aria-hidden="true"></i>
-          </button>
-        } @else {
-          <div class="quick-fill__nav-end">
-            @if (isReadyToFinish()) {
-              <button
-                mat-stroked-button
-                type="button"
-                class="quick-fill__review-btn"
-                [attr.title]="reviewLabel()"
-                [attr.aria-label]="reviewLabel()"
-                (click)="reviewChecklist.emit()"
-              >
-                <i
-                  class="fa-solid fa-list-check"
-                  [attr.title]="reviewLabel()"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ reviewLabel() }}</span>
-              </button>
-            }
-
-            <button
-              mat-flat-button
-              type="button"
-              class="quick-fill__finish-btn"
-              [class.quick-fill__finish-btn--ready]="isReadyToFinish()"
-              [attr.title]="finishLabel()"
-              (click)="finishChecklist.emit()"
-            >
-              <span>{{ finishLabel() }}</span>
-              <i class="fa-solid fa-check" [attr.title]="finishLabel()" aria-hidden="true"></i>
-            </button>
-          </div>
+        @if (isTouchOnly() && nextBlocked()) {
+          <span class="sr-only" [id]="nextDescriptionId()">{{ nextBlockedTooltip() }}</span>
         }
+        <button
+          mat-flat-button
+          type="button"
+          class="quick-fill__next-btn"
+          [class.quick-fill__next-btn--ready]="isCurrentStepAnswered()"
+          [class.quick-fill__next-btn--blocked]="nextBlocked()"
+          [aria-disabled]="nextBlocked()"
+          [matTooltip]="nextBlockedTooltip()"
+          [matTooltipDisabled]="!nextBlocked() || isTouchOnly()"
+          [attr.aria-describedby]="isTouchOnly() && nextBlocked() ? nextDescriptionId() : null"
+          (click)="onNextClick()"
+        >
+          <span>{{ labels().next }}</span>
+          <i class="fa-solid fa-arrow-right" [attr.title]="labels().next" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   } @else {

@@ -3,7 +3,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { firstValueFrom, of } from 'rxjs';
-import { UiFeedbackHostService } from '../../../../core/services';
+import { I18nService, UiFeedbackHostService } from '../../../../core/services';
 import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -25,6 +25,8 @@ import {
   ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 import { buildQuickFillSteps } from '../../utils/quick-fill-steps';
+import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
+import uiBehaviorJson from '../../../../core/config/ui-behavior.json';
 import minimalCatalog from '../../../../../assets/schemas/checklist-v1.json';
 import completeCatalog from '../../../../../assets/schemas/checklist-v1-complete.json';
 import {
@@ -156,6 +158,8 @@ const FIRST_STEPS_ANSWERS: Readonly<Record<string, ItemResponseValue>> = {
 describe('QuickFillWizardModalComponent', () => {
   let fixture: ComponentFixture<QuickFillWizardModalComponent>;
   let component: QuickFillWizardModalComponent;
+  /** Os testes exercitam a opção ligada; o cenário desligado troca o valor antes de recriar o assistente. */
+  let sameAnswerEnabled: boolean;
 
   const setBaseInputs = async (overrides?: {
     visible?: boolean;
@@ -183,14 +187,25 @@ describe('QuickFillWizardModalComponent', () => {
       (element) => element.textContent?.trim(),
     );
 
-  beforeEach(async () => {
+  const createWizard = async (): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [QuickFillWizardModalComponent],
+      providers: [
+        {
+          provide: UI_BEHAVIOR_CONFIG,
+          useValue: { ...uiBehaviorJson, quickFill: { sameAnswerEnabled } },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(QuickFillWizardModalComponent);
     component = fixture.componentInstance;
     await setBaseInputs();
+  };
+
+  beforeEach(async () => {
+    sameAnswerEnabled = true;
+    await createWizard();
   });
 
   afterEach(() => {
@@ -246,6 +261,34 @@ describe('QuickFillWizardModalComponent', () => {
       'Aftercare',
     );
     expect(infoButton()).toBeNull();
+  });
+
+  // Cenário: pergunta de escala aberta no assistente.
+  // Objetivo: o botão de explicação de cada lado é anunciado com o nome curto, sem o texto da explicação.
+  it('should give each role a short explanation label', async () => {
+    // Arrange
+    jest
+      .spyOn(TestBed.inject(I18nService), 'translateUi')
+      .mockImplementation((key, params) => `${key}:${params?.['role']}`);
+    const tooltip = 'Top explanation.';
+    await setBaseInputs({
+      groups: [MOCK_GROUPS[1]],
+      answers: {},
+    });
+
+    // Act
+    fixture.componentRef.setInput('texts', {
+      ...MOCK_TEXTS,
+      roles: {
+        ...MOCK_TEXTS.roles,
+        giving_receiving: { primary: 'Top', secondary: 'Bottom', primaryTooltip: tooltip },
+      },
+    });
+    await fixture.whenStable();
+
+    // Assert
+    const button = (fixture.nativeElement as HTMLElement).querySelector('[data-role-info]');
+    expect(button?.getAttribute('aria-label')).toBe('roleExplanationLabel:Top');
   });
 
   // Cenário: acionamento do pedido de legenda do papel (ex.: clique no ícone Top/Bottom).
@@ -488,7 +531,7 @@ describe('QuickFillWizardModalComponent', () => {
     component.answerChange.subscribe((val) => emitted.push(val));
 
     // Move to the last step (item_rope)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     }
     await fixture.whenStable();
@@ -507,27 +550,6 @@ describe('QuickFillWizardModalComponent', () => {
       { itemId: 'item_rope', patch: { primaryScale: undefined, secondaryScale: undefined } },
     ]);
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
-    expect(hostEl.querySelector('.quick-fill__next-btn')).toBeNull();
-
-    const finishBtn = hostEl.querySelector<HTMLButtonElement>('.quick-fill__finish-btn')!;
-    expect(finishBtn).not.toBeNull();
-    expect(finishBtn.classList.contains('quick-fill__finish-btn--ready')).toBe(false);
-
-    fixture.componentRef.setInput('isComplete', true);
-    await fixture.whenStable();
-    expect(finishBtn.classList.contains('quick-fill__finish-btn--ready')).toBe(true);
-
-    const reviewBtn = hostEl.querySelector<HTMLButtonElement>('.quick-fill__review-btn');
-    expect(reviewBtn).not.toBeNull();
-    const reviewSpy = jest.fn<void, []>();
-    component.reviewChecklist.subscribe(reviewSpy);
-    reviewBtn!.click();
-    expect(reviewSpy).toHaveBeenCalledTimes(1);
-
-    const finishSpy = jest.fn<void, []>();
-    component.finishChecklist.subscribe(finishSpy);
-    finishBtn.click();
-    expect(finishSpy).toHaveBeenCalledTimes(1);
   });
 
   // Cenário: Navegação por teclado (ArrowUp/ArrowDown) respeitando limites.
@@ -559,31 +581,35 @@ describe('QuickFillWizardModalComponent', () => {
         .querySelector('.quick-fill__counter')
         ?.textContent?.trim();
 
-    // Cenário: último passo alcançado, mas o checklist ainda não está pronto para concluir.
-    // Objetivo: o botão de revisão só aparece quando o checklist está pronto (substitui a asserção removida do teste da tecla 0).
-    it('should render the review button on the last step only when the checklist is ready', async () => {
-      await setAnswersKeepingFirstStep({
-        ...FIRST_STEPS_ANSWERS,
-        item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
-        item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
-      });
-      fixture.componentRef.setInput('isComplete', false);
-      await fixture.whenStable();
+    // Cenário: último passo com o checklist incompleto e depois completo.
+    // Objetivo: só "Anterior" e "Próximo"; revisar e exportar ficam na tela de conclusão.
+    it.each([false, true])(
+      'should render only previous and next on the last step (complete %s)',
+      async (complete) => {
+        // Arrange
+        await setAnswersKeepingFirstStep({
+          ...FIRST_STEPS_ANSWERS,
+          item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+          item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        });
+        fixture.componentRef.setInput('isComplete', complete);
 
-      for (let i = 0; i < 5; i++) {
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-      }
-      await fixture.whenStable();
+        // Act
+        component['currentIndex'].set(4);
+        await fixture.whenStable();
 
-      const hostEl = fixture.nativeElement as HTMLElement;
-      expect(getCounter()).toBe('5 / 5');
-      expect(hostEl.querySelector('.quick-fill__review-btn')).toBeNull();
-
-      fixture.componentRef.setInput('isComplete', true);
-      await fixture.whenStable();
-
-      expect(hostEl.querySelector('.quick-fill__review-btn')).not.toBeNull();
-    });
+        // Assert
+        const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll(
+          '.quick-fill__prev-btn, .quick-fill__next-btn, .quick-fill__review-btn, .quick-fill__finish-btn',
+        );
+        expect(getCounter()).toBe('5 / 5');
+        expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual([
+          'Anterior',
+          'Próximo',
+        ]);
+        expect(getNextBtn().getAttribute('aria-disabled')).toBe('true');
+      },
+    );
 
     // Cenário: pergunta atual sem resposta.
     // Objetivo: o botão fica com aria-disabled e classe de bloqueio, sem disabled nativo, e continua focável.
@@ -839,6 +865,247 @@ describe('QuickFillWizardModalComponent', () => {
     expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
   });
 
+  describe('completion screen', () => {
+    const { Enjoy, Curious, Favorite } = ChecklistScaleLevelType;
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const completed = (): boolean => host().querySelector('.quick-fill--completed') !== null;
+    const counter = (): string | undefined =>
+      host().querySelector('.quick-fill__counter')?.textContent?.trim();
+    const click = async (selector: string): Promise<void> => {
+      host().querySelector<HTMLButtonElement>(selector)!.click();
+      await fixture.whenStable();
+    };
+    const press = async (key: string): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    };
+    const COMPLETE: Readonly<Record<string, ItemResponseValue>> = {
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: Enjoy },
+      item_rope: { primaryScale: Curious, secondaryScale: Favorite },
+    };
+    const without = (...ids: string[]): Record<string, ItemResponseValue> =>
+      Object.fromEntries(Object.entries(COMPLETE).filter(([id]) => !ids.includes(id)));
+    const openAt = async (
+      index: number,
+      answers: Readonly<Record<string, ItemResponseValue>>,
+      groups: readonly GroupDefinition[] = MOCK_GROUPS,
+    ): Promise<void> => {
+      await setBaseInputs({ groups, answers });
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+    };
+
+    // Cenário: falta uma pergunta do meio e a última já está respondida.
+    // Objetivo: a resposta que completa o checklist abre a conclusão.
+    it('should open when the answer that completes the checklist is in the middle', async () => {
+      // Arrange
+      await openAt(3, without('item_checkin'));
+
+      // Act
+      await press('4');
+
+      // Assert
+      expect(completed()).toBe(true);
+    });
+
+    // Cenário: pergunta de dois papéis, única pendente, no meio; o progresso completa já no primeiro papel.
+    // Objetivo: só abrir depois do segundo papel.
+    it('should wait for the second side of the open question', async () => {
+      // Arrange
+      const groups = [MOCK_GROUPS[1], MOCK_GROUPS[0]];
+      await openAt(0, without('item_rope'), groups);
+
+      // Act
+      await press('4');
+      await setBaseInputs({
+        groups,
+        answers: { ...without('item_rope'), item_rope: { primaryScale: Enjoy } },
+      });
+      const afterFirstSide = [completed(), counter()];
+      await press('r');
+
+      // Assert
+      expect(afterFirstSide).toEqual([false, '1 / 5']);
+      expect(completed()).toBe(true);
+    });
+
+    // Cenário: três perguntas de dois papéis; a primeira e a terceira só com um lado (ex.: vindas do Guiado).
+    // Objetivo: completar a do meio não abre a conclusão antes de a terceira aparecer.
+    it('should not skip a later question with an empty side', async () => {
+      // Arrange
+      const rails = [
+        buildGroup({
+          id: 'grp_rails',
+          order: 1,
+          defaultDualRole: true,
+          rolePairId: ChecklistRolePairType.GivingReceiving,
+          items: ['item_a', 'item_b', 'item_c'].map((id) => ({
+            id,
+            type: ChecklistQuestionType.ScaleMatrix,
+            dualRole: true,
+          })),
+        }),
+      ];
+      const oneSide: ItemResponseValue = { primaryScale: Enjoy };
+      const bothSides: ItemResponseValue = { primaryScale: Enjoy, secondaryScale: Curious };
+      const answers = { item_a: oneSide, item_c: oneSide };
+      await openAt(0, answers, rails);
+
+      // Act
+      await press('r');
+      await setBaseInputs({ groups: rails, answers: { ...answers, item_a: bothSides } });
+      await press('4');
+      await press('r');
+      await setBaseInputs({
+        groups: rails,
+        answers: { item_a: bothSides, item_b: bothSides, item_c: oneSide },
+      });
+
+      // Assert
+      expect(completed()).toBe(false);
+      expect(counter()).toBe('3 / 3');
+    });
+
+    // Cenário: quem já concluiu volta a uma pergunta do meio e altera a resposta.
+    // Objetivo: avançar para a próxima pergunta, sem voltar à conclusão.
+    it('should keep advancing normally while reviewing after completion', async () => {
+      // Arrange
+      await setBaseInputs({ visible: false, answers: COMPLETE });
+      await setBaseInputs({ visible: true, answers: COMPLETE });
+      await click('.quick-fill__prev-btn');
+      await press('ArrowUp');
+
+      // Act
+      await press('2');
+
+      // Assert
+      expect(completed()).toBe(false);
+      expect(counter()).toBe('5 / 5');
+    });
+
+    // Cenário: a pendente é de texto e fica no meio.
+    // Objetivo: digitar não abre a conclusão; "Próximo" abre.
+    it('should open on next, never while typing', async () => {
+      // Arrange
+      await openAt(2, without('item_allergies'));
+      const textarea = host().querySelector('textarea')!;
+
+      // Act
+      textarea.value = 'None';
+      textarea.dispatchEvent(new Event('input'));
+      await setBaseInputs({ answers: COMPLETE });
+      const whileTyping = completed();
+      await click('.quick-fill__next-btn');
+
+      // Assert
+      expect(whileTyping).toBe(false);
+      expect(completed()).toBe(true);
+    });
+
+    // Cenário: a última pergunta é de múltipla escolha.
+    // Objetivo: "Próximo" leva à conclusão.
+    it('should open from a last question without auto advance', async () => {
+      // Arrange
+      const notes = buildGroup({
+        id: 'grp_notes',
+        order: 3,
+        items: [
+          { id: 'item_aftercare', type: ChecklistQuestionType.MultipleChoice, options: ['opt_c'] },
+        ],
+      });
+      await openAt(1, { item_rope: COMPLETE['item_rope'] }, [MOCK_GROUPS[1], notes]);
+
+      // Act
+      await click('.quick-fill__option-btn');
+      await setBaseInputs({ groups: [MOCK_GROUPS[1], notes], answers: COMPLETE });
+      await click('.quick-fill__next-btn');
+
+      // Assert
+      expect(completed()).toBe(true);
+    });
+
+    // Cenário: da conclusão, "Anterior" leva à última pergunta.
+    // Objetivo: o avanço (botão ou seta) volta à conclusão sem responder de novo.
+    it.each(['ArrowRight', 'ArrowDown', 'button'])(
+      'should open again from the last question with %s',
+      async (action) => {
+        // Arrange
+        await setBaseInputs({ visible: false, answers: COMPLETE });
+        await setBaseInputs({ visible: true, answers: COMPLETE });
+        await click('.quick-fill__prev-btn');
+
+        // Act
+        if (action === 'button') {
+          await click('.quick-fill__next-btn');
+        } else {
+          await press(action);
+        }
+
+        // Assert
+        expect(completed()).toBe(true);
+      },
+    );
+
+    // Cenário: último passo respondido e uma pergunta anterior pendente.
+    // Objetivo: responder não tira do lugar; "Próximo" leva à primeira pendente.
+    it('should go to the first pending question from the last one', async () => {
+      // Arrange
+      await openAt(4, without('item_aftercare', 'item_checkin'));
+      await press('4');
+      const afterAnswer = counter();
+
+      // Act
+      await click('.quick-fill__next-btn');
+
+      // Assert
+      expect(afterAnswer).toBe('5 / 5');
+      expect(counter()).toBe('2 / 5');
+    });
+
+    // Cenário: último passo sem resposta.
+    // Objetivo: "Próximo" e a seta bloqueiam com o aviso.
+    it.each(['ArrowRight', 'button'])(
+      'should block an unanswered last question with %s',
+      async (action) => {
+        // Arrange
+        await openAt(4, without('item_rope'));
+
+        // Act
+        if (action === 'button') {
+          await click('.quick-fill__next-btn');
+        } else {
+          await press(action);
+        }
+
+        // Assert
+        expect(counter()).toBe('5 / 5');
+        expect(host().querySelector('.quick-fill__validation-alert')).not.toBeNull();
+      },
+    );
+
+    // Cenário: a pessoa já interagiu e as respostas completas chegam depois (ex.: nuvem).
+    // Objetivo: não pular sozinha; a navegação segue normal e abre a conclusão no último passo.
+    it('should open from the last step when the answers arrive after interaction', async () => {
+      // Arrange
+      await openAt(3, without('item_checkin'));
+      await press('ArrowUp');
+
+      // Act
+      await setBaseInputs({ answers: COMPLETE });
+      const onArrival = completed();
+      await click('.quick-fill__next-btn');
+      await click('.quick-fill__next-btn');
+      const onMiddle = [completed(), counter()];
+      await click('.quick-fill__next-btn');
+
+      // Assert
+      expect(onArrival).toBe(false);
+      expect(onMiddle).toEqual([false, '5 / 5']);
+      expect(completed()).toBe(true);
+    });
+  });
+
   // Cenário: Carregamento com 100% respondido, conclusão ao responder a última questão e retorno com botão Anterior.
   // Objetivo: Mostrar a tela de conclusão integrada com app-completion-banner, permitir voltar às perguntas pelo botão Anterior/seta e reiniciar se as respostas forem limpas.
   it('should show completion screen when all steps are answered, allow stepping back with Anterior/ArrowLeft, and advance to completion from last step', async () => {
@@ -1022,10 +1289,8 @@ describe('QuickFillWizardModalComponent', () => {
       item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
       item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
-    for (let step = 0; step < 5; step++) {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-      await fixture.whenStable();
-    }
+    component['currentIndex'].set(4);
+    await fixture.whenStable();
     const before = [text('.quick-fill__counter'), text('.quick-fill__current-item')];
 
     // Act
@@ -1900,6 +2165,48 @@ describe('QuickFillWizardModalComponent', () => {
         }),
       );
       expect(emitted).toStrictEqual([rope({ primaryScale: Enjoy, secondaryScale: Enjoy })]);
+    });
+
+    describe('with the same answer option disabled', () => {
+      beforeEach(async () => {
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        sameAnswerEnabled = false;
+        await createWizard();
+      });
+
+      // Cenário: pergunta de dois papéis com a opção desligada.
+      // Objetivo: sem o botão, "Limpar" presente e dica sem o `=`.
+      it('should hide the same answer button and omit = from the hint', async () => {
+        // Arrange / Act
+        await openRope({ primaryScale: Enjoy });
+
+        // Assert
+        const hint = host().querySelector('.quick-fill__hint')?.textContent;
+        expect(host().querySelector('.qf-scales__action--same')).toBeNull();
+        expect(host().querySelector('.qf-scales__action--clear')).not.toBeNull();
+        expect(hint).toContain('Q W E R T Y');
+        expect(hint).not.toContain('=');
+      });
+
+      // Cenário: tecla `=`, simples e mantida pressionada, com um lado respondido.
+      // Objetivo: nada muda, sem diálogo e sem preventDefault.
+      it.each([false, true])('should ignore the = shortcut (repeat %s)', async (repeat) => {
+        // Arrange
+        const emitted = await openRope({ primaryScale: Enjoy });
+        const confirmSpy = jest.spyOn(TestBed.inject(UiFeedbackHostService), 'confirm');
+        const event = new KeyboardEvent('keydown', { key: '=', repeat, cancelable: true });
+
+        // Act
+        window.dispatchEvent(event);
+        await fixture.whenStable();
+
+        // Assert
+        expect(event.defaultPrevented).toBe(false);
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(emitted).toStrictEqual([]);
+        expect(component['safeIndex']()).toBe(4);
+      });
     });
 
     // Cenário: só um lado respondido; o outro está vazio.

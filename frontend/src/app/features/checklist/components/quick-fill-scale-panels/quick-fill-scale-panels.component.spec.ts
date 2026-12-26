@@ -32,6 +32,7 @@ const MODEL: QuickFillScalePanelsModel = {
   ],
   roles: [PRIMARY, SECONDARY],
   activeRole: 0,
+  sameAnswerEnabled: true,
   texts: {
     answered: 'Answered',
     pending: 'Not answered yet',
@@ -190,6 +191,20 @@ describe('QuickFillScalePanelsComponent', () => {
     expect(host().querySelector('.qf-scales__action--same')).toBeNull();
   });
 
+  // Cenário: dois lados com "usar a mesma resposta" desligada no modelo.
+  // Objetivo: não renderizar o botão nem o atalho `=`; "Limpar" continua.
+  it('should render only the clear action when the same answer option is disabled', async () => {
+    // Arrange / Act
+    await setModel({ sameAnswerEnabled: false });
+
+    // Assert
+    expect(panels()).toHaveLength(2);
+    expect(host().querySelector('.qf-scales__action--same')).toBeNull();
+    expect(host().querySelector('[aria-keyshortcuts="="]')).toBeNull();
+    expect(host().querySelectorAll('.qf-scales__action')).toHaveLength(1);
+    expect(host().querySelector('.qf-scales__action--clear')).not.toBeNull();
+  });
+
   // Cenário: Enter mantido pressionado numa escala.
   // Objetivo: a repetição é cancelada e não gera novos cliques.
   it('should cancel repeated activation keys on a scale', () => {
@@ -252,7 +267,7 @@ describe('QuickFillScalePanelsComponent', () => {
     component.roleInfoRequested.subscribe((role) => infoEvents.push(role));
     component.activeRoleChange.subscribe((index) => roleChanges.push(index));
     await setModel({
-      roles: [PRIMARY, { ...SECONDARY, label: 'Top', tooltip }],
+      roles: [PRIMARY, { ...SECONDARY, label: 'Top', tooltip, infoLabel: 'Explicação: Top' }],
       activeRole: 0,
     });
 
@@ -264,7 +279,9 @@ describe('QuickFillScalePanelsComponent', () => {
 
     // Assert
     expect(roleIconButton).not.toBeNull();
-    expect(roleIconButton?.getAttribute('title')).toBe(tooltip);
+    expect(roleIconButton?.getAttribute('title')).toBe('Explicação: Top');
+    expect(roleIconButton?.getAttribute('aria-label')).toBe('Explicação: Top');
+    expect(roleIconButton?.hasAttribute('aria-describedby')).toBe(false);
     expect(namesWrap?.getAttribute('title')).toBe(tooltip);
     expect(roleIconButton?.getAttribute('aria-haspopup')).toBe('dialog');
     expect(infoEvents).toHaveLength(1);

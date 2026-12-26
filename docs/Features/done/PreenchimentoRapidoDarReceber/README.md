@@ -11,7 +11,7 @@ No Preenchimento Rápido, cada pergunta de escala com dois papéis gera **dois p
 - A pergunta aparece **uma vez só**, com os dois papéis na mesma tela. O contador passa a ser um por pergunta (Completa: 186).
 - **Teclas:** o primeiro papel usa números (`1` a `6`); o segundo usa a fileira de letras logo abaixo (`Q W E R T Y`).
 - Dá para responder **tudo pelo teclado, sem clicar**, e tudo também funciona com clique ou toque.
-- Botão "Usar a mesma resposta nos dois", com a tecla `=`.
+- Botão "Usar a mesma resposta nos dois", com a tecla `=`. (Desligados desde 2026-12-26 por `quickFill.sameAnswerEnabled` em `ui-behavior.json`.)
 - Cada papel tem título grande, ícone e uma frase curta que explica o lado.
 - Precisa funcionar bem no celular e no tablet, com o layout de toque.
 
@@ -24,7 +24,7 @@ No Preenchimento Rápido, cada pergunta de escala com dois papéis gera **dois p
 | `1` a `6` (também no teclado numérico) | Responde o primeiro papel: Dar, Em Mim, Dominante |
 | `Q W E R T Y` | Responde o segundo papel: Receber, Em Parceiro(a/e), Submisso(a/e) |
 | A mesma tecla de novo | Desmarca aquele papel, sem avançar |
-| `=` | Copia a resposta para o outro papel e avança. Com os dois respondidos, vale a do primeiro. Sem resposta, não faz nada |
+| `=` | Copia a resposta para o outro papel e avança. Com os dois respondidos, vale a do primeiro. Sem resposta, não faz nada. Desligada desde 2026-12-26 (`quickFill.sameAnswerEnabled`) |
 | `0` | Limpa os dois papéis |
 | Setas | Pergunta anterior e próxima, como hoje |
 

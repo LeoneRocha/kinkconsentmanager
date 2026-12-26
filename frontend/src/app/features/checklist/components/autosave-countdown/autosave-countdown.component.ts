@@ -36,6 +36,8 @@ export class AutosaveCountdownComponent {
   readonly nextSaveAt = input.required<number | null>();
   /** Explicação da contagem, já traduzida. */
   readonly label = input.required<string>();
+  /** Nome acessível do temporizador, já traduzido. */
+  readonly ariaLabel = input.required<string>();
 
   private readonly isPageVisible = signal<boolean>(this.document.visibilityState !== 'hidden');
   /** Instante do último tique; só serve para recalcular o restante. */

@@ -11,7 +11,8 @@
     "workerLoading",
     "resilience",
     "apiWarmup",
-    "checklistVersions"
+    "checklistVersions",
+    "quickFill"
   ],
   "properties": {
     "$schema": {
@@ -240,6 +241,19 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "integer", "enum": [0, 1] }
+        }
+      }
+    },
+    "quickFill": {
+      "type": "object",
+      "description": "Opções do Preenchimento Rápido.",
+      "additionalProperties": false,
+      "required": ["sameAnswerEnabled"],
+      "properties": {
+        "sameAnswerEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Liga a opção \"Usar a mesma resposta nos dois\" (botão, atalho = e dica) nas perguntas de dois papéis. Vai embutido no bundle: mudar exige novo build."
         }
       }
     }

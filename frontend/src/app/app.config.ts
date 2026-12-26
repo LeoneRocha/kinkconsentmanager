@@ -30,6 +30,7 @@ import {
   UserPreferencesRepository,
 } from './core/repositories';
 import { provideExternalIdentity, withGoogle, withMicrosoft } from './core/external-identity';
+import { TOOLTIP_DEFAULT_OPTIONS_PROVIDER } from './core/config/tooltip.config';
 import { authInterceptor, resilienceInterceptor } from './core/interceptors';
 import { provideStorageAdapters } from './core/storage';
 import {
@@ -114,6 +115,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([resilienceInterceptor, authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
     provideStorageAdapters(),
+    TOOLTIP_DEFAULT_OPTIONS_PROVIDER,
     provideExternalIdentity(withGoogle(), withMicrosoft()),
     importProvidersFrom(MatDialogModule, MatSnackBarModule),
     provideTranslateService({

@@ -4,8 +4,9 @@
   aria-haspopup="dialog"
   [matTooltip]="explanation()"
   matTooltipPosition="above"
-  [attr.title]="explanation()"
-  [attr.aria-label]="roleName() + ': ' + explanation()"
+  appSilentTooltipDescription
+  [attr.title]="label()"
+  [attr.aria-label]="label()"
   (click)="onClick($event)"
 >
   <i class="fa-solid fa-circle-info" aria-hidden="true"></i>

@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kink Consent Manager — Contato (Protótipo)</title>
+  <style>
+    :root {
+      --kcm-surface-bg: #0b0f16;
+      --kcm-surface-card: #121826;
+      --kcm-surface-elevated: #182033;
+      --kcm-surface-subtle: #1c2536;
+      --kcm-border-color: rgba(220, 38, 38, 0.30);
+      --kcm-border-strong: rgba(220, 38, 38, 0.55);
+      --kcm-border-neutral: rgba(148, 163, 184, 0.18);
+      --kcm-text-primary: #f8fafc;
+      --kcm-text-secondary: #cbd5e1;
+      --kcm-text-muted: #94a3b8;
+      --kcm-accent-primary: #dc2626;
+      --kcm-accent-hover: #b91c1c;
+      --kcm-accent-soft: rgba(220, 38, 38, 0.20);
+      --kcm-accent-text: #f87171;
+      --kcm-accent-gradient: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
+      --kcm-btn-enabled-bg: #16a34a;
+      --kcm-btn-enabled-hover: #15803d;
+      --kcm-status-success-fg: #86efac;
+      --kcm-status-success-bg: #0f2a1a;
+      --kcm-status-warning-fg: #fde047;
+      --kcm-status-warning-bg: #2a2308;
+      --kcm-status-info-fg: #93c5fd;
+      --kcm-status-info-bg: #0f1f3d;
+      --kcm-topbar-bg: rgba(12, 16, 24, 0.94);
+      --kcm-font-family: 'Nunito', ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --kcm-shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--kcm-font-family);
+      background-color: var(--kcm-surface-bg);
+      background-image:
+        radial-gradient(ellipse 70% 40% at 15% 0%, rgba(220, 38, 38, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 35% at 85% 100%, rgba(127, 29, 29, 0.14), transparent 65%);
+      color: var(--kcm-text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--kcm-topbar-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--kcm-border-color);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--kcm-text-primary);
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--kcm-accent-gradient);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+      font-size: 17px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.9rem;
+    }
+    .nav-links a {
+      color: var(--kcm-text-secondary);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--kcm-accent-text);
+    }
+    .lang-switcher {
+      display: inline-flex;
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--kcm-text-muted);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lang-btn.active {
+      background: var(--kcm-accent-primary);
+      color: #fff;
+    }
+
+    /* Main Layout */
+    .page-wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+    .hero {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--kcm-accent-text);
+      background: var(--kcm-accent-soft);
+      border: 1px solid var(--kcm-border-color);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--kcm-text-secondary);
+      max-width: 660px;
+      font-size: 0.96rem;
+    }
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--kcm-status-success-bg);
+      border: 1px solid rgba(134, 239, 172, 0.28);
+      color: var(--kcm-status-success-fg);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Card */
+    .card {
+      background: var(--kcm-surface-card);
+      border: 1px solid var(--kcm-border-color);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--kcm-shadow-md);
+      margin-bottom: 20px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .req { color: var(--kcm-accent-text); }
+    .isolated-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--kcm-status-info-fg);
+      background: var(--kcm-status-info-bg);
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* Isolated Category Grid */
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cat-card {
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      border-radius: 12px;
+      padding: 11px 12px;
+      text-align: left;
+      color: var(--kcm-text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cat-card:hover {
+      border-color: var(--kcm-border-strong);
+      background: var(--kcm-surface-subtle);
+      transform: translateY(-1px);
+    }
+    .cat-card.selected {
+      border-color: var(--kcm-accent-primary);
+      background: rgba(220, 38, 38, 0.16);
+      box-shadow: 0 0 0 1px var(--kcm-accent-primary);
+    }
+    .cat-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+    .cat-icon {
+      font-size: 1rem;
+      width: 22px;
+      text-align: center;
+    }
+    .cat-desc {
+      font-size: 0.72rem;
+      color: var(--kcm-text-muted);
+      line-height: 1.3;
+    }
+
+    /* Form Fields */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .form-grid-2 .field { margin-top: 0; }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--kcm-text-primary);
+    }
+    .opt-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--kcm-text-muted);
+      margin-left: 4px;
+    }
+    .char-count {
+      font-size: 0.74rem;
+      color: var(--kcm-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--kcm-text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, input[type="email"]:focus {
+      border-color: var(--kcm-accent-primary);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--kcm-text-muted);
+    }
+
+    /* Toast UI Editor Mockup */
+    .tui-wrapper {
+      border: 1px solid var(--kcm-border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0e1420;
+    }
+    .tui-toolbar {
+      background: var(--kcm-surface-elevated);
+      border-bottom: 1px solid var(--kcm-border-neutral);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tui-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding-right: 8px;
+      border-right: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .tui-group:last-child { border-right: 0; }
+    .tui-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--kcm-text-secondary);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tui-btn:hover {
+      background: var(--kcm-surface-subtle);
+      color: #fff;
+      border-color: var(--kcm-border-neutral);
+    }
+    .tui-plugin-btn {
+      background: rgba(220, 38, 38, 0.14);
+      border: 1px solid rgba(220, 38, 38, 0.36);
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tui-plugin-btn:hover {
+      background: rgba(220, 38, 38, 0.26);
+      color: #fff;
+    }
+    .tui-editor-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 190px;
+    }
+    .tui-textarea {
+      width: 100%;
+      min-height: 190px;
+      background: #0d131f;
+      border: 0;
+      border-right: 1px solid var(--kcm-border-neutral);
+      color: #e2e8f0;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+    .tui-preview {
+      padding: 14px 16px;
+      background: #111827;
+      font-size: 0.86rem;
+      color: var(--kcm-text-secondary);
+      overflow-y: auto;
+    }
+    .tui-preview h3 {
+      margin: 0 0 8px;
+      color: #f8fafc;
+      font-size: 1rem;
+    }
+    .tui-preview code {
+      background: rgba(148, 163, 184, 0.16);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #fda4af;
+      font-size: 0.8rem;
+    }
+    .tui-preview table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.78rem;
+    }
+    .tui-preview th, .tui-preview td {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 5px 8px;
+      text-align: left;
+    }
+    .tui-preview th {
+      background: rgba(220, 38, 38, 0.15);
+      color: #f8fafc;
+    }
+    .tui-statusbar {
+      background: var(--kcm-surface-elevated);
+      border-top: 1px solid var(--kcm-border-neutral);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--kcm-text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tui-tabs { display: flex; gap: 6px; }
+    .tui-tab {
+      background: var(--kcm-surface-subtle);
+      border: 1px solid var(--kcm-border-neutral);
+      color: var(--kcm-text-secondary);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tui-tab.active {
+      background: var(--kcm-accent-primary);
+      border-color: var(--kcm-accent-primary);
+      color: #fff;
+    }
+
+    /* Anti-Bot PoW Widget */
+    .security-row {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .pow-box {
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .pow-box.verified {
+      border-color: rgba(74, 222, 128, 0.5);
+      background: rgba(15, 42, 26, 0.55);
+    }
+    .pow-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .pow-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 2px solid var(--kcm-text-muted);
+      background: var(--kcm-surface-card);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .pow-box.verified .pow-check {
+      background: #4ade80;
+      border-color: #4ade80;
+    }
+    .pow-title { font-weight: 800; font-size: 0.88rem; }
+    .pow-sub { font-size: 0.74rem; color: var(--kcm-text-muted); }
+    .pow-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--kcm-status-success-fg);
+      background: var(--kcm-status-success-bg);
+      border: 1px solid rgba(134, 239, 172, 0.28);
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .antiflood-info {
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 0.78rem;
+      color: var(--kcm-text-secondary);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .antiflood-info strong { color: var(--kcm-text-primary); }
+
+    /* Alerts */
+    .alert {
+      margin-top: 16px;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.86rem;
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .alert.show { display: flex; }
+    .alert-success {
+      background: var(--kcm-status-success-bg);
+      border: 1px solid rgba(134, 239, 172, 0.4);
+      color: var(--kcm-status-success-fg);
+    }
+    .alert-blocked {
+      background: rgba(127, 29, 29, 0.35);
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    /* Actions */
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--kcm-btn-enabled-bg);
+      border: 1px solid var(--kcm-btn-enabled-hover);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.94rem;
+      padding: 12px 24px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--kcm-btn-enabled-hover); }
+    .btn-primary:disabled {
+      background: #3b4a5f;
+      border-color: #64748b;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      color: var(--kcm-text-secondary);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      border-color: var(--kcm-border-strong);
+      color: #fff;
+    }
+    .window-meter {
+      font-size: 0.78rem;
+      color: var(--kcm-text-muted);
+      background: var(--kcm-surface-elevated);
+      border: 1px solid var(--kcm-border-neutral);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--kcm-border-color);
+      background: rgba(10, 14, 22, 0.85);
+      margin-top: 32px;
+    }
+    .footer-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.5fr repeat(4, 1fr);
+      gap: 18px;
+      font-size: 0.82rem;
+    }
+    .footer-col h4 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--kcm-text-primary);
+    }
+    .footer-col ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .footer-col a {
+      color: var(--kcm-text-muted);
+      text-decoration: none;
+    }
+    .footer-col a.active {
+      color: var(--kcm-accent-text);
+      font-weight: 800;
+    }
+    .footer-bottom {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 24px 24px;
+      border-top: 1px solid var(--kcm-border-neutral);
+      font-size: 0.75rem;
+      color: var(--kcm-text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Honeypot invisible */
+    .hp-field {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tui-editor-area { grid-template-columns: 1fr; }
+      .tui-textarea { border-right: 0; border-bottom: 1px solid var(--kcm-border-neutral); }
+      .security-row, .form-grid-2 { grid-template-columns: 1fr; }
+      .footer-inner { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">😈</span>
+        <span>Kink Consent Manager</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#" data-i18n="navPanel">Painel</a>
+        <a href="#" data-i18n="navChecklist">Checklist</a>
+        <a href="#" data-i18n="navHelp">Ajuda</a>
+        <a href="#" class="active" data-i18n="navContact">Contato</a>
+      </nav>
+      <div class="lang-switcher" role="group" aria-label="Idioma">
+        <button type="button" class="lang-btn active" data-lang="pt-BR">pt-BR</button>
+        <button type="button" class="lang-btn" data-lang="en-US">en-US</button>
+        <button type="button" class="lang-btn" data-lang="es-ES">es-ES</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <section class="hero">
+      <div>
+        <div class="hero-badge" data-i18n="heroBadge">Canal Oficial · Protótipo /contact</div>
+        <h1 data-i18n="pageTitle">Fale com o Kink Consent Manager</h1>
+        <p data-i18n="pageSubtitle">Envie sugestões, reclamações, pedidos de ajuda ou relatos técnicos. Sua mensagem é enviada com segurança via AccountEmailDispatchService, sem rastreamento de terceiros.</p>
+      </div>
+      <div class="privacy-pill">
+        <span>🛡️</span>
+        <span data-i18n="privacyBadge">Zero-Tracking · Sem Google Analytics</span>
+      </div>
+    </section>
+
+    <form id="contactForm" class="card" novalidate>
+      <!-- Isolated Category Component -->
+      <div class="section-head">
+        <h2 class="section-title">
+          <span data-i18n="catSectionTitle">1. Categoria do Suporte</span>
+          <span class="req">*</span>
+        </h2>
+        <span class="isolated-tag">ContactCategorySelectComponent · Enum + i18n (pt-BR / en-US / es-ES)</span>
+      </div>
+
+      <div id="categoryGrid" class="category-grid" role="radiogroup" aria-label="Categoria do Suporte"></div>
+
+      <!-- Subject -->
+      <div class="field">
+        <div class="field-label-row">
+          <label for="subjectInput"><span data-i18n="subjectLabel">2. Assunto</span> <span class="req">*</span></label>
+          <span class="char-count" id="subjectCount">47 / 150</span>
+        </div>
+        <input id="subjectInput" type="text" maxlength="150"
+          value="Sugestão de confirmação nos botões do checklist"
+          placeholder="Resumo objetivo da sua mensagem" />
+      </div>
+
+      <!-- Optional Identity & Reply Email -->
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="identityInput">
+            <span data-i18n="identityLabel">3. Nome / Perfil / Login</span>
+            <span class="opt-badge" data-i18n="optionalTag">(opcional)</span>
+          </label>
+          <input id="identityInput" type="text" maxlength="120"
+            value="leone_cr"
+            placeholder="Deixe vazio para enviar anonimamente" />
+          <span class="hint" data-i18n="identityHint">Se você estiver logado, pode manter ou apagar para preservar anonimato.</span>
+        </div>
+
+        <div class="field">
+          <label for="replyEmailInput">
+            <span data-i18n="replyEmailLabel">4. E-mail para retorno</span>
+            <span class="opt-badge" data-i18n="optionalTag">(opcional)</span>
+          </label>
+          <input id="replyEmailInput" type="email" maxlength="254"
+            placeholder="contato@exemplo.com" />
+          <span class="hint" data-i18n="replyEmailHint">Usado apenas para responder sua solicitação; nunca salvo em banco.</span>
+        </div>
+      </div>
+
+      <!-- Honeypot -->
+      <input class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      <!-- Description with Toast UI Editor Mockup -->
+      <div class="field">
+        <div class="field-label-row">
+          <label for="markdownInput"><span data-i18n="descLabel">5. Descrição detalhada</span> <span class="req">*</span></label>
+          <span class="isolated-tag">@toast-ui/editor ^3.2.2 + 5 Plugins · Sanitização Backend</span>
+        </div>
+
+        <div class="tui-wrapper">
+          <div class="tui-toolbar" role="toolbar" aria-label="Ferramentas do editor">
+            <div class="tui-group">
+              <button type="button" class="tui-btn" title="Título">H</button>
+              <button type="button" class="tui-btn" title="Negrito"><b>B</b></button>
+              <button type="button" class="tui-btn" title="Itálico"><i>I</i></button>
+              <button type="button" class="tui-btn" title="Tachado"><s>S</s></button>
+            </div>
+            <div class="tui-group">
+              <button type="button" class="tui-btn" title="Lista">• UL</button>
+              <button type="button" class="tui-btn" title="Lista numerada">1. OL</button>
+              <button type="button" class="tui-btn" title="Citação">❝</button>
+              <button type="button" class="tui-btn" title="Link">🔗</button>
+            </div>
+            <div class="tui-group">
+              <button type="button" class="tui-plugin-btn" title="@toast-ui/editor-plugin-color-syntax">🎨 Color Syntax</button>
+              <button type="button" class="tui-plugin-btn" title="@toast-ui/editor-plugin-code-syntax-highlight">{ } Code Highlight</button>
+              <button type="button" class="tui-plugin-btn" title="@toast-ui/editor-plugin-table-merged-cell">⊞ Table Merged Cell</button>
+              <button type="button" class="tui-plugin-btn" title="@toast-ui/editor-plugin-chart">📊 Chart</button>
+              <button type="button" class="tui-plugin-btn" title="@toast-ui/editor-plugin-uml (local / zero-tracking)">⬡ UML (Local)</button>
+            </div>
+          </div>
+
+          <div class="tui-editor-area">
+            <textarea id="markdownInput" class="tui-textarea">### Sugestão de melhoria na tela de respostas
+
+Ao usar os botões **Limpar** e **Usar a mesma resposta nos dois**, seria ótimo exibir um alerta de confirmação antes de sobrescrever as respostas.
+
+| Ação | Comportamento atual | Sugestão |
+|---|---|---|
+| Limpar | Apaga direto | Pedir confirmação |
+| Aplicar nos dois | Sobrescreve direto | Pedir confirmação |</textarea>
+            <div class="tui-preview" id="editorPreview">
+              <h3>Sugestão de melhoria na tela de respostas</h3>
+              <p>Ao usar os botões <strong>Limpar</strong> e <strong>Usar a mesma resposta nos dois</strong>, seria ótimo exibir um alerta de confirmação antes de sobrescrever as respostas.</p>
+              <table>
+                <thead>
+                  <tr><th>Ação</th><th>Comportamento atual</th><th>Sugestão</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Limpar</td><td>Apaga direto</td><td>Pedir confirmação</td></tr>
+                  <tr><td>Aplicar nos dois</td><td>Sobrescreve direto</td><td>Pedir confirmação</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tui-statusbar">
+            <div class="tui-tabs">
+              <button type="button" class="tui-tab active" data-mode="markdown">Markdown</button>
+              <button type="button" class="tui-tab" data-mode="wysiwyg">WYSIWYG</button>
+            </div>
+            <div>
+              <span data-i18n="editorSanitizeNote">HTML bruto bloqueado e sanitizado no backend</span> ·
+              <span id="descCount">312 / 10.000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anti-bot PoW & Anti-Flood summary -->
+      <div class="security-row">
+        <div id="powBox" class="pow-box verified">
+          <div class="pow-left">
+            <button type="button" id="powToggle" class="pow-check" aria-label="Verificar desafio anti-bot">✓</button>
+            <div>
+              <div class="pow-title" id="powTitle" data-i18n="powVerifiedTitle">Verificação anti-bot concluída</div>
+              <div class="pow-sub" id="powSub" data-i18n="powVerifiedSub">Desafio SHA-256 Proof-of-Work resolvido localmente (214 ms) · Uso único</div>
+            </div>
+          </div>
+          <span class="pow-badge">Self-Hosted PoW</span>
+        </div>
+
+        <div class="antiflood-info">
+          <div><strong data-i18n="antiFloodTitle">Proteção Anti-Flood Ativa (L1/L2 Cache)</strong></div>
+          <div data-i18n="antiFloodDesc">Mesmo conteúdo + mesma origem: bloqueio automático ao ultrapassar <strong>3 envios em 1 minuto</strong> (HTTP <code>429 Too Many Requests</code> + <code>Retry-After</code>).</div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div id="successAlert" class="alert alert-success" role="status">
+        <span>✅</span>
+        <div id="successText"></div>
+      </div>
+
+      <div id="blockedAlert" class="alert alert-blocked" role="alert">
+        <span>⛔</span>
+        <div id="blockedText"></div>
+      </div>
+
+      <!-- Submit & Interactive Demo Controls -->
+      <div class="actions">
+        <div class="btn-group">
+          <button type="submit" id="submitBtn" class="btn-primary" data-i18n="submitBtn">Enviar mensagem</button>
+          <button type="button" id="simulateFloodBtn" class="btn-secondary" data-i18n="simulateFloodBtn">Simular bloqueio (&gt; 3 envios/min)</button>
+        </div>
+        <div class="window-meter" id="windowMeter">Janela 60s (mesmo conteúdo + origem): 0 / 3 envios</div>
+      </div>
+    </form>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <div class="brand" style="margin-bottom:8px;">
+          <span class="brand-icon" style="width:28px;height:28px;font-size:14px;">😈</span>
+          <span>Kink Consent Manager</span>
+        </div>
+        <div style="color:var(--kcm-text-muted);font-size:0.78rem;" data-i18n="footerTagline">Discreto · Consensual · Sem tabus</div>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerColProduct">Produto</h4>
+        <ul>
+          <li><a href="#" data-i18n="navPanel">Painel</a></li>
+          <li><a href="#" data-i18n="navChecklist">Checklist</a></li>
+          <li><a href="#">Download</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerColAccount">Conta</h4>
+        <ul>
+          <li><a href="#" data-i18n="navSignIn">Entrar</a></li>
+          <li><a href="#" data-i18n="navSignUp">Criar conta</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerColSupport">Suporte</h4>
+        <ul>
+          <li><a href="#" data-i18n="footerAbout">Sobre</a></li>
+          <li><a href="#" data-i18n="navHelp">Ajuda</a></li>
+          <li><a href="#" class="active" data-i18n="navContact">Contato</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerColLegal">Legal</h4>
+        <ul>
+          <li><a href="#" data-i18n="footerPrivacy">Privacidade</a></li>
+          <li><a href="#" data-i18n="footerTerms">Termos de Uso</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Kink Consent Manager</span>
+      <span data-i18n="footerDispatchNote">Despacho via AccountEmailDispatchService (SmartCoreHub) · Template kcm_ContactSupportMessage</span>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = [
+      { id: 'suggestion', icon: '💡' },
+      { id: 'complaint', icon: '⚠️' },
+      { id: 'help', icon: '🆘' },
+      { id: 'usage_question', icon: '❓' },
+      { id: 'technical_bug', icon: '🐞' },
+      { id: 'account_access', icon: '🔑' },
+      { id: 'privacy_lgpd', icon: '🔒' },
+      { id: 'security_abuse', icon: '🛡️' },
+      { id: 'partnership_press', icon: '🤝' },
+      { id: 'other', icon: '💬' }
+    ];
+
+    const I18N = {
+      'pt-BR': {
+        navPanel: 'Painel', navChecklist: 'Checklist', navHelp: 'Ajuda', navContact: 'Contato',
+        navSignIn: 'Entrar', navSignUp: 'Criar conta',
+        heroBadge: 'Canal Oficial · Protótipo /contact',
+        pageTitle: 'Fale com o Kink Consent Manager',
+        pageSubtitle: 'Envie sugestões, reclamações, pedidos de ajuda ou relatos técnicos. Sua mensagem é enviada com segurança via AccountEmailDispatchService, sem rastreamento de terceiros.',
+        privacyBadge: 'Zero-Tracking · Sem Google Analytics',
+        catSectionTitle: '1. Categoria do Suporte',
+        subjectLabel: '2. Assunto',
+        identityLabel: '3. Nome / Perfil / Login',
+        replyEmailLabel: '4. E-mail para retorno',
+        optionalTag: '(opcional)',
+        identityHint: 'Se você estiver logado, pode manter ou apagar para preservar anonimato.',
+        replyEmailHint: 'Usado apenas para responder sua solicitação; nunca salvo em banco.',
+        descLabel: '5. Descrição detalhada',
+        editorSanitizeNote: 'HTML bruto bloqueado e sanitizado no backend',
+        powVerifiedTitle: 'Verificação anti-bot concluída',
+        powVerifiedSub: 'Desafio SHA-256 Proof-of-Work resolvido localmente (214 ms) · Uso único',
+        powIdleTitle: 'Confirmar que sou humano',
+        powIdleSub: 'Clique para resolver o desafio SHA-256 localmente (sem cookies ou terceiros)',
+        antiFloodTitle: 'Proteção Anti-Flood Ativa (L1/L2 Cache)',
+        antiFloodDesc: 'Mesmo conteúdo + mesma origem: bloqueio automático ao ultrapassar <strong>3 envios em 1 minuto</strong> (HTTP <code>429 Too Many Requests</code> + <code>Retry-After</code>).',
+        submitBtn: 'Enviar mensagem',
+        simulateFloodBtn: 'Simular bloqueio (> 3 envios/min)',
+        footerTagline: 'Discreto · Consensual · Sem tabus',
+        footerColProduct: 'Produto', footerColAccount: 'Conta', footerColSupport: 'Suporte', footerColLegal: 'Legal',
+        footerAbout: 'Sobre', footerPrivacy: 'Privacidade', footerTerms: 'Termos de Uso',
+        footerDispatchNote: 'Despacho via AccountEmailDispatchService (SmartCoreHub) · Template kcm_ContactSupportMessage',
+        windowMeter: (n) => 'Janela 60s (mesmo conteúdo + origem): ' + n + ' / 3 envios',
+        successMsg: (n) => '<strong>202 Accepted:</strong> Mensagem enfileirada no <code>AccountEmailDispatchService</code> (envio ' + n + ' de 3 permitidos na janela de 60s para este conteúdo e origem).',
+        blockedMsg: (sec) => '<strong>429 Too Many Requests (CONTACT_DUPLICATE_FLOOD_BLOCKED):</strong> Limite de 3 envios em 1 minuto para o mesmo conteúdo e mesma origem atingido. Envio bloqueado para prevenir ataque. Aguarde <strong>' + sec + 's</strong> (<code>Retry-After: ' + sec + '</code>).',
+        categories: {
+          suggestion: ['Sugestão', 'Ideias de melhorias ou novos recursos'],
+          complaint: ['Reclamação', 'Insatisfação com a experiência ou uso'],
+          help: ['Ajuda', 'Suporte geral para resolver dificuldades'],
+          usage_question: ['Dúvida sobre Uso', 'Checklists, compartilhamento e recursos'],
+          technical_bug: ['Erro / Bug Técnico', 'Falhas, travamentos ou comportamento'],
+          account_access: ['Conta e Acesso', 'Login, ativação, senha ou 2FA'],
+          privacy_lgpd: ['Privacidade / LGPD', 'Criptografia E2EE ou exclusão de dados'],
+          security_abuse: ['Segurança / Abuso', 'Vulnerabilidades ou denúncia de abuso'],
+          partnership_press: ['Parceria / Imprensa', 'Comunidades, eventos ou mídia'],
+          other: ['Outro', 'Demais assuntos não listados acima']
+        }
+      },
+      'en-US': {
+        navPanel: 'Dashboard', navChecklist: 'Checklist', navHelp: 'Help', navContact: 'Contact',
+        navSignIn: 'Sign In', navSignUp: 'Sign Up',
+        heroBadge: 'Official Channel · /contact Prototype',
+        pageTitle: 'Contact Kink Consent Manager',
+        pageSubtitle: 'Send suggestions, complaints, help requests, or technical reports. Dispatched securely via AccountEmailDispatchService with zero third-party tracking.',
+        privacyBadge: 'Zero-Tracking · No Google Analytics',
+        catSectionTitle: '1. Support Category',
+        subjectLabel: '2. Subject',
+        identityLabel: '3. Name / Profile / Login',
+        replyEmailLabel: '4. Reply-to Email',
+        optionalTag: '(optional)',
+        identityHint: 'If signed in, you may keep or clear this field to remain anonymous.',
+        replyEmailHint: 'Used only to reply to your message; never persisted in the database.',
+        descLabel: '5. Detailed Description',
+        editorSanitizeNote: 'Raw HTML blocked & sanitized on backend',
+        powVerifiedTitle: 'Anti-bot verification passed',
+        powVerifiedSub: 'Local SHA-256 Proof-of-Work solved (214 ms) · Single-use token',
+        powIdleTitle: 'Verify I am human',
+        powIdleSub: 'Click to solve local SHA-256 challenge (zero cookies, zero 3rd-party)',
+        antiFloodTitle: 'Anti-Flood Protection Active (L1/L2 Cache)',
+        antiFloodDesc: 'Same content + same origin: automatically blocked after <strong>3 submissions in 1 minute</strong> (HTTP <code>429 Too Many Requests</code> + <code>Retry-After</code>).',
+        submitBtn: 'Send message',
+        simulateFloodBtn: 'Simulate block (> 3 sends/min)',
+        footerTagline: 'Discreet · Consensual · No taboos',
+        footerColProduct: 'Product', footerColAccount: 'Account', footerColSupport: 'Support', footerColLegal: 'Legal',
+        footerAbout: 'About', footerPrivacy: 'Privacy', footerTerms: 'Terms of Use',
+        footerDispatchNote: 'Dispatched via AccountEmailDispatchService (SmartCoreHub) · Template kcm_ContactSupportMessage',
+        windowMeter: (n) => '60s Window (same content + origin): ' + n + ' / 3 sends',
+        successMsg: (n) => '<strong>202 Accepted:</strong> Message queued in <code>AccountEmailDispatchService</code> (send ' + n + ' of 3 allowed within 60s for this content & origin).',
+        blockedMsg: (sec) => '<strong>429 Too Many Requests (CONTACT_DUPLICATE_FLOOD_BLOCKED):</strong> Limit of 3 sends per minute for identical content and origin exceeded. Blocked to prevent abuse. Wait <strong>' + sec + 's</strong> (<code>Retry-After: ' + sec + '</code>).',
+        categories: {
+          suggestion: ['Suggestion', 'Feature ideas or UX improvements'],
+          complaint: ['Complaint', 'Dissatisfaction with experience'],
+          help: ['Help', 'General support for any issue'],
+          usage_question: ['Usage Question', 'Checklists, sharing & features'],
+          technical_bug: ['Technical Bug', 'Errors, crashes or glitches'],
+          account_access: ['Account & Access', 'Sign in, activation, password or 2FA'],
+          privacy_lgpd: ['Privacy / Data Deletion', 'E2EE privacy or data removal'],
+          security_abuse: ['Security / Abuse', 'Vulnerabilities or abuse reports'],
+          partnership_press: ['Partnership / Press', 'Communities, events or media'],
+          other: ['Other', 'Anything not covered above']
+        }
+      },
+      'es-ES': {
+        navPanel: 'Panel', navChecklist: 'Checklist', navHelp: 'Ayuda', navContact: 'Contacto',
+        navSignIn: 'Iniciar sesión', navSignUp: 'Crear cuenta',
+        heroBadge: 'Canal Oficial · Prototipo /contact',
+        pageTitle: 'Contacta con Kink Consent Manager',
+        pageSubtitle: 'Envía sugerencias, quejas, solicitudes de ayuda o reportes técnicos. Envío seguro vía AccountEmailDispatchService sin rastreo de terceros.',
+        privacyBadge: 'Zero-Tracking · Sin Google Analytics',
+        catSectionTitle: '1. Categoría de Soporte',
+        subjectLabel: '2. Asunto',
+        identityLabel: '3. Nombre / Perfil / Login',
+        replyEmailLabel: '4. Correo de respuesta',
+        optionalTag: '(opcional)',
+        identityHint: 'Si has iniciado sesión, puedes mantenerlo o borrarlo para mantener anonimato.',
+        replyEmailHint: 'Usado solo para responder tu solicitud; nunca se guarda en base de datos.',
+        descLabel: '5. Descripción detallada',
+        editorSanitizeNote: 'HTML sin procesar bloqueado y saneado en el backend',
+        powVerifiedTitle: 'Verificación anti-bot completada',
+        powVerifiedSub: 'Desafío SHA-256 Proof-of-Work resuelto localmente (214 ms) · Uso único',
+        powIdleTitle: 'Confirmar que soy humano',
+        powIdleSub: 'Haz clic para resolver el desafío SHA-256 local (sin cookies ni terceros)',
+        antiFloodTitle: 'Protección Anti-Flood Activa (Caché L1/L2)',
+        antiFloodDesc: 'Mismo contenido + mismo origen: bloqueo automático al superar <strong>3 envíos en 1 minuto</strong> (HTTP <code>429 Too Many Requests</code> + <code>Retry-After</code>).',
+        submitBtn: 'Enviar mensaje',
+        simulateFloodBtn: 'Simular bloqueo (> 3 envíos/min)',
+        footerTagline: 'Discreto · Consensual · Sin tabúes',
+        footerColProduct: 'Producto', footerColAccount: 'Cuenta', footerColSupport: 'Soporte', footerColLegal: 'Legal',
+        footerAbout: 'Acerca de', footerPrivacy: 'Privacidad', footerTerms: 'Términos de Uso',
+        footerDispatchNote: 'Envío vía AccountEmailDispatchService (SmartCoreHub) · Plantilla kcm_ContactSupportMessage',
+        windowMeter: (n) => 'Ventana 60s (mismo contenido + origen): ' + n + ' / 3 envíos',
+        successMsg: (n) => '<strong>202 Accepted:</strong> Mensaje encolado en <code>AccountEmailDispatchService</code> (envío ' + n + ' de 3 permitidos en 60s para este contenido y origen).',
+        blockedMsg: (sec) => '<strong>429 Too Many Requests (CONTACT_DUPLICATE_FLOOD_BLOCKED):</strong> Límite de 3 envíos en 1 minuto para el mismo contenido y origen superado. Bloqueado por seguridad. Espera <strong>' + sec + 's</strong> (<code>Retry-After: ' + sec + '</code>).',
+        categories: {
+          suggestion: ['Sugerencia', 'Ideas de mejoras o nuevas funciones'],
+          complaint: ['Queja / Reclamo', 'Insatisfacción con la experiencia'],
+          help: ['Ayuda', 'Soporte general para resolver dudas'],
+          usage_question: ['Duda sobre el Uso', 'Checklists, compartir y funciones'],
+          technical_bug: ['Error / Bug Técnico', 'Fallos, bloqueos o errores'],
+          account_access: ['Cuenta y Acceso', 'Acceso, activación, clave o 2FA'],
+          privacy_lgpd: ['Privacidad / Datos', 'Privacidad E2EE o borrado de datos'],
+          security_abuse: ['Seguridad / Abuso', 'Vulnerabilidades o reporte de abuso'],
+          partnership_press: ['Alianzas / Prensa', 'Comunidades, eventos o medios'],
+          other: ['Otro', 'Otros asuntos no listados arriba']
+        }
+      }
+    };
+
+    let currentLang = 'pt-BR';
+    let selectedCategory = 'suggestion';
+    let powVerified = true;
+    const sendLog = new Map();
+
+    function getContentKey() {
+      const s = document.getElementById('subjectInput').value.trim().toLowerCase().replace(/\s+/g, ' ');
+      const d = document.getElementById('markdownInput').value.trim().toLowerCase().replace(/\s+/g, ' ');
+      return selectedCategory + '|' + s + '|' + d;
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById('categoryGrid');
+      const dict = I18N[currentLang].categories;
+      grid.innerHTML = '';
+      CATEGORIES.forEach((cat) => {
+        const [title, desc] = dict[cat.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-card' + (selectedCategory === cat.id ? ' selected' : '');
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', selectedCategory === cat.id ? 'true' : 'false');
+        btn.innerHTML = '<div class="cat-top"><span class="cat-icon">' + cat.icon + '</span><span>' + title + '</span></div><div class="cat-desc">' + desc + '</div>';
+        btn.onclick = () => {
+          selectedCategory = cat.id;
+          renderCategories();
+          updateMeter();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function applyTranslations() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.innerHTML = t[key];
+      });
+      document.getElementById('powTitle').textContent = powVerified ? t.powVerifiedTitle : t.powIdleTitle;
+      document.getElementById('powSub').textContent = powVerified ? t.powVerifiedSub : t.powIdleSub;
+      renderCategories();
+      updateMeter();
+    }
+
+    function pruneAndCount(key) {
+      const now = Date.now();
+      const arr = (sendLog.get(key) || []).filter((ts) => now - ts < 60000);
+      sendLog.set(key, arr);
+      return arr;
+    }
+
+    function updateMeter() {
+      const arr = pruneAndCount(getContentKey());
+      document.getElementById('windowMeter').textContent = I18N[currentLang].windowMeter(arr.length);
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.lang-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLang = btn.getAttribute('data-lang');
+        applyTranslations();
+      };
+    });
+
+    document.getElementById('powToggle').onclick = () => {
+      powVerified = !powVerified;
+      const box = document.getElementById('powBox');
+      const chk = document.getElementById('powToggle');
+      box.classList.toggle('verified', powVerified);
+      chk.textContent = powVerified ? '✓' : '';
+      applyTranslations();
+    };
+
+    document.getElementById('subjectInput').oninput = (e) => {
+      document.getElementById('subjectCount').textContent = e.target.value.length + ' / 150';
+      updateMeter();
+    };
+    document.getElementById('markdownInput').oninput = (e) => {
+      document.getElementById('descCount').textContent = e.target.value.length + ' / 10.000';
+      updateMeter();
+    };
+
+    document.getElementById('contactForm').onsubmit = (e) => {
+      e.preventDefault();
+      const t = I18N[currentLang];
+      const okBox = document.getElementById('successAlert');
+      const blkBox = document.getElementById('blockedAlert');
+      okBox.classList.remove('show');
+      blkBox.classList.remove('show');
+
+      if (!powVerified) {
+        blkBox.classList.add('show');
+        document.getElementById('blockedText').innerHTML = '<strong>400 Bad Request:</strong> ' + t.powIdleSub;
+        return;
+      }
+
+      const key = getContentKey();
+      const arr = pruneAndCount(key);
+      if (arr.length >= 3) {
+        const retrySec = Math.max(1, Math.ceil((arr[0] + 60000 - Date.now()) / 1000));
+        blkBox.classList.add('show');
+        document.getElementById('blockedText').innerHTML = t.blockedMsg(retrySec);
+      } else {
+        arr.push(Date.now());
+        sendLog.set(key, arr);
+        okBox.classList.add('show');
+        document.getElementById('successText').innerHTML = t.successMsg(arr.length);
+      }
+      updateMeter();
+    };
+
+    document.getElementById('simulateFloodBtn').onclick = () => {
+      const key = getContentKey();
+      const now = Date.now();
+      sendLog.set(key, [now - 12000, now - 7000, now - 2000]);
+      updateMeter();
+      document.getElementById('successAlert').classList.remove('show');
+      document.getElementById('blockedAlert').classList.add('show');
+      document.getElementById('blockedText').innerHTML = I18N[currentLang].blockedMsg(48);
+    };
+
+    applyTranslations();
+  </script>
+</body>
+</html>

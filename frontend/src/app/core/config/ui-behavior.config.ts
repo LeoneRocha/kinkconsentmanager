@@ -102,6 +102,12 @@ export interface AppChecklistVersionsConfig {
   readonly offered: readonly ChecklistVersionType[];
 }
 
+/** Opções do Preenchimento Rápido. */
+export interface AppQuickFillConfig {
+  /** Liga o botão, o atalho `=` e a dica de "usar a mesma resposta nos dois" (padrão `false`). */
+  readonly sameAnswerEnabled: boolean;
+}
+
 export interface UiBehaviorConfig {
   readonly loading: AppLoadingBehaviorConfig;
   readonly uiMotion: AppUiMotionConfig;
@@ -109,6 +115,7 @@ export interface UiBehaviorConfig {
   readonly resilience: AppResilienceConfig;
   readonly apiWarmup: AppApiWarmupConfig;
   readonly checklistVersions: AppChecklistVersionsConfig;
+  readonly quickFill: AppQuickFillConfig;
 }
 
 /** Relógio em ms desde o início da página; injetável para testes determinísticos. */

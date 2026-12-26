@@ -97,6 +97,7 @@ const REQUIRED_UI_KEYS: readonly string[] = [
   'quickFillClear',
   'quickFillRoleMissing',
   'quickFillDualHint',
+  'quickFillDualHintWithoutSame',
   'exportTitle',
   'exportSubtitle',
   'backToChecklist',

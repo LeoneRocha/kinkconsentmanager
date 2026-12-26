@@ -6,6 +6,23 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Conclusão do Preenchimento Rápido e "mesma resposta nos dois" (`2026-12-26`)
+
+- **Conclusão:** a resposta que completa o checklist abre "Checklist concluído!", em qualquer pergunta, desde que nenhuma outra esteja com um lado vazio. Antes, ela só abria ao responder a última, e quem chegava à última navegando ficava sem caminho.
+- **Última pergunta:** passa a ter "Anterior" e "Próximo", como as outras. "Revisar respostas" e "Finalizar e Exportar" saem dela e ficam só na tela de conclusão (decisão do PO). Com pendências, "Próximo" leva à primeira pergunta pendente.
+- **"Usar a mesma resposta nos dois":** desligada (botão, atalho `=` e dica). Continua implementada; para reativar, `quickFill.sameAnswerEnabled: true` em `ui-behavior.json` e novo build.
+
+---
+
+## Toque, acessibilidade e impressão do Clássico (`2026-12-26`)
+
+- **Rolagem no toque:** arrastar o dedo a partir de opções, nomes e ícones com tooltip volta a rolar a página. Os tooltips deixam de abrir por toque longo, em todo o app; o hover não muda.
+- **Explicação dos papéis:** o botão é anunciado como "Explicação: Top"; o texto completo fica no tooltip e no modal. No Preenchimento Rápido, o ícone tem área de toque mínima de 44x44.
+- **Contagem do salvamento:** temporizador com rótulo próprio, sem anúncio a cada segundo.
+- **Impressão do Clássico:** respostas escritas longas não deixam mais a primeira página só com cabeçalho e legenda. Tela, PNG e PDF gerado pelo app não mudam.
+
+---
+
 ## Rótulos Top/Bottom, explicação dos papéis e confirmações (`2026-12-26`)
 
 - **Papéis D/s:** as escalas passam a exibir `Top` e `Bottom` nos três idiomas, também na prévia e nas exportações; o perfil não muda.
