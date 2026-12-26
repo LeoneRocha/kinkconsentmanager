@@ -106,5 +106,6 @@ docs/local/
 frontend/public/sitemap.xml
 
 # Monitor de agentes: gerados pelo claude-sync.mjs; os modelos versionados são os *.base.json
-monitoragent/agents-definitions.json
-monitoragent/agents-status.json
+monitoragent/*.json
+monitoragent/*.json.tmp
+!monitoragent/*.base.json
