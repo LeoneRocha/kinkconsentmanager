@@ -1,6 +1,6 @@
 # Termo original em inglês nas perguntas de escala
 
-> **Situação em 25/12/2026:** implementado, validado e revisado. Falta só o commit manual do PO.
+> **Situação em 25/12/2026:** implementado, validado, revisado e com commit do PO.
 
 ## Progresso
 
@@ -8,16 +8,16 @@
 |---|---|---|
 | 1. Títulos, teste e documentação | `implementador` | ✅ Concluído |
 | 2. Avaliação dos títulos longos | `ux` | ✅ Aprovado, sem bloqueantes |
-| 3. Validação oficial | `auxiliar` | ✅ Concluído, repetido após os ajustes (270 suítes, 2610 testes, build sem avisos) |
+| 3. Validação oficial | `auxiliar` | ✅ Concluído, repetido após os ajustes (270 suítes, 2613 testes, build sem avisos) |
 | 4. Revisão dos 166 títulos | `revisor` | ✅ Aprovado, sem bloqueantes |
 | 5. Conferência em tela e PDF | `qa` | ✅ Aprovado; PNG e XLSX não conferidos |
-| 6. Commit manual | PO | ⬜ Pendente |
+| 6. Commit manual | PO | ✅ Concluído |
 
 ## 1. Pedido e motivo
 
 Toda pergunta de escala (tipo `3`, `ScaleMatrix`) deve mostrar, entre parênteses, o termo original em inglês da prática. Assim fica fácil revisar a tradução e entender o contexto pelo nome usado em inglês.
 
-São **166 perguntas**, somando os catálogos Mínimo (`checklist-v1.json`) e Completo (`checklist-v1-complete.json`). A mudança vale para `pt-BR` e `es-ES`; o `en-US` não muda, salvo os dois títulos citados na revisão posterior (seção 5).
+São **166 perguntas**, somando os catálogos Mínimo (`checklist-v1.json`) e Completo (`checklist-v1-complete.json`). A mudança vale para `pt-BR` e `es-ES`; o `en-US` não muda, salvo os três títulos citados na revisão posterior (seção 5).
 
 ## 2. Decisões do PO
 
@@ -81,7 +81,7 @@ Por consistência, o termo passa a começar com maiúscula em `item_nipple_clamp
 
 **Ajustes após `ux` e `revisor`, aprovados pelo PO em 25/12/2026** (já refletidos na tabela acima e na seção 8): `item_glory_hole_anonymity`, `item_play_piercing`, `item_cuckold_scenes`, `item_rp_age_play`, `item_cnc_roleplay`, `item_blood_cutting` e `item_rp_medical` nos dois idiomas; `item_edging`, `item_body_slapping` e `item_genital_slapping` só em `es-ES`.
 
-**Revisão posterior, a pedido do PO em 25/12/2026:** o termo entre parênteses passa a ser sempre idêntico ao título em `en-US`, sem exceções; `item_rp_breeding` passa a "Gozar dentro (Breeding)"; em `en-US`, `item_rp_breeding` vira "Breeding" e `item_foot_fetish` vira "Foot fetish". Prevalece a tabela da seção 8.
+**Revisão posterior, a pedido do PO em 25/12/2026:** o termo entre parênteses passa a ser sempre idêntico ao título em `en-US`, sem exceções; `item_rp_breeding` passa a "Gozar dentro (Breeding)"; em `en-US`, `item_rp_breeding` vira "Breeding", `item_foot_fetish` vira "Foot fetish" e `item_dirty_talk` vira "Dirty talk". Prevalece a tabela da seção 8.
 
 ### Texto original das pendências
 

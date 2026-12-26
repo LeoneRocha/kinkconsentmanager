@@ -16,6 +16,8 @@ public sealed class AuthIdentityCacheServiceTests
 {
     private const string UserKey = "user:42";
 
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private Mock<IResilientMultiTierCacheService> _multiTierMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
     private AuthIdentityCacheService _sut = null!;
@@ -102,7 +104,7 @@ public sealed class AuthIdentityCacheServiceTests
         // Objetivo: Tratar como miss, sem exceção.
         _stored = JsonSerializer.Deserialize<AuthIdentityCacheEntry>(
             "{\"userKinkId\":42}",
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            JsonOptions);
 
         var entry = await _sut.TryGetAsync(42);
 
@@ -148,7 +150,7 @@ public sealed class AuthIdentityCacheServiceTests
         // Objetivo: O JSON gravado não leva senha, e-mail, login, índice, subject, IP nem token.
         await _sut.SetAsync(CreateUser());
 
-        var json = JsonSerializer.Serialize(_stored, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var json = JsonSerializer.Serialize(_stored, JsonOptions);
 
         using (Assert.EnterMultipleScope())
         {
