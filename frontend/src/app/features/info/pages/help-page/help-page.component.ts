@@ -26,6 +26,7 @@ export class HelpPageComponent {
   private readonly i18n = inject(I18nService);
 
   protected readonly dashboardRoute = APP_ROUTE_COMMANDS.dashboard;
+  protected readonly contactRoute = APP_ROUTE_COMMANDS.contact;
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
   protected readonly termsRoute = APP_ROUTE_COMMANDS.terms;
   protected readonly supportEmail = environment.supportEmail;
@@ -102,6 +103,7 @@ export class HelpPageComponent {
     return joinSpeechParts(
       this.i18n.translateUi('helpSecContactTitle'),
       this.i18n.translateUi('helpSecContactBody'),
+      this.i18n.translateUi('helpSecContactFormCta'),
       this.supportEmail,
     );
   }

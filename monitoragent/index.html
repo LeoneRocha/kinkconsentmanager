@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Monitor 3D de Agentes · KCM</title>
+  <title>Monitor 3D de Agentes</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
         <span class="eye"></span><span class="eye"></span>
       </div>
       <div>
-        <div class="brand-kicker">Kink Consent Manager</div>
+        <div class="brand-kicker">Orquestração IA · 3D</div>
         <div class="brand-title">Monitor de Agentes</div>
       </div>
     </div>
@@ -55,9 +55,9 @@
         <input id="search" type="search" placeholder="Buscar agente, tarefa ou passo…" autocomplete="off" />
       </div>
       <div class="filters" id="filters" role="tablist" aria-label="Filtrar por status">
-        <button type="button" class="chip active" data-filter="all">Todos</button>
-        <button type="button" class="chip" data-filter="working">Trabalhando</button>
-        <button type="button" class="chip" data-filter="waiting">Aguardando</button>
+        <button type="button" class="chip" data-filter="all">Todos</button>
+        <button type="button" class="chip active" data-filter="working">Trabalhando</button>
+        <button type="button" class="chip active" data-filter="waiting">Aguardando</button>
         <button type="button" class="chip" data-filter="done">Concluídos</button>
         <button type="button" class="chip" data-filter="idle">Inativos</button>
       </div>
@@ -98,12 +98,19 @@
     <button type="button" id="btnRemoveDemo" hidden>− Remover agente</button>
     <div class="view-switch" role="radiogroup" aria-label="Modo de visualização">
       <span class="view-switch-label">Visualização:</span>
-      <button type="button" role="radio" data-view="podium" aria-checked="true" class="active" title="Pódio: orquestrador no pódio e agentes enfileirados com mesinhas">Pódio</button>
-      <button type="button" role="radio" data-view="wall" aria-checked="false" title="Parede: agentes em grade da esquerda para a direita, em degraus">Parede</button>
+      <button type="button" role="radio" data-view="podio" aria-checked="true" class="active" title="Pódio: pódio de corrida com degraus por effort (HIGH no topo, MEDIUM no meio, LOW embaixo)">Pódio</button>
+      <button type="button" role="radio" data-view="escritorio" aria-checked="false" title="Escritório: orquestrador no palco e agentes enfileirados com mesinhas">Escritório</button>
+      <button type="button" role="radio" data-view="parede" aria-checked="false" title="Parede: agentes em uma única fila horizontal da esquerda para a direita">Parede</button>
       <button type="button" role="radio" data-view="arena" aria-checked="false" title="Arena: anéis concêntricos ao redor do orquestrador">Arena</button>
     </div>
     <button type="button" id="btnFrame">Enquadrar todos</button>
     <button type="button" id="btnReset">Resetar câmera</button>
+    <button type="button" id="btnSound" aria-pressed="true" title="Ligar ou silenciar alertas sonoros (início, aguardando usuário e conclusão)">Som: Ligado</button>
+    <button type="button" id="btnMusic" aria-pressed="true" title="Ligar ou desligar a música de fundo enquanto algum agente estiver trabalhando">Música: Ligada</button>
+    <label class="tool volume-tool" title="Ajustar volume dos alertas sonoros">
+      <input type="range" id="soundVolume" min="0" max="100" step="5" value="70" aria-label="Volume dos alertas sonoros" />
+      <span id="soundVolumeVal">70%</span>
+    </label>
     <span class="live" id="liveState"><i></i><span id="liveText">Ao vivo</span></span>
   </div>
 
@@ -115,6 +122,6 @@
   <div class="hint" id="hint">Arraste para orbitar · scroll para zoom · clique em um robozinho para inspecionar</div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

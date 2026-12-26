@@ -18,6 +18,7 @@ public static class WebApplicationBuilderServicesConfigure
     ///   <item><description><see cref="SecurityAndRateLimitingExtensions.AddKcmSecurityAndRateLimiting"/> — compressão, criptografia (KCM1/pepper/KEK) e rate limiting nomeado.</description></item>
     ///   <item><description><see cref="AuthAndAccountExtensions.AddKcmAuthAndAccount"/> — JWT/cookies, Termos de Uso, limpeza de refresh tokens, conta e login externo (Google/Microsoft).</description></item>
     ///   <item><description><see cref="ChecklistsAndProfileExtensions.AddKcmChecklistsAndProfile"/> — catálogo/schemas de checklist, backfill, limites de plano, checklists e perfil.</description></item>
+    ///   <item><description><see cref="ContactSupportExtensions.AddKcmContactSupport"/> — formulário público de contato, anti-bot, sanitização, imagens e despacho dedicado.</description></item>
     ///   <item><description><see cref="HttpSurfaceAndCrossCuttingExtensions.AddKcmHttpSurfaceAndCrossCutting"/> — JSON, filtros MVC, Swagger/OpenAPI, CORS, cabeçalhos de segurança, Serilog, Mapperly e validação anti-ciclo.</description></item>
     /// </list>
     /// </summary>
@@ -46,6 +47,9 @@ public static class WebApplicationBuilderServicesConfigure
 
         // 7. Catálogo/schemas, backfill, limites de plano, checklists e perfil
         builder.Services.AddKcmChecklistsAndProfile(builder.Configuration);
+
+        // 7.1. Formulário público de contato, anti-bot, sanitização, imagens e despacho dedicado
+        builder.Services.AddKcmContactSupport(builder.Configuration);
 
         // 8. Superfície HTTP (JSON, filtros, Swagger/OpenAPI, CORS, headers) e transversais (Serilog, Mapperly, DI check)
         builder.Services.AddKcmHttpSurfaceAndCrossCutting(builder.Configuration);

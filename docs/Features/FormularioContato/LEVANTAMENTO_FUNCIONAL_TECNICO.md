@@ -1,8 +1,9 @@
 # Formulário de Contato: Levantamento Funcional e Técnico
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status:** especificação revisada contra o código ativo. **Nada implementado.** Aguarda as [decisões do PO](#12-decisões-do-po).
+**Versão:** 0.4 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status:** implementado (v0.5).  
+**Mudança PO v0.5 (prevalece sobre os trechos da v0.4):** a mensagem segue como **texto simples** (`MessageText`), sem Markdig no envio e sem codificação HTML no KCM (o SmartCoreHub codifica). **Imagens desativadas** por padrão e recusadas pela API: são funcionalidade futura, dependente de anexo no SmartCoreHub ([melhoria](./MELHORIA_SMARTCOREHUB_ANEXOS.md)). Descrição de 20 a 10.000 caracteres do texto aparado, igual na tela e na API; cada variável é limitada a 16.384 (`CONTACT_DESCRIPTION_TOO_LONG`).
 **Documentos:** [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
 
 Este documento define **o que** a feature faz, as regras e os contratos. Os planos definem **como** implementar. Em divergência de contrato, vale a seção 8 deste documento.
@@ -149,7 +150,7 @@ As três primeiras foram pedidas; as demais são propostas. Os textos finais pas
 | Assunto | Sim | 5 a 150 caracteres após `trim`; uma linha só | Quebra de linha é rejeitada para evitar injeção de cabeçalho |
 | Nome, perfil ou login | Não | Até 120 caracteres, uma linha só | É texto declarado, **não** prova de identidade; o e-mail ao suporte deve dizer isso |
 | E-mail para retorno | Não | Até 254 caracteres, formato válido | Sem ele não há resposta; a tela informa |
-| Descrição | Sim | 20 a 10.000 caracteres em Markdown; mínimo contado sobre o texto visível | Limite conferido no backend, não só no editor |
+| Descrição | Sim | 20 a 10.000 caracteres do texto aparado (quebras de linha unificadas, sem caracteres de controle) | Mesma contagem na tela e na API; acima disso, `CONTACT_DESCRIPTION_TOO_LONG` |
 | `website` (honeypot) | Oculto | Sempre vazio | Fora da ordem de Tab e do leitor de tela, com `autocomplete="off"` |
 
 Abaixo da descrição há um aviso fixo: "Não envie senha, respostas íntimas nem links privados." É a mesma orientação que já existe na Política de Privacidade.
@@ -195,7 +196,7 @@ O frontend envia Markdown, e o backend gera o HTML. Clientes de e-mail não exec
 | Célula mesclada | Sim | Tabela sem mesclagem; marcadores `@cols` e `@rows` removidos |
 | Gráfico | Desenhado | Bloco de código com os dados |
 | UML | Bloco de código | Bloco de código |
-| Imagem do usuário | Prévia local | Link seguro "Ver imagem 1" (seção 5.6) |
+| Imagem do usuário | Desativada (v0.5) | Não é enviada; depende de anexo no SmartCoreHub |
 
 > **Recomendação (D3):** entregar primeiro com editor e destaque de código. Cor, mesclagem, gráfico e UML aumentam o tamanho e a superfície de ataque, e o suporte não os recebe como foram feitos. Os planos cobrem os 5 plugins, como pedido, até o PO decidir.
 
@@ -211,7 +212,7 @@ O frontend envia Markdown, e o backend gera o HTML. Clientes de e-mail não exec
 
 A pessoa pode colar, arrastar ou escolher imagens, por exemplo a captura de tela de um erro.
 
-**Padrão: permitido.** Para bloquear, basta mudar `enabled` para `false`. Bloco novo em `frontend/src/app/core/config/ui-behavior.json`:
+**Padrão v0.5: desativado** (funcionalidade futura). O restante desta seção descreve o desenho para quando o SmartCoreHub aceitar anexo. Bloco em `frontend/src/app/core/config/ui-behavior.json`:
 
 ```json
 "contactForm": {
@@ -246,12 +247,12 @@ A chave da API também serve para desligar imagens em emergência, sem novo buil
 **Caminho da imagem**
 
 1. O navegador confere tipo e tamanho, reduz e **recria** a imagem. Isso remove localização e demais metadados da foto.
-2. O editor mostra uma prévia local. No texto fica só a referência `![descrição](kcm-image:1)`.
+2. O editor mostra uma prévia local. No texto fica só a referência `![descrição](kcm-image:1)`. Cada imagem só pode ser citada uma vez; repetição é recusada com `CONTACT_IMAGE_INVALID`.
 3. A imagem segue junto com a mensagem, no mesmo POST. Não há endpoint de upload separado, que serviria de hospedagem gratuita e deixaria arquivos órfãos.
-4. A API valida e recria a imagem de novo e a guarda em armazenamento privado, com nome aleatório.
-5. O e-mail leva um link assinado e com validade para cada imagem.
+4. A API valida e recria a imagem **exclusivamente em memória** (removendo original/EXIF/metadados). **Nenhuma imagem é armazenada em disco, blob, banco ou servidor.**
+5. Após a sanitização do Markdown, cada referência `kcm-image:<n>` é substituída por `<img src="data:{contentType};base64,{base64}" alt="{htmlEncodedAlt}" style="max-width:100%;height:auto;" />` no `MessageHtml` do e-mail. Qualquer `<img>` ou `data:` escrito pelo usuário permanece 100% bloqueado.
 
-**Por que link, e não imagem dentro do e-mail:** o contrato de envio do SmartCoreHub não tem campo de anexo, e imagem em base64 no HTML é bloqueada por vários clientes de e-mail. Se o SmartCoreHub passar a aceitar anexo, o passo 5 pode mudar (**D15**).
+**Atenção (v0.4):** clientes de e-mail podem ocultar imagens `data:` em base64, e o base64 aumenta o tamanho do payload enviado ao SmartCoreHub em ~33% (por isso a soma das imagens é limitada a 900 KB).
 
 ---
 
@@ -263,7 +264,7 @@ O envio usa `AccountEmailDispatchService`, como pedido, em um método novo `Send
 
 ### 6.2 Tempo de resposta
 
-A política atual pode segurar a requisição por cerca de 210 segundos. O contato precisa de política própria: **1 retentativa e orçamento total de 15 segundos** (decisão **D8**).
+A política atual pode segurar a requisição por cerca de 210 segundos. O contato precisa de política própria: **2 retentativas (até 3 tentativas, com atraso de 2 s e 4 s) e orçamento total de 15 segundos** (decisão **D8**).
 
 Timeout não prova que o e-mail deixou de sair: o SmartCoreHub pode ter aceitado o pedido. Por isso:
 
@@ -276,10 +277,10 @@ Timeout não prova que o e-mail deixou de sair: o SmartCoreHub pode ter aceitado
 ### 6.3 Conteúdo do e-mail
 
 - `TemplateKey`: `kcm_ContactSupportMessage`, na convenção de `docs/others/tamplateemail/README.md`: pasta `kcm_ContactSupportMessage/` e arquivos `13-ContactSupportMessage.<cultura>.html`.
-- Variáveis: `AppName`, `Year`, `CategoryCode`, `CategoryLabel`, `Subject`, `SenderIdentity`, `ReplyEmail`, `MessageHtml`, `SubmittedAtUtc`, `OriginFingerprintShort`, `CultureCode`.
+- Variáveis: `AppName`, `Year`, `CategoryCode`, `CategoryLabel`, `Subject`, `SenderIdentity`, `ReplyEmail`, `MessageText`, `SubmittedAtUtc`, `OriginFingerprintShort`, `CultureCode`. Todas seguem sem codificação HTML; `MessageText` é exibido em `<pre>` com `white-space: pre-wrap`.
 - Campo opcional vazio vira texto localizado ("Não informado").
 - O cliente de envio não tem `Reply-To`. O e-mail de retorno aparece no corpo.
-- **Bloqueio técnico (D12):** o repositório não mostra se o SmartCoreHub escapa as variáveis nem o tamanho máximo aceito. Se escapar, `MessageHtml` chega como código. Se não escapar, toda variável precisa ser codificada aqui. É preciso confirmar antes da onda BE-3.
+- **D12 (resolvido em parte, v0.5):** o SmartCoreHub codifica todas as variáveis do corpo e recusa valor acima de 16.384 caracteres. O filtro de HTML de e-mail do Hub ainda pode remover do texto trechos como `data:`, `javascript:` e ` on...=`. Falta o envio de homologação.
 
 ---
 
@@ -294,7 +295,8 @@ Timeout não prova que o e-mail deixou de sair: o SmartCoreHub pode ter aceitado
 | 3 | Honeypot | Bot simples | 202 sem envio (**D14**) |
 | 4 | Prova de trabalho | Automação barata | 400 |
 | 5 | Conteúdo + origem (3/60 s) | Repetição | 429 |
-| 6 | Teto global por hora | Ataque distribuído contra a caixa de suporte (**D14**) | 503 |
+| 6 | Teto por origem por hora (padrão 10) | Um único IP esgotar o teto global com textos diferentes | 429 |
+| 7 | Teto global por hora | Ataque distribuído contra a caixa de suporte (**D14**) | 503 |
 
 As tentativas inválidas também contam na camada 1. Um usuário que erra 5 vezes em um minuto espera, mesmo sem ter enviado nada; por isso o frontend valida tudo antes. Pessoas na mesma rede dividem o IP e, portanto, o limite.
 
@@ -364,8 +366,7 @@ Código escrito como **texto** continua permitido: um relato de erro pode trazer
 | Imagem pequena que ocupa muita memória ao abrir | Dimensões lidas do cabeçalho antes de decodificar; máximo de 4096 px por lado e 16 milhões de pixels |
 | Imagem animada ou com várias páginas | Recusada |
 | Nome de arquivo com caminho ou script | Nome do cliente descartado; o novo é aleatório |
-| Abrir a imagem como página | `Content-Type` fixo, `nosniff`, CSP restritiva e download forçado |
-| Adivinhar o endereço de outra imagem | Link assinado com validade e armazenamento sem acesso público |
+| Abrir ou adivinhar imagem armazenada | Não aplicável na v0.4: **nenhuma imagem é armazenada** em disco, blob, banco ou servidor |
 
 Qualquer imagem inválida recusa o envio inteiro com 400 e preserva o texto na tela.
 
@@ -460,19 +461,19 @@ Cada imagem enviada precisa aparecer no texto, e cada referência precisa ter a 
 | 400 | `CONTACT_CHALLENGE_EXPIRED` | Passou de 5 min | Renovar em segundo plano |
 | 400 | `CONTACT_CHALLENGE_TOO_FAST` | Menos de 3 s | Esperar e permitir reenvio |
 | 400 | `CONTACT_CHALLENGE_ALREADY_USED` | Desafio repetido | Renovar |
-| 400 | `CONTACT_IMAGES_DISABLED` | Imagem enviada com o recurso desligado na API | Esconder o botão e pedir a remoção |
+| 400 | `CONTACT_IMAGES_DISABLED` | Arquivo ou referência `kcm-image` enviados (imagens desativadas) | Esconder o botão e pedir a remoção |
+| 400 | `CONTACT_DESCRIPTION_TOO_LONG` | Descrição acima de 10.000 ou variável acima de 16.384 | Aviso "texto muito longo" no campo |
 | 400 | `CONTACT_IMAGE_INVALID` | Tipo, conteúdo, dimensão ou referência inválida | Indicar a imagem e preservar o texto |
 | 400 | `CONTACT_IMAGE_LIMIT` | Quantidade ou soma acima do limite | Mostrar o limite |
 | 413 | Sem garantia de envelope | Corpo acima de 1 MB | "Mensagem muito grande" |
 | 429 | `CONTACT_DUPLICATE_BLOCKED` | 4º envio igual em 60 s | Contagem regressiva |
+| 429 | `CONTACT_ORIGIN_LIMIT` | Teto por hora da origem | Contagem regressiva |
 | 429 | Sem garantia de envelope | Limite por IP | Usar `Retry-After`; sem ele, 60 s |
 | 503 | `CONTACT_DISPATCH_FAILED` | E-mail indisponível, não configurado ou teto global | Preservar texto e oferecer o e-mail de suporte |
 
-### 8.4 `GET /api/v1/contact/images/{token}`
+### 8.4 Imagens embutidas (sem endpoint `GET /images/{token}`)
 
-Usado pelo link do e-mail. O token assinado contém o identificador da imagem e a validade. Token inválido, vencido ou de imagem apagada responde **sempre 404**, sem revelar o motivo. Limite próprio de 30/60 s por IP. Resposta com `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` e `Content-Disposition: attachment`.
-
-Quem tiver o link abre a imagem até o vencimento; por isso o e-mail avisa para não encaminhá-lo.
+Na versão 0.4, **não existe** endpoint `GET /api/v1/contact/images/{token}` nem armazenamento de imagens em servidor. As imagens válidas são recriadas apenas em memória e embutidas inline em base64 no `MessageHtml` do e-mail após a sanitização do Markdown.
 
 O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` exposto no CORS, o navegador não deixa o código lê-lo; por isso o valor também vai no corpo.
 
@@ -485,10 +486,10 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | Assunto e descrição | Atender o pedido | SmartCoreHub e caixa de suporte | Nunca |
 | Nome ou login | Contexto, se a pessoa quiser | Idem | Nunca |
 | E-mail de retorno | Responder | Idem | Nunca |
-| Imagens | Mostrar o problema | Armazenamento privado do KCM, até o prazo de D16 | Nunca |
+| Imagens | Mostrar o problema | Processadas **apenas em memória** e embutidas inline no e-mail (zero armazenamento no KCM) | Nunca |
 | IP | Limitar abuso | Memória, só como HMAC, por minutos | Nunca em claro |
 
-- **Imagens são guardadas pelo KCM**, fora do banco, e apagadas no fim do prazo. A recriação remove localização e metadados.
+- **Nenhuma imagem é guardada pelo KCM** (nem em disco, blob ou banco): a recriação ocorre em memória, remove localização/metadados e segue inline em base64 no corpo do e-mail.
 - O aviso junto ao botão diz: "Não envie imagens íntimas, documentos ou fotos de outras pessoas."
 - **"Não persistido" vale só para o texto e só para o banco do KCM.** O SmartCoreHub grava o pedido em outbox, e o e-mail fica na caixa de suporte. Falta definir a retenção nos dois (**D11**).
 - O texto livre pode revelar vida sexual, que é dado sensível (LGPD, art. 11). Daí o aviso no formulário e a coleta mínima.
@@ -502,7 +503,7 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 
 | Chave | Padrão | Observação |
 |---|---|---|
-| `ContactSupport__RecipientEmail` | Vazio | Só por variável de ambiente. Vazio: aviso na inicialização e 503 no envio |
+| `ContactSupport__RecipientEmail` | `support@kinkconsentmanager.com` | Endereço público do suporte, versionado por decisão do PO. Pode ser trocado por ambiente. Vazio: aviso na inicialização e 503 no envio |
 | `ContactSupport__TemplateKey` | `kcm_ContactSupportMessage` | Precisa estar cadastrado no SmartCoreHub em cada ambiente |
 | `ContactSupport__MinSubmitElapsedSeconds` | 3 | |
 | `ContactSupport__ChallengeMaxNumber` | 200000 | Ajustar após medir |
@@ -510,12 +511,12 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | `ContactSupport__DuplicateWindowSeconds` | 60 | |
 | `ContactSupport__MaxDuplicateSubmissionsPerWindow` | 3 | |
 | `ContactSupport__DispatchTimeoutSeconds` | 15 | Orçamento total |
+| `ContactSupport__OriginHourlyLimit` | 10 | Teto por hora por IP; negativa responde 429 `CONTACT_ORIGIN_LIMIT` |
 | `ContactSupport__GlobalHourlyLimit` | A definir (**D14**) | |
-| `ContactSupport__Images__Enabled` | `true` | Desligar só em emergência ou para bloquear também na API. O armazenamento precisa estar pronto antes da publicação |
+| `ContactSupport__Images__Enabled` | `false` | Manter `false`; com `true` a API não inicia |
 | `ContactSupport__Images__MaxCount` | 3 | Vale o menor limite entre frontend e API |
-| `ContactSupport__Images__MaxTotalBytes` | 900000 | |
-| `ContactSupport__Images__RetentionDays` | 30 (**D16**) | Validade do link e prazo de exclusão |
-| `KCM_CONTACT_IMAGES_ENABLED` | Sem valor | Build do frontend; sobrescreve `contactForm.images.enabled` |
+| `ContactSupport__Images__MaxTotalBytes` | 900000 | Limite antes da conversão base64 (~+33% no payload do e-mail) |
+| `KCM_CONTACT_IMAGES_ENABLED` | Sem valor (JSON em `false`) | Build do frontend; não definir como `true` enquanto a API não entregar imagens |
 | `ForwardedHeaders__KnownNetworks__0` | Por ambiente | Sem ela, todos os visitantes parecem ter o mesmo IP e **dividem os mesmos limites** |
 
 ---
@@ -543,11 +544,11 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | CA-17 | Fluxo completo só por teclado e com leitor de tela, nos 4 temas e no alto contraste |
 | CA-18 | O bundle inicial não cresce por causa do editor |
 | CA-19 | Nenhum teste automatizado envia e-mail real |
-| CA-20 | Sem mexer na configuração, a imagem é permitida. Com `contactForm.images.enabled: false`, não há botão, e colar ou arrastar imagem é recusado com mensagem; o texto segue normal |
+| CA-20 | Sem mexer na configuração, não há botão de imagem, e colar ou arrastar imagem é recusado com mensagem; o texto segue normal (v0.5) |
 | CA-21 | Com a chave da API desligada, imagem enviada direto à API recebe 400, seja qual for o JSON do frontend |
 | CA-22 | SVG, GIF, HTML renomeado para `.png`, imagem animada e imagem com dimensões abusivas são recusados |
-| CA-23 | Uma imagem válida com localização e código nos metadados é guardada **sem** eles |
-| CA-24 | Link adulterado ou vencido responde 404, e a imagem é apagada no fim do prazo |
+| CA-23 | *(Futuro)* Uma imagem válida com localização e código nos metadados é recriada **sem** eles |
+| CA-24 | Nenhum endpoint `GET /api/v1/contact/images/{token}` existe (404) e arquivo enviado recebe 400 sem ser decodificado (v0.5) |
 
 ---
 
@@ -564,15 +565,15 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | **D5** | Dificuldade da prova de trabalho | 200.000, ajustada após medir em celular simples | Nada |
 | **D6** | Limite por IP | 5/60 s | Nada |
 | **D7** | Método no `AccountEmailDispatchService` ou serviço separado? | Separado, com núcleo de envio comum. O pedido original citava o serviço existente | BE-3 |
-| **D8** | Tempo máximo de envio | 1 retentativa, 15 s no total | BE-3 |
+| **D8** | Tempo máximo de envio | 2 retentativas (3 tentativas), 15 s no total | BE-3 |
 | **D9** | Contadores em memória ou Redis? | Memória, enquanto houver 1 réplica | BE-2 |
 | **D10** | Idioma do e-mail ao suporte e culturas do template | Um idioma fixo (`pt-BR`), informando o do remetente; 3 culturas | BE-3 |
 | **D11** | Política de Privacidade, aviso e retenção | Atualizar política, aviso fixo e prazo definido | Publicação |
 | **D12** | Autorizar um envio de homologação para confirmar escape e tamanho? | Sim | BE-3 |
 | **D13** | DOMPurify vulnerável no editor | Só adotar com versão corrigida e testada; senão, `textarea` com Markdown | FE-2 |
 | **D14** | Honeypot silencioso e teto global por hora | Sim aos dois; teto inicial de 60/h | BE-2 |
-| **D15** | Como a imagem chega ao suporte | Link seguro no e-mail, com armazenamento pelo SmartCoreHub. Confirmar se o serviço está contratado e configurado | BE-IMG |
-| **D16** | Prazo das imagens e regra para conteúdo íntimo ou ilegal | 30 dias; proibir nos Termos e definir quem apaga e a quem comunicar | Publicação |
+| **D15** | Como a imagem chega ao suporte | **v0.4 (PO):** recriada em memória e embutida inline em base64 no `MessageHtml` (sem armazenamento) | BE-IMG |
+| **D16** | Retenção das imagens e regra para conteúdo íntimo ou ilegal | **v0.4 (PO):** sem retenção no KCM (não há armazenamento); manter proibição nos Termos | Publicação |
 
 ---
 

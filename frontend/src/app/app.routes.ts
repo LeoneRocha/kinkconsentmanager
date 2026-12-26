@@ -75,6 +75,14 @@ export const routes: Routes = [
     loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.contact,
+    loadChildren: () => import('./features/contact/contact.routes').then((m) => m.CONTACT_ROUTES),
+  },
+  {
+    path: 'contato',
+    loadChildren: () => import('./features/contact/contact.routes').then((m) => m.CONTACT_ROUTES),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.supportFeedback,
     data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>

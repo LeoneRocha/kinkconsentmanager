@@ -241,7 +241,28 @@ O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_Use
 
 ---
 
-### 4.6.2. Limpeza de Refresh Tokens (`RefreshTokenCleanup`)
+### 4.6.2. Formulário Público de Contato (`ContactSupport`)
+
+Controla o envio público em `POST /api/v1/contact` e o desafio PoW (`GET /api/v1/contact/challenge`). As imagens anexadas (quando habilitadas) são validadas e recriadas **exclusivamente em memória** e incorporadas inline em base64 no e-mail — **sem** armazenamento em disco, blob ou banco.
+
+> [!WARNING]
+> **Limite de escala:** o guarda anti-duplicação (janela móvel de 3 envios/60 s), o consumo único de desafio e o teto global por hora ficam **em memória** (adequado para **1 réplica**). Antes de escalar para 2+ réplicas, migre `IContactSubmissionGuard` para Redis com operação atômica.
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `ContactSupport:RecipientEmail` | `ContactSupport__RecipientEmail` | `ContactSupport__RecipientEmail` | `support@kinkconsentmanager.com` | Não | Já definido no `appsettings.json`; configure só para usar outro destinatário. Se vazio, a API responde `503` sem expor dados. |
+| `ContactSupport:TemplateKey` | `ContactSupport__TemplateKey` | `ContactSupport__TemplateKey` | `kcm_ContactSupportMessage` | Não | Template cadastrado no SmartCoreHub (`docs/others/tamplateemail/kcm_ContactSupportMessage/`). |
+| `ContactSupport:EmailCultureCode` | `ContactSupport__EmailCultureCode` | `ContactSupport__EmailCultureCode` | `pt-BR` | Não | Cultura fixa do e-mail enviado à equipe (o idioma do remetente vai na variável `CultureCode`). |
+| `ContactSupport:OriginHourlyLimit` | `ContactSupport__OriginHourlyLimit` | `ContactSupport__OriginHourlyLimit` | `10` | Não | Teto de envios aceitos por hora para a mesma origem (IP). Atrás de proxy, exige `ForwardedHeaders` configurado; senão todos compartilham o IP do proxy. |
+| `ContactSupport:GlobalHourlyLimit` | `ContactSupport__GlobalHourlyLimit` | `ContactSupport__GlobalHourlyLimit` | `60` | Não | Teto global de envios aceitos por hora contra ataque distribuído. |
+| `ContactSupport:Images:Enabled` | `ContactSupport__Images__Enabled` | `ContactSupport__Images__Enabled` | `false` | Não | Manter `false`: o e-mail segue como texto simples e o SmartCoreHub não aceita anexo. Com `true` a API não inicia. |
+| `ForwardedHeaders:KnownNetworks:0` | `ForwardedHeaders__KnownNetworks__0` | `ForwardedHeaders__KnownNetworks__0` | `100.64.0.0/10` | Sim (proxy) | Sem a rede confiável do proxy, todos os visitantes compartilham o mesmo IP nos limites do contato (`5/60 s`). |
+
+**Build do frontend:** `KCM_CONTACT_IMAGES_ENABLED` (opcional, `true`/`false`) sobrescreve `contactForm.images.enabled` (padrão `false`) em `frontend/src/app/core/config/ui-behavior.json` no momento do build. Não definir como `true` enquanto a API não entregar imagens.
+
+---
+
+### 4.6.3. Limpeza de Refresh Tokens (`RefreshTokenCleanup`)
 
 Controla o purge em lotes de tokens expirados além da janela de retenção (`ExpiresAtUtc < UtcNow - RetentionDays`), disparado em *fire-and-forget* após `POST /api/v1/auth/refresh` e opcionalmente via `BackgroundService`:
 

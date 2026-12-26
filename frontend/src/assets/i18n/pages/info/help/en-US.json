@@ -20,7 +20,8 @@
     "helpSecA11yTitle": "8. Language, theme, and accessibility",
     "helpSecA11yBody": "Use the top bar to switch language (Brazilian Portuguese, English, or Spanish), pick your visual theme, and open the accessibility options. There you can turn on read-aloud, live captions, high contrast, larger text, and “Reduce motion”.",
     "helpSecContactTitle": "9. Contact and support",
-    "helpSecContactBody": "Need help with your account, spotted an issue, or want to share feedback? Reach out to our team using the support email below.",
-    "helpSecContactEmailCta": "Email support"
+    "helpSecContactBody": "Need help with your account, spotted an issue, or want to share feedback? Reach out to our team through the contact form or using the support email below.",
+    "helpSecContactEmailCta": "Email support",
+    "helpSecContactFormCta": "Didn't find what you were looking for? Contact us"
   }
 }

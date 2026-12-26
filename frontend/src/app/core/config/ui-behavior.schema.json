@@ -12,7 +12,8 @@
     "resilience",
     "apiWarmup",
     "checklistVersions",
-    "quickFill"
+    "quickFill",
+    "contactForm"
   ],
   "properties": {
     "$schema": {
@@ -254,6 +255,48 @@
           "type": "boolean",
           "default": false,
           "description": "Liga a opção \"Usar a mesma resposta nos dois\" (botão, atalho = e dica) nas perguntas de dois papéis. Vai embutido no bundle: mudar exige novo build."
+        }
+      }
+    },
+    "contactForm": {
+      "type": "object",
+      "description": "Opções do formulário público de contato.",
+      "additionalProperties": false,
+      "required": ["images"],
+      "properties": {
+        "images": {
+          "type": "object",
+          "description": "Controle de imagens anexadas no editor do formulário de contato (PNG, JPEG e WebP fixos no código). Override de build: KCM_CONTACT_IMAGES_ENABLED.",
+          "additionalProperties": false,
+          "required": ["enabled", "maxCount", "maxTotalBytes", "maxDimensionPx"],
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Permite (true) ou bloqueia (false, padrão) anexar, colar e arrastar imagens no formulário de contato. Manter false: a API não aceita imagens até o SmartCoreHub aceitar anexo. Override no build: KCM_CONTACT_IMAGES_ENABLED (true/false)."
+            },
+            "maxCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 3,
+              "description": "Quantidade máxima de imagens por mensagem de contato."
+            },
+            "maxTotalBytes": {
+              "type": "integer",
+              "minimum": 10000,
+              "maximum": 900000,
+              "default": 900000,
+              "description": "Soma máxima em bytes das imagens já reduzidas (a API recusa corpo acima de 1 MB)."
+            },
+            "maxDimensionPx": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 4096,
+              "default": 1600,
+              "description": "Maior lado (px) permitido após a redução proporcional da imagem no navegador."
+            }
+          }
         }
       }
     }

@@ -87,4 +87,17 @@ describe('UI_BEHAVIOR_CONFIG', () => {
     expect(apiWarmup.intervalMs).toBeGreaterThan(0);
     expect(Object.keys(apiWarmup).sort()).toEqual(['enabled', 'intervalMs']);
   });
+
+  // Cenário: bloco contactForm.images do JSON padrão.
+  // Objetivo: sair desativado (a API não aceita imagens) com limites seguros.
+  it('should ship contactForm.images disabled with safe default limits', () => {
+    const { images } = TestBed.inject(UI_BEHAVIOR_CONFIG).contactForm;
+
+    expect(images).toEqual({
+      enabled: false,
+      maxCount: 3,
+      maxTotalBytes: 900000,
+      maxDimensionPx: 1600,
+    });
+  });
 });

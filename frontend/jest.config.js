@@ -45,6 +45,8 @@ module.exports = {
     '^@app/(.*)$': '<rootDir>/src/app/$1',
     '^.*/background-task-worker\\.factory$':
       '<rootDir>/src/app/core/workers/background-task-worker.factory.mock.ts',
+    '^.*/pow-solver-worker\\.factory$':
+      '<rootDir>/src/app/core/workers/pow-solver-worker.factory.mock.ts',
   },
   reporters: [
     'default',

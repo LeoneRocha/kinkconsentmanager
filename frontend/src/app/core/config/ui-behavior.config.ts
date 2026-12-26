@@ -108,6 +108,23 @@ export interface AppQuickFillConfig {
   readonly sameAnswerEnabled: boolean;
 }
 
+/** Controle de imagens anexadas no editor do formulário de contato (formatos fixos no código). */
+export interface AppContactFormImagesConfig {
+  /** Permite (`true`, padrão) ou bloqueia (`false`) anexar, colar e arrastar imagens. */
+  readonly enabled: boolean;
+  /** Quantidade máxima de imagens por mensagem (1 a 3). */
+  readonly maxCount: number;
+  /** Soma máxima (bytes) das imagens já reduzidas (teto da API: 900.000). */
+  readonly maxTotalBytes: number;
+  /** Maior lado (px) permitido após redução proporcional no navegador. */
+  readonly maxDimensionPx: number;
+}
+
+/** Opções do formulário público de contato. */
+export interface AppContactFormConfig {
+  readonly images: AppContactFormImagesConfig;
+}
+
 export interface UiBehaviorConfig {
   readonly loading: AppLoadingBehaviorConfig;
   readonly uiMotion: AppUiMotionConfig;
@@ -116,6 +133,7 @@ export interface UiBehaviorConfig {
   readonly apiWarmup: AppApiWarmupConfig;
   readonly checklistVersions: AppChecklistVersionsConfig;
   readonly quickFill: AppQuickFillConfig;
+  readonly contactForm: AppContactFormConfig;
 }
 
 /** Relógio em ms desde o início da página; injetável para testes determinísticos. */

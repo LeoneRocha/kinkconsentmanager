@@ -42,5 +42,13 @@
   },
   "quickFill": {
     "sameAnswerEnabled": false
+  },
+  "contactForm": {
+    "images": {
+      "enabled": false,
+      "maxCount": 3,
+      "maxTotalBytes": 900000,
+      "maxDimensionPx": 1600
+    }
   }
 }

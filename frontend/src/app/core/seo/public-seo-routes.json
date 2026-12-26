@@ -33,6 +33,14 @@
       "descriptionKey": "seoHelpDescription"
     },
     {
+      "path": "/contact",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.5,
+      "titleKey": "seoContactTitle",
+      "descriptionKey": "seoContactDescription"
+    },
+    {
       "path": "/download",
       "indexable": true,
       "changefreq": "monthly",

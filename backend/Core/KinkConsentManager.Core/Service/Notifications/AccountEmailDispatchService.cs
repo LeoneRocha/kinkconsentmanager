@@ -5,13 +5,10 @@ using KinkConsentManager.Core.Domain.Options;
 using Microsoft.Extensions.Options;
 using Polly.Retry;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
-using SmartCoreHub.Core.SDK.Client.Notifications.Models;
-using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
 using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
 using SmartCoreHub.Core.SDK.Service.Localization;
-using SmartCoreHub.Core.SDK.Client.Notifications;
 
 namespace KinkConsentManager.Core.Service.Notifications;
 
@@ -173,14 +170,15 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
     {
         try
         {
-            var response = await _retryPolicy.ExecuteAsync(
-                ct => EnqueueWithTransientRetrySignalAsync(
-                    templateKey,
-                    purpose,
-                    email,
-                    variables,
-                    cultureCode,
-                    ct),
+            var response = await NotificationDispatchExecutor.ExecuteAsync(
+                _notificationClient,
+                _retryPolicy,
+                _logger,
+                templateKey,
+                purpose,
+                email,
+                variables,
+                cultureCode,
                 cancellationToken);
 
             if (!response.Success)
@@ -215,36 +213,6 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
         }
     }
 
-    private async Task<ServiceResponse<InboundNotificationDispatchResultDto>> EnqueueWithTransientRetrySignalAsync(
-        string templateKey,
-        string purpose,
-        string email,
-        IReadOnlyDictionary<string, string?> variables,
-        string? cultureCode,
-        CancellationToken cancellationToken)
-    {
-        var response = await _notificationClient.EnqueueEmailAsync(
-            templateKey,
-            email,
-            variables,
-            EInboundValueProtection.Plain,
-            string.IsNullOrWhiteSpace(cultureCode) ? null : cultureCode,
-            cancellationToken);
-
-        if (response.Success || !IsTransientDispatchFailure(response))
-        {
-            return response;
-        }
-
-        _logger.LogWarning(
-            "Account e-mail dispatch ({Purpose}) transient failure; will retry if attempts remain. StatusCode {StatusCode}, MessageKey {MessageKey}.",
-            purpose,
-            response.StatusCode,
-            response.MessageKey);
-
-        throw new NotificationDispatchTransientException(response.StatusCode, response.MessageKey);
-    }
-
     private static AsyncRetryPolicy BuildRetryPolicy(IResiliencePolicyConfig config)
     {
         // CreateRetryPolicy: RetryCount = tentativas após a primeira; atraso linear delay * attempt.
@@ -264,21 +232,6 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
         }
 
         return ResiliencePolicies.CreateRetryPolicy(retryCount, delaySeconds);
-    }
-
-    private static bool IsTransientDispatchFailure(
-        ServiceResponse<InboundNotificationDispatchResultDto> response)
-    {
-        if (string.Equals(
-                response.MessageKey,
-                NullNotificationDispatchClient.NotConfiguredMessageKey,
-                StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var statusCode = response.StatusCode;
-        return statusCode is 0 or >= 500 or 408 or 429;
     }
 
     private string? NormalizeBaseUrl()

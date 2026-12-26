@@ -46,8 +46,9 @@ describe('HelpPageComponent', () => {
         helpSecA11yTitle: 'Acessibilidade e idioma',
         helpSecA11yBody: 'Alterne temas e leitura em voz alta.',
         helpSecContactTitle: '9. Contato e suporte',
-        helpSecContactBody: 'Fale com nossa equipe pelo e-mail abaixo.',
+        helpSecContactBody: 'Fale com nossa equipe pelo formulário ou e-mail abaixo.',
         helpSecContactEmailCta: 'Enviar e-mail para o suporte',
+        helpSecContactFormCta: 'Não encontrou o que procurava? Fale conosco',
       },
     });
     translate.use('pt-BR');
@@ -65,6 +66,9 @@ describe('HelpPageComponent', () => {
     // Act
     const supportLink = hostEl.querySelector<HTMLAnchorElement>(
       '[data-testid="help-support-email"]',
+    );
+    const contactFormLink = hostEl.querySelector<HTMLAnchorElement>(
+      '[data-testid="help-contact-form"]',
     );
 
     // Assert
@@ -97,6 +101,11 @@ describe('HelpPageComponent', () => {
     expect(hostEl.querySelector('[data-testid="help-read-contact"]')).not.toBeNull();
     expect(supportLink?.getAttribute('href')).toBe(`mailto:${environment.supportEmail}`);
     expect(supportLink?.textContent).toContain(environment.supportEmail);
+    expect(contactFormLink?.getAttribute('href')).toBe('/contact');
+    expect(contactFormLink?.textContent).toContain('Fale conosco');
+    expect(fixture.componentInstance['speechForContact']()).toContain(
+      'Não encontrou o que procurava? Fale conosco',
+    );
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-back-dashboard"]')

@@ -21,6 +21,13 @@ services:
       KcmCrypto__Kek__CurrentVersion: ${KCM_CRYPTO_KEK_CURRENT_VERSION:-1}
       KcmCrypto__Kek__Keys__1: ${KCM_CRYPTO_KEK_KEY_1:-AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      ContactSupport__RecipientEmail: ${CONTACT_SUPPORT_RECIPIENT_EMAIL:-support@kinkconsentmanager.com}
+      ContactSupport__TemplateKey: ${CONTACT_SUPPORT_TEMPLATE_KEY:-kcm_ContactSupportMessage}
+      ContactSupport__EmailCultureCode: ${CONTACT_SUPPORT_EMAIL_CULTURE_CODE:-pt-BR}
+      ContactSupport__OriginHourlyLimit: ${CONTACT_SUPPORT_ORIGIN_HOURLY_LIMIT:-10}
+      ContactSupport__GlobalHourlyLimit: ${CONTACT_SUPPORT_GLOBAL_HOURLY_LIMIT:-60}
+      ContactSupport__Images__Enabled: ${CONTACT_SUPPORT_IMAGES_ENABLED:-false}
+      ForwardedHeaders__KnownNetworks__0: ${FORWARDED_HEADERS_KNOWN_NETWORKS_0:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]

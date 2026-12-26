@@ -220,6 +220,8 @@ describe('App', () => {
       'download',
       'about',
       'help',
+      'contact',
+      'contato',
       'support/feedback',
       'privacy',
       'privacidade',

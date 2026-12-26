@@ -161,6 +161,26 @@ fi
 if [ -n "${ApplicationUrls__FrontendPublicBaseUrl:-}" ]; then
   ENV_ARGS+=("ApplicationUrls__FrontendPublicBaseUrl=${ApplicationUrls__FrontendPublicBaseUrl}")
 fi
+if [ -n "${ForwardedHeaders__KnownNetworks__0:-}" ]; then
+  ENV_ARGS+=("ForwardedHeaders__KnownNetworks__0=${ForwardedHeaders__KnownNetworks__0}")
+fi
+
+# Formulário público de contato (/api/v1/contact). Guarda em memória: válido para 1 réplica.
+append_secret "ContactSupport__RecipientEmail" "contact-recipient-email"
+if [ -n "${ContactSupport__TemplateKey:-}" ]; then
+  ENV_ARGS+=("ContactSupport__TemplateKey=${ContactSupport__TemplateKey}")
+fi
+if [ -n "${ContactSupport__EmailCultureCode:-}" ]; then
+  ENV_ARGS+=("ContactSupport__EmailCultureCode=${ContactSupport__EmailCultureCode}")
+fi
+if [ -n "${ContactSupport__OriginHourlyLimit:-}" ]; then
+  ENV_ARGS+=("ContactSupport__OriginHourlyLimit=${ContactSupport__OriginHourlyLimit}")
+fi
+if [ -n "${ContactSupport__GlobalHourlyLimit:-}" ]; then
+  ENV_ARGS+=("ContactSupport__GlobalHourlyLimit=${ContactSupport__GlobalHourlyLimit}")
+fi
+# Sempre enviado (padrão false) para sobrescrever um valor antigo no Container App.
+ENV_ARGS+=("ContactSupport__Images__Enabled=${ContactSupport__Images__Enabled:-false}")
 
 REGISTRY_CREATE_ARGS=()
 if [ "${CONTAINER_IMAGE_SOURCE}" = "acr" ]; then

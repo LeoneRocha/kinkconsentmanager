@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Contact.Accepted" xml:space="preserve"><value>Recibimos tu mensaje.</value></data>
+  <data name="Contact.Category.AccountAccess" xml:space="preserve"><value>Cuenta y acceso</value></data>
+  <data name="Contact.Category.Complaint" xml:space="preserve"><value>Reclamación</value></data>
+  <data name="Contact.Category.Help" xml:space="preserve"><value>Ayuda</value></data>
+  <data name="Contact.Category.Other" xml:space="preserve"><value>Otro</value></data>
+  <data name="Contact.Category.PartnershipPress" xml:space="preserve"><value>Alianzas y prensa</value></data>
+  <data name="Contact.Category.PrivacyLgpd" xml:space="preserve"><value>Privacidad y datos</value></data>
+  <data name="Contact.Category.SecurityAbuse" xml:space="preserve"><value>Seguridad o abuso</value></data>
+  <data name="Contact.Category.Suggestion" xml:space="preserve"><value>Sugerencia</value></data>
+  <data name="Contact.Category.TechnicalBug" xml:space="preserve"><value>Error técnico</value></data>
+  <data name="Contact.Category.UsageQuestion" xml:space="preserve"><value>Duda de uso</value></data>
+  <data name="Contact.CategoryInvalid" xml:space="preserve"><value>Selecciona una categoría válida.</value></data>
+  <data name="Contact.CategoryRequired" xml:space="preserve"><value>Selecciona una categoría.</value></data>
+  <data name="Contact.ChallengeAlreadyUsed" xml:space="preserve"><value>Esta verificación ya se utilizó. Espera un momento e inténtalo de nuevo.</value></data>
+  <data name="Contact.ChallengeExpired" xml:space="preserve"><value>La verificación expiró. Espera un momento e inténtalo de nuevo.</value></data>
+  <data name="Contact.ChallengeInvalid" xml:space="preserve"><value>No se pudo validar la verificación de seguridad. Inténtalo de nuevo.</value></data>
+  <data name="Contact.ChallengeTooFast" xml:space="preserve"><value>Espera unos segundos antes de enviar tu mensaje.</value></data>
+  <data name="Contact.DescriptionLength" xml:space="preserve"><value>La descripción debe tener entre 20 y 10.000 caracteres de texto.</value></data>
+  <data name="Contact.OriginLimit" xml:space="preserve"><value>Has alcanzado el límite de envíos. Inténtalo de nuevo en {0} segundos.</value></data>
+  <data name="Contact.DescriptionTooLong" xml:space="preserve"><value>Texto demasiado largo. Reduce la descripción para enviarlo.</value></data>
+  <data name="Contact.DispatchFailed" xml:space="preserve"><value>No pudimos enviar tu mensaje en este momento. Inténtalo más tarde o escribe a nuestro correo de soporte.</value></data>
+  <data name="Contact.DuplicateBlocked" xml:space="preserve"><value>Ya enviaste este mensaje 3 veces. Inténtalo de nuevo en {0} segundos.</value></data>
+  <data name="Contact.IdentityLength" xml:space="preserve"><value>El nombre, perfil o usuario debe tener como máximo 120 caracteres.</value></data>
+  <data name="Contact.IdentitySingleLine" xml:space="preserve"><value>El nombre, perfil o usuario debe ocupar una sola línea.</value></data>
+  <data name="Contact.ImageInvalid" xml:space="preserve"><value>Una de las imágenes adjuntas no es válida o no coincide con las referencias del mensaje.</value></data>
+  <data name="Contact.ImageLimit" xml:space="preserve"><value>Superaste la cantidad o el tamaño total permitido para imágenes.</value></data>
+  <data name="Contact.ImagesDisabled" xml:space="preserve"><value>El envío de imágenes está desactivado en este momento.</value></data>
+  <data name="Contact.NotProvided" xml:space="preserve"><value>No informado</value></data>
+  <data name="Contact.PayloadInvalid" xml:space="preserve"><value>Los datos enviados en el formulario no son válidos.</value></data>
+  <data name="Contact.PayloadTooLarge" xml:space="preserve"><value>El mensaje es demasiado grande para enviarlo.</value></data>
+  <data name="Contact.ReplyEmailInvalid" xml:space="preserve"><value>Introduce un correo de respuesta válido (hasta 254 caracteres).</value></data>
+  <data name="Contact.SubjectLength" xml:space="preserve"><value>El asunto debe tener entre 5 y 150 caracteres.</value></data>
+  <data name="Contact.SubjectSingleLine" xml:space="preserve"><value>El asunto debe ocupar una sola línea.</value></data>
+</root>

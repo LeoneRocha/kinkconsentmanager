@@ -1,0 +1,342 @@
+<section class="contact-page" [attr.aria-label]="'contactPageTitle' | schemaTranslate: 'ui'">
+  <header class="contact-page__header">
+    <h1 class="contact-page__title">{{ 'contactPageTitle' | schemaTranslate: 'ui' }}</h1>
+    <p class="contact-page__subtitle">{{ 'contactPageSubtitle' | schemaTranslate: 'ui' }}</p>
+    <p class="contact-page__required-legend">
+      {{ 'contactRequiredLegend' | schemaTranslate: 'ui' }}
+    </p>
+  </header>
+
+  @if (status() === 'success') {
+    <article
+      class="contact-page__status-card contact-page__status-card--success"
+      role="status"
+      aria-live="polite"
+      data-testid="contact-success-card"
+    >
+      <span class="contact-page__status-icon" aria-hidden="true">
+        <app-icon [icon]="icons.success" size="lg" [fixedWidth]="true" />
+      </span>
+      <div class="contact-page__status-copy">
+        <h2 #successHeading tabindex="-1" class="contact-page__status-title">
+          {{ 'contactSuccessTitle' | schemaTranslate: 'ui' }}
+        </h2>
+        <p class="contact-page__status-body">
+          {{ 'contactSuccessBody' | schemaTranslate: 'ui' }}
+        </p>
+        <button
+          type="button"
+          class="contact-page__btn contact-page__btn--secondary"
+          data-testid="contact-send-another"
+          [attr.title]="'contactSubmitAnotherButton' | schemaTranslate: 'ui'"
+          (click)="onSendAnother()"
+        >
+          {{ 'contactSubmitAnotherButton' | schemaTranslate: 'ui' }}
+        </button>
+      </div>
+    </article>
+  } @else {
+    <form
+      class="contact-page__form"
+      [formGroup]="form"
+      novalidate
+      (focusin)="onFirstInteraction()"
+      (ngSubmit)="onSubmit()"
+    >
+      @if (isOffline()) {
+        <div
+          class="contact-page__alert contact-page__alert--warning"
+          role="alert"
+          data-testid="contact-offline-banner"
+        >
+          <app-icon [icon]="icons.offline" size="sm" [fixedWidth]="true" />
+          <span>{{ 'contactErrorOffline' | schemaTranslate: 'ui' }}</span>
+        </div>
+      }
+
+      @if (errorMessageKey(); as errKey) {
+        <div
+          #errorSummary
+          tabindex="-1"
+          class="contact-page__alert"
+          [class.contact-page__alert--warning]="status() === 'blocked'"
+          [class.contact-page__alert--error]="status() !== 'blocked'"
+          [attr.role]="status() === 'blocked' ? null : 'alert'"
+          data-testid="contact-submit-error"
+        >
+          <app-icon
+            [icon]="status() === 'blocked' ? icons.clock : icons.error"
+            size="sm"
+            [fixedWidth]="true"
+          />
+          <span>
+            @if (
+              errKey === 'contactErrorDuplicateBlocked' || errKey === 'contactErrorRateLimited'
+            ) {
+              {{
+                errKey
+                  | schemaTranslate
+                    : 'ui'
+                    : { wait: (waitLabel().key | schemaTranslate: 'ui' : waitLabel()) }
+              }}
+            } @else {
+              {{ errKey | schemaTranslate: 'ui' }}
+            }
+            @if (showSupportEmail()) {
+              @if (errKey !== 'contactErrorUnavailable' && errKey !== 'contactErrorUnconfirmed') {
+                {{ 'contactErrorSupportEmailLead' | schemaTranslate: 'ui' }}
+              }
+              <a class="contact-page__inline-link" [href]="supportMailto">{{ supportEmail }}</a>
+            }
+          </span>
+        </div>
+      }
+
+      <div class="contact-page__field">
+        <label id="contact-category-label" class="contact-page__label">
+          {{ 'contactCategoryGroupLabel' | schemaTranslate: 'ui' }}
+          <span class="contact-page__required-mark" aria-hidden="true">*</span>
+        </label>
+        <app-contact-category-select
+          [selectedCategory]="selectedCategory()"
+          [disabled]="isFormDisabled()"
+          [required]="true"
+          [groupLabelId]="'contact-category-label'"
+          [errorId]="showFieldError('category') ? 'contact-category-error' : null"
+          (categoryChange)="onCategoryChange($event)"
+        />
+        @if (showFieldError('category')) {
+          <p id="contact-category-error" class="contact-page__error" role="alert">
+            {{ 'contactErrorCategoryRequired' | schemaTranslate: 'ui' }}
+          </p>
+        }
+      </div>
+
+      @if (showSecurityAbuseNotice()) {
+        <div
+          class="contact-page__alert contact-page__alert--warning"
+          role="note"
+          data-testid="contact-security-notice"
+        >
+          <app-icon [icon]="icons.warning" size="sm" [fixedWidth]="true" />
+          <span>{{ 'contactSecurityAbuseNotice' | schemaTranslate: 'ui' }}</span>
+        </div>
+      }
+
+      @if (showPrivacyLgpdNotice()) {
+        <div
+          class="contact-page__alert contact-page__alert--info"
+          role="note"
+          data-testid="contact-privacy-lgpd-notice"
+        >
+          <app-icon [icon]="icons.privacy" size="sm" [fixedWidth]="true" />
+          <span>
+            {{ 'contactPrivacyLgpdNotice' | schemaTranslate: 'ui' }}
+            <a class="contact-page__inline-link" [routerLink]="privacyRoute">
+              {{ 'contactPrivacyLinkLabel' | schemaTranslate: 'ui' }}
+            </a>
+          </span>
+        </div>
+      }
+
+      <div class="contact-page__field">
+        <label for="contact-subject" class="contact-page__label">
+          {{ 'contactSubjectLabel' | schemaTranslate: 'ui' }}
+          <span class="contact-page__required-mark" aria-hidden="true">*</span>
+        </label>
+        <input
+          #subjectInput
+          id="contact-subject"
+          type="text"
+          class="contact-page__input"
+          formControlName="subject"
+          maxlength="150"
+          aria-required="true"
+          [attr.placeholder]="'contactSubjectPlaceholder' | schemaTranslate: 'ui'"
+          [attr.aria-describedby]="
+            showFieldError('subject')
+              ? 'contact-subject-hint contact-subject-error'
+              : 'contact-subject-hint'
+          "
+          [attr.aria-invalid]="showFieldError('subject') ? 'true' : null"
+        />
+        <p id="contact-subject-hint" class="contact-page__hint">
+          {{ 'contactSubjectHint' | schemaTranslate: 'ui' }}
+        </p>
+        @if (getSubjectErrorKey(); as subjectErr) {
+          <p id="contact-subject-error" class="contact-page__error" role="alert">
+            {{ subjectErr | schemaTranslate: 'ui' }}
+          </p>
+        }
+      </div>
+
+      <div class="contact-page__row">
+        <div class="contact-page__field">
+          <div class="contact-page__label-row">
+            <label for="contact-identity" class="contact-page__label">
+              {{ 'contactIdentityLabel' | schemaTranslate: 'ui' }}
+            </label>
+            @if (isAuthenticated() && authenticatedLogin()) {
+              <button
+                type="button"
+                class="contact-page__use-login-btn"
+                data-testid="contact-use-login-btn"
+                [disabled]="isFormDisabled()"
+                [attr.title]="'contactUseMyLoginButton' | schemaTranslate: 'ui'"
+                (click)="onUseMyLogin()"
+              >
+                <app-icon [icon]="icons.user" size="xs" [fixedWidth]="true" />
+                <span>{{ 'contactUseMyLoginButton' | schemaTranslate: 'ui' }}</span>
+              </button>
+            }
+          </div>
+          <input
+            #identityInput
+            id="contact-identity"
+            type="text"
+            class="contact-page__input"
+            formControlName="senderIdentity"
+            maxlength="120"
+            [attr.placeholder]="'contactIdentityPlaceholder' | schemaTranslate: 'ui'"
+            [attr.aria-describedby]="
+              showFieldError('senderIdentity')
+                ? 'contact-identity-hint contact-identity-error'
+                : 'contact-identity-hint'
+            "
+            [attr.aria-invalid]="showFieldError('senderIdentity') ? 'true' : null"
+          />
+          <p id="contact-identity-hint" class="contact-page__hint">
+            {{ 'contactIdentityHint' | schemaTranslate: 'ui' }}
+          </p>
+          @if (getIdentityErrorKey(); as identityErr) {
+            <p id="contact-identity-error" class="contact-page__error" role="alert">
+              {{ identityErr | schemaTranslate: 'ui' }}
+            </p>
+          }
+        </div>
+
+        <div class="contact-page__field">
+          <label for="contact-reply-email" class="contact-page__label">
+            {{ 'contactReplyEmailLabel' | schemaTranslate: 'ui' }}
+          </label>
+          <input
+            #replyEmailInput
+            id="contact-reply-email"
+            type="email"
+            class="contact-page__input"
+            formControlName="replyEmail"
+            maxlength="254"
+            [attr.placeholder]="'contactReplyEmailPlaceholder' | schemaTranslate: 'ui'"
+            [attr.aria-describedby]="
+              showFieldError('replyEmail')
+                ? 'contact-email-hint contact-email-error'
+                : 'contact-email-hint'
+            "
+            [attr.aria-invalid]="showFieldError('replyEmail') ? 'true' : null"
+          />
+          <p id="contact-email-hint" class="contact-page__hint">
+            {{ 'contactReplyEmailHint' | schemaTranslate: 'ui' }}
+          </p>
+          @if (getEmailErrorKey(); as emailErr) {
+            <p id="contact-email-error" class="contact-page__error" role="alert">
+              {{ emailErr | schemaTranslate: 'ui' }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="contact-page__field">
+        <label id="contact-description-label" class="contact-page__label">
+          {{ 'contactDescriptionLabel' | schemaTranslate: 'ui' }}
+          <span class="contact-page__required-mark" aria-hidden="true">*</span>
+        </label>
+        <app-rich-text-editor
+          [value]="descriptionValue()"
+          [locale]="currentLang()"
+          [dark]="isDarkTheme()"
+          [maxLength]="descriptionMaxLength"
+          [images]="effectiveImageOptions()"
+          [disabled]="isFormDisabled()"
+          [required]="true"
+          [labelId]="'contact-description-label'"
+          [describedById]="
+            showFieldError('descriptionMarkdown')
+              ? 'contact-description-hint contact-description-error'
+              : 'contact-description-hint'
+          "
+          [invalid]="showFieldError('descriptionMarkdown')"
+          [placeholder]="'contactDescriptionPlaceholder' | schemaTranslate: 'ui'"
+          (valueChange)="onDescriptionChange($event)"
+          (imagesChange)="onImagesChange($event)"
+          (imageRejected)="onImageRejected($event)"
+          (focusout)="onDescriptionBlur($event)"
+        />
+        <p id="contact-description-hint" class="contact-page__hint">
+          {{ 'contactDescriptionHint' | schemaTranslate: 'ui' }}
+        </p>
+        @if (imageNoticeKey(); as imgNotice) {
+          <p class="contact-page__error" role="alert" data-testid="contact-image-notice">
+            {{ imgNotice | schemaTranslate: 'ui' : imageNoticeParams() }}
+          </p>
+        }
+        @if (getDescriptionErrorKey(); as descErr) {
+          <p id="contact-description-error" class="contact-page__error" role="alert">
+            {{ descErr | schemaTranslate: 'ui' }}
+          </p>
+        }
+        <p class="contact-page__privacy-fixed">
+          <app-icon [icon]="icons.privacy" size="xs" [fixedWidth]="true" />
+          <span>
+            {{ 'contactPrivacyHint' | schemaTranslate: 'ui' }}
+            <a class="contact-page__inline-link" [routerLink]="privacyRoute">
+              {{ 'contactPrivacyLinkLabel' | schemaTranslate: 'ui' }}
+            </a>
+          </span>
+        </p>
+      </div>
+
+      <!-- Honeypot fora da ordem de Tab e do leitor de tela -->
+      <div class="contact-page__honeypot" aria-hidden="true">
+        <label for="contact-website">{{ 'contactHoneypotLabel' | schemaTranslate: 'ui' }}</label>
+        <input
+          id="contact-website"
+          type="text"
+          formControlName="website"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+
+      <app-challenge-status
+        [status]="challengeStatus()"
+        [disabled]="isFormDisabled()"
+        (retry)="onRetryChallenge()"
+      />
+
+      <div class="contact-page__actions">
+        <button
+          type="submit"
+          class="contact-page__btn contact-page__btn--primary"
+          data-testid="contact-submit-btn"
+          [disabled]="isSubmitDisabled()"
+          [attr.title]="
+            (status() === 'submitting' ? 'contactSubmittingButton' : 'contactSubmitButton')
+              | schemaTranslate: 'ui'
+          "
+        >
+          <app-icon [icon]="icons.send" size="sm" [fixedWidth]="true" />
+          <span>
+            {{
+              (status() === 'submitting' ? 'contactSubmittingButton' : 'contactSubmitButton')
+                | schemaTranslate: 'ui'
+            }}
+          </span>
+        </button>
+      </div>
+
+      <p class="contact-page__sr-only" aria-live="polite" aria-atomic="true">
+        {{ errorAnnouncement() }}
+      </p>
+    </form>
+  }
+</section>

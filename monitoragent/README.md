@@ -156,3 +156,18 @@ Na barra inferior, o seletor **Visualização: [ Pódio ] [ Parede ] [ Arena ]**
 
 Ao trocar de modo, os robôs deslizam suavemente para as novas posições, o cenário do modo aparece/some com transição e a câmera se reenquadra. **Enquadrar todos** e **Resetar câmera** respeitam o modo ativo. O último modo escolhido fica salvo no navegador (`localStorage`, chave `kcm-monitor-view`). Para abrir direto em um modo, use `?view=podium`, `?view=wall` ou `?view=arena`.
 
+## Modelo, apelido e effort (opcionais)
+
+Cada item de `agents[]` e `subagents[]` em `agents-status.json` pode trazer:
+
+- `model`: ID técnico do modelo (ex.: `claude-opus-5-6`, `claude-sonnet-5-6`, `gemini-4-neon-medium`, `gemini-helium-high`).
+- `agentAlias`: apelido curto (ex.: `Opus`, `Sonnet`, `Haiku`, `Neon`, `Helium`, `Hydrogen`, `Pro`, `Flash`). Se faltar, é derivado do `model`.
+- `effort`: `low`, `medium`, `high`, `max` etc. Se faltar, é lido do sufixo do `model` quando existir.
+
+Nos balões 3D o título fica `Agente - Neon (medium)` (ou `Agente - Neon`, `Agente (medium)`). Sem nenhum dos campos, aparece só o nome, sem traço sobrando. Os cards do painel lateral e o painel de detalhes mostram **Modelo** (apelido + ID técnico) e **Effort** quando presentes.
+
+O `claude-sync.mjs` detecta modelo e effort nos `.jsonl`/`.meta.json` do Claude Code. O `gemini-sync.mjs` detecta o `model` nas respostas das conversas do Antigravity e aceita na CLI as flags opcionais `--model`, `--agent-alias` e `--effort`. Os apelidos padrão podem ser ajustados com o objeto opcional `agentAliases` em `agents-definitions.json` (ex.: `"gemini-4-neon-medium": "Neon"`).
+
+Instruções por orquestrador: `ORQUESTRADOR_INSTRUCOES_CLAUDE.md` e `ORQUESTRADOR_INSTRUCOES_GEMINI.md`.
+
+Herança: cada agente em `agents-definitions.json` traz o padrão `model`, `agentAlias` e `effort` lido do frontmatter do `.md` (`null` quando o `.md` não define). No `agents-status.json` e no merge do `app.js`, se o status de execução trouxer algum desses campos ele sobrescreve o padrão; o que faltar é herdado automaticamente da definição.

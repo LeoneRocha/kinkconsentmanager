@@ -1,9 +1,13 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { API_BASE_URL, NetworkStatusService, ResilienceService } from '../services';
-import { parseRetryAfterMs, resilienceInterceptor } from './resilience.interceptor';
+import {
+  parseRetryAfterMs,
+  resilienceInterceptor,
+  SKIP_GLOBAL_RESILIENCE_HANDLING,
+} from './resilience.interceptor';
 
 const API = 'https://api.example.test';
 
@@ -96,6 +100,44 @@ describe('resilienceInterceptor', () => {
 
     expect(network.maintenance()).toBe(false);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: requisição marcada com SKIP_GLOBAL_RESILIENCE_HANDLING recebendo 429, 503 e 500.
+  // Objetivo: não disparar avisos globais, mas manter registro de status 0 e sucesso.
+  it('should skip global 429, 503 and 5xx handling when SKIP_GLOBAL_RESILIENCE_HANDLING is true', () => {
+    const serverErrorSpy = jest
+      .spyOn(resilience, 'registerServerError')
+      .mockImplementation(() => undefined);
+    const context = new HttpContext().set(SKIP_GLOBAL_RESILIENCE_HANDLING, true);
+
+    http.get(`${API}/api/v1/contact`, { context }).subscribe({ error: () => undefined });
+    httpMock
+      .expectOne(`${API}/api/v1/contact`)
+      .flush('', { status: 429, statusText: 'Too Many', headers: { 'Retry-After': '15' } });
+
+    http.get(`${API}/api/v1/contact`, { context }).subscribe({ error: () => undefined });
+    httpMock
+      .expectOne(`${API}/api/v1/contact`)
+      .flush('', { status: 503, statusText: 'Unavailable' });
+
+    http.get(`${API}/api/v1/contact`, { context }).subscribe({ error: () => undefined });
+    httpMock.expectOne(`${API}/api/v1/contact`).flush('', { status: 500, statusText: 'Error' });
+
+    expect(network.rateLimitSecondsLeft()).toBe(0);
+    expect(network.maintenance()).toBe(false);
+    expect(serverErrorSpy).not.toHaveBeenCalled();
+
+    const networkFailSpy = jest.spyOn(network, 'registerNetworkFailure');
+    http.get(`${API}/api/v1/contact`, { context }).subscribe({ error: () => undefined });
+    httpMock
+      .expectOne(`${API}/api/v1/contact`)
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown' });
+    expect(networkFailSpy).toHaveBeenCalledTimes(1);
+
+    const successSpy = jest.spyOn(network, 'registerApiSuccess');
+    http.get(`${API}/api/v1/contact/challenge`, { context }).subscribe();
+    httpMock.expectOne(`${API}/api/v1/contact/challenge`).flush({});
+    expect(successSpy).toHaveBeenCalledTimes(1);
   });
 });
 

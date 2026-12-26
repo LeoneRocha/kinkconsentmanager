@@ -17,6 +17,7 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
     private const string AccountPrefix = "Account.";
     private const string ChecklistPrefix = "Checklist.";
     private const string ProfilePrefix = "Profile.";
+    private const string ContactPrefix = "Contact.";
 
     private static readonly ResourceManager ValidationResourceManager = new(
         "KinkConsentManager.Core.Infrastructure.Localization.Resources.ValidationMessages",
@@ -36,6 +37,10 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
 
     private static readonly ResourceManager ProfileResourceManager = new(
         "KinkConsentManager.Core.Infrastructure.Localization.Resources.ProfileMessages",
+        typeof(ValidationMessageService).Assembly);
+
+    private static readonly ResourceManager ContactResourceManager = new(
+        "KinkConsentManager.Core.Infrastructure.Localization.Resources.ContactMessages",
         typeof(ValidationMessageService).Assembly);
 
     private readonly IFunctionalMessageProvider _sdkMessageProvider;
@@ -117,6 +122,11 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
         if (messageKey.StartsWith(ProfilePrefix, StringComparison.Ordinal))
         {
             return ProfileResourceManager;
+        }
+
+        if (messageKey.StartsWith(ContactPrefix, StringComparison.Ordinal))
+        {
+            return ContactResourceManager;
         }
 
         return ValidationResourceManager;

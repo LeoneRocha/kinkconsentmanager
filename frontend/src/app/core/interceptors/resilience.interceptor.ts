@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
 import { tap } from 'rxjs';
 import { API_BASE_URL, NetworkStatusService, ResilienceService } from '../services';
@@ -8,6 +13,13 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const SECOND_MS = 1000;
 const DIGITS_ONLY_REGEX = /^\d+$/;
+
+/**
+ * Marca uma requisição HTTP como tratada localmente pela feature.
+ * Quando `true`, 429/503/5xx não acionam os avisos globais de manutenção ou rate limit;
+ * falhas de rede (status 0) e sucessos continuam sendo registrados.
+ */
+export const SKIP_GLOBAL_RESILIENCE_HANDLING = new HttpContextToken<boolean>(() => false);
 
 /**
  * Converte o cabeçalho `Retry-After` (segundos ou data HTTP) em milissegundos.
@@ -36,6 +48,7 @@ export const resilienceInterceptor: HttpInterceptorFn = (req, next) => {
 
   const network = inject(NetworkStatusService);
   const resilience = inject(ResilienceService);
+  const skipGlobalHandling = req.context.get(SKIP_GLOBAL_RESILIENCE_HANDLING);
 
   return next(req).pipe(
     tap({
@@ -50,7 +63,12 @@ export const resilienceInterceptor: HttpInterceptorFn = (req, next) => {
         }
         if (error.status === 0) {
           network.registerNetworkFailure();
-        } else if (error.status === HTTP_TOO_MANY_REQUESTS) {
+          return;
+        }
+        if (skipGlobalHandling) {
+          return;
+        }
+        if (error.status === HTTP_TOO_MANY_REQUESTS) {
           network.registerRateLimit(parseRetryAfterMs(error.headers?.get('Retry-After') ?? null));
         } else if (error.status === HTTP_SERVICE_UNAVAILABLE) {
           network.registerMaintenance();

@@ -2,7 +2,8 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
 **Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status:** planejado. **Nada implementado.**
+**Status:** implementado (v0.5).  
+**Mudança PO v0.5 (prevalece sobre os trechos da v0.4):** a mensagem segue como **texto simples** (`MessageText`), sem Markdig no envio e sem codificação HTML no KCM (o SmartCoreHub codifica). **Imagens desativadas** por padrão e recusadas pela API: são funcionalidade futura, dependente de anexo no SmartCoreHub ([melhoria](./MELHORIA_SMARTCOREHUB_ANEXOS.md)). Descrição de 20 a 10.000 caracteres do texto aparado, igual na tela e na API; cada variável é limitada a 16.384 (`CONTACT_DESCRIPTION_TOO_LONG`).
 **Escopo:** SPA Angular 22, i18n nos 3 idiomas, SEO, editor rico e testes Jest.
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
 
@@ -108,10 +109,10 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 
 Regras na seção 5.6 do Levantamento.
 
-- **Configuração:** bloco `contactForm.images` no `ui-behavior.json`, com `enabled: true` por padrão, lido por `UI_BEHAVIOR_CONFIG`. A página junta esse valor ao `imagesEnabled` da API e passa o resultado ao editor; o componente não lê configuração.
+- **Configuração:** bloco `contactForm.images` no `ui-behavior.json`, com `enabled: false` por padrão (v0.5), lido por `UI_BEHAVIOR_CONFIG`. A página junta esse valor ao `imagesEnabled` da API e passa o resultado ao editor; o componente não lê configuração.
 - Arquivos a alterar em `core/config/`: `ui-behavior.json`, `ui-behavior.schema.json` (bloco obrigatório, tipos, mínimos e máximos), `ui-behavior.config.ts`, `README.md` e os dois specs. Em `scripts/ui-behavior-config-updater.js`, incluir `KCM_CONTACT_IMAGES_ENABLED`. O script hoje trata bloco e campo em um nível; a chave aninhada exige adaptá-lo.
 - **Bloqueado (`enabled: false`):** sem botão; o hook recusa colar e arrastar e emite `imageRejected`.
-- **Permitido (padrão):** botão próprio que só abre arquivos, com `accept="image/png,image/jpeg,image/webp"`. A janela padrão do editor, que aceita endereço externo, não é usada.
+- **Permitido (futuro):** botão próprio que só abre arquivos, com `accept="image/png,image/jpeg,image/webp"`. A janela padrão do editor, que aceita endereço externo, não é usada.
 - **Preparo:** conferir os primeiros bytes, decodificar com `createImageBitmap`, reduzir ao `maxDimensionPx`, recriar em `canvas` e baixar a qualidade até caber em `maxTotalBytes`. Se não couber, recusar com o limite na mensagem.
 - **Prévia:** `URL.createObjectURL`, já permitida pelo `img-src` do Nginx. Revogar ao remover a imagem e ao destruir.
 - **Envio:** trocar cada endereço `blob:` por `kcm-image:<n>`, na ordem do texto, e enviar só imagens ainda presentes nele. Contar os 10.000 caracteres após a troca.

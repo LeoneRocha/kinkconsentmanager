@@ -173,4 +173,27 @@ describe('ui-behavior.json versus ui-behavior.schema.json', () => {
     expect(errors).toContain('$.apiWarmup.enabled: expected boolean');
     expect(errors).toContain('$.apiWarmup.intervalMs: below minimum');
   });
+
+  // Cenário: contactForm.images com valores inválidos.
+  // Objetivo: rejeitar enabled não booleano e limites fora da faixa do schema.
+  it('should reject invalid contactForm.images configuration', () => {
+    const broken = {
+      ...uiBehaviorJson,
+      contactForm: {
+        images: {
+          enabled: 'true',
+          maxCount: 4,
+          maxTotalBytes: 950000,
+          maxDimensionPx: 50,
+        },
+      },
+    };
+
+    const errors = validate(broken, schema);
+
+    expect(errors).toContain('$.contactForm.images.enabled: expected boolean');
+    expect(errors).toContain('$.contactForm.images.maxCount: above maximum');
+    expect(errors).toContain('$.contactForm.images.maxTotalBytes: above maximum');
+    expect(errors).toContain('$.contactForm.images.maxDimensionPx: below minimum');
+  });
 });

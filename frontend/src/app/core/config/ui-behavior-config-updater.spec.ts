@@ -234,4 +234,66 @@ describe('ui-behavior-config-updater', () => {
       ).toThrow('apiWarmup.enabled');
     });
   });
+
+  describe('contactForm.images overrides', () => {
+    const CONTACT_CONFIG = {
+      contactForm: {
+        images: {
+          enabled: true,
+          maxCount: 3,
+          maxTotalBytes: 900000,
+          maxDimensionPx: 1600,
+        },
+      },
+    };
+    const readContactImages = (): typeof CONTACT_CONFIG.contactForm.images =>
+      (JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as typeof CONTACT_CONFIG).contactForm.images;
+
+    // Cenário: KCM_CONTACT_IMAGES_ENABLED com valores booleanos aceitos.
+    // Objetivo: sobrescrever o caminho aninhado contactForm.images.enabled preservando os limites.
+    it.each([
+      ['false', false],
+      ['0', false],
+      ['TRUE', true],
+      ['1', true],
+    ])('should write contactForm.images.enabled=%s as %p', (raw, expected) => {
+      writeConfig({
+        contactForm: { images: { ...CONTACT_CONFIG.contactForm.images, enabled: !expected } },
+      });
+
+      const changed = updater.updateUiBehaviorConfig(jsonPath, {
+        KCM_CONTACT_IMAGES_ENABLED: raw,
+      });
+
+      expect(changed).toBe(true);
+      expect(readContactImages()).toEqual({
+        ...CONTACT_CONFIG.contactForm.images,
+        enabled: expected,
+      });
+    });
+
+    // Cenário: KCM_CONTACT_IMAGES_ENABLED com valor inválido.
+    // Objetivo: ignorar e manter o arquivo intacto.
+    it.each(['maybe', ''])('should ignore invalid KCM_CONTACT_IMAGES_ENABLED="%s"', (raw) => {
+      writeConfig(CONTACT_CONFIG);
+      const before = fs.readFileSync(jsonPath, 'utf8');
+
+      const changed = updater.updateUiBehaviorConfig(jsonPath, {
+        KCM_CONTACT_IMAGES_ENABLED: raw,
+      });
+
+      expect(changed).toBe(false);
+      expect(fs.readFileSync(jsonPath, 'utf8')).toBe(before);
+    });
+
+    // Cenário: override válido, mas o bloco aninhado contactForm.images não existe no JSON.
+    // Objetivo: falhar alto citando o caminho completo.
+    it('should throw when the contactForm.images block does not exist', () => {
+      writeConfig(BASE_CONFIG);
+
+      expect(() =>
+        updater.updateUiBehaviorConfig(jsonPath, { KCM_CONTACT_IMAGES_ENABLED: 'false' }),
+      ).toThrow('contactForm.images.enabled');
+    });
+  });
 });

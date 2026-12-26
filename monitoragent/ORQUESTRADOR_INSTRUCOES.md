@@ -1,10 +1,21 @@
 # Monitor de agentes: instruções
 
-Formato dos JSON, cores e controles: `monitoragent/README.md` (leia só para mexer no monitor).
+Escolha o arquivo do orquestrador em uso:
 
-- **Automático:** com `abrir-monitor.bat` aberto, o `claude-sync.mjs` atualiza tudo a cada 2 segundos, sem gastar tokens. Ninguém precisa fazer nada.
-- **Orquestrador:** só delega. Não lê nem grava os JSON. Aciona pelo tipo predefinido (`qa`, `revisor` etc.), com `description` de 3 a 6 palavras em português, sem segredos nem dados pessoais: ela aparece na tela.
-- **Encerramento:** quando todos terminarem e não houver mais agente a acionar, o orquestrador chama o `auxiliar` por último. Ele roda uma vez, na raiz, `node monitoragent/claude-sync.mjs --once` e devolve o último status. Durante a demanda, não acione o `auxiliar` só para isso.
-- **Ninguém** edita os JSON à mão nem cria agentes fictícios.
-- **Git:** `agents-definitions.json` e `agents-status.json` são locais e gerados pelo script; os modelos versionados são os `*.base.json`. Todo JSON novo que o monitor atualizar segue esse padrão: o `.gitignore` já ignora `monitoragent/*.json`, menos os `*.base.json`.
+- **Claude Code:** [`ORQUESTRADOR_INSTRUCOES_CLAUDE.md`](ORQUESTRADOR_INSTRUCOES_CLAUDE.md) — `claude-sync.mjs`, detecção automática de modelo, apelido e effort, regra de 1 minuto.
+- **Gemini (Antigravity):** [`ORQUESTRADOR_INSTRUCOES_GEMINI.md`](ORQUESTRADOR_INSTRUCOES_GEMINI.md) — `gemini-sync.mjs`, leitura de `.gemini\antigravity\brain`, CLI com `--model`, `--agent-alias` e `--effort`.
+
+Formato dos JSON, cores e controles: `monitoragent/README.md`.
+
+> **Economia de tokens (obrigatório):** sempre que for necessário gerar ou atualizar `agents-definitions.json` (com base nos agentes definidos na pasta de agentes: `.claude/agents/` no Claude Code ou `.agents/agents/` no Gemini) ou atualizar `agents-status.json` fora do sync automático em segundo plano, o orquestrador deve **chamar o `auxiliar` ou o modelo mais barato/leve disponível** para executar essa atualização mecânica (ex.: rodando `claude-sync.mjs` / `gemini-sync.mjs` ou atualizando o JSON), em vez de gastar tokens do modelo caro do orquestrador.
+
+## Regras comuns
+
+- **Convivência Gemini × Claude Code:** os dois adapters usam o núcleo `sync-core.mjs`, e prevalece quem teve a atividade real mais recente. Não é necessário rodar o servidor com `--no-claude-sync`.
+- **Campos opcionais de status:** `model` (ID técnico), `agentAlias` (apelido curto) e `effort` (`low`, `medium`, `high`, `max`). Nos balões aparecem como `Agente - Neon (medium)`; sem eles, só o nome.
+- **Conclusão:** `done` (verde) por 60 segundos a partir de `finishedAt`, depois `idle` (cinza).
+- **Ninguém** cria agentes fictícios. Fora a atualização pelo orquestrador do Gemini (ou pelo `auxiliar` a pedido dele), os JSON não são editados à mão.
+- **Git:** `agents-definitions.json` e `agents-status.json` são locais e gerados pelo script; os modelos versionados são os `*.base.json`.
 - Falha do monitor não interrompe a demanda.
+
+Herança: cada agente em `agents-definitions.json` traz o padrão `model`, `agentAlias` e `effort` lido do frontmatter do `.md` (`null` quando o `.md` não define). No `agents-status.json` e no merge do `app.js`, se o status de execução trouxer algum desses campos ele sobrescreve o padrão; o que faltar é herdado automaticamente da definição.

@@ -20,7 +20,8 @@
     "helpSecA11yTitle": "8. Idioma, tema y accesibilidad",
     "helpSecA11yBody": "En la barra superior puedes cambiar el idioma (portugués de Brasil, inglés o español), elegir el tema visual y abrir las opciones de accesibilidad. Allí activas lectura en voz alta, subtítulos en vivo, alto contraste, texto más grande y «Reducir animaciones».",
     "helpSecContactTitle": "9. Contacto y soporte",
-    "helpSecContactBody": "¿Necesitas ayuda con tu cuenta, encontraste un problema o quieres enviarnos sugerencias? Escribe a nuestro equipo al correo de soporte que aparece abajo.",
-    "helpSecContactEmailCta": "Enviar correo a soporte"
+    "helpSecContactBody": "¿Necesitas ayuda con tu cuenta, encontraste un problema o quieres enviarnos sugerencias? Comunícate con nuestro equipo mediante el formulario de contacto o el correo de soporte que aparece abajo.",
+    "helpSecContactEmailCta": "Enviar correo a soporte",
+    "helpSecContactFormCta": "¿No encontraste lo que buscabas? Contáctanos"
   }
 }

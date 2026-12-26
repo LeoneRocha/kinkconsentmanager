@@ -1,0 +1,292 @@
+.rich-text-editor {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--kcm-border-strong);
+  background-color: var(--kcm-surface-card);
+  color: var(--kcm-text-primary);
+  overflow: hidden;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--kcm-accent-primary);
+    box-shadow: 0 0 0 2px var(--kcm-accent-soft);
+  }
+
+  &--invalid {
+    border-color: var(--kcm-accent-primary);
+  }
+
+  &--dragging {
+    border-style: dashed;
+    border-color: var(--kcm-accent-primary);
+    background-color: var(--kcm-accent-soft);
+  }
+
+  &--disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--kcm-border-color);
+    background-color: var(--kcm-surface-subtle);
+  }
+
+  &__tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background-color: transparent;
+    color: var(--kcm-text-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background-color: var(--kcm-surface-elevated);
+      border-color: var(--kcm-border-strong);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kcm-accent-primary);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &--image {
+      padding-inline: 0.625rem;
+      border-color: var(--kcm-border-color);
+      background-color: var(--kcm-surface-card);
+    }
+  }
+
+  &__tool-label {
+    white-space: nowrap;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 1.5rem;
+    margin-inline: 0.25rem;
+    background-color: var(--kcm-border-color);
+  }
+
+  &__file-input {
+    display: none;
+  }
+
+  &__textarea {
+    width: 100%;
+    min-height: 12rem;
+    padding: 0.875rem 1rem;
+    border: 0;
+    resize: vertical;
+    background-color: transparent;
+    color: var(--kcm-text-primary);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.55;
+
+    &::placeholder {
+      color: var(--kcm-text-muted);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    // Campo desabilitado não entrega eventos de arrasto: o contêiner os recebe e bloqueia o arquivo.
+    &:disabled {
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.875rem;
+    border-top: 1px solid var(--kcm-border-color);
+    background-color: var(--kcm-surface-subtle);
+    font-size: 0.8125rem;
+    color: var(--kcm-text-secondary);
+  }
+
+  &__hints {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  &__hint {
+    line-height: 1.35;
+  }
+
+  &__counter {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  &__images-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 0.875rem;
+    list-style: none;
+    border-top: 1px solid var(--kcm-border-color);
+    background-color: var(--kcm-surface-card);
+  }
+
+  &__image-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--kcm-border-strong);
+    border-radius: 0.5rem;
+    background-color: var(--kcm-surface-subtle);
+  }
+
+  &__thumb {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: cover;
+    border-radius: 0.375rem;
+    border: 1px solid var(--kcm-border-color);
+    flex-shrink: 0;
+  }
+
+  &__image-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__alt-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--kcm-text-secondary);
+  }
+
+  &__alt-input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--kcm-border-strong);
+    background-color: var(--kcm-surface-card);
+    color: var(--kcm-text-primary);
+    font: inherit;
+    font-size: 1rem;
+
+    &:focus-visible {
+      outline: 3px solid var(--kcm-accent-primary);
+      outline-offset: 1px;
+    }
+  }
+
+  &__remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--kcm-border-strong);
+    background-color: var(--kcm-surface-card);
+    color: var(--kcm-text-primary);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--kcm-accent-primary);
+      color: var(--kcm-accent-text);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kcm-accent-primary);
+      outline-offset: 1px;
+    }
+  }
+
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .rich-text-editor__image-meta {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .rich-text-editor__remove-btn {
+    margin-left: auto;
+  }
+}
+
+:host-context(html.app-high-contrast) {
+  .rich-text-editor--disabled,
+  .rich-text-editor__tool-btn:disabled,
+  .rich-text-editor__remove-btn:disabled,
+  .rich-text-editor__alt-input:disabled,
+  .rich-text-editor__textarea:disabled {
+    opacity: 1;
+    border-style: dashed;
+  }
+}
+
+@media (forced-colors: active) {
+  .rich-text-editor:focus-within,
+  .rich-text-editor__textarea:focus-visible,
+  .rich-text-editor__tool-btn:focus-visible,
+  .rich-text-editor__alt-input:focus-visible,
+  .rich-text-editor__remove-btn:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rich-text-editor,
+  .rich-text-editor__tool-btn {
+    transition: none;
+  }
+}

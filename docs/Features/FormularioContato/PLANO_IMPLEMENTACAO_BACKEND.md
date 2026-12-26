@@ -1,8 +1,9 @@
 # Plano de Implementação Backend: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status:** planejado. **Nada implementado.**
+**Versão:** 0.4 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status:** implementado (v0.5).  
+**Mudança PO v0.5 (prevalece sobre os trechos da v0.4):** a mensagem segue como **texto simples** (`MessageText`), sem Markdig no envio e sem codificação HTML no KCM (o SmartCoreHub codifica). **Imagens desativadas** por padrão e recusadas pela API: são funcionalidade futura, dependente de anexo no SmartCoreHub ([melhoria](./MELHORIA_SMARTCOREHUB_ANEXOS.md)). Descrição de 20 a 10.000 caracteres do texto aparado, igual na tela e na API; cada variável é limitada a 16.384 (`CONTACT_DESCRIPTION_TOO_LONG`).
 **Escopo:** API .NET 10, domínio, testes NUnit, template de e-mail e configuração.
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
@@ -29,13 +30,13 @@ sequenceDiagram
   H->>G: Consumir desafio (atômico)
   H->>H: Normalizar e sanitizar o Markdown
   H->>G: Reservar vaga (atômico)
-  Note over H: Com imagem: validar, recriar e guardar após a reserva
+  Note over H: Com imagem: validar e recriar só em memória após a reserva
   alt 3 vagas ocupadas
     G-->>W: 429 + Retry-After
   else vaga livre
-    H->>E: Enviar (até 15 s)
+    H->>E: Enviar (até 15 s, imagens inline base64 no MessageHtml)
     E-->>H: Aceito, recusado ou incerto
-    H->>G: Se recusado, liberar a vaga e apagar as imagens
+    H->>G: Se recusado, liberar a vaga
     H-->>W: 202 ou 503
   end
 ```
@@ -146,7 +147,7 @@ Expressões regulares com timeout ou `GeneratedRegex` sem retrocesso, pois a ent
 | Vantagem | Menos arquivos | Interface de conta não ganha outra responsabilidade |
 
 Nos dois casos:
-- 1 retentativa e 15 s no total, com `CancellationTokenSource` ligado ao da requisição. Os e-mails de conta mantêm a política atual.
+- 2 retentativas (3 tentativas) e 15 s no total, com `CancellationTokenSource` ligado ao da requisição. Os e-mails de conta mantêm a política atual.
 - O resultado distingue **aceito**, **recusado** e **incerto**. Timeout interno é incerto e não pode virar 500.
 - Destinatário vazio: recusa, com aviso sem dados pessoais.
 - Todas as variáveis de texto são codificadas em HTML **uma única vez**, conforme a confirmação do SmartCoreHub.
@@ -171,39 +172,29 @@ Nos dois casos:
 
 **Pronto quando:** CA-05, CA-12 (lado da API), CA-13 e CA-16 têm testes.
 
-### 3.4 BE-IMG: imagens
+### 3.4 BE-IMG: imagens (futuro; fora do envio na v0.5)
 
-Requisitos nas seções 5.6, 7.4 e 8.4 do Levantamento. Faz parte da primeira entrega: imagens são **permitidas por padrão** (`ContactSupport__Images__Enabled` em `true`), e a chave existe para bloquear quando necessário.
-
-**Antes de começar:** resposta de D15 e confirmação de que o armazenamento do SmartCoreHub (`IBlobStorageClient`: envio, leitura, existência e exclusão) está disponível, é privado e permite exclusão automática por idade. O contrato não tem listagem; por isso a exclusão deve ser regra do próprio armazenamento. **[A confirmar]**
+Requisitos nas seções 5.6, 7.4 e 8.4 do Levantamento. Imagens são **permitidas por padrão** (`ContactSupport__Images__Enabled` em `true`), processadas **exclusivamente em memória** via `SkiaSharp` e embutidas inline em base64 no `MessageHtml` do e-mail **após** a sanitização do Markdown. **Não há** `IContactImageStore`, `IContactImageLinkSigner`, blob/disco/banco nem endpoint `GET /api/v1/contact/images/{token}`.
 
 | Peça | Responsabilidade |
 |---|---|
-| `ContactImageOptions` | Chave, quantidade, soma, prazo. Limites de dimensão e tipos fixos no código |
-| `IContactImageProcessor` | Valida e recria a imagem |
-| `IContactImageStore` | Guarda, lê e apaga, sobre `IBlobStorageClient` |
-| `IContactImageLinkSigner` | Cria e valida o token, com `IIdentifierHasher` e finalidade `contact-image` |
-| `GetContactImageQuery` | Atende o link do e-mail |
+| `ContactImageOptions` | Chave `Enabled`, `MaxCount`, `MaxTotalBytes`, `MaxConcurrentProcessing`, `ProcessingTimeoutSeconds` |
+| `IContactImageProcessor` | Valida magic bytes, dimensões, quadro único e recria a imagem em memória sem metadados |
 
 **Processamento, nesta ordem**
 1. Recurso ligado, quantidade e soma. Falhou: 400 sem abrir arquivo.
 2. Tipo pelos primeiros bytes: PNG, JPEG ou WebP.
 3. Dimensões pelo cabeçalho, **antes** de decodificar: até 4096 px por lado e 16 milhões de pixels.
 4. Um único quadro.
-5. Decodificar, aplicar a orientação e gravar uma imagem nova, sem metadados. O arquivo original nunca é guardado nem registrado em log.
-6. Guardar com nome aleatório de 128 bits, sem relação com usuário ou mensagem.
+5. Decodificar, aplicar a orientação EXIF e recriar uma imagem nova **em memória**, sem metadados. O arquivo original nunca é guardado nem registrado em log.
+6. Passar os bytes recriados para `IContactMarkdownRenderer.Render(..., inlineImagesByIndex)`, que insere `<img src="data:{contentType};base64,{base64}" alt="{htmlEncodedAlt}" style="max-width:100%;height:auto;" />` apenas **após** a sanitização (mantendo `<img>` e `data:` do usuário 100% bloqueados).
 
-- Limitar processamentos simultâneos, porque decodificar consome memória.
+- Limitar processamentos simultâneos com `SemaphoreSlim`, porque decodificar consome memória.
 - Processar só depois da reserva, para que o custo fique atrás de todas as proteções. Falha na imagem libera a vaga.
 - Tempo máximo de 10 s para imagens, além dos 15 s do envio.
-- Se o e-mail for recusado, apagar as imagens. Se o resultado for incerto, manter: o e-mail pode ter saído.
 - Imagens não entram no hash de conteúdo. Trocar um pixel não pode burlar a regra dos 3 envios.
 
-**Biblioteca:** nenhuma no projeto hoje. Avaliar SkiaSharp e ImageSharp quanto a licença, CVE e funcionamento no contêiner Linux. Uma falha no decodificador é o maior risco restante; manter atualizado.
-
-**Markdown:** o renderizador troca `![texto](kcm-image:n)` pelo link assinado, com o texto codificado. Qualquer outro endereço de imagem é removido. `img` continua fora da lista de permissão.
-
-**Tamanho do corpo:** `POST` passa a `multipart/form-data` com `[RequestSizeLimit(1_048_576)]`, e `payload` é limitado a 64 KB. O limite global de 1 MB já existente continua valendo.
+**Tamanho do corpo:** `POST` em `multipart/form-data` com `[RequestSizeLimit(1_048_576)]`, e `payload` limitado a 64 KB.
 
 **Pronto quando:** CA-21 a CA-24 têm testes.
 
@@ -216,7 +207,7 @@ Requisitos nas seções 5.6, 7.4 e 8.4 do Levantamento. Faz parte da primeira en
 | `ContactFingerprintServiceTests` | IPv4 mapeado, IPv6 no mesmo /64, IP ausente; caixa, espaços, Unicode e caractere invisível |
 | `ContactMarkdownRendererTests` | XSS por HTML, link, imagem, `data:` e atributo Markdown; cor, mesclagem, gráfico e UML; entrada de 10 mil caracteres hostil em tempo limitado |
 | `ContactImageProcessorTests` | Tipo falso, SVG, GIF, animada, dimensões abusivas, arquivo truncado; imagem com metadados e código no fim do arquivo sai limpa |
-| Armazenamento e link | Token adulterado, vencido e de outra imagem; cabeçalhos da resposta; exclusão quando o e-mail é recusado |
+| Inline base64 pós-sanitização | `<img>` e `data:` do usuário bloqueados; `kcm-image:n` recriada em memória entra como `data:image/...;base64,...` com `alt` HTML-encoded; `/images/{token}` responde 404 |
 | Chave desligada | Imagem recusada na API; envio só com texto funciona |
 | `SubmitContactCommandValidatorTests` | Limites de cada campo; categoria ausente, numérica e desconhecida; quebra de linha no assunto |
 | `SubmitContactCommandHandlerTests` | Ordem das etapas; honeypot não envia; recusa libera e incerto mantém a vaga |

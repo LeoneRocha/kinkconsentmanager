@@ -9,7 +9,13 @@ public enum ApiRateLimitPolicyType
     Auth = 1,
 
     /// <summary>Endpoints públicos de checklist compartilhado.</summary>
-    SharedPublic = 2
+    SharedPublic = 2,
+
+    /// <summary>Endpoint de envio do formulário de contato.</summary>
+    ContactSubmit = 3,
+
+    /// <summary>Endpoint de emissão do desafio anti-bot do formulário de contato.</summary>
+    ContactChallenge = 4
 }
 
 /// <summary>Nomes das políticas usados em <c>[EnableRateLimiting]</c> e os limites padrão do KCM.</summary>
@@ -21,11 +27,19 @@ public static class ApiRateLimitPolicies
     /// <summary>Política dos endpoints públicos compartilhados.</summary>
     public const string SharedPublic = "shared-public";
 
-    /// <summary>Limites padrão (10 e 30 requisições por 60 s por IP), sobrescrevíveis por configuração.</summary>
+    /// <summary>Política de envio do formulário de contato.</summary>
+    public const string ContactSubmit = "contact-submit";
+
+    /// <summary>Política de emissão de desafio anti-bot do formulário de contato.</summary>
+    public const string ContactChallenge = "contact-challenge";
+
+    /// <summary>Limites padrão por janela de 60 s por IP, sobrescrevíveis por configuração.</summary>
     public static IReadOnlyList<NamedRateLimitPolicyDescriptor> Defaults { get; } =
     [
         new(Auth, 10, 60),
-        new(SharedPublic, 30, 60)
+        new(SharedPublic, 30, 60),
+        new(ContactSubmit, 5, 60),
+        new(ContactChallenge, 30, 60)
     ];
 
     /// <summary>Converte o tipo configurado no nome da política.</summary>
@@ -35,6 +49,8 @@ public static class ApiRateLimitPolicies
     {
         ApiRateLimitPolicyType.Auth => Auth,
         ApiRateLimitPolicyType.SharedPublic => SharedPublic,
+        ApiRateLimitPolicyType.ContactSubmit => ContactSubmit,
+        ApiRateLimitPolicyType.ContactChallenge => ContactChallenge,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unsupported rate limit policy.")
     };
 }
@@ -53,6 +69,8 @@ public sealed class KcmRateLimitPolicyOptions : NamedRateLimitPolicyOptions
         {
             ApiRateLimitPolicies.Auth => ApiRateLimitPolicyType.Auth,
             ApiRateLimitPolicies.SharedPublic => ApiRateLimitPolicyType.SharedPublic,
+            ApiRateLimitPolicies.ContactSubmit => ApiRateLimitPolicyType.ContactSubmit,
+            ApiRateLimitPolicies.ContactChallenge => ApiRateLimitPolicyType.ContactChallenge,
             _ => default
         };
         set => Name = ApiRateLimitPolicies.GetPolicyName(value);

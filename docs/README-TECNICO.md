@@ -22,7 +22,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
-| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261216.2150.0` (resiliência/auto-recuperação de startup e cache multi-tier) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:MultiTierCache` v0.6 (L1 Memory `300s` + L2 Redis TCP/TLS `3600s`, `Protection` única e Polly; fallback `ChecklistSharing:Cache`), Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
+| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261225.2049.0` (resiliência/auto-recuperação de startup e cache multi-tier) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:MultiTierCache` v0.6 (L1 Memory `300s` + L2 Redis TCP/TLS `3600s`, `Protection` única e Polly; fallback `ChecklistSharing:Cache`), Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
 **Baseline verificado (`2026-12-25`):** Frontend Jest **269 suítes `.spec.ts`** / **2588 testes unitários**, cobertura global Jest de **92,93% Statements / 92,81% Lines / 93,41% Functions / 81,25% Branches**, **932** chaves i18n sincronizadas; Backend NUnit **1289 Core + 156 API (1445)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **287** UIDs (14 grupos, 185 perguntas, 88 opções).
 
@@ -75,13 +75,15 @@ Runtime de container e DevContainer: **Node 24**. Entrega de produção: **Nginx
 
 | Pacote | Versão | Onde entra |
 | ------ | ------ | ---------- |
-| `SmartCoreHub.Core.SDK` | `20261216.2150.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API, `ICachePayloadTransformService`, resiliência de startup (`RunResilientWebApiAsync`, modo degradado, `[AutoRecovery]`) e `IExecutionStrategyTransactionExecutor` |
+| `SmartCoreHub.Core.SDK` | `20261225.2049.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API, `ICachePayloadTransformService`, resiliência de startup (`RunResilientWebApiAsync`, modo degradado, `[AutoRecovery]`) e `IExecutionStrategyTransactionExecutor` |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | `10.0.15` | Access token JWT |
 | `Microsoft.AspNetCore.OpenApi` | `10.0.15` | Documento OpenAPI |
 | `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.TestHost` | `10.0.15` | Testes de integração da API |
 | `Microsoft.EntityFrameworkCore` e pacotes Design, InMemory, Relational, Tools | `9.0.23` | Persistência, design-time e banco em memória nos testes |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.4` | PostgreSQL / Supabase, schema `kink_consent` |
 | `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` | `12.2.0` | Validação e mensagens por cultura |
+| `Markdig`, `HtmlSanitizer` | `1.8.0`, `11.0.103` | Renderização e sanitização de Markdown do contato; registrados, mas fora do envio atual (texto simples) |
+| `SkiaSharp`, `SkiaSharp.NativeAssets.Linux.NoDependencies` | `4.159.0` | Recriação de imagens do contato; ficam para o recurso futuro de imagem, hoje desativado |
 | `Riok.Mapperly` | `4.3.1` | Mapeamento em tempo de compilação |
 | `Serilog.AspNetCore` | `10.0.0` | Log do host |
 | `Serilog.Sinks.Console` | `6.1.1` | Console |
@@ -149,6 +151,19 @@ Contratos:
 2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save. `ChecklistDefaults` (respostas padrão, só nas perguntas elegíveis: 6 na Mínima e 16 na Completa; padrões validados contra a Completa) ficam em `MetadataProtected`; no `PUT`, `null` preserva e `{}` limpa. Erros usam as chaves `Profile.ChecklistDefaults.*`.
 3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. O conteúdo das respostas fica em `AnswersJsonProtected` (envelope `KCM1`: comprimido com o algoritmo único da seção `Compression` do `appsettings`, padrão Zstd, e cifrado com AES-GCM; a coluna antiga `AnswersJson` foi removida na Onda 11); o mesmo `Compression` vale para `Metadata` do perfil e `ProfileSnapshotJson` do share. O conteúdo gravado é o formato v3 (`formatVersion: 3`, chaveado por `questionUid`), lido e validado pela edição (`versionType`) do checklist; não há cabeçalho de formato. O `POST` sempre tenta o pré-preenchimento do perfil como cópia (`origin` `base`, `reviewStatus` `prefilled`). Um `PUT` que tente descer a edição (Completa para Mínima) recebe 400 `Validation.Checklist.VersionType.Downgrade`.
 4. Share (F0 + perfil opt-in + proteção de exportação): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` com `includeProfile` e `allowPartnerExport` (padrão `true`; alternância em link ativo mantém o token, invalida o cache e não recaptura o snapshot do perfil quando só a exportação muda); `GET api/v1/shared-checklists/{token}` devolve `allowPartnerExport` e pode devolver `profile` (snapshot Zero-PII) ou `null`.
+
+5. `api/v1/contact` (anônimo): `GET challenge` e `POST` (`multipart/form-data` com o campo `payload`). Erros de validação vêm em `errors[].name` com o nome do campo. A mensagem segue como texto simples; imagens são recurso futuro.
+
+Configuração essencial do contato (seção `ContactSupport`; variável `ContactSupport__<Chave>`):
+
+| Chave | Padrão | Efeito |
+| ----- | ------ | ------ |
+| `RecipientEmail` | `support@kinkconsentmanager.com` | Destinatário do suporte, o mesmo endereço público do site. Pode ser trocado por ambiente; vazio recusa o envio com 503. |
+| `TemplateKey` | `kcm_ContactSupportMessage` | Template cadastrado no SmartCoreHub. |
+| `OriginHourlyLimit`, `GlobalHourlyLimit` | `10`, `60` | Tetos de envios aceitos por hora, por IP e no total. |
+| `Images:Enabled` | `false` | Manter desligado até o SmartCoreHub aceitar anexo. |
+
+O despacho usa `SmartCoreHub:NotificationDispatch` (URL e chave por ambiente, fora do repositório).
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 

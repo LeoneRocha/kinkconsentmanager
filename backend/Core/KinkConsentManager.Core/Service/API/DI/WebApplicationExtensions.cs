@@ -30,18 +30,22 @@ public static class WebApplicationExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        app.UseApiSecurityHeaders();
+
+        // CORS antes do limitador e do limite de tamanho: sem os cabeçalhos, o navegador esconde o 429/413 do frontend,
+        // e o preflight passaria a consumir cota. A política é nomeada, por isso não depende do routing.
+        // AllowCredentials permanece em todos os ambientes.
+        app.UseCors(KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName!);
+
         // Inclui ForwardedHeaders, HttpsRedirection, Routing, LocalizationHeaderCulture,
         // CorrelationId, GlobalException, SecurityHeadersMiddleware (SecurityMiddlewareExtensions) e ApiPerformance.
-        app.UseApiSecurityHeaders();
         app.UseSdkNetworkAndCrossCutting();
         app.UseMiddleware<RequestSizeLimitMiddleware>(1L * 1024 * 1024);
 
         var docs = app.Services.GetService<OpenApiDocumentationOptions>()
             ?? KinkConsentManagerDocumentationOptions.Branding.CreateDocumentation(app.Configuration);
 
-        // CORS com AllowCredentials permanece em todos os ambientes. Swagger, OpenAPI e as UIs só entram fora de Production,
-        // para a superfície de rotas não ficar exposta a varredura de bot.
-        app.UseCors(KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName!);
+        // Swagger, OpenAPI e as UIs só entram fora de Production, para a superfície de rotas não ficar exposta a varredura de bot.
         app.UseApiDocumentationBlockInProduction(app.Environment);
         if (!app.Environment.IsProduction())
         {

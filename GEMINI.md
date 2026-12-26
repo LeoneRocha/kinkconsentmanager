@@ -35,6 +35,7 @@ Regra raiz injetada automaticamente no Gemini / Antigravity e nos subagentes em 
 - Nunca versionar segredos; `appsettings.Development.json` é local e fica fora do diff.
 - `R-GOV-GIT`: proibido `git commit`, `git push`, `git reset`, `git checkout`, criar branch ou abrir PR.
 - Eficiência no Antigravity: agrupe leituras (`read_file`) e edições independentes em paralelo no mesmo turno.
+- Monitor 3D de agentes: o `orquestrador` segue `monitoragent/ORQUESTRADOR_INSTRUCOES_GEMINI.md` e mantém `monitoragent/agents-status.json` atualizado com `"source": "gemini"`, de preferência via `node monitoragent/gemini-sync.mjs --agent <id> --status <status>`.
 
 ## Comandos oficiais (Windows PowerShell 5.1: `npm.cmd`, `npx.cmd`, `ng.cmd`; sem `&&` — valide `$LASTEXITCODE` ao usar `;`)
 

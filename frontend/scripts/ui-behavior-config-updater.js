@@ -2,8 +2,9 @@
  * Injeta configurações de comportamento de UI em `src/app/core/config/ui-behavior.json` em tempo
  * de build quando definidas por variáveis de ambiente de CI/CD ou locais.
  * Hoje cobre `workerLoading` (`WORKER_LOADING_DELAY_MS` / `APP_WORKER_LOADING_DELAY_MS`,
- * `WORKER_LOADING_START_DELAY_MS`, `WORKER_LOADING_COMPLETION_DELAY_MS`) e `apiWarmup`
- * (`KCM_API_WARMUP_ENABLED` = `true`/`false` e `KCM_API_WARMUP_INTERVAL_MS` > 0).
+ * `WORKER_LOADING_START_DELAY_MS`, `WORKER_LOADING_COMPLETION_DELAY_MS`), `apiWarmup`
+ * (`KCM_API_WARMUP_ENABLED` = `true`/`false` e `KCM_API_WARMUP_INTERVAL_MS` > 0) e
+ * `contactForm.images.enabled` (`KCM_CONTACT_IMAGES_ENABLED` = `true`/`false`).
  * Valor inválido é ignorado (vale o JSON).
  * Falha alto (exceção) se o arquivo ou o bloco alvo não existir.
  * Para novas chaves, basta acrescentar uma entrada em `UI_BEHAVIOR_OVERRIDES`.
@@ -40,6 +41,12 @@ const UI_BEHAVIOR_OVERRIDES = [
     field: 'intervalMs',
     envVars: ['KCM_API_WARMUP_INTERVAL_MS'],
     parse: parsePositiveMs,
+  },
+  {
+    block: 'contactForm.images',
+    field: 'enabled',
+    envVars: ['KCM_CONTACT_IMAGES_ENABLED'],
+    parse: parseBooleanFlag,
   },
 ];
 
@@ -108,6 +115,20 @@ function validateUiBehaviorConfig(jsonPath = UI_BEHAVIOR_JSON_PATH) {
 }
 
 /** Aplica os overrides sobre o objeto de config e informa se algo mudou. */
+function resolveTargetObject(config, blockPath) {
+  const segments = blockPath.split('.');
+  let current = config;
+  for (const segment of segments) {
+    if (current === null || typeof current !== 'object' || Array.isArray(current)) {
+      return null;
+    }
+    current = current[segment];
+  }
+  return current !== null && typeof current === 'object' && !Array.isArray(current)
+    ? current
+    : null;
+}
+
 function applyUiBehaviorOverrides(config, env = process.env) {
   let changed = false;
   for (const { block, field, envVars, parse } of UI_BEHAVIOR_OVERRIDES) {
@@ -115,14 +136,11 @@ function applyUiBehaviorOverrides(config, env = process.env) {
     if (value === null) {
       continue;
     }
-    if (
-      config[block] === null ||
-      typeof config[block] !== 'object' ||
-      typeof config[block][field] !== typeof value
-    ) {
+    const target = resolveTargetObject(config, block);
+    if (target === null || typeof target[field] !== typeof value) {
       throw new Error(`ui-behavior.json: block/field "${block}.${field}" not found`);
     }
-    config[block][field] = value;
+    target[field] = value;
     changed = true;
   }
   return { config, updated: changed };

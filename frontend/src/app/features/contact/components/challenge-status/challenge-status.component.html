@@ -1,0 +1,30 @@
+<div
+  class="challenge-status"
+  [class]="statusClass()"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  [attr.aria-busy]="isBusy() ? 'true' : null"
+  [attr.aria-label]="'contactChallengeLabel' | schemaTranslate: 'ui'"
+>
+  <span class="challenge-status__icon" aria-hidden="true">
+    <app-icon [icon]="statusIcon()" size="sm" [spin]="isBusy()" />
+  </span>
+
+  <span class="challenge-status__text">
+    {{ statusMessageKey() | schemaTranslate: 'ui' }}
+  </span>
+
+  @if (status() === 'error') {
+    <button
+      type="button"
+      class="challenge-status__retry"
+      [disabled]="disabled()"
+      [attr.title]="'contactChallengeRetry' | schemaTranslate: 'ui'"
+      (click)="onRetry()"
+    >
+      <app-icon [icon]="retryIcon" size="xs" />
+      <span>{{ 'contactChallengeRetry' | schemaTranslate: 'ui' }}</span>
+    </button>
+  }
+</div>

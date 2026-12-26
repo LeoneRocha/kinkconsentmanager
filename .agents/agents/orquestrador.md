@@ -49,9 +49,17 @@ Passe explicitamente o `Model` abaixo (perfil otimizado para custo × eficiênci
 
 ## Monitor de agentes (`monitoragent/`)
 
-- **Durante a demanda:** o status é atualizado por script; você só delega (`monitoragent/ORQUESTRADOR_INSTRUCOES.md`).
+- **Durante a demanda:** no Claude Code o status é atualizado por script; no Gemini (Antigravity) siga a seção "Monitor 3D de Agentes (obrigatório)" abaixo (`monitoragent/ORQUESTRADOR_INSTRUCOES_GEMINI.md`).
 - **Ao terminar a demanda:** o monitoramento é encerrado. Se a sincronização foi iniciada nesta entrega, inclua no último brief do `auxiliar` encerrar só esse processo, pelo PID. A janela do `abrir-monitor.bat` é do usuário: não a feche.
 - **Retomada:** só quando o usuário pedir ou acionar o orquestrador para um novo ajuste.
+
+## Monitor 3D de Agentes (obrigatório)
+
+- Leia `monitoragent/ORQUESTRADOR_INSTRUCOES_GEMINI.md` no início da demanda.
+- Atualize o monitor pelo adapter `monitoragent/gemini-sync.mjs` (`node monitoragent/gemini-sync.mjs --agent <id> --status <status> --task "..." --step "..."`), ou grave `monitoragent/agents-status.json` (UTF-8 sem BOM, com `"source": "gemini"`) ao iniciar a missão, ao disparar cada subagente (`working`), ao aguardar retorno (`waiting` / `waiting_user`) e ao concluir (`done` com `finishedAt` — o monitor volta automaticamente para `idle` após 1 minuto).
+- Use os `id`s de `monitoragent/agents-definitions.json` e nunca grave segredos ou dados sensíveis no JSON.
+- **Economia de tokens (obrigatório):** sempre que for necessário gerar ou atualizar `monitoragent/agents-definitions.json` (com base nos agentes definidos em `.agents/agents/`) ou atualizar `monitoragent/agents-status.json` fora do sync automático em segundo plano, chame o `auxiliar` ou o modelo mais barato/leve disponível para executar essa atualização mecânica (ex.: rodando `node monitoragent/gemini-sync.mjs ...` ou atualizando o JSON), em vez de gastar tokens do modelo caro do orquestrador.
+- Pode delegar a atualização mecânica ao `auxiliar` ou atualizar direto. O `server.mjs` respeita automaticamente gravações mais recentes com `"source": "gemini"` e não as sobrescreve.
 
 ## Ciclo de correção
 

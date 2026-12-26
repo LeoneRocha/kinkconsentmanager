@@ -1,0 +1,204 @@
+<div
+  class="rich-text-editor"
+  [class.rich-text-editor--dark]="dark()"
+  [class.rich-text-editor--invalid]="invalid()"
+  [class.rich-text-editor--disabled]="disabled()"
+  [class.rich-text-editor--dragging]="isDraggingOver()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <div
+    class="rich-text-editor__toolbar"
+    role="toolbar"
+    [attr.aria-label]="'contactEditorToolbarLabel' | schemaTranslate: 'ui'"
+  >
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorBold' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorBold' | schemaTranslate: 'ui'"
+      (click)="applyFormat('bold')"
+    >
+      <app-icon [icon]="icons.bold" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorItalic' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorItalic' | schemaTranslate: 'ui'"
+      (click)="applyFormat('italic')"
+    >
+      <app-icon [icon]="icons.italic" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorHeading' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorHeading' | schemaTranslate: 'ui'"
+      (click)="applyFormat('heading')"
+    >
+      <app-icon [icon]="icons.heading" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorList' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorList' | schemaTranslate: 'ui'"
+      (click)="applyFormat('list')"
+    >
+      <app-icon [icon]="icons.list" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorQuote' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorQuote' | schemaTranslate: 'ui'"
+      (click)="applyFormat('quote')"
+    >
+      <app-icon [icon]="icons.quote" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorCode' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorCode' | schemaTranslate: 'ui'"
+      (click)="applyFormat('code')"
+    >
+      <app-icon [icon]="icons.code" size="sm" [fixedWidth]="true" />
+    </button>
+    <button
+      type="button"
+      class="rich-text-editor__tool-btn"
+      [disabled]="disabled()"
+      [attr.aria-label]="'contactEditorLink' | schemaTranslate: 'ui'"
+      [attr.title]="'contactEditorLink' | schemaTranslate: 'ui'"
+      (click)="applyFormat('link')"
+    >
+      <app-icon [icon]="icons.link" size="sm" [fixedWidth]="true" />
+    </button>
+
+    @if (imagesEnabled()) {
+      <span class="rich-text-editor__divider" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="rich-text-editor__tool-btn rich-text-editor__tool-btn--image"
+        [disabled]="disabled() || isProcessingImage()"
+        [attr.aria-label]="'contactImagesAddButton' | schemaTranslate: 'ui'"
+        [attr.title]="'contactImagesAddButton' | schemaTranslate: 'ui'"
+        (click)="openFilePicker()"
+      >
+        <app-icon [icon]="icons.image" size="sm" [fixedWidth]="true" />
+        <span class="rich-text-editor__tool-label">
+          {{ 'contactImagesAddButton' | schemaTranslate: 'ui' }}
+        </span>
+      </button>
+      <input
+        #imageFileInput
+        type="file"
+        class="rich-text-editor__file-input"
+        [attr.accept]="acceptedMimeAttr"
+        multiple
+        tabindex="-1"
+        aria-hidden="true"
+        (change)="onFileSelected($event)"
+      />
+    }
+  </div>
+
+  <textarea
+    #editorTextarea
+    class="rich-text-editor__textarea"
+    rows="8"
+    [value]="value()"
+    [disabled]="disabled()"
+    [attr.placeholder]="placeholder() || null"
+    [attr.lang]="locale()"
+    [attr.aria-labelledby]="labelId() || null"
+    [attr.aria-describedby]="describedById() || null"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    [attr.aria-required]="required() ? 'true' : null"
+    (input)="onTextareaInput($event)"
+    (paste)="onPaste($event)"
+  ></textarea>
+
+  <div class="rich-text-editor__footer">
+    <div class="rich-text-editor__hints">
+      @if (imagesEnabled() && images(); as imgCfg) {
+        <span class="rich-text-editor__hint">
+          {{
+            'contactImagesLimitSummary'
+              | schemaTranslate: 'ui' : { maxCount: imgCfg.maxCount, maxSize: formattedMaxSize() }
+          }}
+        </span>
+        <span class="rich-text-editor__hint">
+          {{ 'contactImagesPrivacyNotice' | schemaTranslate: 'ui' }}
+        </span>
+        @if (attachedImages().length > 0) {
+          <span class="rich-text-editor__hint">
+            {{ 'contactImagesMarkdownHint' | schemaTranslate: 'ui' }}
+          </span>
+        }
+      }
+    </div>
+    <span class="rich-text-editor__counter" aria-live="off">
+      {{
+        'contactCharCounter'
+          | schemaTranslate: 'ui' : { current: currentLength(), max: maxLength() }
+      }}
+    </span>
+  </div>
+
+  @if (attachedImages().length > 0) {
+    <ul class="rich-text-editor__images-list">
+      @for (img of attachedImages(); track img.id) {
+        <li class="rich-text-editor__image-item">
+          <img
+            class="rich-text-editor__thumb"
+            [src]="img.blobUrl"
+            [alt]="img.altText"
+            loading="lazy"
+          />
+          <div class="rich-text-editor__image-meta">
+            <label class="rich-text-editor__alt-label" [for]="img.id + '-alt'">
+              {{ 'contactImagesAltPrompt' | schemaTranslate: 'ui' }}
+            </label>
+            <input
+              [id]="img.id + '-alt'"
+              type="text"
+              class="rich-text-editor__alt-input"
+              [value]="img.altText"
+              [disabled]="disabled()"
+              [attr.placeholder]="'contactImagesAltPlaceholder' | schemaTranslate: 'ui'"
+              (input)="updateAltText(img.id, $event)"
+            />
+          </div>
+          <button
+            type="button"
+            class="rich-text-editor__remove-btn"
+            [disabled]="disabled()"
+            [attr.aria-label]="
+              'contactImagesRemoveButton' | schemaTranslate: 'ui' : { name: img.fileName }
+            "
+            [attr.title]="
+              'contactImagesRemoveButton' | schemaTranslate: 'ui' : { name: img.fileName }
+            "
+            (click)="removeImage(img.id)"
+          >
+            <app-icon [icon]="icons.trash" size="sm" [fixedWidth]="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <p class="rich-text-editor__sr-only" aria-live="polite" aria-atomic="true">
+    {{ statusAnnouncement() }}
+  </p>
+</div>

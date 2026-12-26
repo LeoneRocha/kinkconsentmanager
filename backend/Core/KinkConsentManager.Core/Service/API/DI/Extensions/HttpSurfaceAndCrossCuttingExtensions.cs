@@ -60,7 +60,8 @@ public static class HttpSurfaceAndCrossCuttingExtensions
             configuration,
             new CredentialedCorsOptions
             {
-                PolicyName = KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName ?? "AllowFrontendApp"
+                PolicyName = KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName ?? "AllowFrontendApp",
+                ExposedHeaders = ["Retry-After"]
             });
         services.AddApiSecurityHeaders(
             configuration,

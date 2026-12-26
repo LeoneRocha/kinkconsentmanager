@@ -177,6 +177,23 @@
     &:focus-visible {
       @include m.focus-ring;
     }
+
+    &--primary {
+      border-color: var(--kcm-cta-border);
+      background-color: var(--kcm-cta-bg);
+      color: var(--kcm-cta-fg);
+
+      &:hover {
+        background-color: var(--kcm-cta-hover-bg);
+        color: var(--kcm-cta-fg);
+      }
+    }
+
+    &--secondary {
+      border-color: v.$border-strong;
+      background-color: v.$surface-card;
+      color: v.$text-primary;
+    }
   }
 
   &__footer {

@@ -106,6 +106,10 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 - **3 temas visuais:** *Sóbrio*, *Claro Vermelho* e *Escuro Vermelho*, com sugestão inicial alinhada ao tema do sistema operacional.
 - **Acessibilidade audiovisual:** leitura em voz alta por foco, legendas visuais ao vivo, modo de alto contraste, ajuste de tamanho de fonte e redução de animações.
 
+### 6. Formulário Público de Contato (`/contact`, alias `/contato`)
+
+Canal público e nativo (sem formulários de terceiros) para envio de mensagens estruturadas à equipe de suporte via SmartCoreHub Notification Dispatch, com 10 categorias tipadas, editor Markdown acessível (sem Toast UI nesta entrega por causa da decisão **D13** — vulnerabilidade do `DOMPurify 2.3.3` embutido), prova de trabalho `SHA-256` em Web Worker, bloqueio atômico de repetição (`3` envios iguais por origem em `60 s`) e teto padrão de `10` envios por hora por origem. A mensagem chega ao suporte como **texto simples** (a formatação Markdown aparece como foi digitada) e a descrição aceita de `20` a `10.000` caracteres, contados do mesmo jeito na tela e na API. **Imagens são funcionalidade futura**: ficam desativadas (`contactForm.images.enabled` e `ContactSupport__Images__Enabled` em `false`) até o SmartCoreHub aceitar anexo ([melhoria](./Features/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md)). Ver [Levantamento](./Features/FormularioContato/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+
 ---
 
 ## Regras de Negócio que o Produto Garante
@@ -140,6 +144,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | `/auth/activate` | Ativar a conta pelo código/link de e-mail ou solicitar reenvio |
 | `/auth/forgot-password`, `/auth/reset-password` | Solicitar senha temporária e definir uma nova senha |
 | `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |
+| `/contact` (alias `/contato`) | Enviar uma mensagem em texto simples ao suporte, sem precisar de conta |
 | `/forbidden`, `/error`, qualquer rota inexistente | Páginas de status: acesso negado (403), erro grave com código de suporte e 404 no mesmo endereço, com o diabinho como mascote |
 
 ### O que o navegador lembra (entregue)
@@ -200,7 +205,8 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft) com vínculo de mais de um provedor na mesma conta pelo perfil (opcional, desligado por padrão; Microsoft via MSAL — [ContasVinculadasMultiplas](./Features/done/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
 - Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/done/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md));
 - Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/done/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente);
-- Endurecimento de segurança da API (Onda 7): rate limiting dedicado por IP (`auth` e `shared-public` com `Retry-After`), cabeçalhos de proteção (`Permissions-Policy`, CSP restritiva e `Cache-Control: no-store`/`Referrer-Policy: no-referrer`/`X-Robots-Tag: noindex, nofollow` na rota pública), Swagger bloqueado em `Production` e redação de dados sensíveis/tokens nos logs.
+- Endurecimento de segurança da API (Onda 7): rate limiting dedicado por IP (`auth` e `shared-public` com `Retry-After`), cabeçalhos de proteção (`Permissions-Policy`, CSP restritiva e `Cache-Control: no-store`/`Referrer-Policy: no-referrer`/`X-Robots-Tag: noindex, nofollow` na rota pública), Swagger bloqueado em `Production` e redação de dados sensíveis/tokens nos logs;
+- Formulário público de contato em `/contact` ([seção 6](#6-formulário-público-de-contato-contact-alias-contato)): mensagem em texto simples, proteção contra abuso e sem formulários de terceiros. Anexo de imagem fica para o futuro.
 
 ### Adoção na Política de Privacidade — Categorias de Provedores (LGPD / GDPR)
 

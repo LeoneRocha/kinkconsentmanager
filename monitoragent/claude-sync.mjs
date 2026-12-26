@@ -6,9 +6,13 @@
 //   agents-definitions.json  agentes predefinidos do projeto (.claude/agents/*.md)
 //   agents-status.json       status dinâmico por agentId + subagentes extras da sessão
 //
+// Convivência: grava source "claude-code" e não sobrescreve um agents-status.json mais recente
+// gravado pelo orquestrador do Gemini (source "gemini") ou manualmente (source "manual"/sem source).
+//
 // Lê apenas metadados seguros (títulos, descrições, nomes de ferramentas, status e
 // horários). Nunca copia comandos, prompts, saídas ou segredos.
 //
+// Núcleo compartilhado: sync-core.mjs (definições, timestamps, escrita atômica e guarda de concorrência).
 // Regra de conclusão: ao terminar, o agente fica "done" (verde) por 60 s a partir de
 // finishedAt; depois volta para "idle" (cinza), preservando horários e último passo.
 
@@ -16,16 +20,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  STATUS_FILE, DEFINITIONS_FILE, REPO_ROOT, DONE_GRACE_MS, readJson, tsMs, toLocalIso, clean, displayName,
+  buildDefinitions, syncDefinitions, registerActivityProvider, publishStatus, providerActivityMs,
+  modelFields, loadModelAliases,
+} from "./sync-core.mjs";
+export { DONE_GRACE_MS, toLocalIso, buildDefinitions, syncDefinitions };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const STATUS_FILE = path.join(HERE, "agents-status.json");
-const DEFINITIONS_FILE = path.join(HERE, "agents-definitions.json");
-const REPO_ROOT = path.resolve(HERE, "..");
 const AGENT_DEFS_DIR = process.env.CLAUDE_AGENTS_DIR || path.join(REPO_ROOT, ".claude", "agents");
 const PROJECT_HINT = "kinkconsentmanager";
 const ACTIVE_MS = 90 * 1000;
 const STALE_MS = 30 * 60 * 1000;
-export const DONE_GRACE_MS = 60 * 1000;
 
 // ---------------------------------------------------------------- utilidades
 
@@ -48,59 +54,6 @@ function readJsonl(file) {
   const entry = { rows, mtimeMs: st.mtimeMs, size: st.size };
   fileCache.set(file, entry);
   return entry;
-}
-
-function readJson(file) {
-  try {
-    let t = fs.readFileSync(file, "utf8");
-    if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
-    return JSON.parse(t);
-  } catch { return null; }
-}
-
-function readText(file) {
-  let t = fs.readFileSync(file, "utf8");
-  if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
-  return t;
-}
-
-function tsMs(v) {
-  if (!v) return 0;
-  const n = Date.parse(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
-const tzFmt = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Sao_Paulo", hourCycle: "h23",
-  year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", second: "2-digit",
-});
-
-// ISO-8601 no fuso de São Paulo (ex.: 2026-12-26T15:04:34-03:00)
-export function toLocalIso(ms) {
-  if (!ms) return null;
-  const p = Object.fromEntries(tzFmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  const hh = +p.hour % 24;
-  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, hh, +p.minute, +p.second);
-  const offMin = Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
-  const sign = offMin < 0 ? "-" : "+";
-  const abs = Math.abs(offMin);
-  const off = sign + String(Math.floor(abs / 60)).padStart(2, "0") + ":" + String(abs % 60).padStart(2, "0");
-  return p.year + "-" + p.month + "-" + p.day + "T" + String(hh).padStart(2, "0") + ":" + p.minute + ":" + p.second + off;
-}
-
-function clean(text, max = 150) {
-  let s = String(text || "");
-  s = s.replace(/<[^>]+>/g, " ");
-  s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-  s = s.replace(/[*_\x60#>]+/g, "");
-  s = s.replace(/\b(bearer|token|senha|password|secret|api[_-]?key|chave de api)\b\s*[:=]?\s*\S+/gi, "$1 [oculto]");
-  s = s.replace(/\b[A-Za-z0-9_\-]{32,}\b/g, "[oculto]");
-  s = s.replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, "[e-mail]");
-  s = s.replace(/[A-Za-z]:\\[^\s"']*sensiveo[^\s"']*/gi, "[arquivo privado]");
-  s = s.replace(/\s+/g, " ").trim();
-  if (s.length > max) s = s.slice(0, max - 1).trimEnd() + "…";
-  return s;
 }
 
 function baseName(fp) {
@@ -152,46 +105,27 @@ function describeTool(name, input) {
   }
 }
 
+
+// Modelo e effort reais registrados pelo Claude Code nas linhas da sessão:
+//   message.model, effort / perTurnEffort, message.output_config.effort, params.model.
+// Usa o último valor visto (o modelo pode mudar no meio da sessão).
+function modelFromRows(rows) {
+  let model = "";
+  let effort = "";
+  for (const r of rows || []) {
+    if (!r || typeof r !== "object") continue;
+    const msg = r.message && typeof r.message === "object" ? r.message : {};
+    const params = r.params && typeof r.params === "object" ? r.params : {};
+    const m = [msg.model, r.model, params.model].find((v) => typeof v === "string" && v.trim() && v !== "<synthetic>");
+    if (m) model = m.trim();
+    const e = [r.effort, r.perTurnEffort, msg.output_config && msg.output_config.effort, params.output_config && params.output_config.effort]
+      .find((v) => typeof v === "string" && v.trim());
+    if (e) effort = e.trim();
+  }
+  return { model, effort };
+}
+
 // ---------------------------------------------------------------- definições
-
-function displayName(id) {
-  const special = { qa: "QA", ux: "UX" };
-  if (special[id]) return special[id];
-  return id.charAt(0).toUpperCase() + id.slice(1);
-}
-
-function parseFrontmatter(text) {
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const out = {};
-  if (!m) return out;
-  for (const line of m[1].split(/\r?\n/)) {
-    const kv = line.match(/^([A-Za-z_-]+):\s*(.*)$/);
-    if (kv) out[kv[1].trim()] = kv[2].trim().replace(/^["']|["']$/g, "");
-  }
-  return out;
-}
-
-export function buildDefinitions() {
-  let files = [];
-  try { files = fs.readdirSync(AGENT_DEFS_DIR).filter((f) => f.toLowerCase().endsWith(".md")).sort(); } catch { files = []; }
-  const agents = [];
-  for (const f of files) {
-    const fm = parseFrontmatter(readText(path.join(AGENT_DEFS_DIR, f)));
-    const id = (fm.name || f.replace(/\.md$/i, "")).trim().toLowerCase();
-    const isOrch = id === "orquestrador";
-    agents.push({
-      id,
-      name: displayName(id),
-      role: isOrch ? "orchestrator" : "agent",
-      description: clean(fm.description || "", 300),
-      sourceFile: ".claude/agents/" + f,
-      parentId: isOrch ? null : "orquestrador",
-      model: fm.model || null,
-    });
-  }
-  agents.sort((a, b) => (a.role === "orchestrator" ? -1 : b.role === "orchestrator" ? 1 : a.id.localeCompare(b.id)));
-  return agents;
-}
 
 // ---------------------------------------------------------------- localização
 
@@ -246,6 +180,21 @@ export function locateSession() {
     if (s && (!best || s.activity > best.activity)) best = { projectDir: full, ...s };
   }
   return best;
+}
+
+// Maior mtime real (ms) entre o .jsonl principal da sessão ativa e os arquivos dos seus subagentes.
+export function claudeLatestActivityMs(loc = locateSession()) {
+  if (!loc) return 0;
+  let m = 0;
+  try { m = fs.statSync(loc.file).mtimeMs; } catch { m = 0; }
+  const sub = path.join(loc.projectDir, loc.id, "subagents");
+  try {
+    for (const s of fs.readdirSync(sub)) {
+      if (!s.endsWith(".jsonl") && !s.endsWith(".meta.json")) continue;
+      try { m = Math.max(m, fs.statSync(path.join(sub, s)).mtimeMs); } catch { /* arquivo removido */ }
+    }
+  } catch { /* sem subagentes */ }
+  return m;
 }
 
 // ---------------------------------------------------------------- análise
@@ -362,8 +311,11 @@ function collectSubagents(loc, rows, A, now) {
       } else step = last ? last.text : "Iniciando";
       if (status === "idle") step = "Sem atividade recente · " + step;
     }
+    const subModel = modelFromRows(sub.rows);
+    if (!subModel.model && typeof meta.model === "string") subModel.model = meta.model.trim();
     subs.push({
       agentId, type, description, status, finished, step,
+      model: subModel.model, effort: subModel.effort,
       startedMs, lastMs,
       progress: finished ? 100 : Math.min(90, 10 + S.toolCalls.size * 2),
     });
@@ -373,6 +325,7 @@ function collectSubagents(loc, rows, A, now) {
 
 export function buildStatus(now = Date.now()) {
   const definitions = buildDefinitions();
+  const aliases = loadModelAliases();
   const defIds = new Set(definitions.map((d) => d.id));
   const loc = locateSession();
 
@@ -457,6 +410,8 @@ export function buildStatus(now = Date.now()) {
       startedAt: toLocalIso(sessionStart),
       finishedAt: mainFinished ? toLocalIso(mainFinished) : null,
     });
+    const mm = modelFromRows(rows);
+    Object.assign(byId.get(orchId), modelFields(mm.model, "", mm.effort, aliases));
   } else {
     extras.push({ id: "claude-main", agentId: null, name: title, role: "orchestrator", status: mainStatus, mainTask: title, currentStep: clean(mainStep, 160), startedAt: toLocalIso(sessionStart), finishedAt: mainFinished ? toLocalIso(mainFinished) : null, progress: 0, parentId: null });
   }
@@ -488,6 +443,7 @@ export function buildStatus(now = Date.now()) {
       finishedAt: s.finished ? toLocalIso(s.lastMs) : null,
       progress: s.progress,
       parentId: known ? type : (orchId || "claude-main"),
+      ...modelFields(s.model, "", s.effort, aliases),
     });
 
     if (known) {
@@ -508,6 +464,7 @@ export function buildStatus(now = Date.now()) {
           finishedAt: primary.finished ? toLocalIso(primary.lastMs) : null,
           progress: primary.progress,
           instanceId: primary.agentId,
+          ...modelFields(primary.model, "", primary.effort, aliases),
         });
       }
     } else {
@@ -549,44 +506,26 @@ export function buildStatus(now = Date.now()) {
 
 // ---------------------------------------------------------------- gravação
 
-function comparable(obj) {
-  if (!obj) return "";
-  const c = JSON.parse(JSON.stringify(obj));
-  delete c.updatedAt;
-  return JSON.stringify(c);
-}
-
-function writeAtomic(file, obj) {
-  const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n", { encoding: "utf8" });
-  try {
-    fs.renameSync(tmp, file);
-  } catch {
-    fs.copyFileSync(tmp, file);
-    try { fs.unlinkSync(tmp); } catch { /* */ }
-  }
-}
-
-export function syncDefinitions(definitions, now = Date.now(), force = false) {
-  const prev = readJson(DEFINITIONS_FILE);
-  const next = { updatedAt: toLocalIso(now), sourceDir: ".claude/agents", agents: definitions };
-  if (prev && comparable(prev) === comparable(next) && !force) return false;
-  writeAtomic(DEFINITIONS_FILE, next);
-  return true;
-}
-
 export function syncOnce(options = {}) {
   const now = Date.now();
   const built = buildStatus(now);
   const defsChanged = syncDefinitions(built.definitions, now, options.force);
-  const out = options.outFile || STATUS_FILE;
-  const prev = readJson(out);
-  if (prev && comparable(prev) === comparable(built.data) && !options.force) {
-    return { ok: true, changed: defsChanged, sessionId: built.sessionId, data: prev, definitions: built.definitions };
+  const claudeMs = claudeLatestActivityMs();
+  const r = publishStatus({
+    source: "claude-code",
+    data: built.data,
+    activityMs: claudeMs,
+    now,
+    force: options.force,
+    outFile: options.outFile || STATUS_FILE,
+  });
+  if (r.skipped) {
+    return { ok: true, changed: defsChanged, skipped: true, reason: r.reason, sessionId: built.sessionId, data: readJson(options.outFile || STATUS_FILE), definitions: built.definitions };
   }
-  writeAtomic(out, built.data);
-  return { ok: true, changed: true, sessionId: built.sessionId, data: built.data, definitions: built.definitions };
+  return { ok: true, changed: r.changed || defsChanged, sessionId: built.sessionId, data: r.changed ? built.data : readJson(options.outFile || STATUS_FILE), definitions: built.definitions };
 }
+
+registerActivityProvider("claude-code", () => claudeLatestActivityMs());
 
 export function startClaudeSync(intervalMs = 2000, log = console.log) {
   let lastError = "";

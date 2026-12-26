@@ -148,6 +148,17 @@ if ($env:DOCKERHUB_PASSWORD) { $secretArgs.Add("dockerhub-password=$($env:DOCKER
 if ($env:Cors__AllowedOrigins__0) { $envArgs.Add("Cors__AllowedOrigins__0=$($env:Cors__AllowedOrigins__0)") }
 if ($env:Cors__AllowedOrigins__1) { $envArgs.Add("Cors__AllowedOrigins__1=$($env:Cors__AllowedOrigins__1)") }
 if ($env:ApplicationUrls__FrontendPublicBaseUrl) { $envArgs.Add("ApplicationUrls__FrontendPublicBaseUrl=$($env:ApplicationUrls__FrontendPublicBaseUrl)") }
+if ($env:ForwardedHeaders__KnownNetworks__0) { $envArgs.Add("ForwardedHeaders__KnownNetworks__0=$($env:ForwardedHeaders__KnownNetworks__0)") }
+
+# Formulário público de contato (/api/v1/contact). Guarda em memória: válido para 1 réplica.
+Add-SecretEnv 'ContactSupport__RecipientEmail' 'contact-recipient-email'
+if ($env:ContactSupport__TemplateKey) { $envArgs.Add("ContactSupport__TemplateKey=$($env:ContactSupport__TemplateKey)") }
+if ($env:ContactSupport__EmailCultureCode) { $envArgs.Add("ContactSupport__EmailCultureCode=$($env:ContactSupport__EmailCultureCode)") }
+if ($env:ContactSupport__OriginHourlyLimit) { $envArgs.Add("ContactSupport__OriginHourlyLimit=$($env:ContactSupport__OriginHourlyLimit)") }
+if ($env:ContactSupport__GlobalHourlyLimit) { $envArgs.Add("ContactSupport__GlobalHourlyLimit=$($env:ContactSupport__GlobalHourlyLimit)") }
+# Sempre enviado (padrão false) para sobrescrever um valor antigo no Container App.
+$contactImagesEnabled = if ($env:ContactSupport__Images__Enabled) { $env:ContactSupport__Images__Enabled } else { 'false' }
+$envArgs.Add("ContactSupport__Images__Enabled=$contactImagesEnabled")
 
 $appExists = az containerapp show --name $AppName --resource-group $ResourceGroup --query name -o tsv 2>$null
 if ($appExists) {

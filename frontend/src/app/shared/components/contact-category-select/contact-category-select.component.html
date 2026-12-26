@@ -1,0 +1,65 @@
+@if (layout() === 'select') {
+  <div class="contact-category-select contact-category-select--native">
+    <select
+      class="contact-category-select__native"
+      [disabled]="disabled()"
+      [value]="selectedCategory() ?? ''"
+      [attr.aria-labelledby]="groupLabelId() || null"
+      [attr.aria-label]="
+        groupLabelId() ? null : ('contactCategoryGroupAriaLabel' | schemaTranslate: 'ui')
+      "
+      [attr.aria-describedby]="errorId() || null"
+      [attr.aria-invalid]="errorId() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
+      (change)="onNativeSelectChange($event)"
+    >
+      <option value="">{{ 'contactCategoryPlaceholder' | schemaTranslate: 'ui' }}</option>
+      @for (item of availableCategories(); track item.value) {
+        <option [value]="item.value" [selected]="isSelected(item.value)">
+          {{ item.labelKey | schemaTranslate: 'ui' }}
+        </option>
+      }
+    </select>
+  </div>
+} @else {
+  <div
+    class="contact-category-select contact-category-select__grid"
+    role="radiogroup"
+    [attr.aria-labelledby]="groupLabelId() || null"
+    [attr.aria-label]="
+      groupLabelId() ? null : ('contactCategoryGroupAriaLabel' | schemaTranslate: 'ui')
+    "
+    [attr.aria-describedby]="errorId() || null"
+    [attr.aria-invalid]="errorId() ? 'true' : null"
+    [attr.aria-required]="required() ? 'true' : null"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+  >
+    @for (item of availableCategories(); track item.value; let idx = $index) {
+      <button
+        #categoryBtn
+        type="button"
+        role="radio"
+        class="contact-category-select__card"
+        [class.contact-category-select__card--selected]="isSelected(item.value)"
+        [disabled]="disabled()"
+        [attr.data-category]="item.value"
+        [attr.aria-checked]="isSelected(item.value)"
+        [attr.tabindex]="focusableCategory() === item.value ? 0 : -1"
+        (click)="onSelect(item.value)"
+        (keydown)="onKeydown($event, idx)"
+      >
+        <span class="contact-category-select__icon-wrap" aria-hidden="true">
+          <app-icon [icon]="item.icon" size="md" [fixedWidth]="true" />
+        </span>
+        <span class="contact-category-select__content">
+          <span class="contact-category-select__label">
+            {{ item.labelKey | schemaTranslate: 'ui' }}
+          </span>
+          <span class="contact-category-select__desc">
+            {{ item.descriptionKey | schemaTranslate: 'ui' }}
+          </span>
+        </span>
+      </button>
+    }
+  </div>
+}

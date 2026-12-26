@@ -63,6 +63,8 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.download,
       APP_ROUTE_SEGMENTS.about,
       APP_ROUTE_SEGMENTS.help,
+      APP_ROUTE_SEGMENTS.contact,
+      'contato',
       APP_ROUTE_SEGMENTS.supportFeedback,
       APP_ROUTE_SEGMENTS.privacy,
       'privacidade',

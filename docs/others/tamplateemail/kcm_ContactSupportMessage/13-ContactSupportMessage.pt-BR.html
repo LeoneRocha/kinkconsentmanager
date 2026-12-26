@@ -1,0 +1,42 @@
+<!-- BEGIN BODY -->
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" width="600" style="margin:0 auto;max-width:600px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e5e5;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+  <tr>
+    <td style="background-color:#0a0a0a;padding:28px 32px;text-align:center;border-bottom:3px solid #e11d48;">
+      <div style="font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#fb7185;font-weight:700;margin-bottom:8px;">{{AppName}}</div>
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#a3a3a3;margin-bottom:10px;">Discreto &middot; Consensual &middot; Sem tabus</div>
+      <div style="font-size:21px;line-height:1.3;color:#ffffff;font-weight:800;">Nova mensagem de contato</div>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:28px 32px 12px 32px;color:#111111;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 20px 0;background-color:#0a0a0a;border-radius:12px;">
+        <tr>
+          <td style="padding:16px 18px;border-left:4px solid #e11d48;color:#f5f5f5;font-size:14px;line-height:1.7;">
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">Categoria:</strong> {{CategoryLabel}} ({{CategoryCode}})</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">Assunto:</strong> {{Subject}}</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">Identificação declarada:</strong> {{SenderIdentity}}</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">E-mail de retorno:</strong> {{ReplyEmail}}</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">Data (UTC):</strong> {{SubmittedAtUtc}}</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#fb7185;">Idioma do remetente:</strong> {{CultureCode}}</p>
+            <p style="margin:0;"><strong style="color:#fb7185;">Origem (hash curto):</strong> {{OriginFingerprintShort}}</p>
+          </td>
+        </tr>
+      </table>
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#9f1239;margin:0 0 10px 0;">Mensagem</div>
+      <pre style="margin:0;padding:16px 18px;background-color:#fafafa;border:1px solid #e5e5e5;border-radius:10px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111111;white-space:pre-wrap;word-wrap:break-word;">{{MessageText}}</pre>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:16px 32px 28px 32px;">
+      <p style="margin:0;padding:14px 16px;background-color:#fff5f7;border-left:4px solid #e11d48;border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:#111111;">
+        <strong>Aviso de segurança:</strong> o campo &ldquo;Identificação declarada&rdquo; é informado livremente pelo remetente e <strong>não</strong> comprova identidade. A mensagem chega como texto simples, do jeito que foi digitada; o envio de imagens está desativado.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td style="background-color:#0a0a0a;padding:20px 32px;text-align:center;border-top:3px solid #e11d48;">
+      <p style="margin:0;font-size:12px;color:#d4d4d4;line-height:1.5;">&copy; {{Year}} {{AppName}}</p>
+    </td>
+  </tr>
+</table>
+<!-- END BODY -->

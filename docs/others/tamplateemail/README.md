@@ -30,6 +30,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 | `10-UserMfaChallengeCode.pt-BR.html` | `kcm_UserMfaChallengeCode` | `AppName`, `Year`, `Login`, `CodigoMfa`, `ValidadeMinutos`, `IpOrigem` |
 | `11-LeadContactReceived.pt-BR.html` | `kcm_LeadContactReceived` | `AppName`, `Year`, `LeadName`, `LeadMessage`, `LeadEmail`, `CompanyLegalName` |
 | `12-AppointmentScheduledConfirmation.pt-BR.html` | `kcm_AppointmentScheduledConfirmation` | `AppName`, `Year`, `PatientName`, `PsychologistName`, `AppointmentDateTime`, `SessionRoomUrl`, `SupportEmail` |
+| `13-ContactSupportMessage.pt-BR.html` | `kcm_ContactSupportMessage` | `AppName`, `Year`, `CategoryCode`, `CategoryLabel`, `Subject`, `SenderIdentity`, `ReplyEmail`, `MessageText`, `SubmittedAtUtc`, `OriginFingerprintShort`, `CultureCode` |
 
 ### Assuntos sugeridos (e-mail)
 
@@ -47,6 +48,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 | `kcm_UserMfaChallengeCode` | Seu código de autenticação em duas etapas — {{AppName}} |
 | `kcm_LeadContactReceived` | Recebemos sua mensagem - {{AppName}} |
 | `kcm_AppointmentScheduledConfirmation` | Consulta confirmada com {{PsychologistName}} - {{AppName}} |
+| `kcm_ContactSupportMessage` | [{{CategoryLabel}}] {{Subject}} — {{AppName}} |
 | *(base)* | `{{EmailTitle}} — {{AppName}}` |
 
 ### Assuntos sugeridos nas outras culturas
@@ -98,6 +100,10 @@ O texto segue o português de Portugal. O `TemplateKey` não muda.
 3. Cadastre o **TemplateKey com prefixo `kcm_`**, o assunto sugerido e a cultura `pt-BR`.
 4. Cadastre/mapeie as variáveis da tabela acima; no despacho envie pelo menos as obrigatórias do template + `Year` nos e-mails.
 5. A logo já vai no HTML em base64; alguns clientes de e-mail bloqueiam imagens embutidas — nesse caso o layout segue sem a figura.
+
+### `kcm_ContactSupportMessage`
+
+A API envia todas as variáveis **sem codificação HTML**; quem codifica é o SmartCoreHub. `MessageText` é texto simples: mantenha `{{MessageText}}` dentro do `<pre>` com `white-space: pre-wrap`, sem espaços ou quebras entre a tag e a variável, para preservar as quebras de linha. Não há imagens no e-mail; o envio de imagens depende de anexo no Hub (`docs/Features/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md`).
 
 ## Rodapé
 
