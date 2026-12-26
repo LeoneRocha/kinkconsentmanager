@@ -47,6 +47,12 @@ Trecho de `agents-status.json`:
 
 Quando um agente termina, ele fica `done` (verde) por 60 segundos a partir de `finishedAt`. Se não começar outra atividade nesse tempo, passa para `idle` (cinza), mantendo horários, último passo e modelo para consulta.
 
+O orquestrador segue a mesma regra quando encerra o turno e não há subagente rodando:
+
+- **Sem pergunta pendente:** `done` por 60 segundos e depois `idle`.
+- **Terminou com pergunta ao usuário:** `waiting_user` por até 10 minutos e depois `idle`.
+- **Com subagente rodando:** `waiting`, até o último terminar.
+
 ## Convivência com o Gemini
 
 O `claude-sync.mjs` não sobrescreve um `agents-status.json` mais recente gravado pelo Gemini (`"source": "gemini"`) ou manualmente. Prevalece quem teve a atividade real mais recente.
@@ -54,6 +60,8 @@ O `claude-sync.mjs` não sobrescreve um `agents-status.json` mais recente gravad
 ## Encerramento
 
 Quando todos terminarem e não houver mais agente a acionar, o orquestrador chama o `auxiliar` por último. Ele roda uma vez, na raiz, `node monitoragent/claude-sync.mjs --once` e devolve o último status. Falha do monitor não reprova a entrega.
+
+Nessa leitura avulsa, o orquestrador e o `auxiliar` ainda aparecem ativos, porque estão trabalhando nela. Com o monitor aberto, a sincronização automática os passa sozinha para `done` e depois `idle`; não edite o JSON para isso.
 
 Herança: cada agente em `agents-definitions.json` traz o padrão `model`, `agentAlias` e `effort` lido do frontmatter do `.md` (`null` quando o `.md` não define). No `agents-status.json` e no merge do `app.js`, se o status de execução trouxer algum desses campos ele sobrescreve o padrão; o que faltar é herdado automaticamente da definição.
 

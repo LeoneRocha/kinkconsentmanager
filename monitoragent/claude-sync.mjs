@@ -32,6 +32,8 @@ const AGENT_DEFS_DIR = process.env.CLAUDE_AGENTS_DIR || path.join(REPO_ROOT, ".c
 const PROJECT_HINT = "kinkconsentmanager";
 const ACTIVE_MS = 90 * 1000;
 const STALE_MS = 30 * 60 * 1000;
+// Pergunta sem resposta não prende o orquestrador: depois deste prazo ele fica inativo.
+const WAITING_USER_MS = 10 * 60 * 1000;
 
 // ---------------------------------------------------------------- utilidades
 
@@ -383,17 +385,13 @@ export function buildStatus(now = Date.now()) {
     mainStatus = "waiting";
     const names = running.map((s) => s.description);
     mainStep = "Aguardando subagente" + (names.length > 1 ? "s" : "") + ": " + names.slice(0, 3).join(", ");
-  } else if (endedTurn && askedUser) {
+  } else if (endedTurn && askedUser && now - lastConvTs < WAITING_USER_MS) {
     mainStatus = "waiting_user";
     mainStep = "Aguardando resposta do usuário" + (lastText ? " · " + clean(lastText, 110) : "");
   } else if (endedTurn && now - lastConvTs < DONE_GRACE_MS) {
     mainStatus = "done";
     mainFinished = lastConvTs;
     mainStep = "Turno concluído" + (lastText ? " · " + clean(lastText, 110) : "");
-  } else if (endedTurn && now - lastConvTs < 10 * 60 * 1000) {
-    mainStatus = "waiting_user";
-    mainFinished = lastConvTs;
-    mainStep = "Aguardando resposta do usuário" + (lastText ? " · " + clean(lastText, 110) : "");
   } else {
     mainStatus = "idle";
     mainFinished = lastConvTs || null;
