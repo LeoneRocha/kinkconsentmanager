@@ -5,7 +5,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 interface InfoMenuItem {
-  readonly id: 'about' | 'help' | 'privacy' | 'terms';
+  readonly id: 'about' | 'help' | 'contact' | 'privacy' | 'terms';
   readonly labelKey: string;
   readonly icon: string;
   readonly route: readonly string[];
@@ -13,7 +13,7 @@ interface InfoMenuItem {
 }
 
 /**
- * Single topbar icon that opens Sobre / Ajuda / Privacidade / Termos.
+ * Single topbar icon that opens Sobre / Ajuda / Contato / Privacidade / Termos.
  */
 @Component({
   selector: 'app-header-info-menu',
@@ -41,6 +41,13 @@ export class HeaderInfoMenuComponent {
       icon: 'fa-circle-question',
       route: APP_ROUTE_COMMANDS.help,
       testId: 'header-info-help',
+    },
+    {
+      id: 'contact',
+      labelKey: 'footerContactLink',
+      icon: 'fa-envelope',
+      route: APP_ROUTE_COMMANDS.contact,
+      testId: 'header-info-contact',
     },
     {
       id: 'privacy',

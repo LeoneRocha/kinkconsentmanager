@@ -18,6 +18,7 @@ describe('HeaderInfoMenuComponent', () => {
         provideRouter([
           { path: 'about', component: DummyRouteComponent },
           { path: 'help', component: DummyRouteComponent },
+          { path: 'contact', component: DummyRouteComponent },
           { path: 'privacy', component: DummyRouteComponent },
           { path: 'terms', component: DummyRouteComponent },
         ]),
@@ -27,16 +28,17 @@ describe('HeaderInfoMenuComponent', () => {
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
-        infoMenuLabel: 'Ajuda, sobre nós, privacidade e termos',
+        infoMenuLabel: 'Ajuda, sobre nós, contato, privacidade e termos',
         footerAboutLink: 'Sobre nós',
         footerHelpLink: 'Ajuda',
+        footerContactLink: 'Contato',
         footerPrivacyLink: 'Privacidade',
         footerTermsLink: 'Termos',
       },
     });
   });
 
-  it('should emit toggle, render about/help/privacy/terms links, and emit closed on navigate', async () => {
+  it('should emit toggle, render about/help/contact/privacy/terms links, and emit closed on navigate', async () => {
     const fixture = TestBed.createComponent(HeaderInfoMenuComponent);
     let toggled = 0;
     let closed = 0;
@@ -63,6 +65,9 @@ describe('HeaderInfoMenuComponent', () => {
     const help = fixture.nativeElement.querySelector(
       '[data-testid="header-info-help"]',
     ) as HTMLAnchorElement;
+    const contact = fixture.nativeElement.querySelector(
+      '[data-testid="header-info-contact"]',
+    ) as HTMLAnchorElement;
     const privacy = fixture.nativeElement.querySelector(
       '[data-testid="header-info-privacy"]',
     ) as HTMLAnchorElement;
@@ -72,10 +77,12 @@ describe('HeaderInfoMenuComponent', () => {
 
     expect(about.getAttribute('href')).toBe('/about');
     expect(help.getAttribute('href')).toBe('/help');
+    expect(contact.getAttribute('href')).toBe('/contact');
     expect(privacy.getAttribute('href')).toBe('/privacy');
     expect(terms.getAttribute('href')).toBe('/terms');
     expect(fixture.nativeElement.textContent).toContain('Sobre nós');
     expect(fixture.nativeElement.textContent).toContain('Ajuda');
+    expect(fixture.nativeElement.textContent).toContain('Contato');
     expect(fixture.nativeElement.textContent).toContain('Privacidade');
     expect(fixture.nativeElement.textContent).toContain('Termos');
 
