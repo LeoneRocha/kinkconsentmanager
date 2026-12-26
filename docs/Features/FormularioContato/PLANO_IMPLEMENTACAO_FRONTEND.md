@@ -1,7 +1,7 @@
 # Plano de Implementação Frontend: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
 **Status:** planejado. **Nada implementado.**
 **Escopo:** SPA Angular 22, i18n nos 3 idiomas, SEO, editor rico e testes Jest.
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
@@ -53,6 +53,8 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 5. O editor tem nome acessível, e dá para sair dele com o teclado?
 6. Funciona sob a CSP do `nginx.conf`, que não permite `eval`? Os arquivos CommonJS contêm `new Function('return this')`, com alternativa em caso de erro.
 7. Quanto pesa cada chunk?
+8. O editor exibe prévia com endereço `blob:` sem que a sanitização a remova, nos dois modos de edição?
+9. É possível tirar a opção de imagem por endereço e limpar imagens externas do conteúdo colado **antes** de o navegador buscá-las?
 
 **Saída:** resultado registrado no checklist e decisão D3/D13. Se 2 ou 3 falhar, segue o `textarea`.
 
@@ -90,15 +92,32 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 | `locale` | `input<string>` | `pt-BR`, `en-US` ou `es-ES` |
 | `dark` | `input<boolean>` | Vem de `ThemeService.isDark` na página |
 | `maxLength` | `input<number>` | 10.000 |
+| `images` | `input<RichTextImageOptions \| null>` | `null` desliga imagens |
 | `disabled`, `labelId`, `describedById`, `invalid` | `input` | Acessibilidade |
 | `valueChange` | `output<string>` | |
+| `imageRejected` | `output<RichTextImageRejection>` | Motivo: desligada, tipo, tamanho ou quantidade |
 | `ready`, `loadFailed` | `output<void>` | Falha ativa o `textarea` |
 
 **Criação**
 - `afterNextRender`, com `import()` do núcleo e dos plugins por um `InjectionToken` (`RICH_TEXT_EDITOR_LOADER`), no padrão de `PDF_MAKER_LOADER`. Facilita o teste.
-- Opções obrigatórias: `usageStatistics: false`, `hooks.addImageBlobHook` recusando, barra sem botão de imagem e links com `rel="noopener noreferrer"`.
+- Opções obrigatórias: `usageStatistics: false`, `hooks.addImageBlobHook` próprio (abaixo) e links com `rel="noopener noreferrer"`.
 - `destroy()` no `DestroyRef`. Se o componente for destruído durante o carregamento, não criar a instância.
 - Troca de idioma ou tema recria a instância preservando o Markdown, se o spike mostrar que não há troca ao vivo.
+
+**Imagens**
+
+Regras na seção 5.6 do Levantamento.
+
+- **Configuração:** bloco `contactForm.images` no `ui-behavior.json`, com `enabled: true` por padrão, lido por `UI_BEHAVIOR_CONFIG`. A página junta esse valor ao `imagesEnabled` da API e passa o resultado ao editor; o componente não lê configuração.
+- Arquivos a alterar em `core/config/`: `ui-behavior.json`, `ui-behavior.schema.json` (bloco obrigatório, tipos, mínimos e máximos), `ui-behavior.config.ts`, `README.md` e os dois specs. Em `scripts/ui-behavior-config-updater.js`, incluir `KCM_CONTACT_IMAGES_ENABLED`. O script hoje trata bloco e campo em um nível; a chave aninhada exige adaptá-lo.
+- **Bloqueado (`enabled: false`):** sem botão; o hook recusa colar e arrastar e emite `imageRejected`.
+- **Permitido (padrão):** botão próprio que só abre arquivos, com `accept="image/png,image/jpeg,image/webp"`. A janela padrão do editor, que aceita endereço externo, não é usada.
+- **Preparo:** conferir os primeiros bytes, decodificar com `createImageBitmap`, reduzir ao `maxDimensionPx`, recriar em `canvas` e baixar a qualidade até caber em `maxTotalBytes`. Se não couber, recusar com o limite na mensagem.
+- **Prévia:** `URL.createObjectURL`, já permitida pelo `img-src` do Nginx. Revogar ao remover a imagem e ao destruir.
+- **Envio:** trocar cada endereço `blob:` por `kcm-image:<n>`, na ordem do texto, e enviar só imagens ainda presentes nele. Contar os 10.000 caracteres após a troca.
+- **Colagem de HTML:** remover imagens externas e base64 antes de inserir.
+- **Acessibilidade:** pedir descrição da imagem, anunciar inclusão, recusa e remoção, e permitir remover pelo teclado.
+- **Editor reserva (`textarea`):** sem imagens.
 
 **Plugins**
 
@@ -142,7 +161,7 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 ### 2.4 FE-4: página, serviço e rotas
 
 **`ContactApiService`**
-- `getChallenge()` e `submit(payload)`, com `API_BASE_URL`, `ApiServiceResponse<T>` e `Accept-Language`, no padrão de `account-api.service.ts`.
+- `getChallenge()` e `submit(payload, images)`, em `FormData`, sem definir `Content-Type` à mão, com `API_BASE_URL`, `ApiServiceResponse<T>` e `Accept-Language`, no padrão de `account-api.service.ts`.
 - Converte o erro em tipo próprio: `validation`, `challenge`, `duplicate`, `rateLimited`, `tooLarge`, `unavailable` ou `offline`.
 - Tempo de espera: `data.retryAfterSeconds`; depois `Retry-After`, com `parseRetryAfterMs`; por fim, 60 s.
 
@@ -178,7 +197,8 @@ Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
 | Spec | Casos principais |
 |---|---|
 | Categoria | 10 opções, clique, setas, `Home`/`End`, exclusão, desabilitado, nenhuma marcada |
-| Editor | **`usageStatistics: false`**, plugin UML sem renderizador, imagem recusada, falha aciona `textarea`, destruição durante o carregamento |
+| Editor | **`usageStatistics: false`**, plugin UML sem renderizador, imagem ligada e desligada, tipo falso, limite, colagem com imagem externa, `revokeObjectURL`, falha aciona `textarea`, destruição durante o carregamento |
+| Configuração | Imagem permitida no JSON padrão, JSON conforme o schema, valor inválido falha, variável de ambiente sobrescreve |
 | `solvePow` | Encontra, não encontra e cancela |
 | Facade | Renovação, espera de 3 s, uso único, limpeza ao sair |
 | API | Cada código da seção 8.3 do Levantamento, inclusive 429 sem corpo |

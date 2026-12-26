@@ -1,7 +1,7 @@
 # Formulário de Contato: Levantamento Funcional e Técnico
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
 **Status:** especificação revisada contra o código ativo. **Nada implementado.** Aguarda as [decisões do PO](#12-decisões-do-po).
 **Documentos:** [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
 
@@ -21,12 +21,13 @@ Página pública de **Contato**, para visitantes e usuários autenticados, que e
 2. Categoria de suporte em componente isolado e reutilizável, guiado por enum e i18n.
 3. Descrição com texto rico (`@toast-ui/editor` e os 5 plugins solicitados), com telemetria desligada e sanitização no backend.
 4. Envio pela infraestrutura existente (`AccountEmailDispatchService`, sobre o `INotificationDispatchClient` do SmartCoreHub).
-5. Proteção contra bots e envio repetido: **no máximo 3 envios do mesmo conteúdo, pela mesma origem, em 60 segundos**. O 4º é bloqueado.
+5. Imagens do usuário no editor, **permitidas por padrão** e bloqueáveis pelo JSON de configuração do frontend, com barreiras contra código malicioso.
+6. Proteção contra bots e envio repetido: **no máximo 3 envios do mesmo conteúdo, pela mesma origem, em 60 segundos**. O 4º é bloqueado.
 
 ### 1.2 Fora do escopo
 
 - Tickets, CRM, histórico ou painel de mensagens.
-- Anexos e imagens, inclusive coladas.
+- Anexos que não sejam imagem (PDF, vídeo, documentos), SVG, GIF e imagem por endereço externo.
 - Cópia automática ao remetente, que permitiria usar o formulário para enviar e-mail a terceiros.
 - Rascunho salvo no navegador: o texto pode conter dado íntimo.
 - Substituir o `support-feedback-page` (ver 1.3).
@@ -177,7 +178,7 @@ Os plugins, exceto o de gráfico, não são atualizados desde 2022. Não há wra
 | E3 | **UML externo.** Trocar `rendererURL` por um endereço interno **não resolve**: o texto do diagrama continua na URL e iria para os logs do servidor | Não ativar o renderizador. UML aparece como bloco de código |
 | E4 | **Gráfico com URL:** o navegador faria uma requisição a um site escolhido no texto | Aceitar só dados embutidos no bloco; se não for possível desligar a busca, não ativar o renderizador |
 | E5 | **DOMPurify vulnerável.** O `npm audit` aponta gravidade alta até a 3.4.18, e a linha 2.x usada pelo editor está incluída | Avaliar `overrides` para uma versão corrigida ou `customHTMLSanitizer`. Sem solução testada, o editor não entra (**D13**) |
-| E6 | Imagem colada vira base64 | Bloquear colagem e upload, com mensagem explicando |
+| E6 | Por padrão, imagem colada vira base64 dentro do texto e o editor aceita imagem por endereço externo | Interceptar toda imagem e tratá-la conforme a seção 5.6. Base64 e endereço externo nunca entram no texto |
 | E7 | A diretriz 4.5 proíbe `innerHTML` com entrada do usuário, e o editor faz isso internamente | Registrar como exceção aprovada, restrita ao componente e condicionada a E5 |
 | E8 | CSS do editor pode estourar o budget de estilo de componente | Bundle de estilo separado, carregado só na rota |
 | E9 | Tamanho | Import dinâmico. Medir no `build:prod`; o valor de "450 a 650 KB" da versão 0.1 não tinha medição |
@@ -194,6 +195,7 @@ O frontend envia Markdown, e o backend gera o HTML. Clientes de e-mail não exec
 | Célula mesclada | Sim | Tabela sem mesclagem; marcadores `@cols` e `@rows` removidos |
 | Gráfico | Desenhado | Bloco de código com os dados |
 | UML | Bloco de código | Bloco de código |
+| Imagem do usuário | Prévia local | Link seguro "Ver imagem 1" (seção 5.6) |
 
 > **Recomendação (D3):** entregar primeiro com editor e destaque de código. Cor, mesclagem, gráfico e UML aumentam o tamanho e a superfície de ataque, e o suporte não os recebe como foram feitos. Os planos cobrem os 5 plugins, como pedido, até o PO decidir.
 
@@ -204,6 +206,52 @@ O frontend envia Markdown, e o backend gera o HTML. Clientes de e-mail não exec
 - A contagem regressiva é anunciada no início e no fim, não a cada segundo.
 - Contraste mínimo de 4,5:1 para texto e de 3:1 para foco e bordas, nos 4 temas e no alto contraste.
 - Respeitar `prefers-reduced-motion`.
+
+### 5.6 Imagens do usuário
+
+A pessoa pode colar, arrastar ou escolher imagens, por exemplo a captura de tela de um erro.
+
+**Padrão: permitido.** Para bloquear, basta mudar `enabled` para `false`. Bloco novo em `frontend/src/app/core/config/ui-behavior.json`:
+
+```json
+"contactForm": {
+  "images": {
+    "enabled": true,
+    "maxCount": 3,
+    "maxTotalBytes": 900000,
+    "maxDimensionPx": 1600
+  }
+}
+```
+
+| Chave | Efeito |
+|---|---|
+| `enabled` | `true` (padrão) permite imagens. `false` bloqueia: remove o botão e recusa colar e arrastar, com mensagem. O restante do editor não muda |
+| `maxCount` | Máximo de imagens por mensagem |
+| `maxTotalBytes` | Soma das imagens já reduzidas. A API recusa corpo acima de 1 MB; não aumentar sem mudar esse limite |
+| `maxDimensionPx` | Maior lado após a redução no navegador |
+
+- Os **tipos aceitos não são configuráveis**: PNG, JPEG e WebP, fixos no código, para que uma edição do JSON não libere um formato perigoso.
+- O JSON entra no bundle durante o build. **Mudar o valor exige novo build e deploy.** A variável `KCM_CONTACT_IMAGES_ENABLED` permite trocar no pipeline sem editar o arquivo.
+- **O JSON do frontend controla a tela, não a segurança**: um atacante chama a API direto. Por isso a API tem a própria chave, `ContactSupport__Images__Enabled`, **também ligada por padrão**. No dia a dia, só o JSON do frontend precisa ser mexido.
+
+| JSON do frontend | API | Resultado |
+|:---:|:---:|---|
+| Ligado | Ligada | **Padrão:** imagem permitida |
+| Desligado | Qualquer | Botão some; colar e arrastar são recusados |
+| Ligado | Desligada | Botão some, porque a API informa `imagesEnabled: false`; envio forçado recebe 400 |
+
+A chave da API também serve para desligar imagens em emergência, sem novo build do frontend.
+
+**Caminho da imagem**
+
+1. O navegador confere tipo e tamanho, reduz e **recria** a imagem. Isso remove localização e demais metadados da foto.
+2. O editor mostra uma prévia local. No texto fica só a referência `![descrição](kcm-image:1)`.
+3. A imagem segue junto com a mensagem, no mesmo POST. Não há endpoint de upload separado, que serviria de hospedagem gratuita e deixaria arquivos órfãos.
+4. A API valida e recria a imagem de novo e a guarda em armazenamento privado, com nome aleatório.
+5. O e-mail leva um link assinado e com validade para cada imagem.
+
+**Por que link, e não imagem dentro do e-mail:** o contrato de envio do SmartCoreHub não tem campo de anexo, e imagem em base64 no HTML é bloqueada por vários clientes de e-mail. Se o SmartCoreHub passar a aceitar anexo, o passo 5 pode mudar (**D15**).
 
 ---
 
@@ -289,6 +337,40 @@ Alternativas externas (reCAPTCHA, hCaptcha e Turnstile) foram descartadas porque
 - Solução: guarda em memória com lock por chave. É correta para **1 réplica**, que é o que os scripts de deploy fixam. Com mais réplicas, exige Redis com operação atômica (**D9**).
 - Reiniciar a API zera a janela e os desafios usados. Risco aceito: a janela é de 60 s e o desafio expira em 5 min.
 
+### 7.4 Código malicioso
+
+Regra geral: o navegador ajuda a pessoa, e **a API decide**. Nada validado só no frontend é considerado seguro.
+
+**No texto**
+
+| Ataque | Barreira |
+|---|---|
+| `<script>`, `<iframe>`, `on*`, `style` | HTML bruto desativado no Markdown e lista de permissão na saída |
+| Link `javascript:` ou `data:` | Só `https` e `mailto` |
+| Atributo injetado por sintaxe Markdown | Extensão de atributos não é ativada |
+| Imagem remota para rastrear o suporte | Só `kcm-image:<n>` é aceito, e apenas se a imagem `n` veio no envio |
+| Código colado no editor | Sanitização na colagem, com DOMPurify corrigido (**D13**) |
+| Texto feito para travar o processamento | Limite de tamanho e expressões com tempo máximo |
+
+Código escrito como **texto** continua permitido: um relato de erro pode trazer um trecho com `<script>`. Ele aparece como texto e nunca é executado.
+
+**Na imagem**
+
+| Ataque | Barreira |
+|---|---|
+| Arquivo com extensão falsa | Tipo definido pelo conteúdo; extensão e `Content-Type` do cliente são ignorados |
+| SVG com script | SVG não é aceito |
+| Código escondido na imagem ou nos metadados | A API recria a imagem a partir dos pixels e descarta o original |
+| Imagem pequena que ocupa muita memória ao abrir | Dimensões lidas do cabeçalho antes de decodificar; máximo de 4096 px por lado e 16 milhões de pixels |
+| Imagem animada ou com várias páginas | Recusada |
+| Nome de arquivo com caminho ou script | Nome do cliente descartado; o novo é aleatório |
+| Abrir a imagem como página | `Content-Type` fixo, `nosniff`, CSP restritiva e download forçado |
+| Adivinhar o endereço de outra imagem | Link assinado com validade e armazenamento sem acesso público |
+
+Qualquer imagem inválida recusa o envio inteiro com 400 e preserva o texto na tela.
+
+**Limite real:** essas barreiras impedem código, não conteúdo impróprio. O formulário é anônimo e pode receber imagem íntima, de terceiros ou ilegal. Isso exige regra de uso e procedimento da equipe (**D16**).
+
 ---
 
 ## 8. Contratos da API (V1)
@@ -311,14 +393,26 @@ Limite `contact-challenge`: 30/60 s por IP. Resposta com `Cache-Control: no-stor
     "issuedAtUtc": "2026-12-26T16:40:00Z",
     "expiresAtUtc": "2026-12-26T16:45:00Z",
     "pepperVersion": 1,
-    "signature": "<hmac>"
+    "signature": "<hmac>",
+    "imagesEnabled": true
   }
 }
 ```
 
+`imagesEnabled` é informativo e fica fora da assinatura do desafio.
+
 ### 8.2 `POST /api/v1/contact`
 
-Limite `contact-submit`: 5/60 s por IP. Corpo de até 64 KB. `Accept-Language` define o idioma das mensagens.
+Limite `contact-submit`: 5/60 s por IP. `Accept-Language` define o idioma das mensagens.
+
+Corpo em `multipart/form-data`, com até 1 MB no total:
+
+| Parte | Conteúdo |
+|---|---|
+| `payload` | JSON abaixo, com até 64 KB |
+| `images` | Zero a 3 arquivos. A ordem define `kcm-image:1`, `kcm-image:2` e `kcm-image:3` |
+
+Cada imagem enviada precisa aparecer no texto, e cada referência precisa ter a sua imagem.
 
 ```json
 {
@@ -366,10 +460,19 @@ Limite `contact-submit`: 5/60 s por IP. Corpo de até 64 KB. `Accept-Language` d
 | 400 | `CONTACT_CHALLENGE_EXPIRED` | Passou de 5 min | Renovar em segundo plano |
 | 400 | `CONTACT_CHALLENGE_TOO_FAST` | Menos de 3 s | Esperar e permitir reenvio |
 | 400 | `CONTACT_CHALLENGE_ALREADY_USED` | Desafio repetido | Renovar |
-| 413 | Sem garantia de envelope | Corpo acima de 64 KB | "Mensagem muito grande" |
+| 400 | `CONTACT_IMAGES_DISABLED` | Imagem enviada com o recurso desligado na API | Esconder o botão e pedir a remoção |
+| 400 | `CONTACT_IMAGE_INVALID` | Tipo, conteúdo, dimensão ou referência inválida | Indicar a imagem e preservar o texto |
+| 400 | `CONTACT_IMAGE_LIMIT` | Quantidade ou soma acima do limite | Mostrar o limite |
+| 413 | Sem garantia de envelope | Corpo acima de 1 MB | "Mensagem muito grande" |
 | 429 | `CONTACT_DUPLICATE_BLOCKED` | 4º envio igual em 60 s | Contagem regressiva |
 | 429 | Sem garantia de envelope | Limite por IP | Usar `Retry-After`; sem ele, 60 s |
 | 503 | `CONTACT_DISPATCH_FAILED` | E-mail indisponível, não configurado ou teto global | Preservar texto e oferecer o e-mail de suporte |
+
+### 8.4 `GET /api/v1/contact/images/{token}`
+
+Usado pelo link do e-mail. O token assinado contém o identificador da imagem e a validade. Token inválido, vencido ou de imagem apagada responde **sempre 404**, sem revelar o motivo. Limite próprio de 30/60 s por IP. Resposta com `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` e `Content-Disposition: attachment`.
+
+Quem tiver o link abre a imagem até o vencimento; por isso o e-mail avisa para não encaminhá-lo.
 
 O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` exposto no CORS, o navegador não deixa o código lê-lo; por isso o valor também vai no corpo.
 
@@ -382,12 +485,15 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | Assunto e descrição | Atender o pedido | SmartCoreHub e caixa de suporte | Nunca |
 | Nome ou login | Contexto, se a pessoa quiser | Idem | Nunca |
 | E-mail de retorno | Responder | Idem | Nunca |
+| Imagens | Mostrar o problema | Armazenamento privado do KCM, até o prazo de D16 | Nunca |
 | IP | Limitar abuso | Memória, só como HMAC, por minutos | Nunca em claro |
 
-- **"Não persistido" vale só para o banco do KCM.** O SmartCoreHub grava o pedido em outbox, e o e-mail fica na caixa de suporte. Falta definir a retenção nos dois (**D11**).
+- **Imagens são guardadas pelo KCM**, fora do banco, e apagadas no fim do prazo. A recriação remove localização e metadados.
+- O aviso junto ao botão diz: "Não envie imagens íntimas, documentos ou fotos de outras pessoas."
+- **"Não persistido" vale só para o texto e só para o banco do KCM.** O SmartCoreHub grava o pedido em outbox, e o e-mail fica na caixa de suporte. Falta definir a retenção nos dois (**D11**).
 - O texto livre pode revelar vida sexual, que é dado sensível (LGPD, art. 11). Daí o aviso no formulário e a coleta mínima.
 - A Política de Privacidade hoje cita o contato por e-mail e o formulário de sugestões. Precisa citar este canal, nos 3 idiomas, antes da publicação.
-- **`R-GOV-ACCOUNT-DELETION`:** não há tabela, chave local nem cache ligado à conta; portanto, não há passo novo na exclusão. As mensagens já enviadas não são apagadas com a conta, e a política deve dizer isso e indicar como pedir a remoção.
+- **`R-GOV-ACCOUNT-DELETION`:** não há tabela, chave local nem cache ligado à conta, e as imagens não guardam o usuário; portanto, não há passo novo na exclusão. As mensagens e imagens já enviadas não são apagadas com a conta, e a política deve dizer isso e indicar como pedir a remoção.
 - Protótipo, exemplos e testes usam só dados fictícios.
 
 ---
@@ -405,6 +511,11 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | `ContactSupport__MaxDuplicateSubmissionsPerWindow` | 3 | |
 | `ContactSupport__DispatchTimeoutSeconds` | 15 | Orçamento total |
 | `ContactSupport__GlobalHourlyLimit` | A definir (**D14**) | |
+| `ContactSupport__Images__Enabled` | `true` | Desligar só em emergência ou para bloquear também na API. O armazenamento precisa estar pronto antes da publicação |
+| `ContactSupport__Images__MaxCount` | 3 | Vale o menor limite entre frontend e API |
+| `ContactSupport__Images__MaxTotalBytes` | 900000 | |
+| `ContactSupport__Images__RetentionDays` | 30 (**D16**) | Validade do link e prazo de exclusão |
+| `KCM_CONTACT_IMAGES_ENABLED` | Sem valor | Build do frontend; sobrescreve `contactForm.images.enabled` |
 | `ForwardedHeaders__KnownNetworks__0` | Por ambiente | Sem ela, todos os visitantes parecem ter o mesmo IP e **dividem os mesmos limites** |
 
 ---
@@ -425,13 +536,18 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | CA-10 | Desafio adulterado, expirado, precoce ou repetido é recusado |
 | CA-11 | Quem escreve por mais de 5 min envia sem erro |
 | CA-12 | 503 preserva o texto e **não** mostra o aviso global de manutenção |
-| CA-13 | A API responde em até 20 s mesmo com o SmartCoreHub lento |
-| CA-14 | `<script>`, `on*`, `javascript:`, `data:`, `<img>` e atributos por sintaxe Markdown não chegam ao e-mail |
+| CA-13 | A API responde em até 20 s sem imagem, ou 30 s com imagem, mesmo com serviços externos lentos |
+| CA-14 | `<script>`, `on*`, `javascript:`, `data:`, imagem externa e atributos por sintaxe Markdown não chegam ao e-mail |
 | CA-15 | Usar a página e todos os plugins **não gera requisição a terceiros**, conferido na aba de rede |
 | CA-16 | Assunto, descrição, nome, e-mail e IP não aparecem em log |
 | CA-17 | Fluxo completo só por teclado e com leitor de tela, nos 4 temas e no alto contraste |
 | CA-18 | O bundle inicial não cresce por causa do editor |
 | CA-19 | Nenhum teste automatizado envia e-mail real |
+| CA-20 | Sem mexer na configuração, a imagem é permitida. Com `contactForm.images.enabled: false`, não há botão, e colar ou arrastar imagem é recusado com mensagem; o texto segue normal |
+| CA-21 | Com a chave da API desligada, imagem enviada direto à API recebe 400, seja qual for o JSON do frontend |
+| CA-22 | SVG, GIF, HTML renomeado para `.png`, imagem animada e imagem com dimensões abusivas são recusados |
+| CA-23 | Uma imagem válida com localização e código nos metadados é guardada **sem** eles |
+| CA-24 | Link adulterado ou vencido responde 404, e a imagem é apagada no fim do prazo |
 
 ---
 
@@ -455,6 +571,8 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | **D12** | Autorizar um envio de homologação para confirmar escape e tamanho? | Sim | BE-3 |
 | **D13** | DOMPurify vulnerável no editor | Só adotar com versão corrigida e testada; senão, `textarea` com Markdown | FE-2 |
 | **D14** | Honeypot silencioso e teto global por hora | Sim aos dois; teto inicial de 60/h | BE-2 |
+| **D15** | Como a imagem chega ao suporte | Link seguro no e-mail, com armazenamento pelo SmartCoreHub. Confirmar se o serviço está contratado e configurado | BE-IMG |
+| **D16** | Prazo das imagens e regra para conteúdo íntimo ou ilegal | 30 dias; proibir nos Termos e definir quem apaga e a quem comunicar | Publicação |
 
 ---
 
@@ -465,6 +583,7 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 - o editor é uma imitação, e a prova de trabalho e o bloqueio são simulados no navegador;
 - textos como `AccountEmailDispatchService`, "HTTP 429", "L1/L2 Cache", "SHA-256" e o medidor da janela são de demonstração e **não vão para o produto**;
 - os ícones em emoji serão trocados pelo `app-icon`;
+- não mostra o botão nem a prévia de imagem;
 - faltam os temas `sober`, `light` e `dark-mono`, o alto contraste e os estados de erro por campo, 503 e sem conexão.
 
 ---
@@ -482,3 +601,5 @@ O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` 
 | "Configurar `UseForwardedHeaders`" | Já existe; falta a variável no deploy |
 | Corpo de erro próprio | Envelope `ServiceResponse<T>` |
 | "Nunca persistido" | Não persistido no banco do KCM |
+
+**Versão 0.3:** imagens do usuário passaram de proibidas a **permitidas por padrão**, com bloqueio opcional no JSON do frontend, chave própria na API e barreiras contra código malicioso (seções 5.6, 7.4 e 8.4; decisões D15 e D16).

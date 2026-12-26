@@ -1,8 +1,8 @@
 # Checklist de Implementação e Progresso: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status geral:** ⬜ implementação não iniciada (0 de 55 tarefas). Documentos revisados contra o código em 26/12/2026.
+**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status geral:** ⬜ implementação não iniciada (0 de 63 tarefas). Documentos revisados contra o código em 26/12/2026.
 **Próximo passo:** o PO responde às [decisões pendentes](#4-decisões-pendentes).
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Protótipo](./prototipo-contato.html)
 
@@ -20,6 +20,8 @@ flowchart LR
   O0 --> FE1["FE-1 Categoria e i18n"] --> FE3["FE-3 Prova de trabalho"] --> FE4["FE-4 Página"] --> FE5["FE-5 Testes"]
   O0 --> FE2["FE-2 Editor"] --> FE4
   BE3 --> FE4
+  BE3 --> BEI["BE-IMG Imagens"] --> CFG
+  FE2 --> FEI["FE-IMG Imagens"] --> FE4
   BE3 --> CFG["CFG Ambiente"]
   BE4 --> FIM["Fechamento"]
   CFG --> FIM
@@ -36,15 +38,17 @@ flowchart LR
 | BE-1 Contratos, opções e localização | 0 | 7 | 0 | ⬜ |
 | BE-2 Proteção e sanitização | BE-1, D9, D14 | 4 | 0 | ⬜ |
 | BE-3 Envio, handlers e controller | BE-2, FC-40, D7, D8, D10 | 6 | 0 | ⬜ |
+| BE-IMG Imagens no backend | BE-3, D15 | 4 | 0 | ⬜ |
 | BE-4 Testes do backend | BE-3 | 5 | 0 | ⬜ |
-| CFG Ambiente e documentação | BE-3, D1 | 4 | 0 | ⬜ |
+| CFG Ambiente e documentação | BE-3, BE-IMG, D1, D16 | 5 | 0 | ⬜ |
 | FE-1 Categoria e i18n | 0 | 4 | 0 | ⬜ |
 | FE-2 Editor | FC-41, D3, D13 | 5 | 0 | ⬜ |
+| FE-IMG Imagens no editor | FE-2 | 3 | 0 | ⬜ |
 | FE-3 Prova de trabalho | FE-1 | 4 | 0 | ⬜ |
-| FE-4 Página, serviço e rotas | FE-2, FE-3, contrato de BE-3, D2 | 7 | 0 | ⬜ |
+| FE-4 Página, serviço e rotas | FE-2, FE-3, contrato de BE-3 e BE-IMG, D2 | 7 | 0 | ⬜ |
 | FE-5 Testes do frontend | FE-4 | 3 | 0 | ⬜ |
 | FIM Fechamento | BE-4, CFG, FE-5 | 3 | 0 | ⬜ |
-| **Total** | | **55** | **0** | **⬜** |
+| **Total** | | **63** | **0** | **⬜** |
 
 ---
 
@@ -54,7 +58,7 @@ flowchart LR
 
 | ID | Tarefa | Referência | Status | Data |
 |---|---|---|:---:|:---:|
-| FC-39 | Obter do PO as decisões D1 a D14 | Lev. §12 | ⬜ | — |
+| FC-39 | Obter do PO as decisões D1 a D16 | Lev. §12 | ⬜ | — |
 | FC-40 | Confirmar com o SmartCoreHub: escape, tamanho máximo, idempotência e retenção; envio de homologação só com D12 | BE §3.0 | ⬜ | — |
 | FC-41 | Spike do editor: build, DOMPurify, rede, CSP, acessibilidade e tamanho | FE §2.0 | ⬜ | — |
 
@@ -90,24 +94,34 @@ flowchart LR
 | FC-44 | Expor `Retry-After` no CORS e verificar o 429 do limitador | BE §3.3 | ⬜ | — |
 | FC-15 | Template `kcm_ContactSupportMessage` e README dos templates | BE §3.3 | ⬜ | — |
 
+### BE-IMG: Imagens no backend
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-56 | Opções, validação e recriação da imagem (`IContactImageProcessor`) | BE §3.4 | ⬜ | — |
+| FC-57 | Armazenamento privado, link assinado e `GET /contact/images/{token}` | BE §3.4 | ⬜ | — |
+| FC-58 | POST em multipart, referências `kcm-image:n` e limpeza quando o envio falha | BE §3.4 | ⬜ | — |
+| FC-59 | Testes de imagem maliciosa, chave desligada, link e exclusão | BE §3.5 | ⬜ | — |
+
 ### BE-4: Testes do backend
 
 | ID | Tarefa | Referência | Status | Data |
 |---|---|---|:---:|:---:|
-| FC-16 | Testes do guarda, inclusive 10 requisições simultâneas | BE §3.4 | ⬜ | — |
-| FC-17 | Testes de desafio, origem e conteúdo, e Markdown | BE §3.4 | ⬜ | — |
-| FC-18 | Testes de validador, handler, envio e controller | BE §3.4 | ⬜ | — |
-| FC-45 | Testes de integração: limites, CORS, tamanho, logs e dependências | BE §3.4 | ⬜ | — |
-| FC-19 | Build e testes em Release aprovados | BE §3.4 | ⬜ | — |
+| FC-16 | Testes do guarda, inclusive 10 requisições simultâneas | BE §3.5 | ⬜ | — |
+| FC-17 | Testes de desafio, origem e conteúdo, e Markdown | BE §3.5 | ⬜ | — |
+| FC-18 | Testes de validador, handler, envio e controller | BE §3.5 | ⬜ | — |
+| FC-45 | Testes de integração: limites, CORS, tamanho, logs e dependências | BE §3.5 | ⬜ | — |
+| FC-19 | Build e testes em Release aprovados | BE §3.5 | ⬜ | — |
 
 ### CFG: Ambiente e documentação
 
 | ID | Tarefa | Referência | Status | Data |
 |---|---|---|:---:|:---:|
-| FC-10 | Repassar `ForwardedHeaders__KnownNetworks__0` nos scripts de deploy e conferir o IP em homologação | BE §3.5 | ⬜ | — |
-| FC-46 | Variáveis de contato em compose, exemplo de ambiente, scripts e guias | BE §3.5 | ⬜ | — |
-| FC-47 | Cadastrar o template no SmartCoreHub por ambiente | BE §3.5 | ⬜ | — |
-| FC-48 | Atualizar `docs/README.md` e `docs/ARCHITECTURE.md` | BE §3.5 | ⬜ | — |
+| FC-10 | Repassar `ForwardedHeaders__KnownNetworks__0` nos scripts de deploy e conferir o IP em homologação | BE §3.6 | ⬜ | — |
+| FC-46 | Variáveis de contato em compose, exemplo de ambiente, scripts e guias | BE §3.6 | ⬜ | — |
+| FC-47 | Cadastrar o template no SmartCoreHub por ambiente | BE §3.6 | ⬜ | — |
+| FC-60 | Armazenamento de imagens com exclusão automática no prazo de D16 | BE §3.6 | ⬜ | — |
+| FC-48 | Atualizar `docs/README.md` e `docs/ARCHITECTURE.md` | BE §3.6 | ⬜ | — |
 
 ### FE-1: Categoria e i18n
 
@@ -124,9 +138,17 @@ flowchart LR
 |---|---|---|:---:|:---:|
 | FC-24 | Dependências, `overrides`, CommonJS e bundle de estilo | FE §2.2 | ⬜ | — |
 | FC-25 | `RichTextEditorComponent` (4+1) com carregamento dinâmico e `textarea` de reserva | FE §2.2 | ⬜ | — |
-| FC-26 | Telemetria desligada, UML sem renderizador, gráfico sem URL e imagem bloqueada | FE §2.2 | ⬜ | — |
+| FC-26 | Telemetria desligada, UML sem renderizador, gráfico sem URL e imagem externa removida | FE §2.2 | ⬜ | — |
 | FC-27 | Estilo nos 4 temas e no alto contraste | FE §2.2 | ⬜ | — |
 | FC-28 | Tipos, factory e testes do editor | FE §2.2 | ⬜ | — |
+
+### FE-IMG: Imagens no editor
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-61 | Bloco `contactForm.images` (permitido por padrão) no `ui-behavior.json`, com schema, tipos, README, script e specs | FE §2.2 | ⬜ | — |
+| FC-62 | Botão, colar, arrastar, redução e recriação da imagem | FE §2.2 | ⬜ | — |
+| FC-63 | Testes com imagem ligada, desligada e recusada | FE §2.5 | ⬜ | — |
 
 ### FE-3: Prova de trabalho
 
@@ -161,7 +183,7 @@ flowchart LR
 
 | ID | Tarefa | Referência | Status | Data |
 |---|---|---|:---:|:---:|
-| FC-53 | QA integrado com e-mail capturado: CA-01 a CA-19 e rede sem terceiros | Lev. §11 | ⬜ | — |
+| FC-53 | QA integrado com e-mail capturado: CA-01 a CA-24 e rede sem terceiros | Lev. §11 | ⬜ | — |
 | FC-54 | Avaliação de UX nos 4 temas, desktop e celular (exige aprovação do PO) | Lev. §5.5 | ⬜ | — |
 | FC-55 | Auditoria do `revisor` e commit manual do usuário | CLAUDE.md | ⬜ | — |
 
@@ -187,6 +209,8 @@ Contexto e recomendação de cada uma no [Levantamento, seção 12](./LEVANTAMEN
 | **D12** | Envio de homologação | BE-3 | Pendente |
 | **D13** | DOMPurify vulnerável no editor | FE-2 | Pendente |
 | **D14** | Honeypot silencioso e teto global | BE-2 | Pendente |
+| **D15** | Como a imagem chega ao suporte | BE-IMG | Pendente |
+| **D16** | Prazo das imagens e regra para conteúdo íntimo ou ilegal | Publicação | Pendente |
 
 ---
 
@@ -196,3 +220,4 @@ Contexto e recomendação de cada uma no [Levantamento, seção 12](./LEVANTAMEN
 |---|---|---|
 | 26/12/2026 | 0.1 | Levantamento, planos e protótipo iniciais |
 | 26/12/2026 | 0.2 | Revisão contra o código e os pacotes publicados; novas tarefas FC-39 a FC-55 e decisões D7 a D14 |
+| 26/12/2026 | 0.3 | Imagens do usuário permitidas por padrão, a pedido do PO, com bloqueio opcional pelo JSON do frontend; tarefas FC-56 a FC-63 e decisões D15 e D16 |

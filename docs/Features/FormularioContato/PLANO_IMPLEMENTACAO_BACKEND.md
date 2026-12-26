@@ -1,7 +1,7 @@
 # Plano de Implementação Backend: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Versão:** 0.3 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
 **Status:** planejado. **Nada implementado.**
 **Escopo:** API .NET 10, domínio, testes NUnit, template de e-mail e configuração.
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
@@ -29,12 +29,13 @@ sequenceDiagram
   H->>G: Consumir desafio (atômico)
   H->>H: Normalizar e sanitizar o Markdown
   H->>G: Reservar vaga (atômico)
+  Note over H: Com imagem: validar, recriar e guardar após a reserva
   alt 3 vagas ocupadas
     G-->>W: 429 + Retry-After
   else vaga livre
     H->>E: Enviar (até 15 s)
     E-->>H: Aceito, recusado ou incerto
-    H->>G: Liberar a vaga só se recusado
+    H->>G: Se recusado, liberar a vaga e apagar as imagens
     H-->>W: 202 ou 503
   end
 ```
@@ -157,7 +158,7 @@ Nos dois casos:
 **`ContactController`** (`API/Controllers/V1/ContactController.cs`)
 - Herda `BaseApiController`; `[AllowAnonymous]`, `[Route("api/v1/contact")]`, `[Produces]`.
 - `GET challenge`: `contact-challenge` e `no-store`.
-- `POST`: `contact-submit` e `[RequestSizeLimit(65_536)]`. IP por `GetApplicationIp()`; usuário por `UserClaimsHelper.TryGetUserId(User)`.
+- `POST`: `contact-submit`, `multipart/form-data` e tamanho máximo da seção 3.4. IP por `GetApplicationIp()`; usuário por `UserClaimsHelper.TryGetUserId(User)`.
 - 429 de repetição grava `Retry-After` e `data.retryAfterSeconds`.
 
 **CORS.** Expor `Retry-After`. Testar o 429 do limitador com `Origin`: ele pode sair antes do middleware de CORS e chegar ao navegador como erro de rede. **[A confirmar]**
@@ -170,7 +171,43 @@ Nos dois casos:
 
 **Pronto quando:** CA-05, CA-12 (lado da API), CA-13 e CA-16 têm testes.
 
-### 3.4 BE-4: testes
+### 3.4 BE-IMG: imagens
+
+Requisitos nas seções 5.6, 7.4 e 8.4 do Levantamento. Faz parte da primeira entrega: imagens são **permitidas por padrão** (`ContactSupport__Images__Enabled` em `true`), e a chave existe para bloquear quando necessário.
+
+**Antes de começar:** resposta de D15 e confirmação de que o armazenamento do SmartCoreHub (`IBlobStorageClient`: envio, leitura, existência e exclusão) está disponível, é privado e permite exclusão automática por idade. O contrato não tem listagem; por isso a exclusão deve ser regra do próprio armazenamento. **[A confirmar]**
+
+| Peça | Responsabilidade |
+|---|---|
+| `ContactImageOptions` | Chave, quantidade, soma, prazo. Limites de dimensão e tipos fixos no código |
+| `IContactImageProcessor` | Valida e recria a imagem |
+| `IContactImageStore` | Guarda, lê e apaga, sobre `IBlobStorageClient` |
+| `IContactImageLinkSigner` | Cria e valida o token, com `IIdentifierHasher` e finalidade `contact-image` |
+| `GetContactImageQuery` | Atende o link do e-mail |
+
+**Processamento, nesta ordem**
+1. Recurso ligado, quantidade e soma. Falhou: 400 sem abrir arquivo.
+2. Tipo pelos primeiros bytes: PNG, JPEG ou WebP.
+3. Dimensões pelo cabeçalho, **antes** de decodificar: até 4096 px por lado e 16 milhões de pixels.
+4. Um único quadro.
+5. Decodificar, aplicar a orientação e gravar uma imagem nova, sem metadados. O arquivo original nunca é guardado nem registrado em log.
+6. Guardar com nome aleatório de 128 bits, sem relação com usuário ou mensagem.
+
+- Limitar processamentos simultâneos, porque decodificar consome memória.
+- Processar só depois da reserva, para que o custo fique atrás de todas as proteções. Falha na imagem libera a vaga.
+- Tempo máximo de 10 s para imagens, além dos 15 s do envio.
+- Se o e-mail for recusado, apagar as imagens. Se o resultado for incerto, manter: o e-mail pode ter saído.
+- Imagens não entram no hash de conteúdo. Trocar um pixel não pode burlar a regra dos 3 envios.
+
+**Biblioteca:** nenhuma no projeto hoje. Avaliar SkiaSharp e ImageSharp quanto a licença, CVE e funcionamento no contêiner Linux. Uma falha no decodificador é o maior risco restante; manter atualizado.
+
+**Markdown:** o renderizador troca `![texto](kcm-image:n)` pelo link assinado, com o texto codificado. Qualquer outro endereço de imagem é removido. `img` continua fora da lista de permissão.
+
+**Tamanho do corpo:** `POST` passa a `multipart/form-data` com `[RequestSizeLimit(1_048_576)]`, e `payload` é limitado a 64 KB. O limite global de 1 MB já existente continua valendo.
+
+**Pronto quando:** CA-21 a CA-24 têm testes.
+
+### 3.5 BE-4: testes
 
 | Classe | Casos principais |
 |---|---|
@@ -178,6 +215,9 @@ Nos dois casos:
 | `ContactChallengeServiceTests` | Válido; cada campo adulterado; expirado; menos de 3 s; número errado; versão de pepper desconhecida |
 | `ContactFingerprintServiceTests` | IPv4 mapeado, IPv6 no mesmo /64, IP ausente; caixa, espaços, Unicode e caractere invisível |
 | `ContactMarkdownRendererTests` | XSS por HTML, link, imagem, `data:` e atributo Markdown; cor, mesclagem, gráfico e UML; entrada de 10 mil caracteres hostil em tempo limitado |
+| `ContactImageProcessorTests` | Tipo falso, SVG, GIF, animada, dimensões abusivas, arquivo truncado; imagem com metadados e código no fim do arquivo sai limpa |
+| Armazenamento e link | Token adulterado, vencido e de outra imagem; cabeçalhos da resposta; exclusão quando o e-mail é recusado |
+| Chave desligada | Imagem recusada na API; envio só com texto funciona |
 | `SubmitContactCommandValidatorTests` | Limites de cada campo; categoria ausente, numérica e desconhecida; quebra de linha no assunto |
 | `SubmitContactCommandHandlerTests` | Ordem das etapas; honeypot não envia; recusa libera e incerto mantém a vaga |
 | Testes do serviço de e-mail | Template, destinatário, cultura e variáveis; orçamento de tempo; e-mails de conta sem mudança |
@@ -194,7 +234,7 @@ dotnet build KinkConsentManager.sln -c Release
 dotnet test KinkConsentManager.sln -c Release
 ```
 
-### 3.5 CFG: ambiente e documentação
+### 3.6 CFG: ambiente e documentação
 
 | Item | Onde |
 |---|---|
@@ -202,6 +242,7 @@ dotnet test KinkConsentManager.sln -c Release
 | Repassar as mesmas variáveis e `ForwardedHeaders__KnownNetworks__0` | `ci-cd/azure-container-apps/deploy-containerapp.ps1` e o equivalente `.sh` |
 | Guias | `ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md` e `ci-cd/GUIA_MIGRACAO_FLYIO_RAILWAY_AZURE_DEVOPS.md` |
 | Template cadastrado | SmartCoreHub, em cada ambiente |
+| Armazenamento privado com exclusão automática em `RetentionDays` | SmartCoreHub ou conta de armazenamento, em cada ambiente |
 | Feature documentada | `docs/README.md` e `docs/ARCHITECTURE.md` |
 
 A produção do frontend aponta para um App Service, enquanto os scripts descrevem Container Apps. Confirmar qual ambiente recebe as variáveis.
@@ -216,5 +257,7 @@ A produção do frontend aponta para um App Service, enquanto os scripts descrev
 | Escala para mais de uma réplica | Cada réplica conta sozinha | Documentar no deploy; migrar o guarda para Redis antes de escalar |
 | Escape do SmartCoreHub desconhecido | HTML exibido como código ou injeção | D12 antes de BE-3 |
 | Timeout após aceite | E-mail duplicado se a pessoa reenviar | Vaga mantida; idempotência, se o SmartCoreHub oferecer |
+| Falha no decodificador de imagem | Execução de código ou queda da API | Limites antes de decodificar, biblioteca atualizada e chave para desligar |
+| Imagem íntima ou ilegal enviada por anônimo | Obrigação legal e exposição da equipe | D16 antes da publicação |
 
-**Reversão:** sem migration nem dado persistido. Remover o link do rodapé e as rotas desliga a feature; destinatário vazio interrompe o envio.
+**Reversão:** sem migration. Imagens: desligar a chave da API; as já guardadas expiram no prazo. Remover o link do rodapé e as rotas desliga a feature; destinatário vazio interrompe o envio.
