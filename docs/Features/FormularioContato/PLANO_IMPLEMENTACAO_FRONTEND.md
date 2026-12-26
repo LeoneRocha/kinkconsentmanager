@@ -1,110 +1,212 @@
 # Plano de Implementação Frontend: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.1 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status:** Planejado. **Nada implementado.**
-**Escopo:** SPA Angular 22 (`frontend/src/app/`), i18n (`pt-BR`, `en-US`, `es-ES`), componentes isolados 4+1 (`OnPush`), `@toast-ui/editor` + 5 plugins e testes Jest.
-**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo Visual](./prototipo-contato.html)
+**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status:** planejado. **Nada implementado.**
+**Escopo:** SPA Angular 22, i18n nos 3 idiomas, SEO, editor rico e testes Jest.
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
 
-> Seguir rigorosamente `CLAUDE.md`: símbolos e código em inglês; textos visíveis, `aria-label` e `title` 100% em i18n nos 3 idiomas (`pt-BR`, `en-US`, `es-ES`); componentes no padrão **4+1** com `ChangeDetectionStrategy.OnPush` e sem template inline; testes Jest com `fixture.componentRef.setInput(...)`.
-
----
-
-## 0. Objetivo e Limites
-
-**Objetivo:** entregar a página `/contact` (alias `/contato`) composta por três componentes isolados reutilizáveis — seletor de categorias (`ContactCategorySelectComponent`), editor rico (`ToastUiEditorComponent` com os 5 plugins) e desafio anti-bot zero-tracking (`PowChallengeComponent`) — respeitando os 4 temas do KCM, acessibilidade WCAG AA e a política zero-tracking.
-
-**Limites:**
-- Nenhum script externo de captcha ou analytics (zero Google reCAPTCHA, zero Turnstile, zero envio de diagramas ao `plantuml.com`).
-- Sem upload de arquivos binários ou colagem de imagem base64 gigante no editor.
-- O carregamento do editor ocorre somente na rota lazy-loaded `/contact`, sem aumentar o bundle inicial.
+> Campos, contratos, códigos de erro e critérios de aceite estão no Levantamento (seções 5, 8 e 11) e não são repetidos aqui. Caminhos relativos a `frontend/src/app/`, salvo indicação.
 
 ---
 
-## 1. Estado Atual (Fatos Conferidos no Código)
+## 1. Arquitetura
 
-| Item | Fato | Caminho |
+```mermaid
+flowchart TD
+  P["ContactPageComponent (smart)"] --> F["ContactChallengeFacade"]
+  P --> A["ContactApiService"]
+  F --> A
+  F --> W["Web Worker da prova de trabalho"]
+  P --> C["ContactCategorySelect (dumb)"]
+  P --> E["RichTextEditor (dumb)"]
+  P --> S["ChallengeStatus (dumb)"]
+```
+
+**Correção da versão 0.1:** o `PowChallengeComponent` chamava `ContactApiService`. Componentes de `shared/` não podem injetar serviços de feature (diretriz 4.3). A busca e a solução do desafio ficam na facade da feature; o componente só mostra o estado.
+
+| Peça | Local | Injeta serviço? |
+|---|---|:---:|
+| `ContactCategorySelectComponent` | `shared/components/contact-category-select/` | Não |
+| `RichTextEditorComponent` (encapsula o Toast UI) | `shared/components/rich-text-editor/` | Só a factory do editor |
+| `ChallengeStatusComponent` | `features/contact/components/challenge-status/` | Não |
+| `ContactPageComponent` | `features/contact/pages/contact-page/` | Sim |
+| `ContactApiService`, `ContactChallengeFacade` | `features/contact/services/` | Sim |
+| Worker e factory | `core/workers/` | Não se aplica |
+
+O nome `RichTextEditor` descreve a função, e não a biblioteca, para permitir a troca por `textarea` (**D13**).
+
+Todo componente segue o 4+1: `.ts`, `.html`, `.scss`, `.spec.ts` e `index.ts`, com `OnPush` e sem template inline.
+
+---
+
+## 2. Ondas
+
+### 2.0 FE-0: spike do editor
+
+Feito em cópia descartável, sem entrar no diff. Responde antes de FE-2:
+
+1. O `build:prod` aceita os pacotes com TypeScript 6? Quais precisam de `allowedCommonJsDependencies` e de tipos próprios?
+2. O editor funciona com DOMPurify corrigido via `overrides`? O `npm audit` fica limpo?
+3. Com `usageStatistics: false`, a aba de rede fica sem requisições externas em todos os plugins?
+4. É possível impedir que o gráfico busque URL?
+5. O editor tem nome acessível, e dá para sair dele com o teclado?
+6. Funciona sob a CSP do `nginx.conf`, que não permite `eval`? Os arquivos CommonJS contêm `new Function('return this')`, com alternativa em caso de erro.
+7. Quanto pesa cada chunk?
+
+**Saída:** resultado registrado no checklist e decisão D3/D13. Se 2 ou 3 falhar, segue o `textarea`.
+
+### 2.1 FE-1: categoria e i18n
+
+**`ContactCategorySelectComponent`**
+
+| Membro | Tipo | Padrão |
 |---|---|---|
-| Stack | Angular 22 (`@angular/core ^22.3.4`), `@angular/material ^22.3.5`, `@ngx-translate/core ^18.2.0`, FontAwesome 7, TypeScript `~6.0.2`, Jest `^30.5.2` | `frontend/package.json` |
-| Rotas | `APP_ROUTE_SEGMENTS`, `APP_ROUTE_COMMANDS`, `APP_ROUTE_TITLES` + aliases em PT (`privacidade`, `termos`) | `frontend/src/app/core/routes/`; `frontend/src/app/app.routes.ts` |
-| Rodapé | `SHELL_FOOTER_COLUMNS` com coluna `support` (`about`, `help`, `feedback`) | `frontend/src/app/layouts/app-footer/` |
-| i18n | Arquivos em `assets/i18n/{brand-campaigns,common,loading-mascot,pages,questions}/` e script `npm.cmd run check:i18n` | `frontend/src/assets/i18n/`; `frontend/scripts/check-i18n-keys.mjs` |
-| Temas | 4 presets (`sober`, `light`, `dark-mono`, `dark-red`) + alto contraste via tokens `--kcm-*` | `frontend/src/styles.scss`; `frontend/src/app/core/themes/theme-preset.model.ts` |
-| Suporte existente | `features/support/pages/support-feedback-page` (embed Tally protegido por senha + flag `environment.supportFeedback.enabled`) | `frontend/src/app/features/support/` |
-| CSP | `script-src 'self'` no `nginx.conf` | `frontend/nginx.conf` |
+| `selectedCategory` | `input<ContactSupportCategory \| null>` | `null` |
+| `layout` | `input<'grid' \| 'select'>` | `'grid'` |
+| `excludedCategories` | `input<readonly ContactSupportCategory[]>` | `[]` |
+| `disabled` | `input<boolean>` | `false` |
+| `errorId` | `input<string \| null>` | `null` |
+| `categoryChange` | `output<ContactSupportCategory>` | |
+
+- Enum e catálogo em `contact-support-category.enum.ts` e `contact-support-category.catalog.ts`, com chave de texto, descrição e ícone do `app-icon`.
+- Teclado: um único `tabindex="0"`; setas circulam; `Home` e `End` vão às pontas.
+- Avaliar antes o `radiogroup` de `scale-selector`, para seguir o mesmo comportamento.
+
+**i18n**
+- Criar `src/assets/i18n/pages/contact/{pt-BR,en-US,es-ES}.json`.
+- **Registrar o prefixo em `core/services/composite-translate.loader.ts`.** Sem isso, as chaves aparecem cruas na tela.
+- Conferir `core/testing/i18n-bundles.fixtures.ts` e `scripts/check-i18n-keys.mjs`.
+- Grupos de chaves: página, campos e ajudas, categorias, editor, verificação, erros por código, sucesso, bloqueio com `{{seconds}}`, sem conexão e descarte.
+- Rodapé em `common/`; título e descrição de busca em `pages/seo/`; link em `pages/info/help/`.
+
+### 2.2 FE-2: editor
+
+**`RichTextEditorComponent`**
+
+| Membro | Tipo | Observação |
+|---|---|---|
+| `value` | `input<string>` | Markdown; não reescrever quando for igual ao conteúdo atual, para não mover o cursor |
+| `locale` | `input<string>` | `pt-BR`, `en-US` ou `es-ES` |
+| `dark` | `input<boolean>` | Vem de `ThemeService.isDark` na página |
+| `maxLength` | `input<number>` | 10.000 |
+| `disabled`, `labelId`, `describedById`, `invalid` | `input` | Acessibilidade |
+| `valueChange` | `output<string>` | |
+| `ready`, `loadFailed` | `output<void>` | Falha ativa o `textarea` |
+
+**Criação**
+- `afterNextRender`, com `import()` do núcleo e dos plugins por um `InjectionToken` (`RICH_TEXT_EDITOR_LOADER`), no padrão de `PDF_MAKER_LOADER`. Facilita o teste.
+- Opções obrigatórias: `usageStatistics: false`, `hooks.addImageBlobHook` recusando, barra sem botão de imagem e links com `rel="noopener noreferrer"`.
+- `destroy()` no `DestroyRef`. Se o componente for destruído durante o carregamento, não criar a instância.
+- Troca de idioma ou tema recria a instância preservando o Markdown, se o spike mostrar que não há troca ao vivo.
+
+**Plugins**
+
+| Plugin | Configuração |
+|---|---|
+| Código | Versão sem `-all`; registrar JSON, JavaScript, HTML e shell |
+| Cor | Paleta com contraste válido nos temas claro e escuro |
+| Célula mesclada | Padrão |
+| Gráfico | Só se o spike garantir que não há busca por URL |
+| UML | Renderizador **não** registrado; botão insere bloco de código |
+
+**Estilo**
+- CSS do editor em bundle separado do `angular.json` (`inject: false`), carregado com o componente. Dentro do `.scss`, poderia estourar o limite de 24 kB.
+- Ajustes com `--kcm-surface-card`, `--kcm-surface-elevated`, `--kcm-border-color`, `--kcm-text-primary` e `--kcm-accent-primary`.
+- `.toastui-editor-dark` em `dark-mono` e `dark-red`. Verificar o alto contraste à parte.
+
+**Dependências**
+- Versões do Levantamento, seção 5.2, conferidas de novo na instalação e registradas no conjunto homologado de `docs/SonarAndUpdate/Frontend/UpdatePackages/`.
+
+### 2.3 FE-3: prova de trabalho
+
+- `core/workers/pow-solver.worker.ts`, já coberto pelo `tsconfig.worker.json`.
+- `core/workers/pow-solver-worker.factory.ts` com `InjectionToken`, igual a `BACKGROUND_TASK_WORKER_FACTORY`. Incluir o mock no `moduleNameMapper` do `jest.config.js`, porque o Jest não executa `import.meta.url`.
+- Função pura `solvePow(salt, challenge, maxNumber, signal)` testável fora do worker. Sem worker, roda em lotes, devolvendo o controle à tela.
+- `crypto.subtle` só existe em HTTPS ou localhost, e chamá-lo milhares de vezes tem custo. Medir em celular simples; se passar de 3 s, reduzir `maxNumber`.
+
+**`ContactChallengeFacade`** (provida na rota)
+
+| Estado | Entra quando | Sai para |
+|---|---|---|
+| `idle` | Página aberta | `loading`, na primeira interação |
+| `loading` | Buscando desafio | `solving` ou `error` |
+| `solving` | Worker ativo | `verified` ou `error` |
+| `verified` | Número encontrado | `loading`, 60 s antes de expirar ou após o uso |
+| `error` | Rede, 429 ou worker | `loading`, por ação da pessoa |
+
+- `getSolutionForSubmit()` espera o que faltar para 3 s de idade, medidos com `performance.now()` desde o recebimento.
+- Cada solução é usada uma vez. Após **qualquer** resposta do POST, pedir outro desafio.
+- Cancelar worker e temporizadores ao sair. Pausar a renovação com a aba oculta e retomar na volta.
+
+### 2.4 FE-4: página, serviço e rotas
+
+**`ContactApiService`**
+- `getChallenge()` e `submit(payload)`, com `API_BASE_URL`, `ApiServiceResponse<T>` e `Accept-Language`, no padrão de `account-api.service.ts`.
+- Converte o erro em tipo próprio: `validation`, `challenge`, `duplicate`, `rateLimited`, `tooLarge`, `unavailable` ou `offline`.
+- Tempo de espera: `data.retryAfterSeconds`; depois `Retry-After`, com `parseRetryAfterMs`; por fim, 60 s.
+
+**Interceptor global.** `resilience.interceptor.ts` mostraria "manutenção" para o app inteiro quando só o e-mail falhar. Criar um `HttpContextToken` que marca a requisição como tratada localmente. Com ele, 429 e 503 não acionam o aviso global; status 0 e sucesso continuam registrados. Atualizar o spec e garantir que as outras chamadas não mudem.
+
+**`ContactPageComponent`**
+- Reactive Forms, como nos formulários de `features/dashboard/components/auth-*`.
+- Estado com signals: `status` (`editing`, `submitting`, `success`, `blocked`, `failed`) e `secondsLeft`.
+- Um envio por vez.
+- Erros aparecem ao sair do campo ou ao enviar.
+- "Usar meu login" só para autenticados, preenchendo por ação da pessoa.
+- Contagem calculada pelo horário final, para continuar correta com a aba em segundo plano.
+- Guard `canDeactivate` se houver texto não enviado.
+- Aviso de privacidade fixo, com link para `/privacy`.
+- Uma coluna no celular; em telas largas, nome e e-mail lado a lado. Botão de envio visível com o teclado virtual aberto.
+
+**Rotas e navegação**
+
+| Arquivo | Alteração |
+|---|---|
+| `core/routes/app-routes.config.ts` | `contact` em `SEGMENTS`, `URLS`, `COMMANDS` e `TITLES` |
+| `app.routes.ts` | `/contact` e `/contato`, lazy, antes do curinga |
+| `core/seo/public-seo-routes.json` | Entrada `/contact`, indexável |
+| `core/seo/seo-routes.config.ts` | Alias `/contato` com canonical em `/contact` |
+| `layouts/shell-footer.config.ts` | Item `contact` após `help`, com `testId` |
+| `features/info/pages/help-page/` | Link para o contato |
+| `src/assets/i18n/pages/info/privacy/` | Citar o canal (texto do `redator`, com `legal:docs:check`) |
+
+**Specs afetados:** rotas, SEO (gerador, configuração e paridade), rodapé, ajuda, privacidade e interceptor.
+
+### 2.5 FE-5: testes e validação
+
+| Spec | Casos principais |
+|---|---|
+| Categoria | 10 opções, clique, setas, `Home`/`End`, exclusão, desabilitado, nenhuma marcada |
+| Editor | **`usageStatistics: false`**, plugin UML sem renderizador, imagem recusada, falha aciona `textarea`, destruição durante o carregamento |
+| `solvePow` | Encontra, não encontra e cancela |
+| Facade | Renovação, espera de 3 s, uso único, limpeza ao sair |
+| API | Cada código da seção 8.3 do Levantamento, inclusive 429 sem corpo |
+| Interceptor | Requisição marcada não aciona aviso; as demais, sim |
+| Página | Jornadas J1 a J8, clique duplo, foco no erro e no sucesso, idioma sem perda de texto |
+
+Usar `HttpTestingController`, temporizadores falsos e `fixture.componentRef.setInput(...)`. O editor real não roda no `jsdom`; o que só ele mostra fica para o `qa` no navegador: rede sem terceiros, teclado, temas e leitor de tela.
+
+```powershell
+# em frontend/
+npx.cmd tsc -p tsconfig.app.json --noEmit
+npx.cmd tsc -p tsconfig.spec.json --noEmit
+npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"
+npm.cmd run check:i18n
+npm.cmd run legal:docs:check
+npm.cmd run test:ci
+npm.cmd run build:prod
+```
 
 ---
 
-## 2. Plano de Implementação por Onda
+## 3. Riscos
 
-### 2.1 Onda FE-1 — Enum + Componente Isolado `ContactCategorySelectComponent`
-1. **Enum e catálogo (`shared/components/contact-category-select/contact-support-category.enum.ts`)**:
-   - `ContactSupportCategory` com os 10 valores (`Suggestion`, `Complaint`, `Help`, `UsageQuestion`, `TechnicalBug`, `AccountAccess`, `PrivacyLgpd`, `SecurityAbuse`, `PartnershipPress`, `Other`).
-   - `CONTACT_CATEGORY_ITEMS`: lista somente leitura associando cada enum a `labelKey`, `descriptionKey` e ícone FontAwesome.
-2. **Componente 4+1 (`shared/components/contact-category-select/`)**:
-   - `contact-category-select.component.ts` (`standalone: true`, `ChangeDetectionStrategy.OnPush`), `.html`, `.scss`, `.spec.ts` e `index.ts`.
-   - Signals: `selectedCategory = input<ContactSupportCategory | null>(null)`, `disabled = input<boolean>(false)`, `layout = input<'grid' | 'select'>('grid')`, `excludedCategories = input<readonly ContactSupportCategory[]>([])`, `categoryChange = output<ContactSupportCategory>()`.
-   - Acessibilidade: `role="radiogroup"`, `role="radio"`, `aria-checked`, navegação por teclado (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), `aria-label` via i18n.
-3. **i18n (`pt-BR`, `en-US`, `es-ES`)**:
-   - Adicionar chaves em `assets/i18n/pages/` (ou arquivo dedicado carregado pelo loader do KCM) para título, subtítulo, 10 categorias + descrições, labels de campos, placeholders, desafio anti-bot, sucesso, erro genérico e bloqueio `429` com interpolação `{{seconds}}`.
+| Risco | Mitigação |
+|---|---|
+| Biblioteca com pouca manutenção e dependência vulnerável | Spike antes, componente trocável e `textarea` pronto |
+| Produção no Static Web Apps sem CSP | Teste de `usageStatistics` e conferência de rede; CSP em demanda própria |
+| `connect-src` do Nginx não inclui o endereço de API usado em produção | Se o Nginx for usado com API em outra origem, testar o envio ali |
+| Autocompletar preenche o honeypot e a mensagem some em silêncio | `autocomplete="off"`, campo fora da tela e teste com gerenciador de senhas |
 
-### 2.2 Onda FE-2 — Componente Isolado `ToastUiEditorComponent` + 5 Plugins
-1. **Dependências (`frontend/package.json`)**:
-   ```json
-   "@toast-ui/editor": "^3.2.2",
-   "@toast-ui/editor-plugin-chart": "^3.0.2",
-   "@toast-ui/editor-plugin-code-syntax-highlight": "^3.1.0",
-   "@toast-ui/editor-plugin-color-syntax": "^3.1.0",
-   "@toast-ui/editor-plugin-table-merged-cell": "^3.1.0",
-   "@toast-ui/editor-plugin-uml": "^3.0.1"
-   ```
-   - Adicionar CommonJS deps em `allowedCommonJsDependencies` no `angular.json` e criar `frontend/src/types/toast-ui-editor.d.ts` se algum `.d.ts` antigo conflitar com TypeScript `~6.0.2`.
-2. **Componente 4+1 (`shared/components/toast-ui-editor/`)**:
-   - Encapsula `@toast-ui/editor` diretamente via `viewChild<ElementRef<HTMLDivElement>>('editorHost')` (sem wrapper React).
-   - Usa `afterNextRender` + lazy `await Promise.all([import('@toast-ui/editor'), ...])` para não inflar o bundle inicial.
-   - Emite `markdownChange = output<string>()` com debounce leve, expõe contador de caracteres (limite 10.000) e limpa instância via `DestroyRef.onDestroy(() => editor?.destroy())`.
-3. **Privacidade e Segurança no Editor**:
-   - **Plugin `uml`**: desabilitar envio para `www.plantuml.com` (`rendererURL` local/desabilitado) preservando zero-tracking e aderência à CSP.
-   - **Imagens**: bloquear colagem/upload base64 via `hooks: { addImageBlobHook: () => false }`.
-   - **Temas**: `effect()` observando o preset ativo do KCM (`dark-red` / `dark-mono` aplicam classe `.toastui-editor-dark` + overrides de tokens `--kcm-*`; `light` / `sober` usam tema claro).
-   - **Jest**: fornecer mock leve de `@toast-ui/editor` para `jsdom`.
-
-### 2.3 Onda FE-3 — Componente Isolado `PowChallengeComponent` Zero-Tracking
-1. **Web Worker / Utilitário (`shared/components/pow-challenge/pow-solver.util.ts`)**:
-   - Resolve `SHA-256(salt + number) == challenge` usando `crypto.subtle.digest` em Web Worker (fallback assíncrono em lotes se Worker indisponível), com cancelamento limpo ao destruir o componente.
-2. **Componente 4+1 (`shared/components/pow-challenge/`)**:
-   - Estados: `idle`, `loading`, `solving`, `verified`, `expired`, `error`.
-   - Solicita desafio via `ContactApiService.getChallenge()`, resolve em ~150–400ms e emite `solved = output<ContactChallengeSolutionDto | null>()`.
-   - Permite revalidar automaticamente quando o desafio expira (5 min) ou após erro de envio.
-
-### 2.4 Onda FE-4 — Página `/contact`, API Service, Rotas e Footer
-1. **`features/contact/services/contact-api.service.ts`**:
-   - `getChallenge(): Observable<ContactChallengeResponseDto>`
-   - `submitContact(payload: ContactSubmissionRequestDto): Observable<ContactSubmissionResultDto>`
-   - Extrai header `Retry-After` em respostas `429` para alimentar o contador regressivo da UI.
-2. **`features/contact/pages/contact-page/` (4+1 + `contact-page.routes.ts`)**:
-   - Compõe `ContactCategorySelectComponent`, campos Assunto, Nome / Perfil / Login (opcional; sugere login atual se autenticado, editável/apagável), E-mail para retorno (opcional), `ToastUiEditorComponent`, campo honeypot oculto (`website`), `PowChallengeComponent` e botão de envio (verde `--kcm-btn-enabled-bg`).
-   - Exibe banner de sucesso (`202`), alerta de bloqueio anti-flood (`429`) com countdown de segundos restantes e alerta de indisponibilidade (`503`) preservando o texto digitado.
-3. **Rotas e Navegação**:
-   - Registrar `APP_ROUTE_SEGMENTS.contact = 'contact'` e `APP_ROUTE_COMMANDS.contact` em `core/routes/`.
-   - Adicionar `/contact` e alias `/contato` com `loadChildren` em `app.routes.ts`.
-   - Incluir item `contact` na coluna `support` de `SHELL_FOOTER_COLUMNS` (`layouts/app-footer/`) e link contextual na página `/help`.
-
----
-
-## 3. Testes e Comandos de Verificação Frontend
-
-- **Jest (padrão AAA, `fixture.componentRef.setInput(...)`, sem requisições reais)**:
-  - `contact-category-select.component.spec.ts`: renderização das 10 categorias, seleção por mouse e teclado, exclusão via `excludedCategories`, estado `disabled`.
-  - `toast-ui-editor.component.spec.ts`: inicialização com mock, emissão de `markdownChange`, limite de caracteres, limpeza no destroy.
-  - `pow-challenge.component.spec.ts`: resolução de desafio mockado, estado verificado, expiração e retry.
-  - `contact-page.component.spec.ts`: validação de formulário, fluxo de sucesso `202`, tratamento de `429` com countdown e `503` preservando conteúdo.
-- **Comandos oficiais (`CLAUDE.md`)**:
-  ```powershell
-  npx.cmd tsc -p tsconfig.app.json --noEmit
-  npx.cmd tsc -p tsconfig.spec.json --noEmit
-  npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"
-  npm.cmd run check:i18n
-  npm.cmd run test:ci
-  npm.cmd run build:prod
-  ```
+**Reversão:** remover rotas, item do rodapé e entrada de SEO. Nada fica salvo no navegador.

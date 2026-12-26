@@ -1,450 +1,484 @@
-# Formulário de Contato — Levantamento Funcional e Técnico
+# Formulário de Contato: Levantamento Funcional e Técnico
 
-> **Feature:** Página pública de Contato com envio de e-mail via `AccountEmailDispatchService`, editor rico `@toast-ui/editor` + 5 plugins, componente isolado de categorias com i18n (`pt-BR`, `en-US`, `es-ES`) e proteção anti-bot / anti-flood (> 3 envios em 1 minuto por conteúdo + origem).
-> **Status:** Levantamento e Especificação (com protótipo visual em `prototipo-contato.html`)
-> **Data:** 26/12/2026
-> **Pasta da Feature:** `docs/Features/FormularioContato/`
+**Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
+**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status:** especificação revisada contra o código ativo. **Nada implementado.** Aguarda as [decisões do PO](#12-decisões-do-po).
+**Documentos:** [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo](./prototipo-contato.html)
 
----
+Este documento define **o que** a feature faz, as regras e os contratos. Os planos definem **como** implementar. Em divergência de contrato, vale a seção 8 deste documento.
 
-## 1. Visão Geral e Objetivos
-
-O **Kink Consent Manager (KCM)** precisa de uma página dedicada de **Contato** acessível tanto para visitantes anônimos quanto para usuários autenticados, permitindo enviar mensagens estruturadas para a equipe de suporte/operação por e-mail sem depender de serviços externos de formulários ou scripts de rastreamento de terceiros.
-
-### 1.1 Objetivos Principais
-- Disponibilizar um formulário nativo, acessível e responsivo em `/contact` (com alias em português `/contato`), integrado ao tema visual do KCM (`light`, `dark`, `sober`) e aos 3 idiomas suportados (`pt-BR`, `en-US`, `es-ES`).
-- Isolar a seleção de **Categoria de Suporte** em um componente reutilizável no padrão 4+1 do Angular 22 (`ChangeDetectionStrategy.OnPush`), guiado por um `enum` centralizado com traduções via i18n.
-- Permitir que o usuário escreva descrições detalhadas com formatação rica utilizando `@toast-ui/editor` e os 5 plugins solicitados, garantindo compatibilidade com Angular 22, privacidade estrita (zero-tracking) e sanitização rigorosa no backend.
-- Reutilizar a infraestrutura de despacho de e-mails existente em `KinkConsentManager.Core` (`AccountEmailDispatchService` → `INotificationDispatchClient` do SmartCoreHub com retry Polly).
-- Proteger o endpoint contra bots, spam e ataques de disparo recorrente por meio de:
-  1. **Desafio anti-bot (Captcha Proof-of-Work zero-tracking)** assinado pelo próprio backend + honeypot + tempo mínimo de preenchimento;
-  2. **Detecção de duplicidade por conteúdo + origem** com **bloqueio automático ao ultrapassar 3 envios em 1 minuto** (janela móvel de 60 segundos);
-  3. **Rate limiting global por origem** para mitigar flood com conteúdos variados.
-
-### 1.2 Relação com `features/support/pages/support-feedback-page`
-Na análise do código ativo foi identificado que já existe `frontend/src/app/features/support/pages/support-feedback-page` (rota `APP_ROUTE_SEGMENTS.supportFeedback`), que hoje funciona como um embed Tally protegido por senha (`SupportFeedbackGateComponent` + `SupportTallyEmbedComponent`) controlado pela flag `environment.supportFeedback.enabled`.
-- A nova página de **Contato** (`/contact` e `/contato`) **não substitui** automaticamente o feedback fechado por senha: ela é um canal público, 100% nativo, zero-tracking e integrado ao `AccountEmailDispatchService`.
-- Caso o time decida futuramente unificar ambos os canais, o componente isolado de categoria e o formulário podem ser reaproveitados diretamente.
+**Como ler as afirmações:** sem marca, o fato foi conferido no código ou no pacote publicado. **[A confirmar]** indica inferência que precisa de teste antes de virar premissa.
 
 ---
 
-## 2. Estado Atual do Código (Análise Real do Repositório)
+## 1. Visão geral
 
-Caminhos relativos à raiz `C:\git\kinkconsentmanager`:
+Página pública de **Contato**, para visitantes e usuários autenticados, que envia uma mensagem estruturada por e-mail à equipe de suporte, sem formulário externo e sem rastreamento de terceiros.
 
-| Área | Situação atual | Onde |
+### 1.1 Objetivos
+
+1. Formulário nativo em `/contact` (alias `/contato`), nos 4 temas do KCM (`sober`, `light`, `dark-mono`, `dark-red`), no alto contraste e em `pt-BR`, `en-US` e `es-ES`.
+2. Categoria de suporte em componente isolado e reutilizável, guiado por enum e i18n.
+3. Descrição com texto rico (`@toast-ui/editor` e os 5 plugins solicitados), com telemetria desligada e sanitização no backend.
+4. Envio pela infraestrutura existente (`AccountEmailDispatchService`, sobre o `INotificationDispatchClient` do SmartCoreHub).
+5. Proteção contra bots e envio repetido: **no máximo 3 envios do mesmo conteúdo, pela mesma origem, em 60 segundos**. O 4º é bloqueado.
+
+### 1.2 Fora do escopo
+
+- Tickets, CRM, histórico ou painel de mensagens.
+- Anexos e imagens, inclusive coladas.
+- Cópia automática ao remetente, que permitiria usar o formulário para enviar e-mail a terceiros.
+- Rascunho salvo no navegador: o texto pode conter dado íntimo.
+- Substituir o `support-feedback-page` (ver 1.3).
+
+### 1.3 Relação com a página de sugestões existente
+
+`features/support/pages/support-feedback-page` (`/support/feedback`) é um embed do Tally protegido por senha, controlado por `environment.supportFeedback.enabled`. O Contato é um canal separado, público e nativo. Os dois ficam na coluna `support` do rodapé; os textos devem deixar clara a diferença (decisão **D4**).
+
+---
+
+## 2. Estado atual do código
+
+| Área | Situação | Onde |
 |---|---|---|
-| Frontend | SPA **Angular 22** (`@angular/core ^22.3.4`, `@angular/material ^22.3.5`, `typescript ~6.0.2`, `jest ^30.5.2`) | `frontend/package.json` |
-| Rotas | Rotas centralizadas em `APP_ROUTE_SEGMENTS` e `APP_ROUTE_COMMANDS`, com aliases em PT (`privacidade`, `termos`) | `frontend/src/app/app.routes.ts`; `frontend/src/app/core/routes/` |
-| Navegação / Rodapé | Coluna `support` em `SHELL_FOOTER_COLUMNS` com `about`, `help` e `feedback` | `frontend/src/app/layouts/app-footer/` |
-| i18n Frontend | `@ngx-translate/core ^18.2.0` + `SchemaTranslatePipe`, arquivos organizados em `assets/i18n/{brand-campaigns,common,loading-mascot,pages,questions}/` para `pt-BR`, `en-US` e `es-ES` (`npm run check:i18n`) | `frontend/src/assets/i18n/` |
-| Tema Visual | Tokens CSS `--kcm-*` em `styles.scss` (`light`, `dark`, `sober`), fonte `Nunito`, accent `#dc2626`, CTA verde `#16a34a`, superfícies escuras `#0b0f16` / `#121826` | `frontend/src/styles.scss` |
-| Backend API | **.NET 10** com controllers versionados em `Controllers/V1/` (`Accounts`, `Auth`, `Checklists`, `Profiles`, `SharedChecklists`) | `backend/APIs/KinkConsentManager.API/` |
-| Envio de E-mail | `AccountEmailDispatchService` (`IAccountEmailDispatchService`) despacha via `INotificationDispatchClient` (SmartCoreHub Notification Dispatch) com retry Polly; nunca loga PII, e-mail ou segredos | `backend/Core/KinkConsentManager.Core/Service/Notifications/AccountEmailDispatchService.cs` |
-| Templates de E-mail | Templates HTML do SmartCoreHub com prefixo `kcm_`, paleta `#0a0a0a` + `#e11d48`, ícones inline em base64 e variáveis comuns `{{AppName}}` e `{{Year}}` | `docs/others/tamplateemail/README.md` |
-| Cache Multi-Tier | `IResilientMultiTierCacheService` (L1 `IMemoryCache` + L2 Redis TCP/TLS) por perfis nomeados, com hash SHA-256 da chave e proteção Zstd + AES-GCM | `backend/Core/KinkConsentManager.Core/Domain/Interfaces/Services/IResilientMultiTierCacheService.cs` |
-| Rate Limiting | `SecurityAndRateLimitingExtensions` + `ApiRateLimitingOptions.cs` com políticas nomeadas (`Auth`: 10 req/60s, `SharedPublic`: 30 req/60s) via SmartCoreHub SDK | `backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs` |
+| Stack do frontend | Angular 22, Material 22, `@ngx-translate/core` 18, TypeScript 6.0, Jest 30 | `frontend/package.json` |
+| Build | `@angular/build:application`; budget inicial de 1,5 MB (aviso) e 3 MB (erro); estilo de componente de 12 kB (aviso) e 24 kB (erro) | `frontend/angular.json` |
+| Rotas | `APP_ROUTE_SEGMENTS`, `APP_ROUTE_URLS`, `APP_ROUTE_COMMANDS` e `APP_ROUTE_TITLES`. O alias em português é uma segunda entrada que carrega a mesma página, não um redirect | `frontend/src/app/core/routes/app-routes.config.ts`; `frontend/src/app/app.routes.ts` |
+| SEO | Rotas públicas em JSON, com testes de paridade e gerador de sitemap | `frontend/src/app/core/seo/public-seo-routes.json` |
+| Rodapé | `SHELL_FOOTER_COLUMNS`, coluna `support` com `about`, `help` e `feedback` | `frontend/src/app/layouts/shell-footer.config.ts` |
+| i18n | Cada pasta de bundle precisa estar listada no loader; arquivo novo não é carregado sozinho | `frontend/src/app/core/services/composite-translate.loader.ts` |
+| Temas | `ThemeService` expõe `theme`, `activePreset` e `isDark` como signals | `frontend/src/app/core/services/theme.service.ts` |
+| Erros HTTP | O interceptor global transforma **qualquer** 429 em aviso de limite e **qualquer** 503 em aviso de manutenção do app inteiro | `frontend/src/app/core/interceptors/resilience.interceptor.ts` |
+| Web Worker | Já há worker, factory por `InjectionToken` e mapeamento no Jest | `frontend/src/app/core/workers/`; `frontend/jest.config.js` |
+| CSP | Existe no Nginx. A configuração do Azure Static Web Apps **não define CSP** | `frontend/nginx.conf`; `frontend/public/staticwebapp.config.json` |
+| Envio de e-mail | HTTP síncrono dentro da requisição, com Polly. Não registra destinatário nem variáveis em log | `backend/Core/KinkConsentManager.Core/Service/Notifications/AccountEmailDispatchService.cs` |
+| Retentativas | 3 retentativas com atraso linear de 15 s e timeout de 30 s por tentativa: **até cerca de 210 s no pior caso** | `backend/APIs/KinkConsentManager.API/appsettings.json` |
+| Cache | `IResilientMultiTierCacheService` só tem `TryGetAsync`, `SetAsync` e `InvalidateAsync`: **sem operação atômica** e sem TTL por chamada | `backend/Core/KinkConsentManager.Core/Domain/Interfaces/Services/IResilientMultiTierCacheService.cs` |
+| Rate limiting | Políticas `Auth` (10/60 s), `SharedPublic` (30/60 s) e `ExternalAuth`, mais um limite global de 100/60 s | `backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs` |
+| IP do cliente | `ForwardedHeaders` já é aplicado, mas os scripts de deploy do Container Apps não repassam a rede confiável | `ci-cd/azure-container-apps/deploy-containerapp.ps1` |
+| Hash com chave | `IIdentifierHasher` do SDK: HMAC-SHA256 por finalidade e pepper versionado | `backend/Core/KinkConsentManager.Core/Service/API/DI/KcmCryptoExtensions.cs` |
+| Resposta da API | Envelope `ServiceResponse<T>` com mensagem localizada por `MessageKey` | `backend/Core/KinkConsentManager.Core/Service/API/DI/` |
+| Fluxo da API | Controller, `IApplicationDispatcher`, Command ou Query, Handler e FluentValidation | `backend/APIs/KinkConsentManager.API/Controllers/V1/AuthController.cs` |
 
 ---
 
-## 3. Fluxos, Rotas e Pontos de Entrada
+## 3. Rotas, entradas e jornadas
 
 ### 3.1 Rotas
-- Rota canônica: `/contact` (`APP_ROUTE_SEGMENTS.contact = 'contact'`)
-- Alias em português: `/contato` (seguindo exatamente o padrão já usado em `/privacy` + `/privacidade` e `/terms` + `/termos` em `app.routes.ts`).
-- Rota pública (não exige autenticação). Indexável por buscadores (sem `NOINDEX_ROUTE_DATA`).
 
-### 3.2 Pontos de Entrada
-1. **Rodapé (`SHELL_FOOTER_COLUMNS`)**: adicionar item `contact` na coluna `support`, logo após `help`, visível para anônimos e autenticados.
-2. **Página de Ajuda (`/help`)**: adicionar CTA/link direto "Não encontrou o que procurava? Fale conosco" apontando para `/contact`.
-3. **Menu/Header (opcional)**: acessível no menu mobile/secundário de suporte.
+- Canônica: `/contact`. Alias: `/contato`, com canonical apontando para `/contact`, como em `/privacidade`.
+- Pública e indexável. Entra em `public-seo-routes.json` com título e descrição nos 3 idiomas.
+- Lazy (`loadChildren`).
 
-### 3.3 Jornadas de Usuário
-- **Visitante anônimo**: acessa `/contact`, escolhe uma categoria, preenche assunto, opcionalmente informa um apelido/login e um e-mail para retorno, escreve a descrição no editor, resolve o desafio anti-bot zero-tracking e envia.
-- **Usuário autenticado**: acessa `/contact`; o campo **Nome / Perfil / Login (opcional)** pode receber sugestão automática do login/perfil atual (editável ou limpável pelo usuário para manter anonimato se preferir).
-- **Falha no envio**: exibe alerta claro em i18n preservando todos os campos digitados e renovando o desafio anti-bot para nova tentativa.
-- **Bloqueio anti-flood (> 3 envios em 1 minuto)**: exibe alerta amigável informando o tempo restante (`Retry-After`) e desabilita temporariamente o botão de envio até o término da contagem regressiva.
+### 3.2 Pontos de entrada
 
----
+| Local | Item | Visível para |
+|---|---|---|
+| Rodapé, coluna `support` | "Contato", logo após "Ajuda" | Todos |
+| `/help` | "Não encontrou o que procurava? Fale conosco" | Todos |
+| `/privacy`, seção de contato | Avaliar link, mantendo o e-mail já publicado | Todos |
 
-## 4. Categoria de Suporte — Enum com i18n e Componente Isolado
+### 3.3 Jornadas
 
-### 4.1 Enum de Categorias no Frontend
-Deve existir um `enum` tipado em inglês (conforme regra do projeto: símbolos e código em inglês, textos visíveis somente em i18n) acompanhado de um mapa declarativo que associa cada valor à sua chave de tradução, ícone FontAwesome e ordem de exibição. Para adicionar uma nova categoria no futuro, basta incluir o valor no `enum`, o item no catálogo e as 3 chaves em `pt-BR`, `en-US` e `es-ES`.
+**J1. Visitante envia mensagem**
+1. Abre `/contact` e escolhe a categoria.
+2. Preenche o assunto e a descrição. Nome e e-mail são opcionais.
+3. A verificação anti-bot começa em segundo plano na primeira interação.
+4. Envia. O botão mostra progresso e fica bloqueado contra clique duplo.
+5. Vê a confirmação, que recebe o foco. O formulário é limpo e há a opção "Enviar outra mensagem".
 
-```ts
-export enum ContactSupportCategory {
-  Suggestion = 'suggestion',
-  Complaint = 'complaint',
-  Help = 'help',
-  UsageQuestion = 'usage_question',
-  TechnicalBug = 'technical_bug',
-  AccountAccess = 'account_access',
-  PrivacyLgpd = 'privacy_lgpd',
-  SecurityAbuse = 'security_abuse',
-  PartnershipPress = 'partnership_press',
-  Other = 'other',
-}
-```
+**J2. Usuário autenticado.** Igual à J1. O campo de identificação começa **vazio**, com o botão "Usar meu login". Assim a pessoa não se identifica sem perceber (decisão **D2**).
 
-### 4.2 Tabela Completa de Categorias e Traduções (`pt-BR`, `en-US`, `es-ES`)
+**J3. Campo inválido.** O erro aparece junto ao campo, o foco vai ao primeiro inválido e nada é enviado.
 
-| Código (`enum`) | Obrigatória / Nova | `pt-BR` | `en-US` | `es-ES` | Descrição curta (`pt-BR`) |
-|---|---|---|---|---|---|
-| `suggestion` | Solicitada | Sugestão | Suggestion | Sugerencia | Ideias de melhorias, novos recursos ou ajustes na plataforma |
-| `complaint` | Solicitada | Reclamação | Complaint | Queja / Reclamo | Insatisfação com funcionamento, experiência ou atendimento |
-| `help` | Solicitada | Ajuda | Help | Ayuda | Suporte geral para resolver alguma dificuldade no KCM |
-| `usage_question` | Nova (KCM) | Dúvida sobre Uso | Usage Question | Duda sobre el Uso | Perguntas sobre checklists, compartilhamento ou recursos |
-| `technical_bug` | Nova (KCM) | Erro / Bug Técnico | Technical Bug | Error / Bug Técnico | Relato de falhas, travamentos ou comportamento inesperado |
-| `account_access` | Nova (KCM) | Conta e Acesso | Account & Access | Cuenta y Acceso | Login, ativação de conta, recuperação de senha ou 2FA |
-| `privacy_lgpd` | Nova (KCM) | Privacidade / LGPD / Exclusão | Privacy / Data Deletion | Privacidad / Eliminación de Datos | Direitos de titular, criptografia E2EE ou exclusão de dados |
-| `security_abuse` | Nova (KCM) | Segurança / Denúncia de Abuso | Security / Abuse Report | Seguridad / Denuncia de Abuso | Vulnerabilidades de segurança ou uso indevido da plataforma |
-| `partnership_press` | Nova (KCM) | Parceria / Imprensa | Partnership / Press | Alianzas / Prensa | Comunidades, educadores, eventos ou contato de mídia |
-| `other` | Nova (KCM) | Outro | Other | Otro | Assuntos que não se encaixam nas categorias anteriores |
+**J4. Mesmo conteúdo pela 4ª vez em 60 s.** Aviso com contagem regressiva; o envio volta sozinho ao fim. O texto é preservado e continua editável.
 
-### 4.3 Componente Isolado (`ContactCategorySelectComponent`)
-Para garantir isolamento real e reutilização em outras telas (ex.: futuros modais de suporte rápido ou painel), o seletor deve ser criado como componente standalone no **padrão 4+1** do KCM:
-- Pasta: `frontend/src/app/shared/components/contact-category-select/`
-  - `contact-category-select.component.ts` (`ChangeDetectionStrategy.OnPush`, sem template inline)
-  - `contact-category-select.component.html`
-  - `contact-category-select.component.scss`
-  - `contact-category-select.component.spec.ts` (Jest com `fixture.componentRef.setInput(...)`)
-  - `index.ts` (barrel exportando componente, `ContactSupportCategory` e catálogo)
-- **Interface de Entrada/Saída (Signals Angular 22)**:
-  - `selectedCategory = input<ContactSupportCategory | null>(null)`
-  - `disabled = input<boolean>(false)`
-  - `required = input<boolean>(true)`
-  - `layout = input<'grid' | 'select'>('grid')` (grade de cards acessíveis no desktop/mobile ou `<select>` compacto para espaços reduzidos)
-  - `excludedCategories = input<readonly ContactSupportCategory[]>([])`
-  - `categoryChange = output<ContactSupportCategory>()`
-- **Acessibilidade (WCAG AA)**: `role="radiogroup"` com `role="radio"`, `aria-checked`, navegação por setas do teclado (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), foco visível com contraste ≥ 4,5:1 e `aria-label` via i18n.
-- **Paridade de Idiomas**: todas as chaves registradas em `frontend/src/assets/i18n/pages/contact/{pt-BR,en-US,es-ES}.json` (ou conforme estrutura do script `scripts/check-i18n-keys.mjs`), validadas por `npm.cmd run check:i18n`.
+**J5. Serviço de e-mail indisponível (503).** Aviso no formulário, texto preservado, nova verificação automática e, como alternativa, o endereço de `environment.supportEmail`. O app **não** pode mostrar o aviso global de manutenção.
+
+**J6. Sem conexão.** Envio desabilitado com aviso; o texto permanece enquanto a página estiver aberta. Não há fila offline.
+
+**J7. Verificação expirada.** Quem passa mais de 5 minutos escrevendo não percebe: o desafio é renovado em segundo plano.
+
+**J8. Saída com texto digitado.** Confirmação antes de descartar, com o componente de diálogo existente.
 
 ---
 
-## 5. Campos do Formulário e Editor Rico (`@toast-ui/editor` + 5 Plugins)
+## 4. Categoria de suporte
 
-### 5.1 Especificação dos Campos
+### 4.1 Valores
 
-| Campo | Obrigatório | Tipo / Regras | Observações de UX e LGPD |
-|---|---|---|---|
-| **Categoria** | Sim | `ContactSupportCategory` (validado contra enum no backend) | Componente isolado `ContactCategorySelectComponent` |
-| **Assunto** | Sim | `string` (5 a 150 caracteres, `trim`) | Contador de caracteres visível; rejeita string só com espaços |
-| **Nome / Perfil / Login** | Não | `string?` (até 120 caracteres) | Opcional. Se autenticado, pode sugerir o login/perfil atual, permitindo apagar para envio anônimo |
-| **E-mail para Retorno** *(recomendado opcional)* | Não | `email?` (até 254 caracteres, formato válido se preenchido) | Permite que o suporte responda ao usuário se ele desejar retorno; nunca persistido em banco de dados |
-| **Descrição** | Sim | Markdown / HTML rico via `@toast-ui/editor` (20 a 10.000 caracteres em Markdown) | Editor encapsulado em componente isolado; sanitização estrita no backend |
-| **Desafio Anti-Bot** | Sim | Token PoW assinado + solução (`challengeToken`, `nonce`) | Widget zero-tracking self-hosted |
-| **Honeypot (`website`)** | Invisível | Campo oculto (`aria-hidden="true"`, `tabindex="-1"`) | Deve chegar sempre vazio; se preenchido, identifica bot |
+O valor em snake_case é o contrato entre frontend e backend.
 
-### 5.2 Análise Real de Compatibilidade do `@toast-ui/editor` com o KCM (Angular 22 + TS 6.0.2)
-
-O usuário solicitou o uso de `@toast-ui/editor` com os 5 plugins:
-- `@toast-ui/editor` (`^3.2.2`)
-- `@toast-ui/editor-plugin-chart` (`^3.0.2`)
-- `@toast-ui/editor-plugin-code-syntax-highlight` (`^3.1.0`)
-- `@toast-ui/editor-plugin-color-syntax` (`^3.1.0`)
-- `@toast-ui/editor-plugin-table-merged-cell` (`^3.1.0`)
-- `@toast-ui/editor-plugin-uml` (`^3.0.1`)
-
-#### Veredito Técnico de Compatibilidade
-1. **Framework Angular 22 (sem wrapper React/Angular de terceiros)**:
-   - O KCM é **Angular 22**, não React. Portanto **não** se utiliza `@toast-ui/react-editor` nem wrappers antigos abandonados para Angular.
-   - A forma mais segura, estável e compatível é usar diretamente o núcleo framework-agnostic `@toast-ui/editor` encapsulado em um componente isolado Angular 22 (`ToastUiEditorComponent` no padrão 4+1, `OnPush`), montando a instância em um `viewChild<ElementRef<HTMLDivElement>>('editorHost')` com `afterNextRender(...)` e destruindo corretamente no `DestroyRef.onDestroy(() => editor?.destroy())`.
-2. **Lazy Loading e Tamanho de Bundle**:
-   - O `@toast-ui/editor` somado aos 5 plugins (`prosemirror`, `prismjs`, `@toast-ui/chart`, `tui-color-picker`) adiciona ~450–650 KB minificados (antes de gzip).
-   - Como a rota `/contact` já é carregada com `loadChildren` (lazy-loaded) em `app.routes.ts`, o editor **não impacta o bundle inicial** da landing page nem do checklist. Ainda assim, recomenda-se importar o editor dinamicamente (`await import('@toast-ui/editor')`) dentro do componente para manter o chunk principal da rota enxuto.
-3. **Peer Dependencies, CSS e Build (`@angular/build` + TypeScript ~6.0.2)**:
-   - Alguns pacotes v3 do ecossistema Toast UI (`@toast-ui/chart`, `tui-color-picker`, `prismjs`) publicam módulos CommonJS e declarações `.d.ts` escritas para TypeScript 4/5.
-   - **Ações necessárias na implementação**:
-     - Declarar os pacotes CommonJS em `allowedCommonJsDependencies` no `angular.json` para evitar warnings de build.
-     - Importar os CSS necessários apenas no escopo do editor/rota (`@toast-ui/editor/dist/toastui-editor.css`, `@toast-ui/editor/dist/theme/toastui-editor-dark.css`, `tui-color-picker/dist/tui-color-picker.css`, `@toast-ui/editor-plugin-color-syntax/dist/toastui-editor-plugin-color-syntax.css`, `prismjs/themes/prism.css`, `@toast-ui/editor-plugin-code-syntax-highlight/dist/toastui-editor-plugin-code-syntax-highlight.css`, `@toast-ui/chart/dist/toastui-chart.css`, `@toast-ui/editor-plugin-table-merged-cell/dist/toastui-editor-plugin-table-merged-cell.css`).
-     - Criar arquivo de ambient types `frontend/src/types/toast-ui-editor.d.ts` caso algum plugin apresente incompatibilidade de tipagem estrita sob TypeScript `~6.0.2`.
-     - Em testes unitários Jest (`jsdom`), criar mock leve para `@toast-ui/editor` (pois `ProseMirror` depende de APIs de layout/range não implementadas integralmente no `jsdom`).
-4. **ALERTA CRÍTICO DE PRIVACIDADE — Plugin `@toast-ui/editor-plugin-uml`**:
-   - Por padrão, `@toast-ui/editor-plugin-uml` envia o texto do diagrama para o servidor público externo `http://www.plantuml.com/plantuml/png/` para renderizar a imagem.
-   - **Isso viola a política de privacidade estrita (zero-tracking / sem envio de conteúdo do usuário a terceiros) do KCM!**
-   - **Solução obrigatória**: configurar `umlOptions = { rendererURL: '/api/v1/contact/uml-disabled' }` ou usar um servidor PlantUML **100% self-hosted** em container interno se diagramas renderizados forem realmente necessários; caso contrário, manter o plugin registrado apenas com renderização local/texto (sem requisições externas) e bloquear `www.plantuml.com` na CSP (`Content-Security-Policy`).
-5. **Sincronização de Tema Escuro**:
-   - Sincronizar a classe `.toastui-editor-dark` dinamicamente com o tema ativo do KCM (`dark` / `dark-mono`), sobrescrevendo superfícies e bordas com as variáveis `--kcm-surface-card`, `--kcm-surface-elevated`, `--kcm-border-color`, `--kcm-text-primary` e `--kcm-accent-primary`.
-6. **Configuração Recomendada de Toolbar e Segurança de Conteúdo**:
-   - **Desabilitar upload/paste de imagem base64 gigante** (`hooks: { addImageBlobHook: () => false }`) para evitar payloads de vários megabytes no e-mail e abuso de memória.
-   - Toolbar recomendada: `heading`, `bold`, `italic`, `strike` | `hr`, `quote` | `ul`, `ol`, `task` | `table` (com `tableMergedCell`), `link` | `code`, `codeblock` (com `codeSyntaxHighlight`) | `colorSyntax`, `chart`, `uml`.
-   - **Envio preferencial em Markdown (`editor.getMarkdown()`)**: o frontend envia o Markdown puro (limite de 10.000 chars) para a API; o backend converte Markdown → HTML usando `Markdig` com `.DisableHtml()` (bloqueando qualquer HTML bruto digitado) e passa o resultado por uma allowlist estrita de sanitização (`Ganss.Xss.HtmlSanitizer`) antes de compor o e-mail.
-   - Bloquear explicitamente `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, atributos `on*`, URLs `javascript:`/`data:` e imagens remotas (`<img>` de domínios externos, evitando tracking pixels no cliente de e-mail da equipe de suporte).
-
----
-
-## 6. Envio de E-mail via `AccountEmailDispatchService` (`KinkConsentManager.Core`)
-
-### 6.1 Reutilização do Processo Existente
-Atualmente, `AccountEmailDispatchService` (`backend/Core/KinkConsentManager.Core/Service/Notifications/AccountEmailDispatchService.cs`) já encapsula:
-- O cliente `INotificationDispatchClient` (SmartCoreHub Notification Dispatch, com fallback automático para `NullNotificationDispatchClient` quando não configurado localmente);
-- A política de resiliência Polly (`AsyncRetryPolicy` via `IResiliencePolicyConfig`, padrão 3 retries com 5s para cold start do App Service);
-- O método interno `DispatchAsync(templateKey, purpose, email, variables, cultureCode, cancellationToken)`;
-- A disciplina de segurança: **nunca** logar e-mail destinatário, corpo da mensagem, variáveis ou ApiKey.
-
-### 6.2 Extensão Proposta em `KinkConsentManager.Core`
-1. **Nova classe de opções `ContactSupportOptions`** (`Domain/Options/ContactSupportOptions.cs`, seção `ContactSupport` do `appsettings.json` / variáveis de ambiente do Container App):
-   - `RecipientEmail` (`string`, obrigatório via env var `ContactSupport__RecipientEmail` — **nunca** hardcoded no código);
-   - `TemplateKey` (`string`, default: `"kcm_ContactSupportMessage"`);
-   - `MaxSubjectLength` (`int`, default: `150`);
-   - `MaxDescriptionLength` (`int`, default: `10000`);
-   - `MinSubmitElapsedSeconds` (`int`, default: `3`);
-   - `DuplicateWindowSeconds` (`int`, default: `60`);
-   - `MaxDuplicateSubmissionsPerWindow` (`int`, default: `3`);
-   - `ChallengeDifficulty` (`int`, default: `18` bits leading zero — ~150–400ms no navegador);
-   - `ChallengeTtlSeconds` (`int`, default: `300`).
-2. **Novo método em `IAccountEmailDispatchService` e `AccountEmailDispatchService`**:
-   ```csharp
-   Task<AccountEmailDispatchResult> SendContactSupportMessageAsync(
-       ContactEmailPayload payload,
-       string? cultureCode,
-       CancellationToken cancellationToken = default);
-   ```
-   - Valida se `_contactOptions.RecipientEmail` está configurado (se não estiver, registra aviso sem segredos e retorna `AccountEmailDispatchResult(false)`).
-   - Monta o dicionário `variables` e invoca o mesmo `DispatchAsync(_contactOptions.TemplateKey, "contact-support", _contactOptions.RecipientEmail, variables, cultureCode, cancellationToken)`.
-   - Registrado em `AccountNotificationExtensions.AddAccountNotifications(...)` com `services.Configure<ContactSupportOptions>(...)`.
-
-### 6.3 Novo Template de E-mail (`docs/others/tamplateemail/kcm_ContactSupportMessage/`)
-Seguindo exatamente a convenção de `docs/others/tamplateemail/README.md`:
-- **TemplateKey**: `kcm_ContactSupportMessage`
-- **Arquivos iniciais (nos 3 idiomas oficiais do KCM)**:
-  - `kcm_ContactSupportMessage.pt-BR.html`
-  - `kcm_ContactSupportMessage.en-US.html`
-  - `kcm_ContactSupportMessage.es-ES.html`
-- **Identidade visual**: paleta `#0a0a0a` + `#e11d48` / `#9f1239`, texto do corpo `#111111`, ícones em base64 inline.
-- **Variáveis enviadas no despacho**:
-  - `AppName` (`"Kink Consent Manager"`)
-  - `Year` (ano UTC atual)
-  - `CategoryCode` e `CategoryLabel` (traduzido conforme cultura)
-  - `Subject` (HTML-encoded)
-  - `SenderIdentity` (Nome/Perfil/Login informado ou fallback localizado `"Anônimo"` / `"Anonymous"` / `"Anónimo"`, HTML-encoded)
-  - `ReplyEmail` (e-mail de retorno opcional ou `"Não informado"`)
-  - `MessageHtml` (HTML gerado a partir do Markdown e sanitizado com allowlist estrita)
-  - `SubmittedAtUtc` (ISO-8601 UTC)
-  - `OriginFingerprintShort` (primeiros 12 chars do hash HMAC da origem — para correlação de abuso sem expor IP em claro)
-  - `CultureCode` (`pt-BR`, `en-US` ou `es-ES`)
-
-### 6.4 Comportamento em Caso de Falha no Envio
-- Se `SendContactSupportMessageAsync` retornar `Success == false` (SmartCoreHub indisponível após retries Polly ou falha de configuração):
-  - A API retorna **HTTP `503 Service Unavailable`** com código `CONTACT_EMAIL_DISPATCH_FAILED` e mensagem amigável localizada.
-  - A entrada no contador de duplicidade **não** deve penalizar o usuário caso o despacho real nem tenha sido concluído (ou só incrementa o contador após validação bem-sucedida, evitando falso bloqueio em queda temporária; para ataques que tentam forçar 503 em loop, o rate limiter global da camada 3 já barra o IP).
-  - O frontend mantém os campos preenchidos e solicita apenas um novo desafio anti-bot.
-
----
-
-## 7. Proteção contra Ataques, Spam e Envio Recorrente
-
-A proteção é estruturada em **3 camadas independentes de defesa em profundidade**, 100% compatíveis com a política de privacidade zero-tracking do KCM.
-
-### 7.1 Camada 1 — Desafio Anti-Bot Zero-Tracking (Captcha Self-Hosted PoW)
-
-#### Comparação de Alternativas
-| Solução | Zero-Tracking / Sem 3rd-party? | Custo | UX | Aderência ao KCM |
+| Código | `pt-BR` | `en-US` | `es-ES` | Descrição curta (`pt-BR`) |
 |---|---|---|---|---|
-| **PoW SHA-256 Self-Hosted (estilo ALTCHA)** | **Sim (100% próprio, zero cookies, zero scripts externos)** | Gratuito | 1 clique (resolve em ~200ms no navegador via Web Crypto) | **Recomendada** |
-| Cloudflare Turnstile | Não (envia telemetria e script de `challenges.cloudflare.com`) | Gratuito c/ limites | Automático | Baixa (viola zero-tracking) |
-| hCaptcha | Não (script externo + cookies/fingerprinting) | Freemium | Desafios visuais chatos | Baixa |
-| Google reCAPTCHA | Não (coleta intensa de dados Google) | Freemium | Intrusivo | **Incompatível** com política do KCM |
+| `suggestion` | Sugestão | Suggestion | Sugerencia | Ideias de melhorias ou novos recursos |
+| `complaint` | Reclamação | Complaint | Reclamación | Insatisfação com o funcionamento ou o atendimento |
+| `help` | Ajuda | Help | Ayuda | Apoio para resolver uma dificuldade |
+| `usage_question` | Dúvida de uso | Usage question | Duda de uso | Checklists, compartilhamento e outros recursos |
+| `technical_bug` | Erro técnico | Technical issue | Error técnico | Falhas, travamentos ou comportamento inesperado |
+| `account_access` | Conta e acesso | Account and access | Cuenta y acceso | Login, ativação ou recuperação de senha |
+| `privacy_lgpd` | Privacidade e dados | Privacy and data | Privacidad y datos | Direitos do titular ou exclusão de dados |
+| `security_abuse` | Segurança ou abuso | Security or abuse | Seguridad o abuso | Vulnerabilidade ou uso indevido |
+| `partnership_press` | Parceria e imprensa | Partnership and press | Alianzas y prensa | Comunidades, educadores, eventos e mídia |
+| `other` | Outro | Other | Otro | Assunto fora das opções acima |
 
-#### Fluxo Técnico do Desafio Proof-of-Work (Zero-Tracking)
-1. **Emissão (`GET /api/v1/contact/challenge`)**:
-   - Backend gera `salt` aleatório (16 bytes hex), `issuedAtUtc`, `expiresAtUtc` (+5 min), `difficulty` (ex.: `18` bits ou faixa de número secreto estilo ALTCHA, `maxNumber = 200_000`) e `challengeHash = SHA256(salt + secretNumber)`.
-   - Backend assina o payload com `HMAC-SHA256(serverPepper, payload)` gerando `signature`.
-   - Retorna `{ algorithm: 'SHA-256', challenge, salt, maxNumber, issuedAtUtc, expiresAtUtc, signature }`.
-2. **Resolução no Frontend (Web Worker / `crypto.subtle`)**:
-   - Quando o usuário clica em "Verificar que sou humano", o navegador executa o cálculo SHA-256 em segundo plano (Web Worker para não travar a UI) encontrando `number` tal que `SHA256(salt + number) == challenge` (~150–400ms em dispositivos comuns, mas caro para botnets disparando milhares de requisições/segundo).
-3. **Validação no Backend (`POST /api/v1/contact`)**:
-   - Verifica assinatura HMAC-SHA256 (garante que o desafio foi emitido pelo backend e não adulterado).
-   - Verifica expiração (`now <= expiresAtUtc`).
-   - **Tempo mínimo humano**: verifica `now - issuedAtUtc >= MinSubmitElapsedSeconds` (padrão 3s). Submissões instantâneas são rejeitadas (`400 CONTACT_CHALLENGE_TOO_FAST`).
-   - **Honeypot**: se o campo oculto `website` vier preenchido, rejeita (`400 CONTACT_BOT_DETECTED`) sem chamar o serviço de e-mail.
-   - Verifica `SHA256(salt + submittedNumber) == challenge`.
-   - **Uso único (Anti-Replay)**: grava o hash do `challenge` no `IResilientMultiTierCacheService` (perfil `ContactAntiAbuse`, TTL restante do desafio). Se o mesmo desafio já foi consumido, rejeita (`400 CONTACT_CHALLENGE_ALREADY_USED`).
+As três primeiras foram pedidas; as demais são propostas. Os textos finais passam pelo `redator`.
 
-### 7.2 Camada 2 — Detecção de Conteúdo Duplicado + Mesma Origem (> 3 Envios em 1 Minuto)
+### 4.2 Regras
 
-Esta camada implementa exatamente a regra de negócio solicitada: **identificar se o mesmo conteúdo e a mesma origem foram enviados e, se ultrapassar 3 envios em 1 minuto, bloquear o envio**.
+- Nenhuma categoria vem marcada. No backend, o campo ausente é erro; não pode virar `suggestion` por ser o valor 0 do enum.
+- Valor numérico ou desconhecido é rejeitado com 400.
+- `security_abuse` mostra o aviso: "Se houver risco imediato, procure as autoridades locais. Este canal não é de emergência."
+- `privacy_lgpd` mostra o link da Política de Privacidade.
+- Categoria nova exige: enum do frontend, enum do backend, catálogo, 3 idiomas no frontend e 3 resx. Um teste compara as duas listas.
 
-#### 7.2.1 Extração Confiável e Privada da Origem
-1. **IP Real do Cliente (Azure Container Apps / Reverse Proxy)**:
-   - Garantir `UseForwardedHeaders(...)` configurado no `Program.cs` (aceitando `ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto` dos proxies confiáveis do Azure Container Apps) para que `HttpContext.Connection.RemoteIpAddress` reflita o IP real do visitante e não o IP interno do load balancer.
-   - Normalizar IPv4/IPv6 (`MapToIPv4()` quando IPv4-mapped IPv6). Nunca armazenar IP em claro.
-2. **Fingerprint de Origem (`OriginFingerprint`)**:
-   - Combinar sinais de origem normalizados: `ipNormalized`, header `Origin` (ou `Referer` host se ausente) e `UserId` (se autenticado; caso contrário `"anon"`).
-   - Calcular `OriginFingerprint = HMAC-SHA256(KcmPepper, $"{ipNormalized}|{originHost}|{userIdOrAnon}")` em hex minúsculo.
-   - *Observação*: o `User-Agent` pode ser usado como sinal auxiliar de telemetria, mas **não** deve isolar a chave de bloqueio sozinho, para impedir que um atacante burle o limite apenas alternando o `User-Agent` a cada requisição.
+### 4.3 Componente
 
-#### 7.2.2 Normalização e Hash do Conteúdo (`ContentHash`)
-Para impedir bypass trivial com espaços extras ou maiúsculas/minúsculas:
-1. Normalizar cada campo textual (`subject`, `description`):
-   - `Trim()`, converter para minúsculas (`ToLowerInvariant()`), normalizar quebras de linha (`\r\n` → `\n`) e colapsar múltiplos espaços consecutivos em um único espaço (`Regex.Replace(..., @"\s+", " ")`).
-2. Compor payload canônico: `canonicalContent = $"{category}|{normalizedSubject}|{normalizedDescription}"`.
-3. Calcular `ContentHash = SHA256(canonicalContent)` em hex minúsculo.
-
-#### 7.2.3 Algoritmo de Janela Móvel (60 Segundos) — Regra `> 3 Envios em 1 Minuto`
-- **Chave no Cache Multi-Tier** (`IResilientMultiTierCacheService`, novo perfil `ContactAntiAbuse` com L1 `IMemoryCache` + L2 Redis TCP/TLS, TTL = 60s):
-  - `rawKeyPart = $"contact:dedup:{OriginFingerprint}:{ContentHash}"` (o próprio serviço já aplica SHA-256 + proteção Zstd/AES-GCM no L2).
-- **Estrutura armazenada**: `ContactSubmissionWindowEntry { List<long> TimestampsUnixMs }`.
-- **Fluxo a cada tentativa válida**:
-  1. Ler entrada atual do cache para `(OriginFingerprint, ContentHash)`.
-  2. Filtrar apenas timestamps dentro da janela móvel de 60 segundos: `cutoff = nowUnixMs - 60_000`.
-  3. Verificar contagem: **se `validTimestamps.Count >= 3`** (ou seja, esta tentativa seria o **4º envio ou superior** dentro de 1 minuto):
-     - Calcular `retryAfterSeconds = Math.Ceiling((validTimestamps.Min() + 60_000 - nowUnixMs) / 1000.0)` (mínimo `1`, máximo `60`).
-     - **BLOQUEAR o envio** (não invocar `AccountEmailDispatchService`).
-     - Registrar log estruturado de segurança sem PII (`Event=ContactDuplicateFloodBlocked`, `OriginHashShort`, `ContentHashShort`, `CountInWindow`, `RetryAfterSeconds`).
-     - Retornar **HTTP `429 Too Many Requests`** com header `Retry-After: <retryAfterSeconds>` e corpo padronizado (`CONTACT_DUPLICATE_FLOOD_BLOCKED`).
-  4. Se `validTimestamps.Count < 3` (envios 1, 2 ou 3):
-     - Despachar o e-mail via `AccountEmailDispatchService.SendContactSupportMessageAsync(...)`.
-     - Adicionar `nowUnixMs` em `validTimestamps` e gravar no cache com TTL de 60s.
-     - Retornar **HTTP `202 Accepted`** (ou `200 OK`) com `{ accepted: true, remainingInWindow: 3 - validTimestamps.Count }`.
-- **Atenção à concorrência em múltiplas réplicas**: no L2 Redis, para evitar *race condition* de requisições paralelas simultâneas disparadas no mesmo milissegundo por um script atacante, recomenda-se usar operação atômica (`INCR` + `EXPIRE 60` ou Lua script de sliding window quando Redis estiver ativo, com fallback para `ConcurrentDictionary` + lock por chave no L1 em modo single-instance).
-
-### 7.3 Camada 3 — Rate Limiting Global por Origem (Conteúdos Diferentes)
-Se um atacante variar uma letra na mensagem a cada envio para gerar hashes de conteúdo diferentes, a Camada 3 o bloqueia:
-- Adicionar duas políticas em `ApiRateLimitingOptions.cs` (`ApiRateLimitPolicies`):
-  - `ContactSubmit = "contact-submit"`: **5 requisições / 60 segundos por IP** (e opcionalmente janela secundária de 20 req / hora).
-  - `ContactChallenge = "contact-challenge"`: **30 requisições / 60 segundos por IP**.
-- Aplicadas via `[EnableRateLimiting(ApiRateLimitPolicies.ContactSubmit)]` e `[EnableRateLimiting(ApiRateLimitPolicies.ContactChallenge)]` no novo `ContactController`.
+`ContactCategorySelectComponent` em `shared/components/contact-category-select/`, sem serviços injetados. Usa `radiogroup` com uma única parada de Tab, setas para mover e selecionar, `Home` e `End`, e erro associado por `aria-describedby`. Interface no [Plano Frontend, FE-1](./PLANO_IMPLEMENTACAO_FRONTEND.md).
 
 ---
 
-## 8. Contratos de API (V1)
+## 5. Campos e editor
 
-Controller proposto: `backend/APIs/KinkConsentManager.API/Controllers/V1/ContactController.cs` (`[Route("api/v1/contact")]`, `[AllowAnonymous]`).
+### 5.1 Campos
+
+| Campo | Obrigatório | Regra (igual nos dois lados) | Observação |
+|---|:---:|---|---|
+| Categoria | Sim | Um dos 10 códigos | Seção 4 |
+| Assunto | Sim | 5 a 150 caracteres após `trim`; uma linha só | Quebra de linha é rejeitada para evitar injeção de cabeçalho |
+| Nome, perfil ou login | Não | Até 120 caracteres, uma linha só | É texto declarado, **não** prova de identidade; o e-mail ao suporte deve dizer isso |
+| E-mail para retorno | Não | Até 254 caracteres, formato válido | Sem ele não há resposta; a tela informa |
+| Descrição | Sim | 20 a 10.000 caracteres em Markdown; mínimo contado sobre o texto visível | Limite conferido no backend, não só no editor |
+| `website` (honeypot) | Oculto | Sempre vazio | Fora da ordem de Tab e do leitor de tela, com `autocomplete="off"` |
+
+Abaixo da descrição há um aviso fixo: "Não envie senha, respostas íntimas nem links privados." É a mesma orientação que já existe na Política de Privacidade.
+
+### 5.2 Pacotes do editor
+
+Conferido nos pacotes publicados no npm em 26/12/2026.
+
+| Pacote | Versão | Achado |
+|---|---|---|
+| `@toast-ui/editor` | 3.2.3 | Traz `pt-br` e `es-es`. Depende de `dompurify ^2.3.3` |
+| `editor-plugin-chart` | 3.0.2 | Usa `@toast-ui/chart` 4.6.2 (614 kB minificado) e aceita **buscar dados em uma URL** escrita no texto |
+| `editor-plugin-code-syntax-highlight` | 3.1.0 | O arquivo `-all` tem 742 kB; usar a versão sem `-all` e registrar poucas linguagens |
+| `editor-plugin-color-syntax` | 3.1.0 | Grava `<span style="color: ...">` dentro do Markdown |
+| `editor-plugin-table-merged-cell` | 3.1.0 | Usa sintaxe própria (`@cols=`, `@rows=`), fora do Markdown padrão |
+| `editor-plugin-uml` | 3.0.1 | Envia o diagrama codificado ao `plantuml.com` por padrão |
+
+Os plugins, exceto o de gráfico, não são atualizados desde 2022. Não há wrapper para Angular 22; o editor é usado direto, em componente próprio.
+
+### 5.3 Riscos do editor e tratamento obrigatório
+
+| # | Risco | Tratamento |
+|---|---|---|
+| E1 | **Telemetria ligada por padrão.** O editor, o gráfico e o seletor de cor enviam o nome do site ao Google Analytics | Criar o editor com `usageStatistics: false`. A opção é repassada aos plugins. Um teste falha se ela sumir |
+| E2 | **Produção sem CSP** no Static Web Apps: nada bloquearia o envio de E1 ou do UML | Não contar com a CSP como única barreira. Avaliar CSP no Static Web Apps em demanda própria |
+| E3 | **UML externo.** Trocar `rendererURL` por um endereço interno **não resolve**: o texto do diagrama continua na URL e iria para os logs do servidor | Não ativar o renderizador. UML aparece como bloco de código |
+| E4 | **Gráfico com URL:** o navegador faria uma requisição a um site escolhido no texto | Aceitar só dados embutidos no bloco; se não for possível desligar a busca, não ativar o renderizador |
+| E5 | **DOMPurify vulnerável.** O `npm audit` aponta gravidade alta até a 3.4.18, e a linha 2.x usada pelo editor está incluída | Avaliar `overrides` para uma versão corrigida ou `customHTMLSanitizer`. Sem solução testada, o editor não entra (**D13**) |
+| E6 | Imagem colada vira base64 | Bloquear colagem e upload, com mensagem explicando |
+| E7 | A diretriz 4.5 proíbe `innerHTML` com entrada do usuário, e o editor faz isso internamente | Registrar como exceção aprovada, restrita ao componente e condicionada a E5 |
+| E8 | CSS do editor pode estourar o budget de estilo de componente | Bundle de estilo separado, carregado só na rota |
+| E9 | Tamanho | Import dinâmico. Medir no `build:prod`; o valor de "450 a 650 KB" da versão 0.1 não tinha medição |
+
+### 5.4 O que chega ao e-mail
+
+O frontend envia Markdown, e o backend gera o HTML. Clientes de e-mail não executam scripts; por isso parte dos plugins só tem efeito no editor.
+
+| Recurso | No editor | No e-mail |
+|---|---|---|
+| Títulos, listas, tarefas, citação, link, tabela simples | Sim | Sim |
+| Código com destaque | Colorido | Bloco de código sem cor |
+| Cor do texto | Sim | Texto mantido, cor removida |
+| Célula mesclada | Sim | Tabela sem mesclagem; marcadores `@cols` e `@rows` removidos |
+| Gráfico | Desenhado | Bloco de código com os dados |
+| UML | Bloco de código | Bloco de código |
+
+> **Recomendação (D3):** entregar primeiro com editor e destaque de código. Cor, mesclagem, gráfico e UML aumentam o tamanho e a superfície de ataque, e o suporte não os recebe como foram feitos. Os planos cobrem os 5 plugins, como pedido, até o PO decidir.
+
+### 5.5 Acessibilidade
+
+- O editor precisa de nome acessível, ligação com rótulo, ajuda e erro, e saída por teclado sem prender o foco. **[A confirmar]** no spike.
+- Se o editor não carregar, um `textarea` simples assume com as mesmas regras.
+- A contagem regressiva é anunciada no início e no fim, não a cada segundo.
+- Contraste mínimo de 4,5:1 para texto e de 3:1 para foco e bordas, nos 4 temas e no alto contraste.
+- Respeitar `prefers-reduced-motion`.
+
+---
+
+## 6. Envio por e-mail
+
+### 6.1 Reuso do serviço
+
+O envio usa `AccountEmailDispatchService`, como pedido, em um método novo `SendContactSupportMessageAsync`. A alternativa é um `IContactEmailDispatchService` separado, pois a interface atual trata só de e-mails de conta (decisão **D7**). Em ambos os casos, o núcleo de envio é o mesmo.
+
+### 6.2 Tempo de resposta
+
+A política atual pode segurar a requisição por cerca de 210 segundos. O contato precisa de política própria: **1 retentativa e orçamento total de 15 segundos** (decisão **D8**).
+
+Timeout não prova que o e-mail deixou de sair: o SmartCoreHub pode ter aceitado o pedido. Por isso:
+
+| Resultado | Resposta | Conta nos 3 envios? |
+|---|---|:---:|
+| Aceito | 202 | Sim |
+| Recusa definitiva ou serviço não configurado | 503 | Não, a reserva é liberada |
+| Timeout ou resultado incerto | 503 | Sim, a reserva é mantida |
+
+### 6.3 Conteúdo do e-mail
+
+- `TemplateKey`: `kcm_ContactSupportMessage`, na convenção de `docs/others/tamplateemail/README.md`: pasta `kcm_ContactSupportMessage/` e arquivos `13-ContactSupportMessage.<cultura>.html`.
+- Variáveis: `AppName`, `Year`, `CategoryCode`, `CategoryLabel`, `Subject`, `SenderIdentity`, `ReplyEmail`, `MessageHtml`, `SubmittedAtUtc`, `OriginFingerprintShort`, `CultureCode`.
+- Campo opcional vazio vira texto localizado ("Não informado").
+- O cliente de envio não tem `Reply-To`. O e-mail de retorno aparece no corpo.
+- **Bloqueio técnico (D12):** o repositório não mostra se o SmartCoreHub escapa as variáveis nem o tamanho máximo aceito. Se escapar, `MessageHtml` chega como código. Se não escapar, toda variável precisa ser codificada aqui. É preciso confirmar antes da onda BE-3.
+
+---
+
+## 7. Proteção contra abuso
+
+### 7.1 Camadas
+
+| Ordem | Camada | Barra | Resposta |
+|:---:|---|---|---|
+| 1 | Limite por IP (`contact-submit`, 5/60 s) | Volume, mesmo com conteúdo variado | 429 |
+| 2 | Tamanho e validação | Corpo grande, campo inválido | 413 ou 400 |
+| 3 | Honeypot | Bot simples | 202 sem envio (**D14**) |
+| 4 | Prova de trabalho | Automação barata | 400 |
+| 5 | Conteúdo + origem (3/60 s) | Repetição | 429 |
+| 6 | Teto global por hora | Ataque distribuído contra a caixa de suporte (**D14**) | 503 |
+
+As tentativas inválidas também contam na camada 1. Um usuário que erra 5 vezes em um minuto espera, mesmo sem ter enviado nada; por isso o frontend valida tudo antes. Pessoas na mesma rede dividem o IP e, portanto, o limite.
+
+### 7.2 Prova de trabalho
+
+Alternativas externas (reCAPTCHA, hCaptcha e Turnstile) foram descartadas porque carregam script de terceiros.
+
+**Modelo único:** número secreto entre 1 e `maxNumber` (200.000). O modelo de "18 bits" da versão 0.1 foi removido por ser incompatível com este.
+
+1. `GET /challenge` devolve `salt`, `challenge = SHA-256(salt + número)`, `maxNumber`, emissão, expiração, versão do pepper e assinatura.
+2. O navegador procura o número em um Web Worker.
+3. O backend confere, nesta ordem: assinatura (cobrindo **todos** os campos), expiração, idade mínima, solução e uso único.
+
+**Tempo mínimo de 3 s.** Na versão 0.1, quem clicasse em verificar e enviasse logo em seguida seria recusado, assim como quem recebesse um desafio renovado. Regras novas:
+
+- o desafio é pedido na primeira interação, não no clique de envio;
+- é renovado em segundo plano cerca de 1 minuto antes de expirar;
+- se tiver menos de 3 s no envio, o frontend espera o restante com o botão em progresso;
+- o frontend mede a idade por tempo decorrido, sem depender do relógio do aparelho.
+
+**Limite real:** a prova de trabalho é atrito, não barreira. Código nativo resolve 200 mil hashes em milissegundos. Quem protege a caixa são as camadas 1, 5 e 6. O tempo em celulares simples deve ser medido (**D5**).
+
+### 7.3 Repetição: 3 envios em 60 segundos
+
+**Origem.** HMAC do IP normalizado (IPv6 agregado em /64). `Origin`, `Referer` e `User-Agent` **não** entram: o cliente os controla, e trocar o cabeçalho zeraria o bloqueio. O login também não substitui o IP.
+
+**Conteúdo.** HMAC de categoria, assunto e descrição, após normalização Unicode (NFKC), minúsculas, remoção de caracteres invisíveis e espaços unificados. Nome e e-mail ficam fora, para que mudá-los não burle a regra.
+
+**Janela móvel.**
+
+| Tentativa | Situação | Resultado |
+|:---:|---|---|
+| 1ª a 3ª | Menos de 3 reservas nos últimos 60 s | Reserva a vaga e envia |
+| 4ª | 3 reservas nos últimos 60 s | 429, com o tempo até a mais antiga sair da janela |
+| Após esse tempo | A mais antiga expirou | Volta a aceitar |
+
+- Tentativa bloqueada **não** renova a janela.
+- **A reserva é atômica e ocorre antes do envio.** Ler, enviar e só depois gravar, como na versão 0.1, deixaria dez requisições simultâneas passarem.
+- O cache multi-tier não serve para isso: não tem operação atômica, herda TTL de outros perfis e, sem chave de criptografia, se desativa em silêncio.
+- Solução: guarda em memória com lock por chave. É correta para **1 réplica**, que é o que os scripts de deploy fixam. Com mais réplicas, exige Redis com operação atômica (**D9**).
+- Reiniciar a API zera a janela e os desafios usados. Risco aceito: a janela é de 60 s e o desafio expira em 5 min.
+
+---
+
+## 8. Contratos da API (V1)
+
+Base: `/api/v1/contact`, anônima. Envelope padrão `ServiceResponse<T>`.
 
 ### 8.1 `GET /api/v1/contact/challenge`
-- **Rate Limit**: `contact-challenge` (30 req/60s por IP).
-- **Response `200 OK`**:
-```json
-{
-  "algorithm": "SHA-256",
-  "challenge": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-  "salt": "a4c91f20e87b33d190441c82b7e50a19",
-  "maxNumber": 200000,
-  "issuedAtUtc": "2026-12-26T16:40:00Z",
-  "expiresAtUtc": "2026-12-26T16:45:00Z",
-  "signature": "hmac-sha256-hex..."
-}
-```
 
-### 8.2 `POST /api/v1/contact`
-- **Rate Limit**: `contact-submit` (5 req/60s por IP).
-- **Headers**: `Accept-Language: pt-BR | en-US | es-ES`, opcional `Authorization: Bearer <jwt>` (para identificar `UserId` quando logado).
-- **Request Body**:
+Limite `contact-challenge`: 30/60 s por IP. Resposta com `Cache-Control: no-store`.
+
 ```json
 {
-  "category": "suggestion",
-  "subject": "Sugestão de atalho no checklist",
-  "senderIdentity": "leone_cr",
-  "replyEmail": "opcional@exemplo.com",
-  "descriptionMarkdown": "## Ideia\nSeria ótimo ter confirmação nos botões Limpar...",
-  "website": "",
-  "challenge": {
+  "success": true,
+  "statusCode": 200,
+  "data": {
     "algorithm": "SHA-256",
-    "challenge": "9f86d081...",
-    "salt": "a4c91f20...",
-    "number": 48291,
+    "challenge": "<hex>",
+    "salt": "<hex de 16 bytes>",
+    "maxNumber": 200000,
     "issuedAtUtc": "2026-12-26T16:40:00Z",
     "expiresAtUtc": "2026-12-26T16:45:00Z",
-    "signature": "hmac-sha256-hex..."
+    "pepperVersion": 1,
+    "signature": "<hmac>"
   }
 }
 ```
 
-- **Respostas**:
-  - **`202 Accepted`**: mensagem validada e enfileirada no `AccountEmailDispatchService`.
-    ```json
-    { "accepted": true, "message": "Sua mensagem foi enviada com sucesso." }
-    ```
-  - **`400 Bad Request`**: falha de validação de campos, categoria inválida, desafio inválido/expirado/já usado/rápido demais ou honeypot preenchido.
-  - **`429 Too Many Requests`** (Header `Retry-After: 47`): bloqueio por duplicidade (> 3 envios em 1 minuto com mesmo conteúdo e mesma origem) ou rate limit global.
-    ```json
-    {
-      "code": "CONTACT_DUPLICATE_FLOOD_BLOCKED",
-      "retryAfterSeconds": 47,
-      "message": "Limite de envios repetidos atingido. Aguarde 47 segundos antes de tentar novamente."
-    }
-    ```
-  - **`503 Service Unavailable`**: falha temporária no despacho de e-mail via SmartCoreHub (`CONTACT_EMAIL_DISPATCH_FAILED`).
+### 8.2 `POST /api/v1/contact`
+
+Limite `contact-submit`: 5/60 s por IP. Corpo de até 64 KB. `Accept-Language` define o idioma das mensagens.
+
+```json
+{
+  "category": "suggestion",
+  "subject": "Atalho no checklist",
+  "senderIdentity": "usuario_exemplo",
+  "replyEmail": "pessoa@example.com",
+  "descriptionMarkdown": "## Ideia\nTexto da mensagem com mais de vinte caracteres.",
+  "website": "",
+  "challenge": {
+    "algorithm": "SHA-256",
+    "challenge": "<hex>",
+    "salt": "<hex>",
+    "maxNumber": 200000,
+    "number": 48291,
+    "issuedAtUtc": "2026-12-26T16:40:00Z",
+    "expiresAtUtc": "2026-12-26T16:45:00Z",
+    "pepperVersion": 1,
+    "signature": "<hmac>"
+  }
+}
+```
+
+**Sucesso (202):** `data` com `{ "accepted": true, "retryAfterSeconds": null }`. A mensagem é "Recebemos sua mensagem", e não "enviada", porque 202 só garante que o SmartCoreHub aceitou o pedido.
+
+**Repetição (429):** cabeçalho `Retry-After` e o mesmo valor no corpo.
+
+```json
+{
+  "success": false,
+  "statusCode": 429,
+  "messageKey": "Contact.DuplicateBlocked",
+  "message": "Você já enviou esta mensagem 3 vezes. Tente de novo em 47 segundos.",
+  "data": { "accepted": false, "retryAfterSeconds": 47 },
+  "errors": [{ "errorCode": "CONTACT_DUPLICATE_BLOCKED" }]
+}
+```
+
+### 8.3 Códigos de erro
+
+| HTTP | `errorCode` | Quando | Ação do frontend |
+|:---:|---|---|---|
+| 400 | Código do validador, por campo | Campo inválido | Mostrar no campo e focar o primeiro |
+| 400 | `CONTACT_CHALLENGE_INVALID` | Assinatura ou solução errada | Novo desafio, uma nova tentativa manual |
+| 400 | `CONTACT_CHALLENGE_EXPIRED` | Passou de 5 min | Renovar em segundo plano |
+| 400 | `CONTACT_CHALLENGE_TOO_FAST` | Menos de 3 s | Esperar e permitir reenvio |
+| 400 | `CONTACT_CHALLENGE_ALREADY_USED` | Desafio repetido | Renovar |
+| 413 | Sem garantia de envelope | Corpo acima de 64 KB | "Mensagem muito grande" |
+| 429 | `CONTACT_DUPLICATE_BLOCKED` | 4º envio igual em 60 s | Contagem regressiva |
+| 429 | Sem garantia de envelope | Limite por IP | Usar `Retry-After`; sem ele, 60 s |
+| 503 | `CONTACT_DISPATCH_FAILED` | E-mail indisponível, não configurado ou teto global | Preservar texto e oferecer o e-mail de suporte |
+
+O frontend e a API ficam em origens diferentes em produção. Sem `Retry-After` exposto no CORS, o navegador não deixa o código lê-lo; por isso o valor também vai no corpo.
 
 ---
 
-## 9. Arquitetura de Arquivos a Criar / Alterar
+## 9. Privacidade e LGPD
 
-### 9.1 Frontend (`frontend/src/app/`)
-- **Criar**:
-  - `shared/components/contact-category-select/` (4+1: `.ts`, `.html`, `.scss`, `.spec.ts`, `index.ts` + `contact-support-category.enum.ts`)
-  - `shared/components/toast-ui-editor/` (4+1 encapsulando `@toast-ui/editor` + 5 plugins com lazy import, sync de tema e mock Jest)
-  - `shared/components/pow-challenge/` (4+1 do widget anti-bot PoW zero-tracking + Web Worker)
-  - `features/contact/pages/contact-page/` (4+1 + `contact-page.routes.ts`)
-  - `features/contact/services/contact-api.service.ts` (+ `.spec.ts`)
-  - `types/toast-ui-editor.d.ts` (se necessário para TypeScript 6.0.2)
-- **Alterar**:
-  - `core/routes/` (`APP_ROUTE_SEGMENTS.contact`, `APP_ROUTE_COMMANDS.contact`, `APP_ROUTE_TITLES.contact`)
-  - `app.routes.ts` (registrar `/contact` e alias `/contato`)
-  - `layouts/app-footer/` (adicionar link `contact` na coluna `support`)
-  - `assets/i18n/` (adicionar chaves em `pt-BR`, `en-US` e `es-ES` e validar com `npm.cmd run check:i18n`)
-  - `package.json` e `angular.json` (dependências do Toast UI + CSS + `allowedCommonJsDependencies`)
+| Dado | Finalidade | Onde fica | Log |
+|---|---|---|:---:|
+| Assunto e descrição | Atender o pedido | SmartCoreHub e caixa de suporte | Nunca |
+| Nome ou login | Contexto, se a pessoa quiser | Idem | Nunca |
+| E-mail de retorno | Responder | Idem | Nunca |
+| IP | Limitar abuso | Memória, só como HMAC, por minutos | Nunca em claro |
 
-### 9.2 Backend (`backend/`)
-- **Criar**:
-  - `Core/KinkConsentManager.Core/Domain/Options/ContactSupportOptions.cs`
-  - `Core/KinkConsentManager.Core/Domain/Enums/ContactSupportCategory.cs`
-  - `Core/KinkConsentManager.Core/Domain/DTOs/Contact/` (`ContactChallengeDto.cs`, `ContactSubmissionRequestDto.cs`, `ContactSubmissionResultDto.cs`, `ContactEmailPayload.cs`)
-  - `Core/KinkConsentManager.Core/Domain/Interfaces/Services/IContactSupportService.cs`
-  - `Core/KinkConsentManager.Core/Domain/Interfaces/Services/IContactChallengeService.cs`
-  - `Core/KinkConsentManager.Core/Domain/Interfaces/Services/IContactAntiAbuseService.cs`
-  - `Core/KinkConsentManager.Core/Service/Services/ContactSupportService.cs`
-  - `Core/KinkConsentManager.Core/Service/Security/ContactChallengeService.cs`
-  - `Core/KinkConsentManager.Core/Service/Security/ContactAntiAbuseService.cs`
-  - `Core/KinkConsentManager.Core/Service/Security/ContactMarkdownSanitizer.cs`
-  - `APIs/KinkConsentManager.API/Controllers/V1/ContactController.cs`
-  - `docs/others/tamplateemail/kcm_ContactSupportMessage/` (HTMLs em `pt-BR`, `en-US`, `es-ES`)
-- **Alterar**:
-  - `Core/KinkConsentManager.Core/Domain/Interfaces/Services/IAccountEmailDispatchService.cs` (adicionar `SendContactSupportMessageAsync`)
-  - `Core/KinkConsentManager.Core/Service/Notifications/AccountEmailDispatchService.cs` (implementar `SendContactSupportMessageAsync`)
-  - `Core/KinkConsentManager.Core/Service/API/DI/AccountNotificationExtensions.cs` (registrar `ContactSupportOptions` e serviços de contato)
-  - `Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs` (adicionar políticas `ContactSubmit` e `ContactChallenge`)
-  - `Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/` (mensagens de erro e sucesso em `pt-BR`, `en-US`, `es-ES`)
+- **"Não persistido" vale só para o banco do KCM.** O SmartCoreHub grava o pedido em outbox, e o e-mail fica na caixa de suporte. Falta definir a retenção nos dois (**D11**).
+- O texto livre pode revelar vida sexual, que é dado sensível (LGPD, art. 11). Daí o aviso no formulário e a coleta mínima.
+- A Política de Privacidade hoje cita o contato por e-mail e o formulário de sugestões. Precisa citar este canal, nos 3 idiomas, antes da publicação.
+- **`R-GOV-ACCOUNT-DELETION`:** não há tabela, chave local nem cache ligado à conta; portanto, não há passo novo na exclusão. As mensagens já enviadas não são apagadas com a conta, e a política deve dizer isso e indicar como pedir a remoção.
+- Protótipo, exemplos e testes usam só dados fictícios.
 
 ---
 
-## 10. Checklist de Segurança, Privacidade e Plano de Testes
+## 10. Configuração por ambiente
 
-### 10.1 Checklist de Segurança & LGPD
-- [ ] Zero scripts de terceiros (sem reCAPTCHA, sem Turnstile, sem Google Analytics, sem envio de diagramas ao `plantuml.com`).
-- [ ] `ContactSupport:RecipientEmail` lido exclusivamente de configuração/variável de ambiente (nunca hardcoded).
-- [ ] IP real extraído com `ForwardedHeaders` confiáveis e sempre transformado em `HMAC-SHA256(pepper, ip)` — nunca persistido ou logado em claro.
-- [ ] Conteúdo da mensagem e e-mail de retorno **nunca** registrados em logs (`IAppLogger`).
-- [ ] Markdown convertido com HTML bruto desabilitado e sanitizado por allowlist estrita antes do envio de e-mail (proteção contra XSS, HTML injection e tracking pixels).
-- [ ] Upload de imagem base64 bloqueado no editor e limite de corpo HTTP (`[RequestSizeLimit]`) aplicado no endpoint.
-- [ ] Desafio PoW validado com assinatura HMAC, expiração, tempo mínimo humano, honeypot e uso único (anti-replay).
-- [ ] Bloqueio determinístico no 4º envio dentro de 60 segundos para mesma origem + mesmo conteúdo (`429 Too Many Requests` + `Retry-After`).
-
-### 10.2 Plano de Testes (Sem Envio de E-mail Real)
-- **Importante**: todos os testes automatizados devem mockar `INotificationDispatchClient` / `IAccountEmailDispatchService` (ou usar `NullNotificationDispatchClient`). **Nunca** disparar e-mails reais em testes unitários ou de integração.
-- **Backend (NUnit em `KinkConsentManager.Core.Tests` e `KinkConsentManager.API.Tests`, padrão AAA)**:
-  - `ContactAntiAbuseServiceTests`: permitir envios 1, 2 e 3 dentro de 60s; bloquear o 4º envio com `429` e `Retry-After > 0`; permitir novamente após expirar a janela de 60s; normalizar espaços/caixa antes de gerar `ContentHash`; isolar origens diferentes.
-  - `ContactChallengeServiceTests`: aceitar PoW válido; rejeitar assinatura inválida, expirado, tempo < 3s, reutilizado (replay) e honeypot preenchido.
-  - `ContactMarkdownSanitizerTests`: remover `<script>`, `<iframe>`, `onerror=...`, `javascript:` e `<img>` externos preservando formatação segura (títulos, listas, tabelas, blocos de código).
-  - `AccountEmailDispatchServiceTests`: verificar `SendContactSupportMessageAsync` com mock de `INotificationDispatchClient` (templateKey, cultura, variáveis e comportamento quando `RecipientEmail` está ausente).
-- **Frontend (Jest, padrão AAA, `fixture.componentRef.setInput(...)`)**:
-  - `ContactCategorySelectComponent`: renderização das 10 categorias, seleção por clique e teclado, emissão de `categoryChange`, tradução via i18n.
-  - `ContactPageComponent`: validação de campos obrigatórios, integração com mock do editor Toast UI, fluxo de desafio PoW, tratamento de resposta `202`, `429` (exibição do contador `Retry-After`) e `503` (preservação do formulário).
-  - `npm.cmd run check:i18n`: garantir 100% de paridade de chaves em `pt-BR`, `en-US` e `es-ES`.
+| Chave | Padrão | Observação |
+|---|---|---|
+| `ContactSupport__RecipientEmail` | Vazio | Só por variável de ambiente. Vazio: aviso na inicialização e 503 no envio |
+| `ContactSupport__TemplateKey` | `kcm_ContactSupportMessage` | Precisa estar cadastrado no SmartCoreHub em cada ambiente |
+| `ContactSupport__MinSubmitElapsedSeconds` | 3 | |
+| `ContactSupport__ChallengeMaxNumber` | 200000 | Ajustar após medir |
+| `ContactSupport__ChallengeTtlSeconds` | 300 | |
+| `ContactSupport__DuplicateWindowSeconds` | 60 | |
+| `ContactSupport__MaxDuplicateSubmissionsPerWindow` | 3 | |
+| `ContactSupport__DispatchTimeoutSeconds` | 15 | Orçamento total |
+| `ContactSupport__GlobalHourlyLimit` | A definir (**D14**) | |
+| `ForwardedHeaders__KnownNetworks__0` | Por ambiente | Sem ela, todos os visitantes parecem ter o mesmo IP e **dividem os mesmos limites** |
 
 ---
 
-## 11. Protótipo Visual
+## 11. Critérios de aceite
 
-O protótipo navegável e interativo da tela de Contato está disponível em:
-- `docs/Features/FormularioContato/prototipo-contato.html`
+| ID | Critério |
+|---|---|
+| CA-01 | `/contact` e `/contato` abrem sem login, com canonical em `/contact` |
+| CA-02 | Rodapé e Ajuda levam ao Contato |
+| CA-03 | Textos, erros e leitura de tela completos nos 3 idiomas; trocar de idioma não apaga o que foi digitado |
+| CA-04 | Sem categoria, o envio é recusado na tela e na API |
+| CA-05 | Uma mensagem válida resulta em 202 e em **um** despacho com destinatário, template e variáveis corretos |
+| CA-06 | Do mesmo conteúdo e origem, 3 envios passam e o 4º recebe 429 com tempo entre 1 e 60 s |
+| CA-07 | Em 10 requisições iguais simultâneas, no máximo 3 são despachadas |
+| CA-08 | Mudar maiúsculas, espaços, nome, `Origin` ou `User-Agent` não burla a CA-06 |
+| CA-09 | Outra origem não é afetada; após a janela, o envio volta |
+| CA-10 | Desafio adulterado, expirado, precoce ou repetido é recusado |
+| CA-11 | Quem escreve por mais de 5 min envia sem erro |
+| CA-12 | 503 preserva o texto e **não** mostra o aviso global de manutenção |
+| CA-13 | A API responde em até 20 s mesmo com o SmartCoreHub lento |
+| CA-14 | `<script>`, `on*`, `javascript:`, `data:`, `<img>` e atributos por sintaxe Markdown não chegam ao e-mail |
+| CA-15 | Usar a página e todos os plugins **não gera requisição a terceiros**, conferido na aba de rede |
+| CA-16 | Assunto, descrição, nome, e-mail e IP não aparecem em log |
+| CA-17 | Fluxo completo só por teclado e com leitor de tela, nos 4 temas e no alto contraste |
+| CA-18 | O bundle inicial não cresce por causa do editor |
+| CA-19 | Nenhum teste automatizado envia e-mail real |
 
-Recursos demonstrados no protótipo:
-- Identidade visual real do KCM (tema escuro `#0b0f16` / `#121826`, accent `#dc2626`, CTA verde `#16a34a`, fonte `Nunito`, header e footer do aplicativo);
-- Seletor de idioma funcional ao vivo (`pt-BR`, `en-US`, `es-ES`);
-- Componente isolado de seleção das 10 categorias de suporte;
-- Editor visual fiel ao `@toast-ui/editor` com abas Markdown/WYSIWYG e barra dos 5 plugins (`chart`, `code-syntax-highlight`, `color-syntax`, `table-merged-cell`, `uml`);
-- Widget interativo do desafio anti-bot Proof-of-Work zero-tracking;
-- Simulação funcional da regra de bloqueio (> 3 envios em 1 minuto com o mesmo conteúdo e origem retornando `429 Too Many Requests` + `Retry-After`).
+---
+
+## 12. Decisões do PO
+
+"Bloqueia" indica a onda que não deve começar sem a resposta.
+
+| Código | Decisão | Recomendação | Bloqueia |
+|---|---|---|---|
+| **D1** | Destinatário por ambiente | Variável de ambiente; informar fora do repositório | Publicação |
+| **D2** | E-mail de retorno opcional e login sugerido? | Sim ao e-mail. Login só pelo botão "Usar meu login" | FE-4 |
+| **D3** | 5 plugins ou começar menor? | Começar com editor e destaque de código | FE-2 |
+| **D4** | Manter a página de sugestões do Tally? | Manter, com textos que diferenciem | Nada |
+| **D5** | Dificuldade da prova de trabalho | 200.000, ajustada após medir em celular simples | Nada |
+| **D6** | Limite por IP | 5/60 s | Nada |
+| **D7** | Método no `AccountEmailDispatchService` ou serviço separado? | Separado, com núcleo de envio comum. O pedido original citava o serviço existente | BE-3 |
+| **D8** | Tempo máximo de envio | 1 retentativa, 15 s no total | BE-3 |
+| **D9** | Contadores em memória ou Redis? | Memória, enquanto houver 1 réplica | BE-2 |
+| **D10** | Idioma do e-mail ao suporte e culturas do template | Um idioma fixo (`pt-BR`), informando o do remetente; 3 culturas | BE-3 |
+| **D11** | Política de Privacidade, aviso e retenção | Atualizar política, aviso fixo e prazo definido | Publicação |
+| **D12** | Autorizar um envio de homologação para confirmar escape e tamanho? | Sim | BE-3 |
+| **D13** | DOMPurify vulnerável no editor | Só adotar com versão corrigida e testada; senão, `textarea` com Markdown | FE-2 |
+| **D14** | Honeypot silencioso e teto global por hora | Sim aos dois; teto inicial de 60/h | BE-2 |
+
+---
+
+## 13. Protótipo
+
+[prototipo-contato.html](./prototipo-contato.html) serve para avaliar layout, categorias, idiomas e bloqueio. Não é referência técnica:
+
+- o editor é uma imitação, e a prova de trabalho e o bloqueio são simulados no navegador;
+- textos como `AccountEmailDispatchService`, "HTTP 429", "L1/L2 Cache", "SHA-256" e o medidor da janela são de demonstração e **não vão para o produto**;
+- os ícones em emoji serão trocados pelo `app-icon`;
+- faltam os temas `sober`, `light` e `dark-mono`, o alto contraste e os estados de erro por campo, 503 e sem conexão.
+
+---
+
+## 14. O que mudou na versão 0.2
+
+| Antes | Agora |
+|---|---|
+| Só o UML tratado como risco de privacidade | Telemetria do editor, busca por URL do gráfico e DOMPurify vulnerável incluídos |
+| UML neutralizado por URL interna | Renderizador desativado |
+| Contagem no cache multi-tier, gravada após o envio | Reserva atômica antes do envio |
+| Origem com cabeçalhos do cliente | Só IP |
+| Dois modelos de prova de trabalho | Um só, com renovação e espera |
+| "3 retentativas de 5 s" | Valor real de 15 s e política própria |
+| "Configurar `UseForwardedHeaders`" | Já existe; falta a variável no deploy |
+| Corpo de erro próprio | Envelope `ServiceResponse<T>` |
+| "Nunca persistido" | Não persistido no banco do KCM |

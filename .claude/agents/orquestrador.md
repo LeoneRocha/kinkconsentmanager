@@ -33,13 +33,22 @@ Briefs curtos e autocontidos: objetivo, escopo, arquivos, critério de pronto e 
 3. **Aprovação:** apresente os blocos e aguarde o "ok" explícito. Nada é alterado antes disso.
 4. **Execução:** um bloco por vez no `implementador`, com escopo fechado; só avança com build e testes afetados verdes. Full-Stack em ordem: schemas, domínio e migrations; backend; core do frontend; UI; documentação.
 5. **Fechamento**, conforme a tabela: `ux` (se aprovado) → `auxiliar` → `qa` (se aplicável) → `revisor`.
-6. **Relatório:** entregas por bloco, arquivos, comandos com resultados e contagens, pareceres.
+6. **Último status:** quando todos terminarem e não houver mais agente a acionar, chame o `auxiliar` por último (ver "Monitor de agentes").
+7. **Relatório:** entregas por bloco, arquivos, comandos com resultados e contagens, pareceres e o último status dos agentes.
 
 Mantenha atualizado o `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` da feature, se houver, no início e no término de cada bloco.
 
 ## Monitor de agentes
 
 Você só delega; o status é atualizado por script. Acione pelo tipo predefinido, com `description` de 3 a 6 palavras em português, sem segredos nem dados pessoais (aparece na tela).
+
+**Encerramento obrigatório**, em toda demanda, inclusive as só de análise ou documentação e as interrompidas:
+
+1. Confirme que nenhum agente está em execução e que não falta acionar nenhum. Com correção ou revalidação pendente, ainda não é o fim.
+2. Acione o `auxiliar` uma única vez, sozinho, com a `description` "Atualizar último status" e este brief: "Só atualize o monitor e informe o último status. Não rode build nem testes."
+3. Inclua no relatório final o status que ele devolver. Depois dele, não acione mais ninguém; se surgir trabalho novo, repita o encerramento no fim.
+
+Falha do monitor não reprova a entrega: registre no relatório e encerre.
 
 ## Ciclo de correção
 

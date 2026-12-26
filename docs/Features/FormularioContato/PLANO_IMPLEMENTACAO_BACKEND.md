@@ -1,117 +1,220 @@
 # Plano de Implementação Backend: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.1 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status:** Planejado. **Nada implementado.**
-**Escopo:** backend .NET 10 (`KinkConsentManager.Core`, `KinkConsentManager.API`, testes NUnit e templates de e-mail SmartCoreHub).
-**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Protótipo Visual](./prototipo-contato.html)
+**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status:** planejado. **Nada implementado.**
+**Escopo:** API .NET 10, domínio, testes NUnit, template de e-mail e configuração.
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
-> Nenhum dado pessoal, e-mail, IP em claro ou corpo da mensagem pode ser gravado em log ou persistido em banco relacional. Todos os testes devem mockar o despacho de e-mail — **nunca** disparar SMTP real.
+> Contratos, códigos de erro e critérios de aceite estão no Levantamento (seções 8 e 11) e não são repetidos aqui.
+> Nenhum teste envia e-mail real. Nenhum dado da mensagem, e-mail ou IP vai para log.
 
----
-
-## 0. Objetivo e Limites
-
-**Objetivo:** expor endpoints públicos V1 seguros para emissão de desafio anti-bot zero-tracking e envio de mensagem de contato via `AccountEmailDispatchService`, garantindo sanitização rigorosa do conteúdo do editor e bloqueio determinístico contra envio recorrente (**> 3 envios em 1 minuto** para o mesmo conteúdo e mesma origem).
-
-**O que o backend garante:**
-- Reutilização integral do `AccountEmailDispatchService` (`INotificationDispatchClient` + retry Polly do SmartCoreHub).
-- Zero persistência em banco de dados (sem novas tabelas ou migrations PostgreSQL).
-- Proteção contra bots sem terceiros (PoW SHA-256 assinado com HMAC + honeypot + tempo mínimo + anti-replay).
-- Bloqueio determinístico no 4º envio dentro de 60 segundos para mesma origem + mesmo conteúdo (`429 Too Many Requests` + `Retry-After`).
-- Sanitização estrita de Markdown/HTML antes do envio de e-mail (sem XSS, sem HTML injection, sem tracking pixels externos).
-
-**Fora deste plano:** banco de tickets/CRM, anexos binários, envio de cópia automática para o remetente (evita abuso como *email bombing* para terceiros) e painel administrativo de suporte.
+`Core` = `backend/Core/KinkConsentManager.Core` · `API` = `backend/APIs/KinkConsentManager.API`
 
 ---
 
-## 1. Estado Atual (Fatos Conferidos no Código)
+## 1. Fluxo
 
-| Item | Fato | Prova |
+```mermaid
+sequenceDiagram
+  participant W as Frontend
+  participant C as ContactController
+  participant H as SubmitContactHandler
+  participant G as ContactSubmissionGuard
+  participant E as Serviço de e-mail
+  W->>C: POST /api/v1/contact
+  C->>H: Command (dados, IP, userId opcional)
+  Note over C,H: FluentValidation antes do handler
+  H->>H: Honeypot, assinatura, validade, idade e solução
+  H->>G: Consumir desafio (atômico)
+  H->>H: Normalizar e sanitizar o Markdown
+  H->>G: Reservar vaga (atômico)
+  alt 3 vagas ocupadas
+    G-->>W: 429 + Retry-After
+  else vaga livre
+    H->>E: Enviar (até 15 s)
+    E-->>H: Aceito, recusado ou incerto
+    H->>G: Liberar a vaga só se recusado
+    H-->>W: 202 ou 503
+  end
+```
+
+A sanitização vem antes da reserva para que uma falha nela não ocupe vaga.
+
+---
+
+## 2. Regras do projeto que se aplicam
+
+| Regra | Efeito aqui |
+|---|---|
+| CQRS (diretrizes 3.1) | Controller só chama `IApplicationDispatcher`; lógica em handlers |
+| DI por feature (3.4) | `AddKcmContactSupport` em `Service/API/DI/Extensions/`, e não em `AccountNotificationExtensions` |
+| Envelope | `ServiceResponse<T>`; controller devolve `StatusCode(response.StatusCode, response)` |
+| Localização | `ValidationMessageService` escolhe o resx pelo prefixo da chave. **Sem registrar `Contact.`, as mensagens novas nunca são lidas** |
+| Enum em JSON | O converter global não aplica snake_case; cada valor precisa de `[JsonStringEnumMemberName]` |
+| Pacotes | Versão em `backend/Directory.Packages.props` |
+
+---
+
+## 3. Ondas
+
+### 3.0 Pré-requisitos
+
+- Respostas de D3, D7, D8, D9, D10, D12 e D14.
+- Confirmar com o SmartCoreHub: escape de variáveis, tamanho máximo, existência de chave de idempotência e retenção do outbox.
+
+### 3.1 BE-1: contratos, opções e localização
+
+**Arquivos novos**
+
+| Arquivo | Conteúdo |
+|---|---|
+| `Core/Domain/Options/ContactSupportOptions.cs` | Chaves da seção 10 do Levantamento e limites dos campos, com validação de faixas na inicialização |
+| `Core/Domain/Enums/ContactSupportCategory.cs` | 10 valores com `[JsonStringEnumMemberName]` |
+| `Core/Domain/DTOs/Contact/ContactChallengeResponseDto.cs` | Desafio emitido |
+| `Core/Domain/DTOs/Contact/ContactChallengeSolutionDto.cs` | Desafio devolvido com `Number` |
+| `Core/Domain/DTOs/Contact/ContactSubmissionRequestDto.cs` | `Category` **anulável**, para distinguir ausência do valor 0 |
+| `Core/Domain/DTOs/Contact/ContactSubmissionResultDto.cs` | `Accepted` e `RetryAfterSeconds`; erros ficam no envelope |
+| `Core/Domain/DTOs/Contact/ContactEmailPayload.cs` | Dados já normalizados e sanitizados |
+| `Core/Domain/Validators/Contact/SubmitContactCommandValidator.cs` | Regras da seção 5.1 do Levantamento |
+| `Core/Domain/Localization/MessageKeys/ContactMessageKeys.cs` | Chaves `Contact.*` |
+| `Core/Infrastructure/Localization/Resources/ContactMessages{,.pt-BR,.es-ES}.resx` | Mensagens e nomes das categorias |
+
+**Arquivos alterados**
+
+- `Core/Service/Localization/ValidationMessageService.cs`: prefixo `Contact.` e seu `ResourceManager`.
+- `Core/Domain/Options/ApiRateLimitingOptions.cs`: constantes, enum, `switch` de `GetPolicyName`, getter de `Policy` e `Defaults` para `contact-submit` (5/60 s) e `contact-challenge` (30/60 s).
+- `API/appsettings.json`: `RateLimiting:Policies` e seção `ContactSupport`, com destinatário vazio.
+- `backend/Directory.Packages.props` e csproj do Core: `Markdig` e `HtmlSanitizer`. Conferir versão, licença, CVE e dependências transitivas na hora da adição.
+
+**Chaves mínimas:** `Contact.Accepted`, `Contact.CategoryRequired`, `Contact.CategoryInvalid`, `Contact.SubjectLength`, `Contact.SubjectSingleLine`, `Contact.IdentityLength`, `Contact.ReplyEmailInvalid`, `Contact.DescriptionLength`, `Contact.ChallengeInvalid`, `Contact.ChallengeExpired`, `Contact.ChallengeTooFast`, `Contact.ChallengeAlreadyUsed`, `Contact.DuplicateBlocked`, `Contact.DispatchFailed`, `Contact.NotProvided` e `Contact.Category.<Valor>`.
+
+**Pronto quando:** compila, a paridade dos 3 resx tem teste e uma chave `Contact.*` é resolvida nos 3 idiomas.
+
+### 3.2 BE-2: proteção e sanitização
+
+**`IContactChallengeService`** (`Core/Service/Security/ContactChallengeService.cs`)
+- `Issue()` gera salt de 16 bytes e número com `RandomNumberGenerator`.
+- `Validate(solution)` não guarda estado. Confere algoritmo, assinatura, expiração, idade mínima e solução.
+- A assinatura cobre `algorithm`, `salt`, `challenge`, `maxNumber`, emissão, expiração e versão do pepper, em formato canônico com separador fixo.
+- Usa `IIdentifierHasher` com a finalidade nova `contact-challenge` em `KeyPurposes`. O pepper nunca é lido diretamente.
+
+**`IContactSubmissionGuard`** (`Core/Service/Security/ContactSubmissionGuard.cs`), singleton em memória
+
+```csharp
+public interface IContactSubmissionGuard
+{
+    bool TryConsumeChallenge(string challenge, DateTimeOffset expiresAtUtc);
+    ContactReservation TryReserve(string originHash, string contentHash);
+    void Release(ContactReservation reservation);
+}
+```
+
+- `TryReserve` descarta horários com mais de 60 s, conta e reserva **sob o mesmo lock**. Se cheio, devolve `RetryAfterSeconds` arredondado para cima, entre 1 e 60.
+- `TryConsumeChallenge` é um "adicionar se ausente", mantido até a expiração.
+- `Release` remove só aquela reserva e pode ser chamado mais de uma vez.
+- O teto global por hora fica no mesmo guarda.
+- Usa `TimeProvider`, para testar sem esperar.
+- Limpa entradas vencidas e limita o total de chaves. Ao atingir o limite, **recusa** em vez de liberar.
+- Trocar por Redis depois exige só outra implementação da interface (**D9**).
+
+**`IContactFingerprintService`** (`Core/Service/Security/ContactFingerprintService.cs`)
+- Origem: IPv4 mapeado normalizado, IPv6 em /64 e HMAC com a finalidade `contact-origin`.
+- Conteúdo: normalização da seção 7.3 do Levantamento e HMAC com finalidade própria.
+- IP ausente usa uma chave fixa compartilhada e registra aviso: o limite fica mais rígido, nunca desligado.
+
+**`IContactMarkdownRenderer`** (`Core/Service/Security/ContactMarkdownRenderer.cs`)
+1. **Pré-processamento:** remove só as tags `<span style="color: ...">` do plugin de cor, mantendo o texto; remove `@cols=n:` e `@rows=n:`; transforma blocos `$$chart` e `$$uml` em blocos de código.
+2. **Markdig** com `DisableHtml()` e apenas tabelas, listas de tarefas e tachado. **Não usar `UseAdvancedExtensions()`**: ela inclui atributos genéricos, que permitem injetar `style` e `on*` pela sintaxe Markdown.
+3. **HtmlSanitizer** com lista de permissão: `p`, `br`, `strong`, `em`, `del`, `h1` a `h4`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `hr` e `a`. Em `a`, só `href` com `https` ou `mailto`. Sem `class`, `style`, `id` nem `img`.
+4. Itens de tarefa viram texto (`[x]` ou `[ ]`), porque `input` não é permitido.
+
+Expressões regulares com timeout ou `GeneratedRegex` sem retrocesso, pois a entrada é pública.
+
+**Pronto quando:** CA-06 a CA-10 e CA-14 têm testes unitários.
+
+### 3.3 BE-3: envio, handlers e controller
+
+**Envio.** O caminho depende de **D7**:
+
+| | A: método no serviço atual (pedido original) | B: serviço separado (recomendado) |
 |---|---|---|
-| Serviço de despacho de e-mail | `AccountEmailDispatchService` despacha via `INotificationDispatchClient` com `AsyncRetryPolicy` (3 retries / 5s) e método interno `DispatchAsync(...)` | `backend/Core/KinkConsentManager.Core/Service/Notifications/AccountEmailDispatchService.cs` |
-| Contrato de despacho | `IAccountEmailDispatchService` com `SendActivationAsync`, `SendTemporaryPasswordAsync` e `SendPasswordChangedConfirmationAsync` | `backend/Core/KinkConsentManager.Core/Domain/Interfaces/Services/IAccountEmailDispatchService.cs` |
-| Registro de DI | `AccountNotificationExtensions.AddAccountNotifications(...)` registra opções, `IAccountEmailDispatchService` e fallback `NullNotificationDispatchClient` | `backend/Core/KinkConsentManager.Core/Service/API/DI/AccountNotificationExtensions.cs` |
-| Cache Multi-Tier | `IResilientMultiTierCacheService` (L1 `IMemoryCache` + L2 Redis TCP/TLS) orientado a perfis nomeados com SHA-256 da chave e proteção Zstd + AES-GCM | `backend/Core/KinkConsentManager.Core/Domain/Interfaces/Services/IResilientMultiTierCacheService.cs` |
-| Rate Limiting | `SecurityAndRateLimitingExtensions` + `ApiRateLimitingOptions.cs` com `ApiRateLimitPolicies` (`Auth` = 10/60s, `SharedPublic` = 30/60s) | `backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs` |
-| Controllers V1 | `AccountsController`, `AuthController`, `ChecklistsController`, `ProfilesController`, `SharedChecklistsController` | `backend/APIs/KinkConsentManager.API/Controllers/V1/` |
-| Templates de e-mail | Pasta `docs/others/tamplateemail/` com prefixo `kcm_`, paleta `#0a0a0a` + `#e11d48`, variáveis comuns `{{AppName}}` e `{{Year}}` | `docs/others/tamplateemail/README.md` |
-| Mensagens localizadas | Arquivos `.resx` (`pt-BR`, `en-US`, `es-ES`) e classes `*MessageKeys.cs` | `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/` |
+| Interface | `SendContactSupportMessageAsync` em `IAccountEmailDispatchService` | `IContactEmailDispatchService` |
+| Núcleo de envio | Método privado atual, com política por parâmetro | Extraído para um componente interno usado pelos dois |
+| Efeito nos testes atuais | Construtor muda; ajustar `AccountEmailDispatchServiceTests` | Idem, pela extração |
+| Vantagem | Menos arquivos | Interface de conta não ganha outra responsabilidade |
+
+Nos dois casos:
+- 1 retentativa e 15 s no total, com `CancellationTokenSource` ligado ao da requisição. Os e-mails de conta mantêm a política atual.
+- O resultado distingue **aceito**, **recusado** e **incerto**. Timeout interno é incerto e não pode virar 500.
+- Destinatário vazio: recusa, com aviso sem dados pessoais.
+- Todas as variáveis de texto são codificadas em HTML **uma única vez**, conforme a confirmação do SmartCoreHub.
+
+**CQRS** (`Core/Service/Cqrs/Contact/`)
+- `Queries/IssueContactChallengeQuery` e handler.
+- `Commands/SubmitContactCommand` e handler, com o fluxo da seção 1. O Command recebe IP, `userId` opcional e cultura. Sem transação de banco.
+
+**`ContactController`** (`API/Controllers/V1/ContactController.cs`)
+- Herda `BaseApiController`; `[AllowAnonymous]`, `[Route("api/v1/contact")]`, `[Produces]`.
+- `GET challenge`: `contact-challenge` e `no-store`.
+- `POST`: `contact-submit` e `[RequestSizeLimit(65_536)]`. IP por `GetApplicationIp()`; usuário por `UserClaimsHelper.TryGetUserId(User)`.
+- 429 de repetição grava `Retry-After` e `data.retryAfterSeconds`.
+
+**CORS.** Expor `Retry-After`. Testar o 429 do limitador com `Origin`: ele pode sair antes do middleware de CORS e chegar ao navegador como erro de rede. **[A confirmar]**
+
+**DI.** `ContactSupportExtensions.AddKcmContactSupport`.
+
+**Template.** `docs/others/tamplateemail/kcm_ContactSupportMessage/13-ContactSupportMessage.<cultura>.html`, com blocos `BEGIN/END BODY`, assunto sugerido e linha na tabela do README.
+
+**Logs.** Só evento, categoria, resultado, contagem, tempo de espera e hash curto da origem. Nunca o Command inteiro.
+
+**Pronto quando:** CA-05, CA-12 (lado da API), CA-13 e CA-16 têm testes.
+
+### 3.4 BE-4: testes
+
+| Classe | Casos principais |
+|---|---|
+| `ContactSubmissionGuardTests` | 3 passam e o 4º bloqueia; **10 simultâneas resultam em 3**; bloqueio não renova a janela; liberação; expiração exata em 60 s; limite de chaves; teto global |
+| `ContactChallengeServiceTests` | Válido; cada campo adulterado; expirado; menos de 3 s; número errado; versão de pepper desconhecida |
+| `ContactFingerprintServiceTests` | IPv4 mapeado, IPv6 no mesmo /64, IP ausente; caixa, espaços, Unicode e caractere invisível |
+| `ContactMarkdownRendererTests` | XSS por HTML, link, imagem, `data:` e atributo Markdown; cor, mesclagem, gráfico e UML; entrada de 10 mil caracteres hostil em tempo limitado |
+| `SubmitContactCommandValidatorTests` | Limites de cada campo; categoria ausente, numérica e desconhecida; quebra de linha no assunto |
+| `SubmitContactCommandHandlerTests` | Ordem das etapas; honeypot não envia; recusa libera e incerto mantém a vaga |
+| Testes do serviço de e-mail | Template, destinatário, cultura e variáveis; orçamento de tempo; e-mails de conta sem mudança |
+| `ContactControllerTests` | 202, 400, 429 com cabeçalho e corpo, 503 |
+| Integração (`KinkConsentManager.API.Tests`) | Limites, 429 com CORS, corpo grande, log sem dados pessoais, dependências resolvidas |
+
+- Sucesso usa `CapturingNotificationDispatchClient`. O `NullNotificationDispatchClient` **sempre falha com 503** e só serve para esse cenário.
+- Estender `DependencyInjectionGraphTests`, `RateLimitingAndLogRedactionIntegrationTests`, `SecurityMiddlewareIntegrationTests` e `ValidationMessageServiceTests`.
+- Um teste compara os códigos de categoria com os do frontend.
+
+```powershell
+# em backend/
+dotnet build KinkConsentManager.sln -c Release
+dotnet test KinkConsentManager.sln -c Release
+```
+
+### 3.5 CFG: ambiente e documentação
+
+| Item | Onde |
+|---|---|
+| Variáveis de contato e do envio de e-mail | `API/docker-compose.yml`, `API/docker-compose.prod.yml`, `ci-cd/azure-container-apps/env.containerapps.example` |
+| Repassar as mesmas variáveis e `ForwardedHeaders__KnownNetworks__0` | `ci-cd/azure-container-apps/deploy-containerapp.ps1` e o equivalente `.sh` |
+| Guias | `ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md` e `ci-cd/GUIA_MIGRACAO_FLYIO_RAILWAY_AZURE_DEVOPS.md` |
+| Template cadastrado | SmartCoreHub, em cada ambiente |
+| Feature documentada | `docs/README.md` e `docs/ARCHITECTURE.md` |
+
+A produção do frontend aponta para um App Service, enquanto os scripts descrevem Container Apps. Confirmar qual ambiente recebe as variáveis.
 
 ---
 
-## 2. Plano de Implementação por Onda
+## 4. Riscos
 
-### 2.1 Onda BE-1 — Contratos, Opções, Enum e Localization
-1. **`Domain/Options/ContactSupportOptions.cs`** (`SectionName = "ContactSupport"`):
-   - `RecipientEmail` (`string`, sem valor default — injetado via variável de ambiente `ContactSupport__RecipientEmail`);
-   - `TemplateKey` (`string = "kcm_ContactSupportMessage"`);
-   - `MaxSubjectLength` (`int = 150`), `MinSubjectLength` (`int = 5`);
-   - `MaxDescriptionLength` (`int = 10000`), `MinDescriptionLength` (`int = 20`);
-   - `MaxSenderIdentityLength` (`int = 120`);
-   - `MinSubmitElapsedSeconds` (`int = 3`);
-   - `DuplicateWindowSeconds` (`int = 60`), `MaxDuplicateSubmissionsPerWindow` (`int = 3`);
-   - `ChallengeMaxNumber` (`int = 200000`), `ChallengeTtlSeconds` (`int = 300`).
-2. **`Domain/Enums/ContactSupportCategory.cs`**:
-   - `Suggestion`, `Complaint`, `Help`, `UsageQuestion`, `TechnicalBug`, `AccountAccess`, `PrivacyLgpd`, `SecurityAbuse`, `PartnershipPress`, `Other` (serialização snake_case ou mapeamento explícito alinhado ao enum do frontend).
-3. **DTOs em `Domain/DTOs/Contact/`**:
-   - `ContactChallengeResponseDto` (`Algorithm`, `Challenge`, `Salt`, `MaxNumber`, `IssuedAtUtc`, `ExpiresAtUtc`, `Signature`);
-   - `ContactChallengeSolutionDto` (`Algorithm`, `Challenge`, `Salt`, `Number`, `IssuedAtUtc`, `ExpiresAtUtc`, `Signature`);
-   - `ContactSubmissionRequestDto` (`Category`, `Subject`, `SenderIdentity`, `ReplyEmail`, `DescriptionMarkdown`, `Website`, `Challenge`);
-   - `ContactSubmissionResultDto` (`Accepted`, `Message`, `ErrorCode`, `RetryAfterSeconds`);
-   - `ContactEmailPayload` (dados já normalizados, HTML-encoded e sanitizados para o `AccountEmailDispatchService`).
-4. **Localization (`.resx`)**:
-   - Criar `ContactMessages.resx` (fallback `en-US`), `ContactMessages.pt-BR.resx` e `ContactMessages.es-ES.resx` + `ContactMessageKeys.cs` contendo labels das 10 categorias para o corpo do e-mail e mensagens de erro (`InvalidCategory`, `ChallengeInvalid`, `ChallengeExpired`, `ChallengeTooFast`, `DuplicateFloodBlocked`, `DispatchFailed`, `SubmissionAccepted`).
-5. **Rate Limiting em `ApiRateLimitingOptions.cs`**:
-   - Adicionar `ApiRateLimitPolicyType.ContactSubmit` (`"contact-submit"`, padrão 5 req / 60s) e `ApiRateLimitPolicyType.ContactChallenge` (`"contact-challenge"`, padrão 30 req / 60s) em `ApiRateLimitPolicies.Defaults`.
+| Risco | Efeito | Mitigação |
+|---|---|---|
+| Rede confiável não configurada | Todos dividem o mesmo limite, e 5 envios por minuto bloqueiam o site inteiro | Conferir o IP visto pela API em homologação antes de publicar |
+| Escala para mais de uma réplica | Cada réplica conta sozinha | Documentar no deploy; migrar o guarda para Redis antes de escalar |
+| Escape do SmartCoreHub desconhecido | HTML exibido como código ou injeção | D12 antes de BE-3 |
+| Timeout após aceite | E-mail duplicado se a pessoa reenviar | Vaga mantida; idempotência, se o SmartCoreHub oferecer |
 
-### 2.2 Onda BE-2 — Segurança: PoW Zero-Tracking, Anti-Flood (> 3 envios/min) e Sanitização
-1. **`Service/Security/ContactChallengeService.cs`** (`IContactChallengeService`):
-   - `IssueChallenge()`: gera `salt` (16 bytes via `RandomNumberGenerator`), `secretNumber` em `[1, ChallengeMaxNumber]`, `challenge = SHA256(salt + secretNumber)`, timestamps UTC e `signature = HMAC-SHA256(pepper, canonicalChallengeString)`.
-   - `ValidateAndConsumeAsync(solution, honeypot, ct)`: valida honeypot vazio, assinatura HMAC em tempo constante (`CryptographicOperations.FixedTimeEquals`), expiração, `elapsed >= MinSubmitElapsedSeconds`, `SHA256(salt + number) == challenge`, e marca `contact:pow:{challenge}` no `IResilientMultiTierCacheService` (perfil `ContactAntiAbuse`) para impedir replay.
-2. **`Service/Security/ContactAntiAbuseService.cs`** (`IContactAntiAbuseService`):
-   - **Origem**: extrai IP real de `HttpContext.Connection.RemoteIpAddress` (com `UseForwardedHeaders` configurado para Azure Container Apps), normaliza IPv4/IPv6 e calcula `OriginFingerprint = HMAC-SHA256(pepper, $"{ipNormalized}|{originHost}|{userIdOrAnon}")`.
-   - **Conteúdo**: normaliza `category`, `subject` e `descriptionMarkdown` (`Trim`, `ToLowerInvariant`, colapsar `\s+` em espaço único) e calcula `ContentHash = SHA256($"{category}|{normSubject}|{normDescription}")`.
-   - **Janela móvel de 60s (`> 3 envios em 1 minuto`)**:
-     - Consulta `contact:dedup:{OriginFingerprint}:{ContentHash}` no `IResilientMultiTierCacheService` (perfil `ContactAntiAbuse`, TTL = 60s).
-     - Descarta timestamps fora dos últimos 60s.
-     - Se `count >= 3`: bloqueia imediatamente retornando `Allowed = false` e `RetryAfterSeconds = ceil((oldestTimestamp + 60_000 - now) / 1000)`.
-     - Caso permitido, registra o timestamp atual após despacho bem-sucedido (ou usa script/lock atômico para mitigar rajadas paralelas simultâneas).
-3. **`Service/Security/ContactMarkdownSanitizer.cs`**:
-   - Converte Markdown para HTML via `Markdig` com `.DisableHtml()` e `.UseAdvancedExtensions()` (tabelas, listas de tarefas, blocos de código).
-   - Sanitiza o HTML resultante com `Ganss.Xss.HtmlSanitizer` em modo allowlist estrita: permite apenas `p`, `br`, `strong`, `em`, `del`, `h1`-`h4`, `ul`, `ol`, `li`, `blockquote`, `pre`, `code`, `table`, `thead`, `tbody`, `tr`, `th`, `td` (`colspan`/`rowspan`), `hr`, `a` (apenas `https://` ou `mailto:` com `rel="noopener noreferrer"`).
-   - Remove explicitamente `<script>`, `<iframe>`, `<style>`, `<form>`, `<img>` (sem tracking pixels externos) e atributos `on*`.
-
-### 2.3 Onda BE-3 — `AccountEmailDispatchService`, Template e Controller V1
-1. **Extensão em `IAccountEmailDispatchService` / `AccountEmailDispatchService.cs`**:
-   - Injetar `IOptions<ContactSupportOptions>` no construtor.
-   - Implementar `SendContactSupportMessageAsync(ContactEmailPayload payload, string? cultureCode, CancellationToken ct)`:
-     - Valida `_contactOptions.RecipientEmail` configurado;
-     - Monta dicionário `variables` (`AppName`, `Year`, `CategoryCode`, `CategoryLabel`, `Subject`, `SenderIdentity`, `ReplyEmail`, `MessageHtml`, `SubmittedAtUtc`, `OriginFingerprintShort`, `CultureCode`);
-     - Chama `DispatchAsync(templateKey, "contact-support", _contactOptions.RecipientEmail, variables, cultureCode, ct)` — reaproveitando integralmente Polly + `INotificationDispatchClient` + redação de log.
-2. **`Service/Services/ContactSupportService.cs`** (`IContactSupportService`):
-   - Orquestra: validação de campos → `ContactChallengeService.ValidateAndConsumeAsync` → `ContactAntiAbuseService.CheckDuplicateWindowAsync` → `ContactMarkdownSanitizer.ToSafeEmailHtml` → `AccountEmailDispatchService.SendContactSupportMessageAsync` → `ContactAntiAbuseService.RecordSubmissionAsync`.
-3. **`Controllers/V1/ContactController.cs`**:
-   - `[ApiController]`, `[Route("api/v1/contact")]`, `[AllowAnonymous]`.
-   - `GET challenge`: `[EnableRateLimiting(ApiRateLimitPolicies.ContactChallenge)]` → retorna `200 OK`.
-   - `POST` (`""`): `[EnableRateLimiting(ApiRateLimitPolicies.ContactSubmit)]`, `[RequestSizeLimit(65_536)]` → retorna `202 Accepted`, `400 Bad Request`, `429 Too Many Requests` (com header `Retry-After`) ou `503 Service Unavailable`.
-4. **Templates HTML SmartCoreHub**:
-   - Criar `docs/others/tamplateemail/kcm_ContactSupportMessage/kcm_ContactSupportMessage.{pt-BR,en-US,es-ES}.html` seguindo paleta `#0a0a0a` + `#e11d48` e variáveis acima.
-
----
-
-## 3. Testes e Critérios de Verificação Backend
-
-> **Regra obrigatória:** todos os testes devem usar mock de `INotificationDispatchClient` / `IAccountEmailDispatchService` (ou `NullNotificationDispatchClient`). **Nunca** enviar e-mail real.
-
-- **NUnit (`KinkConsentManager.Core.Tests` e `KinkConsentManager.API.Tests`, padrão AAA, nomes em inglês)**:
-  - `ContactAntiAbuseServiceTests`: envios 1, 2 e 3 permitidos; 4º envio em < 60s bloqueado com `RetryAfterSeconds` correto; liberação após janela de 60s; mesma mensagem com espaços/maiúsculas diferentes gera o mesmo `ContentHash`; origens diferentes não se bloqueiam.
-  - `ContactChallengeServiceTests`: PoW válido aceito; assinatura adulterada, expirado, tempo < 3s, replay do mesmo desafio e honeypot preenchido rejeitados.
-  - `ContactMarkdownSanitizerTests`: payloads XSS (`<script>`, `onerror`, `javascript:`, `<iframe>`, `<img src="https://evil/pixel">`) removidos; tabelas com `colspan`/`rowspan` e blocos de código preservados.
-  - `AccountEmailDispatchServiceTests`: `SendContactSupportMessageAsync` envia `TemplateKey`, `RecipientEmail` e variáveis esperadas ao mock; retorna `Success = false` sem exceção quando `RecipientEmail` não está configurado.
-  - `ContactControllerTests`: mapeamento exato de `202`, `400`, `429` (com header `Retry-After`) e `503`.
-- **Comandos de validação**:
-  ```powershell
-  dotnet build KinkConsentManager.sln -c Release
-  dotnet test KinkConsentManager.sln -c Release
-  ```
+**Reversão:** sem migration nem dado persistido. Remover o link do rodapé e as rotas desliga a feature; destinatário vazio interrompe o envio.

@@ -1,14 +1,14 @@
 # Checklist de Implementação e Progresso: Formulário de Contato
 
 **Projeto:** KinkConsentManager · **Feature:** `FormularioContato`
-**Versão:** 0.1 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
-**Status geral:** ⬜ Implementação não iniciada (0 de 38 tarefas). Levantamento, planos e protótipo visual prontos.
-**Próximo passo:** validar as [decisões pendentes (D1 a D6)](#4-decisões-pendentes) e iniciar em paralelo as ondas **BE-1** (contratos/opções backend) e **FE-1** (enum + componente isolado de categorias).
-**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Protótipo Visual](./prototipo-contato.html)
+**Versão:** 0.2 · **Criado em:** 26/12/2026 · **Atualizado em:** 26/12/2026
+**Status geral:** ⬜ implementação não iniciada (0 de 55 tarefas). Documentos revisados contra o código em 26/12/2026.
+**Próximo passo:** o PO responde às [decisões pendentes](#4-decisões-pendentes).
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Protótipo](./prototipo-contato.html)
 
 **Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ⛔ bloqueado
 
-> Atualizar este arquivo no início (🟨) e no término (✅, com data) de cada tarefa ou onda.
+> Atualizar no início (🟨) e no término (✅, com data) de cada bloco. Os IDs da versão 0.1 foram mantidos; as tarefas novas começam em FC-39, por isso a numeração não é sequencial dentro das ondas.
 
 ---
 
@@ -16,123 +16,183 @@
 
 ```mermaid
 flowchart LR
-  DEC["Decisões do PO (D1 a D6)"] --> BE1
-  DEC --> FE1
-  subgraph BE ["Backend (.NET 10)"]
-    BE1["BE-1 Contratos, Opções e i18n"] --> BE2["BE-2 PoW, Anti-Flood >3/min e Sanitização"] --> BE3["BE-3 AccountEmailDispatchService, Template e Controller V1"] --> BE4["BE-4 Testes NUnit e Build Release"]
-  end
-  subgraph FE ["Frontend (Angular 22)"]
-    FE1["FE-1 Enum + ContactCategorySelect (4+1)"] --> FE2["FE-2 ToastUiEditor + 5 Plugins (4+1)"] --> FE3["FE-3 PowChallenge Zero-Tracking (4+1)"] --> FE4["FE-4 Página /contact, Rotas e Footer"] --> FE5["FE-5 Testes Jest, i18n e Build Prod"]
-  end
+  O0["0 Decisões e provas"] --> BE1["BE-1 Contratos"] --> BE2["BE-2 Proteção"] --> BE3["BE-3 Envio e API"] --> BE4["BE-4 Testes"]
+  O0 --> FE1["FE-1 Categoria e i18n"] --> FE3["FE-3 Prova de trabalho"] --> FE4["FE-4 Página"] --> FE5["FE-5 Testes"]
+  O0 --> FE2["FE-2 Editor"] --> FE4
   BE3 --> FE4
-  BE4 --> QA["FECHAMENTO: QA Integrado (sem SMTP real)"]
-  FE5 --> QA
+  BE3 --> CFG["CFG Ambiente"]
+  BE4 --> FIM["Fechamento"]
+  CFG --> FIM
+  FE5 --> FIM
 ```
 
 ---
 
-## 2. Painel de Progresso
+## 2. Painel de progresso
 
-| Onda | Tarefas | Concluídas | Status |
-|---|:---:|:---:|:---:|
-| BE-1 Contratos, Opções, Enum e Localization | 5 | 0 | ⬜ |
-| BE-2 Anti-Bot PoW, Anti-Flood (> 3/min) e Sanitização | 5 | 0 | ⬜ |
-| BE-3 `AccountEmailDispatchService`, Template e Controller V1 | 5 | 0 | ⬜ |
-| BE-4 Testes NUnit e Verificação Backend | 4 | 0 | ⬜ |
-| FE-1 Enum + Componente Isolado `ContactCategorySelect` | 4 | 0 | ⬜ |
-| FE-2 Componente Isolado `ToastUiEditor` + 5 Plugins | 5 | 0 | ⬜ |
-| FE-3 Componente Isolado `PowChallenge` Zero-Tracking | 3 | 0 | ⬜ |
-| FE-4 Página `/contact`, API Service, Rotas e Footer | 4 | 0 | ⬜ |
-| FE-5 Testes Jest, `check:i18n`, Prettier e Build Prod | 3 | 0 | ⬜ |
-| **Total** | **38** | **0** | **⬜** |
-
----
-
-## 3. Detalhamento das Tarefas
-
-### Onda BE-1 — Contratos, Opções, Enum e Localization
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-01 | Criar `ContactSupportOptions` (`RecipientEmail`, `TemplateKey`, limites, janela 60s, máx. 3 envios, PoW) | Plano BE §2.1 | ⬜ | — |
-| FC-02 | Criar enum `ContactSupportCategory` alinhado 1:1 com o frontend (10 categorias) | Plano BE §2.1 | ⬜ | — |
-| FC-03 | Criar DTOs (`ContactChallengeDto`, `ContactSubmissionRequestDto`, `ContactSubmissionResultDto`, `ContactEmailPayload`) e FluentValidation | Plano BE §2.1 | ⬜ | — |
-| FC-04 | Adicionar recursos `.resx` (`ContactMessages.resx`, `.pt-BR.resx`, `.es-ES.resx`) e `ContactMessageKeys.cs` | Plano BE §2.1 | ⬜ | — |
-| FC-05 | Registrar políticas `ContactSubmit` (5/60s) e `ContactChallenge` (30/60s) em `ApiRateLimitingOptions.cs` | Plano BE §2.1 | ⬜ | — |
-
-### Onda BE-2 — Segurança: Anti-Bot PoW, Anti-Flood (> 3 envios/min) e Sanitização
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-06 | Implementar `ContactChallengeService` (emissão SHA-256 PoW assinado HMAC, expiração, tempo mínimo 3s, honeypot e anti-replay no cache) | Plano BE §2.2 | ⬜ | — |
-| FC-07 | Implementar `ContactAntiAbuseService` com extração de IP real (`ForwardedHeaders`), `OriginFingerprint` HMAC e `ContentHash` normalizado | Plano BE §2.2 | ⬜ | — |
-| FC-08 | Implementar janela móvel de 60s via `IResilientMultiTierCacheService` (perfil `ContactAntiAbuse`), bloqueando do 4º envio em diante com `429` + `Retry-After` | Plano BE §2.2 | ⬜ | — |
-| FC-09 | Implementar `ContactMarkdownSanitizer` (`Markdig` com `.DisableHtml()` + allowlist estrita bloqueando `<script>`, `<iframe>`, `javascript:` e `<img>` externos) | Plano BE §2.2 | ⬜ | — |
-| FC-10 | Configurar `UseForwardedHeaders` confiável para Azure Container Apps e perfil `ContactAntiAbuse` em `MultiTierCache:Profiles` | Plano BE §2.2 | ⬜ | — |
-
-### Onda BE-3 — `AccountEmailDispatchService`, Template e Controller V1
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-11 | Estender `IAccountEmailDispatchService` e `AccountEmailDispatchService` com `SendContactSupportMessageAsync(...)` reaproveitando `DispatchAsync` e Polly | Plano BE §2.3 | ⬜ | — |
-| FC-12 | Implementar `ContactSupportService` orquestrando validação, desafio, anti-flood, sanitização e despacho sem logar PII | Plano BE §2.3 | ⬜ | — |
-| FC-13 | Registrar serviços e `ContactSupportOptions` em `AccountNotificationExtensions.AddAccountNotifications(...)` | Plano BE §2.3 | ⬜ | — |
-| FC-14 | Criar `ContactController` V1 (`GET /api/v1/contact/challenge`, `POST /api/v1/contact`) com `[AllowAnonymous]`, `[EnableRateLimiting]` e `[RequestSizeLimit]` | Plano BE §2.3 | ⬜ | — |
-| FC-15 | Criar templates HTML `docs/others/tamplateemail/kcm_ContactSupportMessage/` em `pt-BR`, `en-US` e `es-ES` seguindo `README.md` | Plano BE §2.3 | ⬜ | — |
-
-### Onda BE-4 — Testes NUnit e Verificação Backend (sem SMTP real)
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-16 | Testes NUnit AAA de `ContactAntiAbuseServiceTests` (1–3 permitidos, 4º bloqueado `429` + `Retry-After`, expiração 60s, normalização) | Plano BE §3 | ⬜ | — |
-| FC-17 | Testes NUnit AAA de `ContactChallengeServiceTests` e `ContactMarkdownSanitizerTests` | Plano BE §3 | ⬜ | — |
-| FC-18 | Testes NUnit AAA de `AccountEmailDispatchServiceTests` e `ContactControllerTests` (com mock de `INotificationDispatchClient`, **nunca** SMTP real) | Plano BE §3 | ⬜ | — |
-| FC-19 | Rodar `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release` verdes | Plano BE §3 | ⬜ | — |
-
-### Onda FE-1 — Enum + Componente Isolado `ContactCategorySelectComponent`
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-20 | Criar `ContactSupportCategory` enum e catálogo tipado (10 categorias com ícones e chaves i18n) | Plano FE §2.1 | ⬜ | — |
-| FC-21 | Criar `ContactCategorySelectComponent` isolado em `shared/components/contact-category-select/` no padrão 4+1 (`OnPush`, signals, `radiogroup` acessível) | Plano FE §2.1 | ⬜ | — |
-| FC-22 | Adicionar chaves i18n completas do contato e categorias em `pt-BR`, `en-US` e `es-ES` | Plano FE §2.1 | ⬜ | — |
-| FC-23 | Criar testes Jest AAA de `ContactCategorySelectComponent` usando `fixture.componentRef.setInput(...)` | Plano FE §2.1 | ⬜ | — |
-
-### Onda FE-2 — Componente Isolado `ToastUiEditorComponent` + 5 Plugins
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-24 | Adicionar `@toast-ui/editor` e os 5 plugins (`chart`, `code-syntax-highlight`, `color-syntax`, `table-merged-cell`, `uml`) ao `package.json` e `allowedCommonJsDependencies` no `angular.json` | Plano FE §2.2 | ⬜ | — |
-| FC-25 | Criar `ToastUiEditorComponent` isolado em `shared/components/toast-ui-editor/` (4+1, `OnPush`, lazy import, `afterNextRender`, `destroy`) | Plano FE §2.2 | ⬜ | — |
-| FC-26 | Neutralizar envio remoto do plugin `uml` (`plantuml.com`) para respeitar política zero-tracking e desabilitar `addImageBlobHook` | Plano FE §2.2 | ⬜ | — |
-| FC-27 | Sincronizar CSS do Toast UI com os 4 temas do KCM (`sober`, `light`, `dark-mono`, `dark-red`) + alto contraste | Plano FE §2.2 | ⬜ | — |
-| FC-28 | Criar ambient types `toast-ui-editor.d.ts` (se necessário para TS 6.0.2) e mock Jest reutilizável | Plano FE §2.2 | ⬜ | — |
-
-### Onda FE-3 — Componente Isolado `PowChallengeComponent` Zero-Tracking
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-29 | Criar Web Worker / utilitário SHA-256 (`crypto.subtle`) para resolver o desafio PoW sem travar a thread principal | Plano FE §2.3 | ⬜ | — |
-| FC-30 | Criar `PowChallengeComponent` isolado em `shared/components/pow-challenge/` (4+1, `OnPush`, estados ocioso/calculando/verificado/expirado/erro) | Plano FE §2.3 | ⬜ | — |
-| FC-31 | Criar testes Jest AAA de `PowChallengeComponent` | Plano FE §2.3 | ⬜ | — |
-
-### Onda FE-4 — Página `/contact`, API Service, Rotas e Footer
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-32 | Criar `ContactApiService` (`getChallenge()`, `submitContact()`) com tratamento tipado de `202`, `400`, `429` (`Retry-After`) e `503` | Plano FE §2.4 | ⬜ | — |
-| FC-33 | Criar `ContactPageComponent` em `features/contact/pages/contact-page/` (4+1, `OnPush`, pré-preenchimento opcional se autenticado, honeypot, countdown `429`) | Plano FE §2.4 | ⬜ | — |
-| FC-34 | Registrar `/contact` e alias `/contato` em `core/routes/` e `app.routes.ts` (lazy-loaded) | Plano FE §2.4 | ⬜ | — |
-| FC-35 | Adicionar link `contact` na coluna `support` de `SHELL_FOOTER_COLUMNS` e CTA na página `/help` | Plano FE §2.4 | ⬜ | — |
-
-### Onda FE-5 — Testes Jest, i18n, Prettier e Build Prod
-| ID | Tarefa | Referência | Status | Data |
-|---|---|---|:---:|:---:|
-| FC-36 | Criar testes Jest AAA de `ContactPageComponent` e `ContactApiService` | Plano FE §3 | ⬜ | — |
-| FC-37 | Rodar `npx.cmd tsc -p tsconfig.app.json --noEmit`, `npx.cmd tsc -p tsconfig.spec.json --noEmit`, `npx.cmd prettier --check` e `npm.cmd run check:i18n` | Plano FE §3 | ⬜ | — |
-| FC-38 | Rodar `npm.cmd run test:ci` e `npm.cmd run build:prod` verdes | Plano FE §3 | ⬜ | — |
+| Onda | Depende de | Tarefas | Concluídas | Status |
+|---|---|:---:|:---:|:---:|
+| 0 Decisões e provas técnicas | — | 3 | 0 | ⬜ |
+| BE-1 Contratos, opções e localização | 0 | 7 | 0 | ⬜ |
+| BE-2 Proteção e sanitização | BE-1, D9, D14 | 4 | 0 | ⬜ |
+| BE-3 Envio, handlers e controller | BE-2, FC-40, D7, D8, D10 | 6 | 0 | ⬜ |
+| BE-4 Testes do backend | BE-3 | 5 | 0 | ⬜ |
+| CFG Ambiente e documentação | BE-3, D1 | 4 | 0 | ⬜ |
+| FE-1 Categoria e i18n | 0 | 4 | 0 | ⬜ |
+| FE-2 Editor | FC-41, D3, D13 | 5 | 0 | ⬜ |
+| FE-3 Prova de trabalho | FE-1 | 4 | 0 | ⬜ |
+| FE-4 Página, serviço e rotas | FE-2, FE-3, contrato de BE-3, D2 | 7 | 0 | ⬜ |
+| FE-5 Testes do frontend | FE-4 | 3 | 0 | ⬜ |
+| FIM Fechamento | BE-4, CFG, FE-5 | 3 | 0 | ⬜ |
+| **Total** | | **55** | **0** | **⬜** |
 
 ---
 
-## 4. Decisões Pendentes
+## 3. Tarefas
 
-| Código | Decisão | Recomendação padrão |
+### 0: Decisões e provas técnicas
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-39 | Obter do PO as decisões D1 a D14 | Lev. §12 | ⬜ | — |
+| FC-40 | Confirmar com o SmartCoreHub: escape, tamanho máximo, idempotência e retenção; envio de homologação só com D12 | BE §3.0 | ⬜ | — |
+| FC-41 | Spike do editor: build, DOMPurify, rede, CSP, acessibilidade e tamanho | FE §2.0 | ⬜ | — |
+
+### BE-1: Contratos, opções e localização
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-01 | `ContactSupportOptions` com validação de faixas | BE §3.1 | ⬜ | — |
+| FC-02 | Enum `ContactSupportCategory` com nomes JSON explícitos | BE §3.1 | ⬜ | — |
+| FC-03 | DTOs de `Contact` | BE §3.1 | ⬜ | — |
+| FC-42 | Validador FluentValidation do envio | BE §3.1 | ⬜ | — |
+| FC-04 | Resx nos 3 idiomas, `ContactMessageKeys` e prefixo `Contact.` no `ValidationMessageService` | BE §3.1 | ⬜ | — |
+| FC-05 | Políticas `contact-submit` e `contact-challenge` no código e no `appsettings.json` | BE §3.1 | ⬜ | — |
+| FC-43 | Pacotes `Markdig` e `HtmlSanitizer` na gestão central, com licença e CVE conferidas | BE §3.1 | ⬜ | — |
+
+### BE-2: Proteção e sanitização
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-06 | `ContactChallengeService` com assinatura de todos os campos | BE §3.2 | ⬜ | — |
+| FC-07 | `ContactFingerprintService`: origem só por IP e conteúdo normalizado | BE §3.2 | ⬜ | — |
+| FC-08 | `ContactSubmissionGuard`: reserva atômica 3/60 s, uso único do desafio e teto global | BE §3.2 | ⬜ | — |
+| FC-09 | `ContactMarkdownRenderer`: pré-processamento, Markdig restrito e lista de permissão | BE §3.2 | ⬜ | — |
+
+### BE-3: Envio, handlers e controller
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-11 | Envio de contato conforme D7, com 1 retentativa e 15 s no total | BE §3.3 | ⬜ | — |
+| FC-12 | Query do desafio, Command de envio e handlers | BE §3.3 | ⬜ | — |
+| FC-13 | `AddKcmContactSupport` na injeção de dependência | BE §3.3 | ⬜ | — |
+| FC-14 | `ContactController` com limites, tamanho máximo e envelope padrão | BE §3.3 | ⬜ | — |
+| FC-44 | Expor `Retry-After` no CORS e verificar o 429 do limitador | BE §3.3 | ⬜ | — |
+| FC-15 | Template `kcm_ContactSupportMessage` e README dos templates | BE §3.3 | ⬜ | — |
+
+### BE-4: Testes do backend
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-16 | Testes do guarda, inclusive 10 requisições simultâneas | BE §3.4 | ⬜ | — |
+| FC-17 | Testes de desafio, origem e conteúdo, e Markdown | BE §3.4 | ⬜ | — |
+| FC-18 | Testes de validador, handler, envio e controller | BE §3.4 | ⬜ | — |
+| FC-45 | Testes de integração: limites, CORS, tamanho, logs e dependências | BE §3.4 | ⬜ | — |
+| FC-19 | Build e testes em Release aprovados | BE §3.4 | ⬜ | — |
+
+### CFG: Ambiente e documentação
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-10 | Repassar `ForwardedHeaders__KnownNetworks__0` nos scripts de deploy e conferir o IP em homologação | BE §3.5 | ⬜ | — |
+| FC-46 | Variáveis de contato em compose, exemplo de ambiente, scripts e guias | BE §3.5 | ⬜ | — |
+| FC-47 | Cadastrar o template no SmartCoreHub por ambiente | BE §3.5 | ⬜ | — |
+| FC-48 | Atualizar `docs/README.md` e `docs/ARCHITECTURE.md` | BE §3.5 | ⬜ | — |
+
+### FE-1: Categoria e i18n
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-20 | Enum e catálogo de categorias | FE §2.1 | ⬜ | — |
+| FC-21 | `ContactCategorySelectComponent` (4+1) | FE §2.1 | ⬜ | — |
+| FC-22 | Textos em `pages/contact/` nos 3 idiomas e registro no loader | FE §2.1 | ⬜ | — |
+| FC-23 | Testes do componente | FE §2.1 | ⬜ | — |
+
+### FE-2: Editor
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-24 | Dependências, `overrides`, CommonJS e bundle de estilo | FE §2.2 | ⬜ | — |
+| FC-25 | `RichTextEditorComponent` (4+1) com carregamento dinâmico e `textarea` de reserva | FE §2.2 | ⬜ | — |
+| FC-26 | Telemetria desligada, UML sem renderizador, gráfico sem URL e imagem bloqueada | FE §2.2 | ⬜ | — |
+| FC-27 | Estilo nos 4 temas e no alto contraste | FE §2.2 | ⬜ | — |
+| FC-28 | Tipos, factory e testes do editor | FE §2.2 | ⬜ | — |
+
+### FE-3: Prova de trabalho
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-29 | Worker, factory, mapeamento no Jest e `solvePow` | FE §2.3 | ⬜ | — |
+| FC-30 | `ContactChallengeFacade` com renovação e espera de 3 s | FE §2.3 | ⬜ | — |
+| FC-49 | `ChallengeStatusComponent` (4+1) | FE §2.3 | ⬜ | — |
+| FC-31 | Testes de `solvePow`, facade e componente | FE §2.3 | ⬜ | — |
+
+### FE-4: Página, serviço e rotas
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-32 | `ContactApiService` com erros tipados | FE §2.4 | ⬜ | — |
+| FC-50 | Interceptor: 429 e 503 tratados localmente sem aviso global | FE §2.4 | ⬜ | — |
+| FC-33 | `ContactPageComponent` com as jornadas J1 a J8 | FE §2.4 | ⬜ | — |
+| FC-34 | Rotas `/contact` e `/contato` | FE §2.4 | ⬜ | — |
+| FC-51 | SEO: rota pública, canonical, título e descrição | FE §2.4 | ⬜ | — |
+| FC-35 | Links no rodapé e na Ajuda | FE §2.4 | ⬜ | — |
+| FC-52 | Política de Privacidade nos 3 idiomas (D11) | FE §2.4 | ⬜ | — |
+
+### FE-5: Testes do frontend
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-36 | Testes de página, serviço e interceptor; ajuste dos specs afetados | FE §2.5 | ⬜ | — |
+| FC-37 | Tipos, Prettier, i18n e documentos legais aprovados | FE §2.5 | ⬜ | — |
+| FC-38 | `test:ci` e `build:prod` aprovados, com tamanho dos chunks registrado | FE §2.5 | ⬜ | — |
+
+### FIM: Fechamento
+
+| ID | Tarefa | Referência | Status | Data |
+|---|---|---|:---:|:---:|
+| FC-53 | QA integrado com e-mail capturado: CA-01 a CA-19 e rede sem terceiros | Lev. §11 | ⬜ | — |
+| FC-54 | Avaliação de UX nos 4 temas, desktop e celular (exige aprovação do PO) | Lev. §5.5 | ⬜ | — |
+| FC-55 | Auditoria do `revisor` e commit manual do usuário | CLAUDE.md | ⬜ | — |
+
+---
+
+## 4. Decisões pendentes
+
+Contexto e recomendação de cada uma no [Levantamento, seção 12](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-decisões-do-po).
+
+| Código | Decisão | Bloqueia | Resposta |
+|---|---|---|---|
+| **D1** | Destinatário por ambiente | Publicação | Pendente |
+| **D2** | E-mail de retorno e login sugerido | FE-4 | Pendente |
+| **D3** | 5 plugins ou começar menor | FE-2 | Pendente |
+| **D4** | Manter a página de sugestões do Tally | — | Pendente |
+| **D5** | Dificuldade da prova de trabalho | — | Pendente |
+| **D6** | Limite por IP | — | Pendente |
+| **D7** | Serviço de e-mail atual ou separado | BE-3 | Pendente |
+| **D8** | Tempo máximo de envio | BE-3 | Pendente |
+| **D9** | Contadores em memória ou Redis | BE-2 | Pendente |
+| **D10** | Idioma do e-mail e culturas do template | BE-3 | Pendente |
+| **D11** | Política de Privacidade, aviso e retenção | Publicação | Pendente |
+| **D12** | Envio de homologação | BE-3 | Pendente |
+| **D13** | DOMPurify vulnerável no editor | FE-2 | Pendente |
+| **D14** | Honeypot silencioso e teto global | BE-2 | Pendente |
+
+---
+
+## 5. Histórico
+
+| Data | Versão | Registro |
 |---|---|---|
-| **D1** | Endereço de destino `ContactSupport:RecipientEmail` por ambiente (Dev/Hom/Prod) | Configurar via variável de ambiente no Azure Container App; nunca commitar em `appsettings.json` |
-| **D2** | Manter campo opcional **E-mail para retorno** além de **Nome / Perfil / Login (opcional)**? | **Sim** (opcional, nunca persistido em banco), para que o suporte consiga responder ao usuário quando ele desejar |
-| **D3** | Comportamento do plugin `@toast-ui/editor-plugin-uml` | Desabilitar `rendererURL` externo (`plantuml.com`) mantendo apenas bloco de código PlantUML local, preservando zero-tracking |
-| **D4** | Manter `support-feedback-page` (Tally com senha) em paralelo ou substituir depois? | Manter em paralelo inicialmente (feature flag já existe) |
-| **D5** | Dificuldade inicial do PoW (`maxNumber` = `200_000`, ~200ms) | Ajustável via `ContactSupport:ChallengeMaxNumber` sem redeploy de código |
-| **D6** | Limite global por IP para conteúdos diferentes (`contact-submit`) | 5 requisições por 60 segundos por IP (complementa o bloqueio de > 3 envios iguais em 60s) |
+| 26/12/2026 | 0.1 | Levantamento, planos e protótipo iniciais |
+| 26/12/2026 | 0.2 | Revisão contra o código e os pacotes publicados; novas tarefas FC-39 a FC-55 e decisões D7 a D14 |

@@ -741,7 +741,7 @@
             <span class="opt-badge" data-i18n="optionalTag">(opcional)</span>
           </label>
           <input id="identityInput" type="text" maxlength="120"
-            value="leone_cr"
+            value="usuario_exemplo"
             placeholder="Deixe vazio para enviar anonimamente" />
           <span class="hint" data-i18n="identityHint">Se você estiver logado, pode manter ou apagar para preservar anonimato.</span>
         </div>
@@ -829,9 +829,9 @@ Ao usar os botões **Limpar** e **Usar a mesma resposta nos dois**, seria ótimo
 
       <!-- Anti-bot PoW & Anti-Flood summary -->
       <div class="security-row">
-        <div id="powBox" class="pow-box verified">
+        <div id="powBox" class="pow-box">
           <div class="pow-left">
-            <button type="button" id="powToggle" class="pow-check" aria-label="Verificar desafio anti-bot">✓</button>
+            <button type="button" id="powToggle" class="pow-check" aria-label="Verificar desafio anti-bot"></button>
             <div>
               <div class="pow-title" id="powTitle" data-i18n="powVerifiedTitle">Verificação anti-bot concluída</div>
               <div class="pow-sub" id="powSub" data-i18n="powVerifiedSub">Desafio SHA-256 Proof-of-Work resolvido localmente (214 ms) · Uso único</div>
@@ -1065,7 +1065,7 @@ Ao usar os botões **Limpar** e **Usar a mesma resposta nos dois**, seria ótimo
 
     let currentLang = 'pt-BR';
     let selectedCategory = 'suggestion';
-    let powVerified = true;
+    let powVerified = false;
     const sendLog = new Map();
 
     function getContentKey() {
@@ -1090,6 +1090,22 @@ Ao usar os botões **Limpar** e **Usar a mesma resposta nos dois**, seria ótimo
           selectedCategory = cat.id;
           renderCategories();
           updateMeter();
+        };
+        btn.tabIndex = selectedCategory === cat.id ? 0 : -1;
+        btn.onkeydown = (e) => {
+          const last = CATEGORIES.length - 1;
+          const i = CATEGORIES.indexOf(cat);
+          const next = {
+            ArrowRight: i === last ? 0 : i + 1, ArrowDown: i === last ? 0 : i + 1,
+            ArrowLeft: i === 0 ? last : i - 1, ArrowUp: i === 0 ? last : i - 1,
+            Home: 0, End: last
+          }[e.key];
+          if (next === undefined) return;
+          e.preventDefault();
+          selectedCategory = CATEGORIES[next].id;
+          renderCategories();
+          updateMeter();
+          grid.children[next].focus();
         };
         grid.appendChild(btn);
       });

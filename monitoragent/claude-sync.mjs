@@ -312,12 +312,18 @@ function collectSubagents(loc, rows, A, now) {
   } catch { /* sem subagentes */ }
 
   const doneNotice = new Map();
+  const interrupted = new Set();
   for (const r of rows) {
     const c = typeof r.content === "string" ? r.content : "";
     if (r.type === "queue-operation" && c.includes("<task-notification>")) {
       const id = (c.match(/<task-id>(a[0-9a-f]{8,})</) || [])[1];
       const st = (c.match(/<status>([^<]+)</) || [])[1];
-      if (id && st === "completed") doneNotice.set(id, Math.max(doneNotice.get(id) || 0, tsMs(r.timestamp)));
+      // agente parado ou com falha também terminou; sem isso ficaria "working" para sempre
+      if (id && ["completed", "killed", "stopped", "failed"].includes(st)) {
+        doneNotice.set(id, Math.max(doneNotice.get(id) || 0, tsMs(r.timestamp)));
+        if (st === "completed") interrupted.delete(id);
+        else interrupted.add(id);
+      }
     }
   }
 
@@ -347,7 +353,7 @@ function collectSubagents(loc, rows, A, now) {
     let step;
     if (finished) {
       status = afterFinish(lastMs, now);
-      step = "Concluído" + (description ? " · " + description : "");
+      step = (interrupted.has(agentId) ? "Interrompido" : "Concluído") + (description ? " · " + description : "");
     } else {
       status = now - lastMs > STALE_MS && !pend.length ? "idle" : "working";
       if (pend.length) {
