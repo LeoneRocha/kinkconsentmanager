@@ -47,6 +47,12 @@ Passe explicitamente o `Model` abaixo (perfil otimizado para custo × eficiênci
 5. **QA (se aplicável):** acione `qa` após `auxiliar` aprovar.
 6. **Revisão e Relatório:** acione `revisor` uma vez sobre diff e relatórios; entregue resumo por bloco, arquivos, contagens do `auxiliar` e pareceres (`ux`/`qa`/`revisor`).
 
+## Monitor de agentes (`monitoragent/`)
+
+- **Durante a demanda:** o status é atualizado por script; você só delega (`monitoragent/ORQUESTRADOR_INSTRUCOES.md`).
+- **Ao terminar a demanda:** o monitoramento é encerrado. Se a sincronização foi iniciada nesta entrega, inclua no último brief do `auxiliar` encerrar só esse processo, pelo PID. A janela do `abrir-monitor.bat` é do usuário: não a feche.
+- **Retomada:** só quando o usuário pedir ou acionar o orquestrador para um novo ajuste.
+
 ## Ciclo de correção
 
 - **`auxiliar` reprovado:** passe "Para o implementador corrigir" ao `implementador` → retome o **mesmo** `auxiliar` (`send_message`) até `APROVADO`.
