@@ -8,9 +8,10 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ## Revisão das traduções das perguntas (`2026-12-25`)
 
-- **Termo em inglês:** o texto entre parênteses passa a ser sempre idêntico ao título em `en-US`; acabaram as 9 exceções. `item_foot_fetish` em `en-US` passa a "Foot fetish".
+- **Termo em inglês:** o texto entre parênteses passa a ser sempre idêntico ao título em `en-US`; acabaram as 9 exceções. Em `en-US`, `item_foot_fetish` passa a "Foot fetish" e `item_dirty_talk`, a "Dirty talk".
 - **`item_rp_breeding`:** deixa de ser só fantasia de gravidez e passa a "Gozar dentro (Breeding)" / "Eyacular dentro (Breeding)", com aviso de gravidez e ISTs. Decisão do PO; muda o sentido de respostas já dadas.
 - **Descrições em `pt-BR` e `es-ES`:** alinhadas ao inglês onde o sentido divergia, incluindo avisos de segurança (eletroestimulação, injeções, suspensão, sangue e cinzeiro humano).
+- **Validação (com os rótulos da escala, abaixo):** `test:ci` com **270/270 suítes e 2613/2613 testes**; `build:prod` sem avisos; `dotnet test` com **1347 Core + 156 API**; telas, PDF e PNG conferidos; no XLSX, só o conteúdo.
 
 ---
 
@@ -18,6 +19,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 - **`curious`:** "Curiosidade / Talvez" passa a "Interesse / Curiosidade" (`en-US` "Interested / Curious", `es-ES` "Interés / Curiosidad"), com ícone de bússola no lugar da interrogação e uma nota na legenda do preenchimento: não é um sim e ainda pede conversa.
 - **`not_applicable`:** "Não se aplica" passa a "Não se aplica / Não responder" (`en-US` "N/A / Prefer not to answer", `es-ES` "No aplica / No responder"), só nas perguntas de escala.
+- **`enjoy`:** "Gosto / Apreciado" passa a "Gosto" (`en-US` "Enjoy", `es-ES` "Me gusta"), para não se confundir com "Favorito".
 - **Compatibilidade:** níveis, valores e ordem não mudam; respostas salvas continuam válidas e passam a exibir os novos rótulos, também na exportação. O ícone mudou nas quatro cópias do catálogo (frontend e backend).
 
 ---

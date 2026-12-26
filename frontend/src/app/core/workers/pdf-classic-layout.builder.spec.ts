@@ -110,7 +110,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
     hard_limit: 'Limite Rígido (Não)',
     soft_limit: 'Limite Flexível (Ressalvas)',
     curious: 'Interesse / Curiosidade',
-    enjoy: 'Gosto / Apreciado',
+    enjoy: 'Gosto',
     favorite: 'Favorito',
   },
   roles: {
@@ -183,7 +183,7 @@ const MOCK_ROWS: readonly FlattenedChecklistRow[] = [
     primaryRoleLabel: 'Dar',
     secondaryRoleLabel: 'Receber',
     primaryValueLabel: 'Não respondido',
-    secondaryValueLabel: 'Gosto / Apreciado',
+    secondaryValueLabel: 'Gosto',
     secondaryColor: '#388E3C',
     selectedOptionsLabels: [],
     customNote: '',

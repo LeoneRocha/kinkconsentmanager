@@ -147,7 +147,7 @@ Títulos como estão no disco. **Cat.:** `M` = Mínimo, `C` = Completo. **Altera
 | `item_teasing_anticipation` | MC | Teasing & anticipation | Provocação e expectativa (Teasing & anticipation) | Provocación y expectativa (Teasing & anticipation) | Alterado |
 | `item_edging` | MC | Edging (Orgasm delay) | Controle pré-clímax (Edging) | Control preclímax (Edging) | Alterado |
 | `item_pace_control` | MC | Pace & intensity control | Controle de ritmo e intensidade (Pace & intensity control) | Control de ritmo e intensidad (Pace & intensity control) | Alterado |
-| `item_dirty_talk` | MC | Dirty talk / Erotic communication | Conversa erótica (Dirty talk / Erotic communication) | Charla erótica (Dirty talk / Erotic communication) | Alterado |
+| `item_dirty_talk` | MC | Dirty talk | Conversa erótica (Dirty talk) | Charla erótica (Dirty talk) | Alterado |
 | `item_cuffs_light` | MC | Cuffs & light restraint | Algemas e contenção leve (Cuffs & light restraint) | Esposas y contención suave (Cuffs & light restraint) | Alterado |
 | `item_rope_shibari` | MC | Rope bondage (Shibari / Kinbaku) | Bondage com cordas, Shibari / Kinbaku (Rope bondage) | Bondage con cuerdas, Shibari / Kinbaku (Rope bondage) | Alterado |
 | `item_blindfold` | MC | Blindfold | Venda nos olhos (Blindfold) | Antifaz o venda en los ojos (Blindfold) | Alterado |
