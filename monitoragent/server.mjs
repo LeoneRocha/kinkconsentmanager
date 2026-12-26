@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const preferred = Number(process.env.MONITOR_PORT || 8787);
 const openBrowser = !process.argv.includes("--no-open");
+const claudeSync = !process.argv.includes("--no-claude-sync");
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -51,6 +52,20 @@ const server = http.createServer((req, res) => {
   });
 });
 
+async function beginClaudeSync() {
+  if (!claudeSync) {
+    console.log("Sincronização com o Claude Code desativada (--no-claude-sync). O agents-status.json pode ser editado manualmente.");
+    return;
+  }
+  try {
+    const mod = await import("./claude-sync.mjs");
+    mod.startClaudeSync(2000);
+    console.log("Sincronização automática com o Claude Code ativa (a cada 2 s). Use --no-claude-sync para desativar.");
+  } catch (err) {
+    console.error("Não foi possível iniciar a sincronização com o Claude Code:", err && err.message ? err.message : err);
+  }
+}
+
 function listen(port, attempts) {
   server.once("error", (err) => {
     if (err.code === "EADDRINUSE" && attempts > 0) {
@@ -65,6 +80,7 @@ function listen(port, attempts) {
     console.log("Monitor 3D de agentes em " + url);
     console.log("Pasta: " + root);
     console.log("Pressione Ctrl+C para encerrar.");
+    beginClaudeSync();
     if (openBrowser) {
       const cmd = process.platform === "win32" ? "cmd" : process.platform === "darwin" ? "open" : "xdg-open";
       const args = process.platform === "win32" ? ["/c", "start", "", url] : [url];

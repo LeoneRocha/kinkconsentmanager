@@ -21,6 +21,8 @@
     lastFetch: null,
     source: "arquivo",
     demo: false,
+    definitions: null,
+    lastStatusRaw: null,
     demoTick: 0,
     demoSeq: 1,
     localLock: false,
@@ -270,7 +272,7 @@
         "<span>Tarefa principal</span><b>" + escapeHtml(a.mainTask || "—") + "</b>" +
         "<span>Passo em que está</span><b>" + escapeHtml(a.currentStep || "—") + "</b>" +
         "<span>Hora iniciada</span><b>" + escapeHtml(fmtTime(a.startedAt)) + "</b>" +
-        "<span>Hora finalizada</span><b>" + escapeHtml(a.finishedAt ? fmtTime(a.finishedAt) : "em andamento") + "</b>" +
+        "<span>Hora finalizada</span><b>" + escapeHtml(a.finishedAt ? fmtTime(a.finishedAt) : (a.startedAt ? "em andamento" : "—")) + "</b>" +
         "<span>Duração</span><b>" + escapeHtml(a.startedAt ? elapsedText(a.startedAt, a.finishedAt) : "—") + "</b>" +
         "<span>Progresso</span><b>" + a.progress + "%</b>" +
         "<span>Superior</span><b>" + escapeHtml(a.parentId || "—") + "</b>" +
@@ -284,8 +286,60 @@
     if (window.MonitorScene) window.MonitorScene.markSelected(id);
   }
 
+  const DONE_GRACE_MS = 60 * 1000;
+
+  // done (verde) por 60 s após finishedAt; depois idle (cinza), preservando horários e último passo.
+  function applyDoneGrace(agent, now) {
+    if (agent.status !== "done" || !agent.finishedAt) return agent;
+    const end = parseTime(agent.finishedAt);
+    if (end && now - end.getTime() >= DONE_GRACE_MS) agent.status = "idle";
+    return agent;
+  }
+
+  function statusEntryId(a) {
+    return String(a.agentId ?? a.id ?? a.name ?? "");
+  }
+
+  // Junta agents-definitions.json (agentes predefinidos) com agents-status.json (status dinâmico + extras).
+  function mergeDefinitions(defs, status) {
+    if (!defs || !Array.isArray(defs.agents) || !defs.agents.length) return status;
+    const st = status && typeof status === "object" ? status : {};
+    const entries = Array.isArray(st.agents) ? st.agents : [];
+    const byId = new Map();
+    for (const e of entries) byId.set(statusEntryId(e), e);
+    const defIds = new Set(defs.agents.map((d) => String(d.id)));
+    const merged = defs.agents.map((d) => {
+      const e = byId.get(String(d.id)) || {};
+      return {
+        id: String(d.id),
+        name: d.name || d.id,
+        role: d.role || "agent",
+        status: e.status || "idle",
+        mainTask: e.mainTask || d.description || "",
+        currentStep: e.currentStep || "Inativo",
+        startedAt: e.startedAt ?? null,
+        finishedAt: e.finishedAt ?? null,
+        progress: e.progress ?? 0,
+        parentId: d.parentId ?? null,
+        steps: Array.isArray(e.steps) ? e.steps : [],
+        description: d.description || "",
+        sourceFile: d.sourceFile || "",
+      };
+    });
+    const extras = Array.isArray(st.subagents) ? st.subagents : [];
+    for (const x of extras) merged.push({ ...x, id: x.id ?? x.agentId });
+    if (!Array.isArray(st.subagents)) {
+      for (const e of entries) if (!defIds.has(statusEntryId(e))) merged.push({ ...e, id: e.id ?? e.agentId });
+    }
+    return { updatedAt: st.updatedAt || null, mission: st.mission || {}, agents: merged };
+  }
+
   function applyData(raw, source) {
-    const data = normalizePayload(raw);
+    const mergedRaw = state.demo ? raw : mergeDefinitions(state.definitions, raw);
+    const data = normalizePayload(mergedRaw);
+    const now = Date.now();
+    if (!state.demo) data.agents.forEach((a) => applyDoneGrace(a, now));
+    if (!state.demo) state.lastStatusRaw = raw;
     state.data = data;
     state.agents = data.agents;
     state.source = source || state.source;
@@ -315,10 +369,14 @@
   async function poll() {
     if (state.demo || state.localLock) return;
     try {
+      try {
+        const dres = await fetch("agents-definitions.json?t=" + Date.now(), { cache: "no-store" });
+        if (dres.ok) state.definitions = await dres.json();
+      } catch (e) { /* sem definições: usa só o status */ }
       const res = await fetch("agents-status.json?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const raw = await res.json();
-      applyData(raw, "agents-status.json");
+      applyData(raw, state.definitions ? "agents-definitions.json + agents-status.json" : "agents-status.json");
     } catch (err) {
       els.liveState.classList.add("error");
       els.liveText.textContent = "Sem leitura do JSON";
@@ -1375,6 +1433,19 @@
   setInterval(() => {
     if (!state.data) return;
     renderMission();
+    const before = state.agents.map((a) => a.status).join(",");
+    if (!state.demo && state.lastStatusRaw) {
+      const data = normalizePayload(mergeDefinitions(state.definitions, state.lastStatusRaw));
+      const now = Date.now();
+      data.agents.forEach((a) => applyDoneGrace(a, now));
+      if (data.agents.map((a) => a.status).join(",") !== before) {
+        state.data = data;
+        state.agents = data.agents;
+        renderCards();
+        if (window.MonitorScene) window.MonitorScene.sync(state.agents);
+        return;
+      }
+    }
     if (state.agents.some((a) => !a.finishedAt && a.startedAt)) renderCards();
   }, 1000);
 

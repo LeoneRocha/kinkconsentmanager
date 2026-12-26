@@ -364,7 +364,7 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-26`.
 
-- **Suíte:** `279 passed, 279 total` arquivos `.spec.ts` · `2841 passed, 2841 total` testes unitários (`0` falhas).
+- **Suíte:** `279 passed, 279 total` arquivos `.spec.ts` · `2842 passed, 2842 total` testes unitários (`0` falhas).
 - **Backend (NUnit):** `1180` em `KinkConsentManager.Core.Tests` · `154` em `KinkConsentManager.API.Tests`.
 - **i18n:** `944` chaves sincronizadas nos 3 idiomas.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `287` UIDs (14 grupos, 185 perguntas, 88 opções).

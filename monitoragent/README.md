@@ -1,33 +1,71 @@
 # Monitor 3D de Agentes
 
-Página estilo game para acompanhar orquestradores, subagentes e agentes do Kink Consent Manager. A cena 3D e os painéis são atualizados pelo arquivo `agents-status.json`, sem recarregar a página.
+Página estilo game para acompanhar os agentes reais do Kink Consent Manager e os subagentes da sessão atual do Claude Code. A cena 3D e os painéis juntam dois arquivos JSON, sem recarregar a página:
+
+- **agents-definitions.json**: agentes predefinidos do projeto, gerados a partir de .claude/agents/*.md (orquestrador, arquiteto, auxiliar, especialista, implementador, pacotes, qa, redator, revisor, sonar, ux). Só muda quando esses .md mudam. O arquivo é local e não vai para o git: o modelo versionado é **agents-definitions.base.json**. O claude-sync.mjs cria o arquivo local sozinho; sem ele, copie o modelo com o nome agents-definitions.json.
+- **agents-status.json**: status dinâmico por agentId (updatedAt, mission, agents) e a lista subagents com robôs extras da sessão atual.
+
+A página lê os dois arquivos e faz o merge automaticamente. Os agentes fictícios antigos foram removidos.
 
 ## Como abrir no Windows
 
-Dê dois cliques em `abrir-monitor.bat`.
+Dê dois cliques em abrir-monitor.bat.
 
-O script chama `start-monitor.ps1`, sobe um servidor local (Node.js; se não houver, Python) e abre o navegador em:
+O script chama start-monitor.ps1, sobe um servidor local (Node.js; se não houver, Python) e abre o navegador em:
 
-```
+~~~
 http://localhost:8787
-```
+~~~
 
 Se a porta 8787 estiver ocupada, o servidor tenta a próxima porta livre e mostra o endereço no terminal.
 
 Também é possível iniciar direto:
 
-```powershell
+~~~powershell
 cd C:\git\kinkconsentmanager\monitoragent
 node .\server.mjs
-```
+~~~
 
-A cópia do Three.js fica em `vendor/three.min.js`, então a cena funciona offline.
+Com Node.js, o server.mjs sincroniza com o Claude Code assim que sobe e depois a cada 2 segundos. Para desativar e editar o JSON manualmente:
 
-Se abrir o `index.html` direto pelo `file://`, o navegador pode bloquear a leitura automática do JSON. Nesse caso use **Carregar JSON local**.
+~~~powershell
+node .\server.mjs --no-claude-sync
+~~~
+
+Uma sincronização avulsa:
+
+~~~powershell
+node .\claude-sync.mjs --once
+~~~
+
+A cópia do Three.js fica em vendor/three.min.js, então a cena funciona offline.
+
+Se abrir o index.html direto pelo file://, o navegador pode bloquear a leitura automática do JSON. Nesse caso use **Carregar JSON local**.
+
+Se o monitor já estava aberto antes desta integração, feche a janela do servidor antigo e abra abrir-monitor.bat de novo para ativar a sincronização contínua. O agents-status.json já pode ser atualizado com node .\claude-sync.mjs --once mesmo com o servidor antigo aberto.
+
+## Sincronização com o Claude Code
+
+O claude-sync.mjs localiza a sessão mais recente do projeto em %USERPROFILE%\.claude\projects\ (pasta c--git-kinkconsentmanager). Dá para forçar outra pasta com CLAUDE_PROJECT_DIR ou outra sessão com CLAUDE_SESSION_ID.
+
+Ele lê apenas metadados seguros: título da sessão, descrição do subagente, tipo do subagente, nome da ferramenta, status e horários. Não copia comandos, prompts, saídas nem segredos.
+
+Quando um subagente tem agentType / subagent_type igual a um agente predefinido, o status vai para esse próprio robô. Exemplo: o qa fica laranja com a tarefa "Testar a entrega no navegador".
+
+Um robô extra só aparece quando:
+
+- mais de uma instância do mesmo tipo está rodando ao mesmo tempo (ex.: qa-2), ligada ao agente predefinido;
+- o tipo do subagente não existe em agents-definitions.json.
+
+## Conclusão: verde por 1 minuto, depois cinza
+
+Quando um agente termina, ele fica done (verde) por 60 segundos a partir de finishedAt. Se não começar outra atividade nesse tempo, passa para idle (cinza), mantendo startedAt, finishedAt e o último passo para consulta ao clicar.
+
+Essa regra vale no claude-sync.mjs e também no app.js, então funciona mesmo se o orquestrador editar agents-status.json diretamente.
 
 ## Atualização
 
-A página consulta `agents-status.json` a cada 2 segundos (dá para trocar para 1 s, 5 s ou pausar). Qualquer agente ou script pode reescrever esse arquivo: robôs novos entram com animação, os que saíram são removidos e os existentes mudam de status, posição e textos na hora.
+A página consulta os dois JSON a cada 2 segundos (dá para trocar para 1 s, 5 s ou pausar).
 
 Controles:
 
@@ -43,66 +81,67 @@ Controles:
 
 | Status | Cor | Significado |
 | --- | --- | --- |
-| `idle` | Cinza `#6b7280` | Inativo |
-| `working` | Laranja `#f97316` | Trabalhando |
-| `done` | Verde `#22c55e` | Concluído |
-| `waiting` | Roxo `#a855f7` | Aguardando dependência ou outro agente |
-| `waiting_user` | Amarelo `#eab308` | Aguardando o usuário |
+| idle | Cinza #6b7280 | Inativo |
+| working | Laranja #f97316 | Trabalhando |
+| done | Verde #22c55e | Concluído há menos de 1 minuto |
+| waiting | Roxo #a855f7 | Aguardando dependência ou outro agente |
+| waiting_user | Amarelo #eab308 | Aguardando o usuário |
 
-## Formato do `agents-status.json`
+## Formato
 
-```json
+agents-definitions.json:
+
+~~~json
 {
-  "updatedAt": "2026-12-26T14:52:10-03:00",
-  "mission": {
-    "title": "Formulário de Contato do Kink Consent Manager",
-    "description": "Resumo curto da tarefa principal.",
-    "startedAt": "2026-12-26T14:05:00-03:00",
-    "finishedAt": null,
-    "progress": 58
-  },
+  "updatedAt": "2026-12-26T15:06:19-03:00",
+  "sourceDir": ".claude/agents",
   "agents": [
     {
-      "id": "orch-1",
-      "name": "Orquestrador KCM",
-      "role": "orchestrator",
-      "status": "working",
-      "mainTask": "Coordenar a feature Formulário de Contato",
-      "currentStep": "Acompanhando frontend e backend em paralelo",
-      "startedAt": "2026-12-26T14:05:00-03:00",
-      "finishedAt": null,
-      "progress": 58,
-      "parentId": null,
-      "steps": [
-        {
-          "name": "Delegar trabalho aos subagentes",
-          "status": "done",
-          "startedAt": "2026-12-26T14:14:00-03:00",
-          "finishedAt": "2026-12-26T14:18:00-03:00"
-        }
-      ]
+      "id": "qa",
+      "name": "QA",
+      "role": "agent",
+      "description": "Sobe a aplicação e executa testes de integração e E2E.",
+      "sourceFile": ".claude/agents/qa.md",
+      "parentId": "orquestrador"
     }
   ]
 }
-```
+~~~
 
-Campos:
+agents-status.json:
 
-- `mission.title`: tarefa principal geral.
-- `mission.startedAt` / `mission.finishedAt`: início e fim. Se `finishedAt` for `null`, a tela mostra o tempo decorrido ao vivo.
-- `mission.progress`: 0 a 100. Se faltar, usa a média dos agentes.
-- `agents`: lista dinâmica. Pode ter 1, 6, 12, 20 ou mais agentes e mais de um orquestrador.
-- `id`: identificador estável.
-- `name`: nome exibido.
-- `role`: `orchestrator`, `subagent` ou `agent`.
-- `status`: `idle`, `working`, `done`, `waiting` ou `waiting_user`.
-- `mainTask`: tarefa principal do agente.
-- `currentStep`: passo em que está.
-- `startedAt` / `finishedAt`: hora iniciada e hora finalizada. Aceita ISO, `HH:mm:ss` ou `dd/mm/aaaa HH:mm:ss`. Use `null` em `finishedAt` enquanto estiver em andamento.
-- `progress`: 0 a 100.
-- `parentId`: opcional. Liga o subagente ao orquestrador pelos feixes 3D. Sem `parentId`, um único orquestrador recebe as conexões; com vários, liga ao mais próximo.
-- `steps`: lista opcional de passos, cada um com `name`, `status`, `startedAt` e `finishedAt`.
+~~~json
+{
+  "updatedAt": "2026-12-26T15:06:19-03:00",
+  "mission": {
+    "title": "Escopo de chaves de cache do navegador",
+    "startedAt": "2026-12-25T22:51:18-03:00",
+    "finishedAt": null,
+    "progress": 95
+  },
+  "agents": [
+    {
+      "agentId": "qa",
+      "status": "working",
+      "mainTask": "Testar a entrega no navegador",
+      "currentStep": "Bash · executando comando",
+      "startedAt": "2026-12-26T14:54:34-03:00",
+      "finishedAt": null,
+      "progress": 90
+    }
+  ],
+  "subagents": []
+}
+~~~
 
-O layout coloca os orquestradores no centro, elevados, e distribui os demais em anéis concêntricos, abrindo novos anéis quando há muitos agentes.
+Campos de status:
 
-Grave o JSON em UTF-8.
+- agentId: id do agente predefinido em agents-definitions.json.
+- status: idle, working, done, waiting ou waiting_user.
+- mainTask: tarefa principal atual ou a última executada.
+- currentStep: passo em que está, ou o último passo depois de concluir.
+- startedAt / finishedAt: ISO-8601 com fuso -03:00, ou null.
+- progress: 0 a 100.
+- subagents: robôs extras (id, name, role, status, mainTask, currentStep, startedAt, finishedAt, progress, parentId).
+
+Grave os JSON em UTF-8 sem BOM.

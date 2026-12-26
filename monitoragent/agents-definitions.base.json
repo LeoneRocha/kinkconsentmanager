@@ -1,0 +1,105 @@
+{
+  "updatedAt": null,
+  "sourceDir": ".claude/agents",
+  "agents": [
+    {
+      "id": "orquestrador",
+      "name": "Orquestrador",
+      "role": "orchestrator",
+      "description": "Coordena demandas de Backend, Frontend ou Full-Stack delegando aos subagentes arquiteto, implementador, sonar, auxiliar, ux, qa, revisor, redator e especialista.",
+      "sourceFile": ".claude/agents/orquestrador.md",
+      "parentId": null,
+      "model": "opus"
+    },
+    {
+      "id": "arquiteto",
+      "name": "Arquiteto",
+      "role": "agent",
+      "description": "Planeja mudanças de Backend (.NET 10), Frontend (Angular 22) ou Full-Stack em modo somente leitura. Use antes de funcionalidades e refatorações.",
+      "sourceFile": ".claude/agents/arquiteto.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    },
+    {
+      "id": "auxiliar",
+      "name": "Auxiliar",
+      "role": "agent",
+      "description": "Executa tarefas mecânicas de baixo custo e a validação oficial da entrega (build, testes, Prettier, i18n e teste de subida), reportando sem corrigir código.",
+      "sourceFile": ".claude/agents/auxiliar.md",
+      "parentId": "orquestrador",
+      "model": "haiku"
+    },
+    {
+      "id": "especialista",
+      "name": "Especialista",
+      "role": "agent",
+      "description": "Investiga a causa raiz de casos críticos (P0, travamento, incidente em produção, segurança/LGPD, perda de dados, falha recorrente) e sugere correções priorizadas, sem alterar arquivos. Só com aprovação explícita do usuário.",
+      "sourceFile": ".claude/agents/especialista.md",
+      "parentId": "orquestrador",
+      "model": "opus"
+    },
+    {
+      "id": "implementador",
+      "name": "Implementador",
+      "role": "agent",
+      "description": "Implementa um bloco aprovado em Backend (.NET 10) ou Frontend (Angular 22), com testes e validação de build.",
+      "sourceFile": ".claude/agents/implementador.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    },
+    {
+      "id": "pacotes",
+      "name": "Pacotes",
+      "role": "agent",
+      "description": "Atualiza pacotes NuGet (Backend .NET 10) e npm (Frontend Angular 22) em ciclos homologados, respeitando as travas TRV-. Aplica tudo o que não tiver trava, conflito ou breaking change; o resto retém e reporta. Execução isolada, só quando o usuário pedir.",
+      "sourceFile": ".claude/agents/pacotes.md",
+      "parentId": "orquestrador",
+      "model": "haiku"
+    },
+    {
+      "id": "qa",
+      "name": "QA",
+      "role": "agent",
+      "description": "Sobe a aplicação (local ou Docker) e executa testes de integração e E2E como usuário, validando endpoints, fluxos críticos e logs de erro, sem alterar código de produção ou testes.",
+      "sourceFile": ".claude/agents/qa.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    },
+    {
+      "id": "redator",
+      "name": "Redator",
+      "role": "agent",
+      "description": "Propõe textos institucionais (Privacidade, Termos, Landing, Sobre, Ajuda, avisos e mensagens da API) em linguagem simples, nos três idiomas, sem alterar arquivos.",
+      "sourceFile": ".claude/agents/redator.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    },
+    {
+      "id": "revisor",
+      "name": "Revisor",
+      "role": "agent",
+      "description": "Audita em modo somente leitura o git diff e o git status (arquitetura, segurança/LGPD, testes, Sonar) antes do commit manual.",
+      "sourceFile": ".claude/agents/revisor.md",
+      "parentId": "orquestrador",
+      "model": "opus"
+    },
+    {
+      "id": "sonar",
+      "name": "Sonar",
+      "role": "agent",
+      "description": "Corrige lotes de issues de SonarQube/SonarCloud, Roslyn ou TypeScript (vulnerabilidades, hotspots, bugs e code smells) em Backend e Frontend, sem regressão nem mudança de contrato.",
+      "sourceFile": ".claude/agents/sonar.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    },
+    {
+      "id": "ux",
+      "name": "UX",
+      "role": "agent",
+      "description": "Avalia UX/UI do frontend após o implementador (beleza, facilidade, acessibilidade, desktop, mobile e PWA), sem alterar arquivos. Só com aprovação explícita do Product Owner (usuário).",
+      "sourceFile": ".claude/agents/ux.md",
+      "parentId": "orquestrador",
+      "model": "sonnet"
+    }
+  ]
+}
