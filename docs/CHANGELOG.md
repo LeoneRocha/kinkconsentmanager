@@ -12,6 +12,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Decisões do PO:** títulos que misturavam os idiomas foram invertidos ("Chicote de tiras (Flogger)"); a podolatria usa "Foot fetish"; `item_gear_cross_dressing` passa a "Roupas de outro gênero" / "Ropa de otro género".
 - **Traduções corrigidas a pedido do PO:** `item_cnc_roleplay`, `item_blood_cutting` e `item_rp_medical` nos dois idiomas; `item_edging`, `item_body_slapping` e `item_genital_slapping` em `es-ES`.
 - **Ordem das perguntas:** a ordem alfabética dentro dos grupos acompanha os novos títulos, na tela e na exportação.
+- **Títulos no celular (até 767px):** fonte reduzida para quebrar menos linhas: Preenchimento Rápido de 18 para 16px, Visualização Clássica de 14,4 para 13px e Página Única e Guiado de 15 para 14px. Desktop e exportação não mudam.
 - **Sem mudança:** `en-US`, textos de ajuda, ids, schemas e perguntas de outros tipos.
 - **Regra:** registrada em [PROJECT_GUIDELINES.md §4.2](./PROJECT_GUIDELINES.md) e coberta por `scale-question-english-term.spec.ts`.
 - **Validação (`frontend/`):** `tsc` do app e dos testes sem erros; Prettier e `check:i18n` conformes; `test:ci` com **270/270 suítes e 2610/2610 testes**; `build:prod` sem avisos.

@@ -239,6 +239,12 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     font-size: 1.125rem;
     font-weight: 700;
     color: v.$text-primary;
+
+    // Celular: fonte menor para o título com o termo em inglês ocupar menos linhas.
+    @media (max-width: 767.98px) {
+      font-size: 1rem;
+      line-height: 1.35;
+    }
   }
 
   &__prefilled-badge {

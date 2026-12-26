@@ -59,6 +59,11 @@
     color: v.$text-primary;
     line-height: 1.45;
     word-break: break-word;
+
+    // Celular: fonte menor para o título com o termo em inglês ocupar menos linhas.
+    @media (max-width: 767.98px) {
+      font-size: 0.875rem;
+    }
   }
 
   &__actions {
