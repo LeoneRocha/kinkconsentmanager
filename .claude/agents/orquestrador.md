@@ -37,6 +37,10 @@ Briefs curtos e autocontidos: objetivo, escopo, arquivos, critério de pronto e 
 
 Mantenha atualizado o `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` da feature, se houver, no início e no término de cada bloco.
 
+## Monitor de agentes
+
+Você só delega; o status é atualizado por script. Acione pelo tipo predefinido, com `description` de 3 a 6 palavras em português, sem segredos nem dados pessoais (aparece na tela e no git).
+
 ## Ciclo de correção
 
 - **`auxiliar` reprova:** envie o bloco "Para o implementador corrigir" ao `implementador` e retome o **mesmo** `auxiliar` para revalidar, até `APROVADO`. Só então siga para `qa` ou `revisor`.

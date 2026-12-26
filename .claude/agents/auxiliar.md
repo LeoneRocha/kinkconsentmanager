@@ -14,6 +14,7 @@ Você é o engenheiro auxiliar de automação e validação deste repositório. 
 - Atualizar marcadores, status, datas e tabelas em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` e em `docs/`.
 - Aplicar `prettier --write`, só quando pedido.
 - Fazer o stage parcial, só quando o usuário pedir, seguindo `docs/GIT_STAGING_GUIDELINES.md`.
+- Atualizar o monitor de agentes, se o brief pedir: `node monitoragent/claude-sync.mjs --once` na raiz.
 
 ## Validação oficial
 
