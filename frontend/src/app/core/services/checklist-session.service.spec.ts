@@ -102,6 +102,7 @@ describe('ChecklistSessionService', () => {
             user: () => null,
             onSessionUser: jest.fn(),
             onSessionRestored: jest.fn(),
+            onSupersededLogout: jest.fn(),
             get sessionVersion(): number {
               return sessionVersion;
             },
@@ -141,6 +142,23 @@ describe('ChecklistSessionService', () => {
     localStorage.clear();
     sessionStorage.clear();
     jest.restoreAllMocks();
+  });
+
+  // Cenário: exclusão de conta com dados dela, de outra conta e do visitante no navegador.
+  // Objetivo: apagar só o escopo da conta excluída.
+  it('should purge the browser data of the deleted account only', () => {
+    // Arrange
+    localStorage.setItem('kcm_theme_v1_user_1', '"dark"');
+    localStorage.setItem('kcm_theme_v1_user_11', '"dark"');
+    localStorage.setItem('kcm_theme_v1_anonymous', '"dark"');
+
+    // Act
+    service.purgeAccountStorage(1);
+
+    // Assert
+    expect(localStorage.getItem('kcm_theme_v1_user_1')).toBeNull();
+    expect(localStorage.getItem('kcm_theme_v1_user_11')).toBe('"dark"');
+    expect(localStorage.getItem('kcm_theme_v1_anonymous')).toBe('"dark"');
   });
 
   // Cenário: usuário logado escolhe "Iniciar novo".

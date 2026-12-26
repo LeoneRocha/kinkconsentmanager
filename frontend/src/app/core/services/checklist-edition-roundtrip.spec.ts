@@ -75,9 +75,6 @@ describe('Edition round trip (restore, autosave and import by edition)', () => {
       saveKey: jest.fn(async (key: CryptoKey) => {
         storedKey = key;
       }),
-      deleteKey: jest.fn(async () => {
-        storedKey = null;
-      }),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -182,7 +179,6 @@ describe('Edition round trip (restore, autosave and import by edition)', () => {
   });
 
   afterEach(async () => {
-    await crypto.resetSessionKey();
     httpMock.verify();
     TestBed.resetTestingModule();
     localStorage.clear();

@@ -13,6 +13,7 @@ import {
   StorageEncryptedEnvelope,
   StorageOptions,
   StorageTarget,
+  WebStorageAdapterBase,
 } from '../storage';
 import { CryptoService } from './crypto.service';
 
@@ -189,6 +190,15 @@ export class StorageService {
     return this.getExactAvailableSyncAdapter('local')?.getJsonSync<T>(key) ?? null;
   }
 
+  /** Texto cru do `localStorage`, para mover ou copiar uma entrada sem perder envelope e expiração. */
+  getLocalRaw(key: string): string | null {
+    return this.getLocalRawAdapter()?.getRawSync(key) ?? null;
+  }
+
+  setLocalRaw(key: string, raw: string): boolean {
+    return this.getLocalRawAdapter()?.setRawSync(key, raw) ?? false;
+  }
+
   removeLocal(key: string): void {
     this.getExactAvailableSyncAdapter('local')?.removeSync(key);
   }
@@ -258,6 +268,11 @@ export class StorageService {
     return adapter && isSyncStorageAdapter(adapter) && adapter.isAvailable() ? adapter : null;
   }
 
+  private getLocalRawAdapter(): WebStorageAdapterBase | null {
+    const adapter = this.getExactAvailableSyncAdapter('local');
+    return adapter instanceof WebStorageAdapterBase ? adapter : null;
+  }
+
   private resolveSyncAdapterWithFallback(target: StorageTarget): ISyncStorageAdapter {
     const adapter = this.adapters.get(target);
     if (adapter && isSyncStorageAdapter(adapter) && adapter.isAvailable()) {
@@ -298,6 +313,10 @@ export class StorageService {
         ...(hasExpiry ? { expiresAt: Date.now() + Math.max(0, options.expiresInMs!) } : {}),
       };
 
+      // Sem espera entre a consulta e a gravação.
+      if (options?.canWrite?.() === false) {
+        return false;
+      }
       return adapter.setSync(key, envelope);
     } catch {
       return false;

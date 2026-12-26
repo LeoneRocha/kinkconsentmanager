@@ -11,6 +11,10 @@ import {
 } from '../models';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
+import { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY } from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import {
   CHECKLIST_FILLABLE_VERSIONS,
   isFillableVersion,
@@ -31,8 +35,8 @@ import { I18nService } from './i18n.service';
 import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 
-/** Chave de `localStorage` da preferência (booleana) do autosave on-line. */
-export const CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY = 'kcm_checklist_online_autosave_enabled_v1';
+/** Nome base da preferência (booleana) do autosave on-line; a chave leva o sufixo do escopo de preferências. */
+export { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY };
 
 /** Espera máxima, em milissegundos, por cada chamada à conta feita numa restauração ou antes de substituir o registro. */
 export const ACCOUNT_WAIT_MS = 15_000;
@@ -60,7 +64,8 @@ export interface ChecklistCloudRestoreResult {
 /**
  * Serviço dedicado à persistência on-line do checklist na tabela `kink_consent."UserKinkCheclists"`
  * via `ChecklistCloudApiService`, gerenciando concorrência otimista (`409`), reconciliação no login e remoção remota.
- * Nunca grava respostas de usuários autenticados em `localStorage`.
+ * Não grava respostas no navegador; o rascunho cifrado, inclusive o da conta com sessão expirada ou envio falho, é do
+ * `ChecklistLocalAutosaveService`.
  */
 @Injectable({ providedIn: 'root' })
 export class ChecklistCloudAutosaveService {
@@ -75,6 +80,8 @@ export class ChecklistCloudAutosaveService {
   private readonly storageRepository = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
   private readonly feedbackHost = inject(UiFeedbackHostService);
   private readonly telemetry = inject(TelemetryService);
+  private readonly scope = inject(StorageScopeService);
+  private readonly maintenance = inject(ScopedStorageMaintenanceService);
 
   /** Preferência do usuário pelo autosave on-line; ligada por padrão. */
   private readonly enabledSignal = signal<boolean>(this.readInitialEnabled());
@@ -160,12 +167,16 @@ export class ChecklistCloudAutosaveService {
   /** Indica se quem abrir o link pode exportar ou imprimir (somente leitura). */
   readonly shareAllowPartnerExport = this.shareAllowPartnerExportSignal.asReadonly();
 
+  constructor() {
+    this.scope.onPreferenceScopeChange(() => this.enabledSignal.set(this.readInitialEnabled()));
+  }
+
   /**
    * Habilita ou desabilita o salvamento automático on-line e persiste apenas a preferência booleana do usuário.
    */
   setEnabled(enabled: boolean): void {
     this.enabledSignal.set(enabled);
-    this.storageRepository.set(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY, enabled, undefined, 'local');
+    this.storageRepository.set(this.enabledKey(), enabled, undefined, 'local');
   }
 
   /**
@@ -468,7 +479,8 @@ export class ChecklistCloudAutosaveService {
   }
 
   /**
-   * Busca o registro remoto e o rascunho anônimo pendente em paralelo e delega a reconciliação.
+   * Busca o registro remoto e, só depois de a conta responder, o rascunho pendente, e delega a reconciliação. Numa
+   * consulta que falha o rascunho do visitante não sai do lugar.
    * Em falha, libera nova tentativa e devolve resultado vazio. Se a sessão mudar no meio, o resultado é descartado
    * sem aplicar nem enviar nada.
    */
@@ -484,13 +496,13 @@ export class ChecklistCloudAutosaveService {
     this.hasUnappliedRemoteAnswersSignal.set(false);
 
     try {
-      const remotePromise = firstValueFrom(
+      // Antes da espera: o que mudar durante a consulta não é dado como comparado nem enviado.
+      const snapshot = this.localAutosave.snapshotAnswers();
+      const remote = await firstValueFrom(
         this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
       );
-      // A falha da consulta é tratada no `await` abaixo; sem isto, ficaria sem tratamento durante a leitura do rascunho.
-      remotePromise.catch(() => undefined);
-      const localDraft = await this.readPendingAnonymousDraft();
-      const remote = await remotePromise;
+      this.assertSameSession(session);
+      const localDraft = await this.readPendingAnonymousDraft(session, snapshot);
       this.assertSameSession(session);
       this.accountKnownSession = session;
 
@@ -548,13 +560,13 @@ export class ChecklistCloudAutosaveService {
       const synced = this.captureSynced();
       const uploadResult = await this.uploadPayloadToCloud(null, ACCOUNT_WAIT_MS);
       if (uploadResult.saved) {
-        this.localAutosave.clear();
+        this.clearAccountDraft();
         return { restored: true, savedAt: uploadResult.savedAt, synced };
       }
       return { restored: false, savedAt: null };
     }
 
-    this.localAutosave.clear();
+    this.clearAccountDraft();
     this.remoteVersionSignal.set(null);
     this.clearShareState();
     return await this.createFirstChecklistWithPrefill(session);
@@ -569,7 +581,9 @@ export class ChecklistCloudAutosaveService {
   ): Promise<ChecklistCloudRestoreResult> {
     try {
       const created = await firstValueFrom(
-        this.cloudApi.startNewChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+        this.cloudApi
+          .startNewChecklist({ versionType: this.checklistState.versionType() })
+          .pipe(timeout({ first: ACCOUNT_WAIT_MS })),
       );
       await this.ensureEditionActive(created.versionType);
       this.assertSameSession(session);
@@ -639,7 +653,7 @@ export class ChecklistCloudAutosaveService {
     remoteTimestamp: string | null | undefined,
   ): ChecklistCloudRestoreResult {
     this.applyRemoteChecklist(remote, remoteAnswers);
-    this.localAutosave.clear();
+    this.clearAccountDraft();
     return {
       restored: Object.keys(remoteAnswers).length > 0,
       savedAt: remoteTimestamp ?? null,
@@ -671,7 +685,7 @@ export class ChecklistCloudAutosaveService {
     }
     const restored = this.hasAnswersInState();
     if (restored) {
-      this.localAutosave.clear();
+      this.clearAccountDraft();
     }
     return { restored, savedAt: remoteTimestamp ?? null, synced };
   }
@@ -732,7 +746,7 @@ export class ChecklistCloudAutosaveService {
       finalSavedAt = uploadResult.savedAt;
     }
 
-    this.localAutosave.clear();
+    this.clearAccountDraft();
     return {
       restored: Object.keys(this.checklistState.answers()).length > 0,
       savedAt: finalSavedAt,
@@ -923,23 +937,17 @@ export class ChecklistCloudAutosaveService {
     );
   }
 
-  /** Lê o rascunho anônimo pendente: respostas em memória têm prioridade sobre o autosave local cifrado. */
-  private async readPendingAnonymousDraft(): Promise<ChecklistEncryptedAutosavePayload | null> {
-    const inMemoryAnswers = this.checklistState.answers();
-    if (Object.keys(inMemoryAnswers).length > 0) {
-      return {
-        schemaVersion: this.checklistState.state().schemaVersion,
-        versionType: this.checklistState.versionType(),
-        savedAt: this.checklistState.lastUpdatedAt() ?? new Date().toISOString(),
-        language: this.i18n.currentLang(),
-        viewMode: this.checklistState.savedViewMode() ?? undefined,
-        activeCategoryIndex: this.checklistState.activeCategoryIndex(),
-        activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
-        answers: inMemoryAnswers,
-      };
-    }
+  /** Rascunho local que ainda falta reconciliar com a conta (ver `takePendingDraft`). */
+  private readPendingAnonymousDraft(
+    session: number,
+    snapshot: ChecklistEncryptedAutosavePayload | null,
+  ): Promise<ChecklistEncryptedAutosavePayload | null> {
+    return this.localAutosave.takePendingDraft(() => !this.isStale(session), snapshot);
+  }
 
-    return this.localAutosave.readEncryptedDraft();
+  /** A reconciliação só apaga o rascunho lido da conta; o do visitante, quando preservado, fica. */
+  private clearAccountDraft(): void {
+    this.localAutosave.clearReconciledDraft(this.checklistState.ownerAccountId);
   }
 
   /** Aplica o rascunho ao estado apenas quando ainda não há respostas em memória. */
@@ -1070,12 +1078,18 @@ export class ChecklistCloudAutosaveService {
     }
   }
 
+  /** Chave da preferência no escopo ativo, depois de mover a chave sem sufixo para o visitante. */
+  private enabledKey(): string {
+    this.maintenance.migrateLegacyKey(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY);
+    return resolveScopedStorageKey(
+      CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
+      this.scope.preferenceUserId(),
+    );
+  }
+
   /** Lê a preferência persistida; só `false` explícito desabilita. */
   private readInitialEnabled(): boolean {
-    const stored = this.storageRepository.get<boolean | string>(
-      CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
-      'local',
-    );
+    const stored = this.storageRepository.get<boolean | string>(this.enabledKey(), 'local');
     return stored !== false && stored !== 'false';
   }
 }

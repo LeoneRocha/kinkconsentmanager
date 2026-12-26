@@ -21,6 +21,7 @@ import {
   SupportedLanguage,
 } from '../models';
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { LocaleCatalogService, LocaleMetadata } from './locale-catalog.service';
 import { QuestionTextService } from './question-text.service';
 
@@ -55,6 +56,8 @@ export class I18nService {
   /** Carregamento inicial das traduções, compartilhado por quem aguarda a inicialização. */
   private readonly initialLoad$: Observable<void>;
 
+  private readonly rehydrationListeners: ((previousLang: SupportedLanguage) => void)[] = [];
+
   /** Idiomas disponíveis, vindos do catálogo de locales. */
   readonly availableLocales: readonly LocaleMetadata[] = this.localeCatalog.getFallbackLocales();
   /** Idioma ativo da interface (somente leitura). */
@@ -86,6 +89,7 @@ export class I18nService {
 
     this.currentLangSignal.set(initialLang);
     this.syncDocumentLang(initialLang);
+    inject(StorageScopeService).onPreferenceScopeChange(() => this.reloadSavedLanguage());
 
     if (this.translateService && serviceLang !== initialLang) {
       this.initialLoad$ = this.translateService.use(initialLang).pipe(
@@ -138,6 +142,43 @@ export class I18nService {
       .pipe(take(1))
       .subscribe({ error: () => {} });
     this.translationRevisionSignal.update((rev) => rev + 1);
+  }
+
+  /**
+   * Avisa, de forma síncrona, quando o idioma muda por troca de conta ou de visitante, e não por escolha na tela.
+   */
+  onLanguageRehydrated(listener: (previousLang: SupportedLanguage) => void): void {
+    this.rehydrationListeners.push(listener);
+  }
+
+  /**
+   * Relê o idioma do escopo ativo (sem salvo, o do navegador), sem gravar. O ngx-translate só aplica o último idioma
+   * pedido, então uma carga anterior que termine depois é ignorada.
+   */
+  private reloadSavedLanguage(): void {
+    const saved = this.preferencesRepo.getLanguage();
+    // Sem escolha antes nem depois, o idioma atual já é o padrão e não muda.
+    if (saved === null && this.savedLangSignal() === null) {
+      return;
+    }
+
+    this.savedLangSignal.set(saved);
+    const previousLang = this.currentLangSignal();
+    const lang = saved ?? this.localeCatalog.resolveBrowserPreferredLocale();
+    if (lang === previousLang) {
+      return;
+    }
+
+    this.currentLangSignal.set(lang);
+    this.syncDocumentLang(lang);
+    this.translateService
+      ?.use(lang)
+      .pipe(take(1))
+      .subscribe({ error: () => {} });
+    this.translationRevisionSignal.update((rev) => rev + 1);
+    for (const listener of this.rehydrationListeners) {
+      listener(previousLang);
+    }
   }
 
   /** Atualiza o atributo `lang` do elemento raiz do documento. */

@@ -1,13 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { ChecklistVersionType } from '../models/enums';
 import {
   DEFAULT_CHECKLIST_CHROME_PREFERENCES,
   PREF_ACCESSIBILITY_KEY,
   PREF_CHECKLIST_CHROME_KEY,
+  PREF_EDITION_CHOICE_KEY,
   PREF_LANGUAGE_KEY,
   PREF_THEME_KEY,
   USER_PREFERENCES_REPOSITORY_TOKEN,
   UserPreferencesRepository,
 } from './user-preferences.repository';
+import {
+  SESSION_HINT_STORAGE_KEY,
+  STORAGE_SCOPE_HINT_KEY,
+} from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 
 describe('UserPreferencesRepository', () => {
   let repository: UserPreferencesRepository;
@@ -83,10 +90,10 @@ describe('UserPreferencesRepository', () => {
   // Cenário: Dados corrompidos ou inválidos previamente gravados no localStorage do navegador.
   // Objetivo: Rejeitar tema/idioma inválidos retornando null e sanitizar campos inválidos em acessibilidade.
   it('should validate corrupted stored preferences and support custom extension keys', () => {
-    localStorage.setItem(PREF_THEME_KEY, 'neon');
-    localStorage.setItem(PREF_LANGUAGE_KEY, 'nl-NL');
+    localStorage.setItem(`${PREF_THEME_KEY}_anonymous`, 'neon');
+    localStorage.setItem(`${PREF_LANGUAGE_KEY}_anonymous`, 'nl-NL');
     localStorage.setItem(
-      PREF_ACCESSIBILITY_KEY,
+      `${PREF_ACCESSIBILITY_KEY}_anonymous`,
       JSON.stringify({
         audioAssistEnabled: 'yes',
         speechRate: 99,
@@ -152,7 +159,7 @@ describe('UserPreferencesRepository', () => {
 
     // Act — dado parcial/inválido
     localStorage.setItem(
-      PREF_CHECKLIST_CHROME_KEY,
+      `${PREF_CHECKLIST_CHROME_KEY}_anonymous`,
       JSON.stringify({ viewSectionExpanded: 'yes', legendExpanded: false }),
     );
     expect(repository.getChecklistChrome()).toEqual({
@@ -162,7 +169,7 @@ describe('UserPreferencesRepository', () => {
     });
 
     // Act — valor não objeto
-    localStorage.setItem(PREF_CHECKLIST_CHROME_KEY, '[]');
+    localStorage.setItem(`${PREF_CHECKLIST_CHROME_KEY}_anonymous`, '[]');
     expect(repository.getChecklistChrome()).toBeNull();
 
     // Act — clearAll
@@ -173,5 +180,159 @@ describe('UserPreferencesRepository', () => {
     });
     repository.clearAll();
     expect(repository.getChecklistChrome()).toBeNull();
+  });
+
+  // Cenário: gravação e leitura da edição escolhida, incluindo a Mínima (0).
+  // Objetivo: o 0 é válido, sem checagem falsy, e `clearAll` remove a escolha.
+  it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Complete])(
+    'should persist, read and clear the edition choice %s',
+    (edition) => {
+      // Act
+      const saved = repository.saveEditionChoice(edition);
+      const read = repository.getEditionChoice();
+      repository.clearAll();
+
+      // Assert
+      expect(saved).toBe(true);
+      expect(read).toBe(edition);
+      expect(repository.getEditionChoice()).toBeNull();
+    },
+  );
+
+  // Cenário: valor corrompido ou edição que o app não preenche.
+  // Objetivo: ignorar e remover, sem erro.
+  it.each([ChecklistVersionType.UserCustom, 99, '1', true])(
+    'should discard the invalid edition choice %p',
+    (raw) => {
+      // Arrange
+      localStorage.setItem(`${PREF_EDITION_CHOICE_KEY}_anonymous`, JSON.stringify(raw));
+
+      // Act
+      const read = repository.getEditionChoice();
+
+      // Assert
+      expect(read).toBeNull();
+      expect(localStorage.getItem(`${PREF_EDITION_CHOICE_KEY}_anonymous`)).toBeNull();
+    },
+  );
+
+  describe('identity scope', () => {
+    let scope: StorageScopeService;
+
+    const enter = (userId: number): void => scope.activate(userId);
+    const leave = (): void => scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+
+    beforeEach(() => {
+      scope = TestBed.inject(StorageScopeService);
+    });
+
+    // Cenário: visitante e as contas 19 e 42 gravam no mesmo navegador.
+    // Objetivo: cada escopo mantém o próprio valor; o visitante fica intacto depois de entrar e sair.
+    it('should keep the visitor and each account apart', () => {
+      // Arrange
+      repository.saveTheme('light');
+      enter(19);
+      repository.saveTheme('sober');
+      enter(42);
+      repository.saveTheme('dark-red');
+
+      // Act
+      const themes: (string | null)[] = [repository.getTheme()];
+      enter(19);
+      themes.push(repository.getTheme());
+      leave();
+      themes.push(repository.getTheme());
+
+      // Assert
+      expect(themes).toEqual(['dark-red', 'sober', 'light']);
+      expect(repository.preferenceScope()).toBeNull();
+    });
+
+    // Cenário: a conta 19 limpa as preferências.
+    // Objetivo: `clearAll` alcança só o escopo ativo.
+    it('should clear only the active scope', () => {
+      // Arrange
+      repository.saveLanguage('es-ES');
+      repository.saveExternalUxMode('popup');
+      enter(19);
+      repository.saveLanguage('en-US');
+      repository.saveExternalUxMode('popup');
+
+      // Act
+      repository.clearAll();
+      const account = [repository.getLanguage(), repository.getExternalUxMode()];
+      leave();
+
+      // Assert
+      expect(account).toEqual([null, null]);
+      expect([repository.getLanguage(), repository.getExternalUxMode()]).toEqual([
+        'es-ES',
+        'popup',
+      ]);
+    });
+
+    // Cenário: preferências gravadas antes do sufixo, lidas duas vezes.
+    // Objetivo: vão para o visitante uma única vez, sem perda.
+    it('should move the legacy keys to the visitor once', () => {
+      // Arrange
+      localStorage.setItem(PREF_THEME_KEY, '"sober"');
+      localStorage.setItem('kcm_external_ux_mode_v1', '"popup"');
+
+      // Act
+      const reads = [repository.getTheme(), repository.getTheme()];
+      const mode = repository.getExternalUxMode();
+
+      // Assert
+      expect(reads).toEqual(['sober', 'sober']);
+      expect(mode).toBe('popup');
+      expect(localStorage.getItem(PREF_THEME_KEY)).toBeNull();
+      expect(localStorage.getItem(`${PREF_THEME_KEY}_anonymous`)).toBe('"sober"');
+      expect(localStorage.getItem('kcm_external_ux_mode_v1')).toBeNull();
+    });
+
+    // Cenário: valor desconhecido no modo do login externo.
+    // Objetivo: ignorar, para o componente usar o padrão.
+    it('should ignore an unknown external sign-in mode', () => {
+      // Arrange
+      localStorage.setItem('kcm_external_ux_mode_v1_anonymous', '"iframe"');
+
+      // Act
+      const mode = repository.getExternalUxMode();
+
+      // Assert
+      expect(mode).toBeNull();
+    });
+
+    // Cenário: chave livre usada pelos métodos genéricos, com uma conta ativa.
+    // Objetivo: o nome é gravado sem sufixo.
+    it('should not scope the generic preference methods', () => {
+      // Arrange
+      enter(19);
+
+      // Act
+      repository.savePreference('kcm_custom_view', true);
+
+      // Assert
+      expect(localStorage.getItem('kcm_custom_view')).toBe('true');
+    });
+  });
+
+  // Cenário: recarga de quem está logado, com o id persistido.
+  // Objetivo: ler direto a chave da conta, sem consultar a do visitante.
+  it('should read the account key on boot without touching the visitor key', () => {
+    // Arrange
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    localStorage.setItem(STORAGE_SCOPE_HINT_KEY, '19');
+    localStorage.setItem(`${PREF_THEME_KEY}_user_19`, '"sober"');
+    localStorage.setItem(`${PREF_THEME_KEY}_anonymous`, '"light"');
+    TestBed.resetTestingModule();
+    const getItem = jest.spyOn(Storage.prototype, 'getItem');
+
+    // Act
+    const theme = TestBed.inject(UserPreferencesRepository).getTheme();
+
+    // Assert
+    expect(theme).toBe('sober');
+    expect(getItem).not.toHaveBeenCalledWith(`${PREF_THEME_KEY}_anonymous`);
   });
 });

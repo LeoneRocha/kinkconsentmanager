@@ -6,7 +6,6 @@ import {
   input,
   output,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { take } from 'rxjs';
@@ -47,14 +46,17 @@ export class HeaderUserMenuComponent {
 
   protected onLogout(): void {
     this.closed.emit();
+    // Sem `takeUntilDestroyed`: destruir o menu não pode cancelar a saída nem a limpeza dos caches.
     this.auth
       .logout()
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(1))
       .subscribe({
         next: () => {
           this.checklistSession.clearSessionCaches();
           this.feedback.info(this.i18n.translateUi('authLogoutSuccess'));
-          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          if (!this.destroyRef.destroyed) {
+            void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          }
         },
       });
   }

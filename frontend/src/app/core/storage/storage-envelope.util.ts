@@ -3,6 +3,11 @@
  */
 export interface StorageOptions {
   readonly expiresInMs?: number;
+  /**
+   * Só na gravação cifrada: consultada depois da cifra e imediatamente antes de gravar; `false` descarta a gravação
+   * (a chave foi apagada ou já recebeu um conteúdo mais novo enquanto se cifrava).
+   */
+  readonly canWrite?: () => boolean;
 }
 
 /**

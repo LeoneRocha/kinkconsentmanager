@@ -10,7 +10,15 @@ import {
   LoginResponse,
   RegisterOutcome,
 } from '../models';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories';
 import { APP_ROUTE_URLS } from '../routes';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import {
+  PREF_THEME_KEY,
+  STORAGE_SCOPE_HINT_KEY,
+  USER_PROFILE_ENCRYPTED_CACHE_KEY,
+} from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import {
   AUTH_SESSION_STORAGE_KEY,
   AuthService,
@@ -20,6 +28,7 @@ import {
   SESSION_RESTORE_TIMEOUT_MS,
 } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
+import { I18nService } from './i18n.service';
 import { NetworkStatusService } from './network-status.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
@@ -1113,6 +1122,245 @@ describe('AuthService', () => {
       expect(failed).toBe(true);
       expect(token).toBeUndefined();
       expect(service.isAuthenticated()).toBe(false);
+    });
+  });
+
+  describe('browser storage scope', () => {
+    const URL = 'https://api.example.test/api/v1/auth';
+    const session = (user: AuthUser = MOCK_USER): Record<string, unknown> => ({
+      isSuccess: true,
+      statusCode: 200,
+      data: { user, accessToken: 'jwt', expiresAtUtc: FUTURE_EXPIRY },
+    });
+    const scope = (): StorageScopeService => TestBed.inject(StorageScopeService);
+    const signIn = (): void => {
+      service.login({ loginOrEmail: MOCK_USER.login, password: 'Strong@123' }).subscribe();
+      httpMock.expectOne(`${URL}/login`).flush(session());
+    };
+    const persistHints = (): void => {
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+      localStorage.setItem(STORAGE_SCOPE_HINT_KEY, '1');
+    };
+
+    // Cenário: login, login externo e refresh autenticam uma conta.
+    // Objetivo: os três caminhos ativam o escopo dela.
+    it.each(['login', 'external', 'refresh'])('should activate the scope on %s', (path) => {
+      // Arrange
+      setupTestBed();
+
+      // Act
+      if (path === 'login') {
+        signIn();
+      } else if (path === 'external') {
+        service.loginWithExternalProvider('Google', 'id-token').subscribe();
+        httpMock.expectOne(`${URL}/external/google`).flush(session());
+      } else {
+        service.refreshAccessToken().subscribe();
+        httpMock.expectOne(`${URL}/refresh`).flush(session());
+      }
+
+      // Assert
+      expect(scope().userId()).toBe(1);
+      expect(scope().preferenceUserId()).toBe(1);
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBe('1');
+    });
+
+    // Cenário: quem escuta a conta e a troca de escopo durante o login.
+    // Objetivo: ordem listeners, semeadura, activate e só então o usuário visível.
+    it('should run session listeners, seed and activate before exposing the user', () => {
+      // Arrange
+      localStorage.setItem(`${PREF_THEME_KEY}_anonymous`, '"dark"');
+      setupTestBed();
+      const events: string[] = [];
+      service.onSessionUser(() => {
+        events.push(`session:${scope().userId()}:${service.user()?.id ?? null}`);
+      });
+      scope().onPreferenceScopeChange(() => {
+        const seeded = localStorage.getItem(`${PREF_THEME_KEY}_user_1`);
+        events.push(`scope:${seeded}:${service.user()?.id ?? null}`);
+      });
+
+      // Act
+      signIn();
+
+      // Assert
+      expect(events).toEqual(['session:null:null', 'scope:"dark":null']);
+    });
+
+    // Cenário: logout e limpeza de sessão com conta confirmada.
+    // Objetivo: voltar ao anônimo e apagar o id persistido, mantendo a última conta.
+    it.each(['logout', 'clearSession'])('should return to anonymous on %s', (action) => {
+      // Arrange
+      setupTestBed();
+      signIn();
+
+      // Act
+      if (action === 'logout') {
+        service.logout().subscribe();
+        httpMock.expectOne(`${URL}/logout`).flush({ isSuccess: true, data: true });
+      } else {
+        service.clearSession();
+      }
+
+      // Assert
+      expect(scope().userId()).toBeNull();
+      expect(scope().preferenceUserId()).toBeNull();
+      expect(scope().lastUserId).toBe(1);
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBeNull();
+    });
+
+    // Cenário: sessão expira durante o uso (refresh recusado).
+    // Objetivo: preferências anônimas e id persistido removido.
+    it('should return to anonymous when the session expires', () => {
+      // Arrange
+      setupTestBed();
+      signIn();
+
+      // Act
+      service.refreshAccessToken().subscribe({ error: () => undefined });
+      httpMock.expectOne(`${URL}/refresh`).flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      // Assert
+      expect(scope().preferenceUserId()).toBeNull();
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBeNull();
+    });
+
+    // Cenário: falha de rede no refresh com conta já confirmada.
+    // Objetivo: em memória volta a anônimo; o id persistido fica para a próxima carga.
+    it('should keep only the persisted id when a signed in refresh loses the network', () => {
+      // Arrange
+      setupTestBed();
+      signIn();
+
+      // Act
+      service.refreshAccessToken().subscribe({ error: () => undefined });
+      httpMock.expectOne(`${URL}/refresh`).error(new ProgressEvent('error'));
+
+      // Assert
+      expect(scope().preferenceUserId()).toBeNull();
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBe('1');
+    });
+
+    // Cenário: outra aba entrou com outra conta.
+    // Objetivo: esta aba fica anônima e não apaga o id persistido pela outra.
+    it('should keep the persisted id when another tab switched accounts', () => {
+      // Arrange
+      setupTestBed();
+      signIn();
+      localStorage.setItem(STORAGE_SCOPE_HINT_KEY, '77');
+
+      // Act
+      service.refreshAccessToken().subscribe({ error: () => undefined });
+      httpMock.expectOne(`${URL}/refresh`).flush(session({ ...MOCK_USER, id: 77 }));
+
+      // Assert
+      expect(scope().userId()).toBeNull();
+      expect(scope().preferenceUserId()).toBeNull();
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBe('77');
+    });
+
+    // Cenário: refresh do boot recusado pelo servidor.
+    // Objetivo: anônimo e id persistido removido.
+    it.each([400, 401, 403])('should forget the account when the boot gets %s', async (status) => {
+      // Arrange
+      persistHints();
+      setupTestBed();
+
+      // Act
+      const boot = service.initializeSession();
+      httpMock.expectOne(`${URL}/refresh`).flush({}, { status, statusText: 'Rejected' });
+      await boot;
+
+      // Assert
+      expect(scope().userId()).toBeNull();
+      expect(scope().preferenceUserId()).toBeNull();
+      expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBeNull();
+    });
+
+    // Cenário: refresh do boot sem resposta útil (rede ou 5xx).
+    // Objetivo: dados sensíveis sem conta; preferências seguem o id persistido.
+    it.each([0, 500, 503])(
+      'should keep the preference scope when the boot gets %s',
+      async (status) => {
+        // Arrange
+        persistHints();
+        setupTestBed();
+
+        // Act
+        const boot = service.initializeSession();
+        httpMock.expectOne(`${URL}/refresh`).flush({}, { status, statusText: 'Unavailable' });
+        await boot;
+
+        // Assert
+        expect(scope().userId()).toBeNull();
+        expect(scope().preferenceUserId()).toBe(1);
+        expect(localStorage.getItem(STORAGE_SCOPE_HINT_KEY)).toBe('1');
+      },
+    );
+
+    // Cenário: refresh do boot estoura o prazo.
+    // Objetivo: preferências seguem o id persistido.
+    it('should keep the preference scope when the boot refresh times out', async () => {
+      // Arrange
+      jest.useFakeTimers();
+      persistHints();
+      setupTestBed();
+
+      // Act
+      const boot = service.initializeSession();
+      httpMock.expectOne(`${URL}/refresh`);
+      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS + 1);
+      await boot;
+      jest.useRealTimers();
+
+      // Assert
+      expect(scope().userId()).toBeNull();
+      expect(scope().preferenceUserId()).toBe(1);
+    });
+
+    // Cenário: o servidor recusa a sessão já no boot, ou a rede falha, com cache de perfil guardado.
+    // Objetivo: só a recusa apaga o cache da conta indicada; o rascunho dela fica.
+    it.each([
+      [400, true],
+      [401, true],
+      [403, true],
+      [0, false],
+      [503, false],
+    ])('should handle the profile cache on boot refresh status %i', async (status, isRemoved) => {
+      // Arrange
+      persistHints();
+      const cacheKey = `${USER_PROFILE_ENCRYPTED_CACHE_KEY}_user_1`;
+      const draftKey = 'kcm_checklist_autosave_enc_v1_user_1';
+      localStorage.setItem(cacheKey, 'cipher');
+      localStorage.setItem(draftKey, 'cipher');
+      setupTestBed();
+
+      // Act
+      const boot = service.initializeSession();
+      httpMock.expectOne(`${URL}/refresh`).flush({}, { status, statusText: 'x' });
+      await boot;
+
+      // Assert
+      expect(localStorage.getItem(cacheKey) === null).toBe(isRemoved);
+      expect(localStorage.getItem(draftKey)).not.toBeNull();
+    });
+
+    // Cenário: serviços reais de autenticação, idioma, preferências e escopo juntos.
+    // Objetivo: nenhum ciclo de injeção.
+    it('should resolve the services without a dependency cycle', () => {
+      // Arrange
+      setupTestBed();
+
+      // Act
+      const resolved = [
+        TestBed.inject(I18nService),
+        TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN),
+        TestBed.inject(ScopedStorageMaintenanceService),
+        scope(),
+      ];
+
+      // Assert
+      expect(resolved.every(Boolean)).toBe(true);
     });
   });
 });

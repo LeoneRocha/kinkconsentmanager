@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { AuthService } from '../../../../core/services';
+import { AuthService, ChecklistSessionService } from '../../../../core/services';
 import { HeaderUserMenuComponent } from './header-user-menu.component';
 
 describe('HeaderUserMenuComponent', () => {
@@ -129,5 +129,36 @@ describe('HeaderUserMenuComponent', () => {
     expect(el.querySelector('[data-testid="header-user-btn"]')).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     httpTesting.verify();
+  });
+
+  // Cenário: o menu é destruído antes de o servidor responder à saída.
+  // Objetivo: os caches da sessão são limpos mesmo assim, sem forçar navegação.
+  it('should clear the session caches when destroyed before the logout response', () => {
+    // Arrange
+    const httpTesting = TestBed.inject(HttpTestingController);
+    const clear = jest.spyOn(TestBed.inject(ChecklistSessionService), 'clearSessionCaches');
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(AuthService)
+      .login({ loginOrEmail: 'carlos.m', password: 'Strong@123' })
+      .subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        user: { id: 7, login: 'carlos.m', isActive: true, createdAt: '2026-11-26T00:00:00Z' },
+        accessToken: 'jwt-access-token',
+        expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      },
+    });
+    const fixture = TestBed.createComponent(HeaderUserMenuComponent);
+    fixture.componentInstance['onLogout']();
+    fixture.destroy();
+
+    // Act
+    httpTesting.expectOne('/api/v1/auth/logout').flush({ isSuccess: true, data: true });
+
+    // Assert
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

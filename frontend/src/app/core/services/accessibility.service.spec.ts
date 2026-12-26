@@ -80,10 +80,9 @@ describe('AccessibilityService', () => {
     expect(document.documentElement.classList.contains('app-reduced-motion')).toBe(true);
     expect(document.documentElement.style.fontSize).toBe('125%');
 
-    const saved = JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? '{}') as Record<
-      string,
-      unknown
-    >;
+    const saved = JSON.parse(
+      localStorage.getItem(`${ACCESSIBILITY_STORAGE_KEY}_anonymous`) ?? '{}',
+    ) as Record<string, unknown>;
     expect(saved['contrastMode']).toBe('light');
     expect(saved['fontScale']).toBe('xlarge');
     expect(saved['fontScalePercent']).toBe(125);

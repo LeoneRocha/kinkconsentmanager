@@ -22,7 +22,6 @@ describe('StorageService', () => {
   });
 
   afterEach(() => {
-    cryptoService.resetSessionKey();
     localStorage.clear();
     sessionStorage.clear();
     jest.restoreAllMocks();
@@ -266,7 +265,7 @@ describe('StorageService', () => {
     expect(await service.getLocalEncrypted('kcm_enc_tampered')).toBeNull();
 
     // Rotating session key prevents decrypting data from the closed session
-    cryptoService.resetSessionKey();
+    jest.spyOn(cryptoService, 'decrypt').mockRejectedValue(new Error('wrong key'));
     expect(await service.getLocalEncrypted('kcm_enc_local')).toBeNull();
   });
 });

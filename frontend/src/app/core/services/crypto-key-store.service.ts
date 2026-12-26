@@ -12,7 +12,6 @@ const DRAFT_SESSION_KEY_ID = 'kcm_crypto_draft_session_key_v1';
 export interface ICryptoKeyStore {
   getKey(): Promise<CryptoKey | null>;
   saveKey(key: CryptoKey): Promise<void>;
-  deleteKey(): Promise<void>;
 }
 
 /**
@@ -39,11 +38,6 @@ export class IndexedDbCryptoKeyStore implements ICryptoKeyStore {
   async saveKey(key: CryptoKey): Promise<void> {
     this.storage.setSync(CRYPTO_KEY_MEMORY_FALLBACK_TARGET, DRAFT_SESSION_KEY_ID, key);
     await this.storage.setAsync(CRYPTO_KEY_PERSISTENCE_TARGET, DRAFT_SESSION_KEY_ID, key);
-  }
-
-  async deleteKey(): Promise<void> {
-    this.storage.removeSync(CRYPTO_KEY_MEMORY_FALLBACK_TARGET, DRAFT_SESSION_KEY_ID);
-    await this.storage.removeAsync(CRYPTO_KEY_PERSISTENCE_TARGET, DRAFT_SESSION_KEY_ID);
   }
 }
 

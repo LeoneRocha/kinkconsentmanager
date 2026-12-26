@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -112,19 +113,23 @@ export class ChecklistPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
-  private readonly initialChromePrefs =
-    this.userPreferences.getChecklistChrome() ?? DEFAULT_CHECKLIST_CHROME_PREFERENCES;
+  /** Preferências dos painéis do escopo ativo, relidas (sem gravar) quando a conta muda. */
+  private readonly savedChromePrefs = linkedSignal({
+    source: this.userPreferences.preferenceScope,
+    computation: () =>
+      this.userPreferences.getChecklistChrome() ?? DEFAULT_CHECKLIST_CHROME_PREFERENCES,
+  });
 
   /** Estado expandido da seção de modo de visualização, persistido no navegador. */
-  protected readonly viewSectionExpanded = signal<boolean>(
-    this.initialChromePrefs.viewSectionExpanded,
+  protected readonly viewSectionExpanded = linkedSignal(
+    () => this.savedChromePrefs().viewSectionExpanded,
   );
   /** Modo compacto da barra de progresso (inverso de `progressExpanded`), persistido no navegador. */
-  protected readonly progressCompactMode = signal<boolean>(
-    !this.initialChromePrefs.progressExpanded,
+  protected readonly progressCompactMode = linkedSignal(
+    () => !this.savedChromePrefs().progressExpanded,
   );
   /** Estado expandido da legenda da escala, persistido no navegador. */
-  protected readonly legendExpanded = signal<boolean>(this.initialChromePrefs.legendExpanded);
+  protected readonly legendExpanded = linkedSignal(() => this.savedChromePrefs().legendExpanded);
 
   /** Referência ao contêiner de conteúdo da página. */
   private readonly pageRoot = viewChild.required<ElementRef<HTMLElement>>('pageRoot');
@@ -899,6 +904,7 @@ export class ChecklistPageComponent implements OnInit {
       );
       return;
     }
+    this.userPreferences.clearEditionChoice();
     this.hasStepperUserNavigated = false;
     this.reviewStepActive.set(false);
     this.reviewPanelActive.set(false);

@@ -81,6 +81,8 @@ Quando houver divergência entre documentos:
   - **Exceção explícita (registro de aceite dos Termos):** o aceite (`UserKinkAcceptedTerm`) não é apagado com a conta: a própria linha é solta do usuário (`UserKinkId` nulo, `OriginalUserKinkId` e motivo `AccountDeleted`) no mesmo `SaveChanges` que apaga a conta, na tabela única `UserKinkAcceptedTerms`, e **não é removida** pela exclusão. Também guarda, comprimido, o texto dos Termos e da Política vigentes apresentados no aceite. Guarda data, versão, IP, origem e login do aceite, sem outros dados da conta. Conta sem aceite não gera linha arquivada. Nenhuma outra tabela tem essa exceção; qualquer nova exceção exige aprovação do PO. Logs nunca registram IP, login nem o conteúdo do aceite.
 - **Frontend (`DeleteAccountPanelComponent`):**
   - Garantir limpeza de estado em memória (`Signals`), caches e chaves locais vinculadas ao usuário em `DeleteAccountPanelComponent.onConfirmDelete` (seguindo o mesmo ciclo de limpeza do logout).
+  - Os dois caminhos de exclusão (`DeleteAccountPanelComponent` e o último desvínculo em `LinkedAccountsPanelComponent`) chamam `ChecklistSessionService.purgeAccountStorage(id)`, que remove as chaves `kcm_*` terminadas em `_user_<id>` em `localStorage` e `sessionStorage`. O logout não faz esse purge: preferências e navegação da conta ficam.
+  - **Exceção:** a chave AES-GCM do IndexedDB é global por navegador e não é apagada. Ela cifra os rascunhos e perfis das outras contas e do visitante; apagá-la os inutilizaria, e os dados da conta excluída já saem pelo sufixo.
 
 ---
 
@@ -241,6 +243,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
   - Serviços HTTP de recurso devem estender `BaseDataService<T, TId, TCreate, TUpdate>` em vez de duplicar chamadas `HttpClient`, normalização de `API_BASE_URL` ou construção de `HttpParams`.
   - Serviços de domínio com regras pré/pós-operação devem estender `BaseCrudService<T, TId, TCreate, TUpdate>`.
   - Repositórios com cache/invalidação devem estender `BaseCrudRepository<T, TId, TCreate, TUpdate>` e expor tokens tipados com `createCrudRepositoryToken`.
+- **Chave com escopo:** toda chave nova ligada a um usuário é montada com `resolveScopedStorageKey` (nunca concatenar `_user_` ou `_anonymous`), com a identidade do `StorageScopeService` (`userId` para dado sensível, `preferenceUserId` para preferência). Só chaves de infraestrutura ou boot ficam globais (`ARCHITECTURE.md` §5.9).
 - **Estado Reativo:** novos containers de estado em Signals devem estender `BaseStateService<T>`, expondo somente `Signal` readonly para componentes.
 - **Armazenamento Local e Sessão:** `accessToken` permanece apenas em memória (`AuthService` + restauração silenciosa via cookie `HttpOnly` no `provideAppInitializer`); todo acesso a `localStorage`, `sessionStorage` ou `IndexedDB` deve ser encapsulado em adapters dedicados em `core/storage/` (`LocalStorageAdapter`, `SessionStorageAdapter`, `IndexedDbAdapter` via Structured Clone e `MemoryStorageAdapter`, registrados via token multi-provider `STORAGE_ADAPTERS`) e orquestrado pelo `StorageService` (Facade pura sem acesso direto às APIs nativas do navegador) ou `LocalStoragePersistenceService`; a chave AES-GCM do rascunho de visitante é não extraível em IndexedDB (`IndexedDbCryptoKeyStore` / `CryptoService`).
 
@@ -361,11 +364,11 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-25`.
 
-- **Suíte:** `269 passed, 269 total` arquivos `.spec.ts` · `2588 passed, 2588 total` testes unitários (`0` falhas).
+- **Suíte:** `276 passed, 276 total` arquivos `.spec.ts` · `2765 passed, 2765 total` testes unitários (`0` falhas).
 - **Backend (NUnit):** `1180` em `KinkConsentManager.Core.Tests` · `154` em `KinkConsentManager.API.Tests`.
-- **i18n:** `932` chaves sincronizadas nos 3 idiomas.
+- **i18n:** `933` chaves sincronizadas nos 3 idiomas.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `287` UIDs (14 grupos, 185 perguntas, 88 opções).
-- **Cobertura Global Jest:** Statements **`92,93%`** · Branches **`81,25%`** · Functions **`93,41%`** · Lines **`92,81%`**.
+- **Cobertura Global Jest:** Statements **`93,16%`** · Branches **`81,93%`** · Functions **`93,61%`** · Lines **`93,04%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 

@@ -17,7 +17,17 @@ import {
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
   UserProfileStateService,
 } from '../../../../core/services';
+import { resolveScopedStorageKey } from '../../../../core/storage/storage-key-scope.helper';
+import { settle } from '../../../../core/testing/settle';
 import { SigninPageComponent } from './signin-page.component';
+import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../../../../core/repositories';
+
+/** Esvazia o armazenamento do navegador pelo repositório. */
+function clearBrowserStorage(): void {
+  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  repository.clear('local');
+  repository.clear('session');
+}
 
 describe('SigninPageComponent', () => {
   let fixture: ComponentFixture<SigninPageComponent>;
@@ -29,8 +39,6 @@ describe('SigninPageComponent', () => {
   let googleClient: FakeExternalIdentityClient;
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
     window.location.hash = '';
     feedbackMock = { success: jest.fn(), info: jest.fn(), warning: jest.fn(), error: jest.fn() };
     googleClient = new FakeExternalIdentityClient('Google');
@@ -47,6 +55,7 @@ describe('SigninPageComponent', () => {
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: googleClient, multi: true },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -75,8 +84,7 @@ describe('SigninPageComponent', () => {
   afterEach(() => {
     window.location.hash = '';
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should navigate to /sign_up when register switch is clicked', () => {
@@ -123,7 +131,8 @@ describe('SigninPageComponent', () => {
 
     const syncReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     syncReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
-    await fixture.whenStable();
+    // O rascunho pendente só é lido depois de a conta responder.
+    await settle();
     httpMock
       .expectOne('https://api.example.test/api/v1/checklists')
       .flush({}, { status: 500, statusText: 'Server Error' });
@@ -155,9 +164,11 @@ describe('SigninPageComponent', () => {
     await fixture.whenStable();
 
     expect(profileState.profile()?.displayName).toBe('Kink User');
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toContain(
-      '"__kcmEncryptedEnvelope":true',
-    );
+    expect(
+      TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).get(
+        resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, 2),
+      ),
+    ).toEqual(expect.objectContaining({ __kcmEncryptedEnvelope: true }));
     expect(feedbackMock.success).toHaveBeenCalledWith('Login realizado com sucesso!');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
@@ -209,7 +220,9 @@ describe('SigninPageComponent', () => {
     expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe(
       'user@example.com',
     );
-    expect(localStorage.getItem('kcm_auth_session_v1')).toBeNull();
+    expect(TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).keys('local')).not.toContain(
+      'kcm_auth_session_v1',
+    );
 
     // Act — reenvio
     hostEl
@@ -308,7 +321,7 @@ describe('SigninPageComponent', () => {
     httpMock
       .expectOne('https://api.example.test/api/v1/checklists/current')
       .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
-    await redirectFixture.whenStable();
+    await settle();
     httpMock
       .expectOne('https://api.example.test/api/v1/checklists')
       .flush({}, { status: 500, statusText: 'Server Error' });

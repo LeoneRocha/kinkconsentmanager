@@ -379,6 +379,37 @@ describe('DashboardPageComponent', () => {
     expect(checklistState.answers()).toEqual({});
   });
 
+  // Cenário: o painel é destruído antes de o servidor responder à saída.
+  // Objetivo: as respostas da conta saem da memória mesmo assim, sem forçar navegação.
+  it('should clear the session caches when destroyed before the logout response', async () => {
+    // Arrange
+    const clear = jest.spyOn(TestBed.inject(ChecklistSessionService), 'clearSessionCaches');
+    TestBed.inject(AuthService)
+      .login({ loginOrEmail: 'user.kink', password: 'Password1!' })
+      .subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        user: MOCK_AUTH_USER,
+        accessToken: 'jwt-token-xyz',
+        expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    });
+    fixture.componentInstance['handleLogout']();
+    fixture.destroy();
+    httpMock.match('https://api.example.test/api/v1/profile');
+
+    // Act
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/logout')
+      .flush({ isSuccess: true, statusCode: 200, data: true });
+
+    // Assert
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
   // Cenário: preenchimento em andamento usado por último em cada modo.
   // Objetivo: o botão diz o modo salvo e o abre.
   it.each<[ChecklistViewMode, string]>([

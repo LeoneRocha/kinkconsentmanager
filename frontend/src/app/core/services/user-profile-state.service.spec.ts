@@ -5,6 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { UserProfileDto } from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
 import {
   AuthService,
   CRYPTO_KEY_STORE_TOKEN,
@@ -33,6 +35,9 @@ const MOCK_PROFILE: UserProfileDto = {
   includeProfileInShareByDefault: true,
 };
 
+const cacheKey = (userId: number): string =>
+  resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, userId);
+
 describe('UserProfileStateService', () => {
   let persistedStoreKey: CryptoKey | null;
   let sharedKeyStoreMock: ICryptoKeyStore;
@@ -56,9 +61,6 @@ describe('UserProfileStateService', () => {
       getKey: jest.fn(async () => persistedStoreKey),
       saveKey: jest.fn(async (key: CryptoKey) => {
         persistedStoreKey = key;
-      }),
-      deleteKey: jest.fn(async () => {
-        persistedStoreKey = null;
       }),
     };
     configureModule();
@@ -112,7 +114,7 @@ describe('UserProfileStateService', () => {
     expect(service.displayName()).toBeNull();
     expect(service.publicDisplayName()).toBe('senhorleo');
     expect(service.isLoaded()).toBe(true);
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toBeNull();
+    expect(localStorage.getItem(cacheKey(1))).toBeNull();
     http.verify();
   });
 
@@ -137,7 +139,7 @@ describe('UserProfileStateService', () => {
     expect(service.profile()).toEqual(MOCK_PROFILE);
     expect(service.publicDisplayName()).toBe('Senhor Leo');
 
-    const rawEncrypted = localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY);
+    const rawEncrypted = localStorage.getItem(cacheKey(1));
     expect(rawEncrypted).not.toBeNull();
     expect(rawEncrypted).toContain('"__kcmEncryptedEnvelope":true');
     expect(rawEncrypted).not.toContain('Senhor Leo');
@@ -170,10 +172,10 @@ describe('UserProfileStateService', () => {
     seedAuthenticatedSession(1, 'user1');
     const firstService = TestBed.inject(UserProfileStateService);
     await firstService.updateCachedProfile(MOCK_PROFILE);
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).not.toBeNull();
+    expect(localStorage.getItem(cacheKey(1))).not.toBeNull();
 
     // Troca a chave de sessão para simular cache ilegível após nova sessão de navegador.
-    await TestBed.inject(CryptoService).resetSessionKey();
+    persistedStoreKey = null;
 
     TestBed.resetTestingModule();
     configureModule();
@@ -221,13 +223,13 @@ describe('UserProfileStateService', () => {
 
     expect(service.hasError()).toBe(false);
     expect(service.profile()).toEqual(MOCK_PROFILE);
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).not.toBeNull();
+    expect(localStorage.getItem(cacheKey(1))).not.toBeNull();
 
     service.clearCache();
     expect(service.profile()).toBeNull();
     expect(service.displayName()).toBeNull();
     expect(service.loadState()).toBe('idle');
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toBeNull();
+    expect(localStorage.getItem(cacheKey(1))).toBeNull();
     http.verify();
   });
   // Cenário: Perfil da API traz respostas padrão do checklist (dado sensível, LGPD).
@@ -252,7 +254,7 @@ describe('UserProfileStateService', () => {
 
     const stored = await TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).getEncrypted<{
       profile: UserProfileDto;
-    }>(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
+    }>(cacheKey(1), 'local');
     expect(stored?.profile.displayName).toBe('Senhor Leo');
     expect(stored?.profile.checklistDefaults).toBeUndefined();
     expect(JSON.stringify(stored)).not.toContain('Latex allergy');
@@ -260,7 +262,7 @@ describe('UserProfileStateService', () => {
     await service.updateCachedProfile(withDefaults);
     const storedAfterUpdate = await TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).getEncrypted<{
       profile: UserProfileDto;
-    }>(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
+    }>(cacheKey(1), 'local');
     expect(JSON.stringify(storedAfterUpdate)).not.toContain('Latex allergy');
     http.verify();
 
@@ -272,5 +274,214 @@ describe('UserProfileStateService', () => {
 
     expect(hydrated?.checklistDefaults).toBeUndefined();
     expect(freshService.checklistDefaultsHydrated()).toBe(false);
+  });
+
+  describe('cache scope by account', () => {
+    const repository = () => TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+    const profileNamed = (displayName: string): UserProfileDto => ({
+      ...MOCK_PROFILE,
+      displayName,
+    });
+    const seedCache = (key: string, userId: number, displayName: string): Promise<boolean> =>
+      repository().setEncrypted(
+        key,
+        { userId, profile: profileNamed(displayName), cachedAt: '2026-12-01T00:00:00.000Z' },
+        undefined,
+        'local',
+      );
+    const answerProfile = (displayName: string): void => {
+      TestBed.inject(HttpTestingController)
+        .expectOne('/api/v1/profile')
+        .flush({ isSuccess: true, statusCode: 200, data: profileNamed(displayName) });
+    };
+    /** Sessão encerrada sem logout voluntário (expiração). */
+    const expire = (): void => {
+      TestBed.inject(AuthService).clearSession();
+      TestBed.tick();
+    };
+    /** Entra na conta e espera o perfil dela ficar em memória e no navegador. */
+    const signInWithCache = async (userId: number, displayName: string) => {
+      seedAuthenticatedSession(userId, `user${userId}`);
+      const service = TestBed.inject(UserProfileStateService);
+      TestBed.tick();
+      await service.updateCachedProfile(profileNamed(displayName));
+      TestBed.inject(HttpTestingController)
+        .match('/api/v1/profile')
+        .forEach((request) => request.flush(null, { status: 500, statusText: 'Server Error' }));
+      return service;
+    };
+    /** Segura a próxima cifra até `release`. */
+    const holdNextEncryption = (): (() => void) => {
+      const crypto = TestBed.inject(CryptoService);
+      const encrypt = crypto.encrypt.bind(crypto);
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      jest.spyOn(crypto, 'encrypt').mockImplementationOnce(async (text: string) => {
+        await gate;
+        return encrypt(text);
+      });
+      return release;
+    };
+
+    // Cenário: a conta 42 assume a aba da 19, sem logout.
+    // Objetivo: os dois caches coexistem e o perfil de 19 não aparece para a 42.
+    it('should keep one cache per account on a direct switch', async () => {
+      // Arrange
+      const service = await signInWithCache(19, 'Nineteen');
+
+      // Act
+      seedAuthenticatedSession(42, 'user42');
+      TestBed.tick();
+      const shownDuringLoad = service.profile();
+      answerProfile('FortyTwo');
+      await service.ensureLoadedAsync();
+      await service.updateCachedProfile(profileNamed('FortyTwo'));
+
+      // Assert
+      expect(shownDuringLoad).toBeNull();
+      expect(service.profile()?.displayName).toBe('FortyTwo');
+      expect(localStorage.getItem(cacheKey(19))).not.toBeNull();
+      expect(localStorage.getItem(cacheKey(42))).not.toBeNull();
+      expect(
+        localStorage.getItem(resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, null)),
+      ).toBeNull();
+    });
+
+    // Cenário: a resposta do perfil da 19 chega depois de a 42 assumir a sessão.
+    // Objetivo: ela não chega ao Signal nem ao cache.
+    it('should ignore a late profile of the previous account', async () => {
+      // Arrange
+      seedAuthenticatedSession(19, 'user19');
+      const service = TestBed.inject(UserProfileStateService);
+      const http = TestBed.inject(HttpTestingController);
+      const first = service.ensureLoadedAsync();
+      const lateRequest = http.expectOne('/api/v1/profile');
+      seedAuthenticatedSession(42, 'user42');
+      TestBed.tick();
+
+      // Act
+      lateRequest.flush({ isSuccess: true, statusCode: 200, data: profileNamed('Nineteen') });
+      const late = await first;
+
+      // Assert
+      expect(late).toBeNull();
+      expect(service.profile()).toBeNull();
+      expect(service.isLoading()).toBe(true);
+      expect(localStorage.getItem(cacheKey(19))).toBeNull();
+      expect(localStorage.getItem(cacheKey(42))).toBeNull();
+      answerProfile('FortyTwo');
+    });
+
+    // Cenário: boot com cache da conta, antes de o refresh restaurar a sessão.
+    // Objetivo: nada é apagado.
+    it('should keep the cache while the session is not restored yet', async () => {
+      // Arrange
+      await seedCache(cacheKey(19), 19, 'Nineteen');
+
+      // Act
+      TestBed.inject(UserProfileStateService);
+      TestBed.tick();
+
+      // Assert
+      expect(localStorage.getItem(cacheKey(19))).not.toBeNull();
+    });
+
+    // Cenário: sessão expirada ou logout com o perfil da 19 carregado e cache da 42 no navegador.
+    // Objetivo: sai só o cache da 19.
+    it.each([
+      ['expiry', (): void => expire()],
+      [
+        'logout',
+        (): void => {
+          const service = TestBed.inject(UserProfileStateService);
+          TestBed.inject(AuthService)
+            .logout()
+            .subscribe(() => service.clearCache());
+          TestBed.inject(HttpTestingController)
+            .expectOne('/api/v1/auth/logout')
+            .flush({ isSuccess: true, statusCode: 200, data: true });
+          TestBed.tick();
+        },
+      ],
+    ])('should remove only the own cache on %s', async (_label, leave) => {
+      // Arrange
+      await seedCache(cacheKey(42), 42, 'FortyTwo');
+      const service = await signInWithCache(19, 'Nineteen');
+
+      // Act
+      leave();
+
+      // Assert
+      expect(service.profile()).toBeNull();
+      expect(localStorage.getItem(cacheKey(19))).toBeNull();
+      expect(localStorage.getItem(cacheKey(42))).not.toBeNull();
+    });
+
+    // Cenário: o cache ainda está sendo cifrado quando a sessão termina.
+    // Objetivo: a gravação atrasada não recria a chave.
+    it.each([
+      ['expiry', (): void => expire()],
+      ['clearCache', (): void => TestBed.inject(UserProfileStateService).clearCache()],
+      [
+        'account deletion',
+        (): void => {
+          TestBed.inject(UserProfileStateService).clearCache();
+          TestBed.inject(AuthService).clearSession();
+          TestBed.inject(ScopedStorageMaintenanceService).purgeUserScope(19);
+          TestBed.tick();
+        },
+      ],
+    ])('should not recreate the cache of a write in flight during %s', async (_label, leave) => {
+      // Arrange
+      const service = await signInWithCache(19, 'Nineteen');
+      const release = holdNextEncryption();
+      const writing = service.updateCachedProfile(profileNamed('Late'));
+
+      // Act
+      leave();
+      release();
+      await writing;
+
+      // Assert
+      expect(localStorage.getItem(cacheKey(19))).toBeNull();
+    });
+
+    // Cenário: cache anterior ao escopo, sem sufixo.
+    // Objetivo: é descartado, sem virar cache de conta alguma.
+    it('should discard the cache from before the scope', async () => {
+      // Arrange
+      await seedCache(USER_PROFILE_ENCRYPTED_CACHE_KEY, 19, 'Legacy');
+      seedAuthenticatedSession(19, 'user19');
+
+      // Act
+      const service = TestBed.inject(UserProfileStateService);
+      const loading = service.ensureLoadedAsync();
+      answerProfile('FromApi');
+      await loading;
+
+      // Assert
+      expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toBeNull();
+      expect(service.profile()?.displayName).toBe('FromApi');
+    });
+
+    // Cenário: a chave da conta guarda um conteúdo que declara outro dono.
+    // Objetivo: ele é ignorado e o perfil vem da API.
+    it('should ignore a cached payload of another account', async () => {
+      // Arrange
+      await seedCache(cacheKey(19), 42, 'FortyTwo');
+      seedAuthenticatedSession(19, 'user19');
+      const service = TestBed.inject(UserProfileStateService);
+
+      // Act
+      const loading = service.ensureLoadedAsync();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const shownBeforeApi = service.profile();
+      answerProfile('Nineteen');
+      await loading;
+
+      // Assert
+      expect(shownBeforeApi).toBeNull();
+      expect(service.profile()?.displayName).toBe('Nineteen');
+    });
   });
 });

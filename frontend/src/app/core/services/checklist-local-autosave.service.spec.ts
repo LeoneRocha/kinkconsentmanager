@@ -7,6 +7,7 @@ import {
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
@@ -16,6 +17,9 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../models/enums';
+
+const GUEST_DRAFT_KEY = resolveScopedStorageKey(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY, null);
+const GUEST_ENABLED_KEY = resolveScopedStorageKey(CHECKLIST_AUTOSAVE_ENABLED_KEY, null);
 
 describe('ChecklistLocalAutosaveService', () => {
   let service: ChecklistLocalAutosaveService;
@@ -33,9 +37,6 @@ describe('ChecklistLocalAutosaveService', () => {
       saveKey: jest.fn(async (key: CryptoKey) => {
         storedKey = key;
       }),
-      deleteKey: jest.fn(async () => {
-        storedKey = null;
-      }),
     };
 
     TestBed.configureTestingModule({
@@ -51,7 +52,6 @@ describe('ChecklistLocalAutosaveService', () => {
   });
 
   afterEach(async () => {
-    await cryptoService.resetSessionKey();
     TestBed.resetTestingModule();
     localStorage.clear();
     sessionStorage.clear();
@@ -75,7 +75,7 @@ describe('ChecklistLocalAutosaveService', () => {
     expect(saveResult.savedAt).not.toBeNull();
     expect(service.hasStoredDraft()).toBe(true);
 
-    const raw = localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY);
+    const raw = localStorage.getItem(GUEST_DRAFT_KEY);
     expect(raw).toContain('"__kcmEncryptedEnvelope":true');
     expect(raw).not.toContain('item_rope');
 
@@ -173,7 +173,7 @@ describe('ChecklistLocalAutosaveService', () => {
     expect(storedKey?.extractable).toBe(false);
 
     // Recria a leitura garantindo que o rascunho agora está cifrado com a nova chave do IndexedDB.
-    const reEncryptedEnvelope = localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY);
+    const reEncryptedEnvelope = localStorage.getItem(GUEST_DRAFT_KEY);
     expect(reEncryptedEnvelope).not.toContain(encryptedLegacyPayload);
     checklistState.resetAllAnswers();
     service.resetRestoreAttempt();
@@ -190,7 +190,7 @@ describe('ChecklistLocalAutosaveService', () => {
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     await service.save();
 
-    await cryptoService.resetSessionKey();
+    jest.spyOn(cryptoService, 'decrypt').mockRejectedValue(new Error('wrong key'));
     checklistState.resetAllAnswers();
 
     const restored = await service.restore();
@@ -200,11 +200,11 @@ describe('ChecklistLocalAutosaveService', () => {
     const repo = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
-    expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(false);
+    expect(repo.get<boolean>(GUEST_ENABLED_KEY, 'local')).toBe(false);
 
     service.setEnabled(true);
     expect(service.isEnabled()).toBe(true);
-    expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
+    expect(repo.get<boolean>(GUEST_ENABLED_KEY, 'local')).toBe(true);
   });
 
   describe('versionType', () => {

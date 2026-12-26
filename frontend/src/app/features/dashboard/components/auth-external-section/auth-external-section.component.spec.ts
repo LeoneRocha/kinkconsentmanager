@@ -5,6 +5,10 @@ import { of, throwError } from 'rxjs';
 import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { AuthApiError } from '../../../../core/models';
+import {
+  BROWSER_STORAGE_REPOSITORY_TOKEN,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AuthService,
@@ -13,10 +17,7 @@ import {
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
-import {
-  AuthExternalSectionComponent,
-  EXTERNAL_UX_MODE_STORAGE_KEY,
-} from './auth-external-section.component';
+import { AuthExternalSectionComponent } from './auth-external-section.component';
 
 describe('AuthExternalSectionComponent', () => {
   let google: FakeExternalIdentityClient;
@@ -55,7 +56,6 @@ describe('AuthExternalSectionComponent', () => {
   }
 
   beforeEach(async () => {
-    localStorage.clear();
     google = new FakeExternalIdentityClient('Google');
     microsoft = new FakeExternalIdentityClient('Microsoft');
     microsoft.setEnabled(false);
@@ -84,6 +84,7 @@ describe('AuthExternalSectionComponent', () => {
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: microsoft, multi: true },
       ],
     }).compileComponents();
+    TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).clear('local');
 
     TestBed.inject(TranslateService).setTranslation('en-US', {
       ui: {
@@ -170,7 +171,20 @@ describe('AuthExternalSectionComponent', () => {
     expect(el.querySelector('[data-testid="auth-external-mode-menu"]')).toBeNull();
     expect(google.renders).toHaveLength(2);
     expect(google.renders[1].options.uxMode).toBe('popup');
-    expect(localStorage.getItem(EXTERNAL_UX_MODE_STORAGE_KEY)).toContain('popup');
+    expect(TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).getExternalUxMode()).toBe('popup');
+  });
+
+  // Cenário: modo popup salvo pelo repositório antes de abrir a página.
+  // Objetivo: o botão é montado no modo salvo.
+  it('should start in the mode saved in the preferences repository', async () => {
+    // Arrange
+    TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).saveExternalUxMode('popup');
+
+    // Act
+    await render();
+
+    // Assert
+    expect(google.renders[0].options.uxMode).toBe('popup');
   });
 
   it('should render Microsoft button alongside Google without duplicating mode toggle', async () => {

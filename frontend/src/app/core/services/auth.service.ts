@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import {
   catchError,
   defer,
+  filter,
   finalize,
   firstValueFrom,
   map,
@@ -36,6 +37,9 @@ import {
   ResetPasswordWithTemporaryRequest,
 } from '../models';
 import { APP_ROUTE_COMMANDS } from '../routes';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { SESSION_HINT_STORAGE_KEY } from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { sanitizeReturnUrl } from '../utils/return-url.helper';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
@@ -63,11 +67,7 @@ const STALE_REFRESH_MESSAGE = 'Session refresh result discarded: session changed
 /** Status HTTP em que o servidor rejeita o refresh e a dica de sessão deve ser apagada. */
 const SESSION_REJECTED_STATUSES: ReadonlySet<number> = new Set([400, 401, 403]);
 
-/**
- * Dica local, não sensível (apenas `true`), gravada no login e removida no logout ou quando o servidor rejeita
- * o refresh. Sem ela, o boot não chama `/auth/refresh`: visitantes anônimos nunca dependem da API para abrir o app.
- */
-export const SESSION_HINT_STORAGE_KEY = 'kcm_session_hint_v1';
+export { SESSION_HINT_STORAGE_KEY };
 
 type AuthErrorFallbackKey =
   | 'authErrorLoginFailed'
@@ -95,6 +95,8 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private readonly http = new HttpClient(inject(HttpBackend));
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly storage = inject(StorageService);
+  private readonly storageScope = inject(StorageScopeService);
+  private readonly scopedStorage = inject(ScopedStorageMaintenanceService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly networkStatus = inject(NetworkStatusService);
@@ -145,6 +147,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.sessionRestoredListeners.push(listener);
   }
 
+  /**
+   * Avisa quando a resposta de uma saída chega depois de outra conta já ter entrado: a sessão atual não é tocada, e
+   * quem escuta apaga do navegador só os dados da conta que saiu.
+   */
+  onSupersededLogout(listener: (userId: number) => void): void {
+    this.supersededLogoutListeners.push(listener);
+  }
+
   /** `true` quando a conta possui ao menos um dos papéis informados. */
   hasAnyRole(...roles: readonly AppRole[]): boolean {
     const current = this.roles();
@@ -155,6 +165,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   /** Época da sessão: muda em login, login externo, logout e limpeza da sessão, para invalidar trabalho em andamento. */
   private sessionEpoch = 0;
   private initSessionPromise: Promise<void> | null = null;
+  /** Quantos logins (senha ou provedor externo) já foram aceitos nesta execução. */
+  private loginCount = 0;
+  private readonly supersededLogoutListeners: ((userId: number) => void)[] = [];
   private readonly sessionUserListeners: ((userId: number) => void)[] = [];
   private readonly sessionRestoredListeners: (() => void)[] = [];
 
@@ -223,10 +236,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       })
       .pipe(
         map((response) => this.unwrapLoginResponse(response)),
-        tap((loginData) => {
-          this.sessionEpoch++;
-          this.persistSessionState(loginData);
-        }),
+        tap((loginData) => this.startSignedInSession(loginData)),
         map((loginData) => loginData.user),
         catchError((error: unknown) => {
           const authError = this.buildAuthError(error, 'authErrorLoginFailed');
@@ -278,10 +288,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           ) as ExternalLoginResponse;
           return { ...loginData, isNewAccount: loginData.isNewAccount === true };
         }),
-        tap((loginData) => {
-          this.sessionEpoch++;
-          this.persistSessionState(loginData);
-        }),
+        tap((loginData) => this.startSignedInSession(loginData)),
         catchError((error: unknown) => {
           const authError = this.buildExternalAuthError(error);
           this.setState({ errorMessage: authError.message });
@@ -372,10 +379,17 @@ export class AuthService extends BaseStateService<AuthSessionState> {
 
   /**
    * Encerra a sessão ativa no servidor (revogando o cookie `HttpOnly` quando autenticado)
-   * e limpa o estado em memória.
+   * e limpa o estado em memória. Se outra sessão começar antes da resposta, ela não é tocada e nada é emitido (o
+   * observable só completa): quem chamou não deve limpar a tela.
    */
   logout(): Observable<void> {
-    const { accessToken } = this.stateSignal();
+    const { accessToken, user } = this.stateSignal();
+    const startedLoginCount = this.loginCount;
+    // Outro login, mesmo já encerrado, ou outra conta ativa; época mudada sem isso (refresh recusado) não conta.
+    const isSuperseded = (): boolean => {
+      const current = this.stateSignal().user;
+      return this.loginCount !== startedLoginCount || (current !== null && current.id !== user?.id);
+    };
     this.sessionEpoch++;
     this.setState({ isLoading: true, errorMessage: null });
 
@@ -395,8 +409,15 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       .pipe(
         map(() => undefined),
         catchError(() => of(undefined)),
+        filter(() => !isSuperseded()),
         finalize(() => {
-          this.clearLocalSession();
+          if (!isSuperseded()) {
+            this.clearLocalSession();
+          } else if (user && user.id !== this.storageScope.lastUserId) {
+            for (const listener of this.supersededLogoutListeners) {
+              listener(user.id);
+            }
+          }
         }),
       );
   }
@@ -466,6 +487,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           !jumpedQueue &&
           error instanceof HttpErrorResponse &&
           SESSION_REJECTED_STATUSES.has(error.status);
+        const accountId = this.storageScope.preferenceUserId();
+        // Já no boot não há perfil carregado cuja saída apague o cache.
+        if (rejected && accountId !== null) {
+          this.scopedStorage.removeProfileCache(accountId);
+        }
         this.clearLocalSession(rejected, rejected);
         return throwError(() => error);
       }),
@@ -532,10 +558,19 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return this.storage.convenience.local.getBoolean(SESSION_HINT_STORAGE_KEY) === true;
   }
 
+  private startSignedInSession(loginData: LoginResponse): void {
+    this.sessionEpoch++;
+    this.loginCount++;
+    this.persistSessionState(loginData);
+  }
+
   private persistSessionState(loginData: LoginResponse): void {
     for (const listener of this.sessionUserListeners) {
       listener(loginData.user.id);
     }
+    // Semeia antes de `activate`, para quem escuta a troca de escopo já encontrar as preferências da conta.
+    this.scopedStorage.seedUserScope(loginData.user.id);
+    this.storageScope.activate(loginData.user.id);
     this.purgeLegacyPersistedSession();
     this.storage.convenience.local.setBoolean(SESSION_HINT_STORAGE_KEY, true);
     this.sessionReadySignal.set(true);
@@ -561,11 +596,17 @@ export class AuthService extends BaseStateService<AuthSessionState> {
    */
   private clearLocalSession(clearHint = true, expired = false): void {
     const wasAuthenticated = this.isAuthenticated();
+    const hadUser = this.stateSignal().user !== null;
     this.sessionEpoch++;
     this.purgeLegacyPersistedSession();
     if (clearHint) {
       this.storage.removeLocal(SESSION_HINT_STORAGE_KEY);
     }
+    // Sem conta confirmada e sem rejeição (rede, timeout, 5xx no boot), as preferências do id persistido ficam.
+    this.storageScope.deactivate({
+      forgetHint: clearHint,
+      keepPreferenceScope: !hadUser && !clearHint,
+    });
     this.resetState(INITIAL_AUTH_STATE);
     if (expired) {
       this.handleSessionExpired(wasAuthenticated);

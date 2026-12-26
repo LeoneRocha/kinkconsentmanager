@@ -13,6 +13,7 @@ import {
   EDITION_COMPLETE_ONLY_ITEM_ID,
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
 import { settle } from '../testing/settle';
 import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
@@ -38,6 +39,14 @@ import {
   ChecklistScaleLevelType,
 } from '../models/enums';
 
+const ACCOUNT_ID = 19;
+const GUEST_DRAFT_KEY = resolveScopedStorageKey(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY, null);
+const ACCOUNT_DRAFT_KEY = resolveScopedStorageKey(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY, ACCOUNT_ID);
+const GUEST_ONLINE_ENABLED_KEY = resolveScopedStorageKey(
+  CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
+  null,
+);
+
 describe('ChecklistCloudAutosaveService', () => {
   let service: ChecklistCloudAutosaveService;
   let localAutosave: ChecklistLocalAutosaveService;
@@ -45,6 +54,16 @@ describe('ChecklistCloudAutosaveService', () => {
   let cryptoService: CryptoService;
   let httpMock: HttpTestingController;
   let feedbackHost: UiFeedbackHostService;
+
+  /** O mesmo que a entrada na conta faz com o que foi preenchido como visitante. */
+  const enterAccount = (): void => {
+    localAutosave.hasGuestAnswers = Object.keys(checklistState.answers()).length > 0;
+    checklistState.ownerAccountId = ACCOUNT_ID;
+  };
+  const expectNoStoredDraft = (): void => {
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).toBeNull();
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -80,7 +99,6 @@ describe('ChecklistCloudAutosaveService', () => {
   });
 
   afterEach(() => {
-    cryptoService.resetSessionKey();
     httpMock.verify();
     TestBed.resetTestingModule();
     localStorage.clear();
@@ -93,7 +111,7 @@ describe('ChecklistCloudAutosaveService', () => {
   it('should save online, handle 409 reload choice, persist enabled preference, and delete remotely', async () => {
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
-    expect(localStorage.getItem(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY)).toBe('false');
+    expect(localStorage.getItem(GUEST_ONLINE_ENABLED_KEY)).toBe('false');
     service.setEnabled(true);
     TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
       buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
@@ -123,7 +141,7 @@ describe('ChecklistCloudAutosaveService', () => {
     const result1 = await savePromise;
     expect(result1.saved).toBe(true);
     expect(service.remoteVersion()).toBe(1);
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
 
     // Conflito 409 escolhendo "Usar on-line"
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
@@ -206,6 +224,7 @@ describe('ChecklistCloudAutosaveService', () => {
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
     await localAutosave.save();
     expect(localAutosave.hasStoredDraft()).toBe(true);
+    enterAccount();
 
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
     const restorePromise = service.restore({ force: true });
@@ -231,7 +250,7 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(checklistState.answers()).toEqual({
       item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
-    expect(localAutosave.hasStoredDraft()).toBe(false);
+    expectNoStoredDraft();
     expect(service.remoteVersion()).toBe(2);
   });
 
@@ -254,7 +273,7 @@ describe('ChecklistCloudAutosaveService', () => {
     checklistState.setActiveCategory(1);
     checklistState.setItemAnswer('item_alpha', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
-    const draftPromise = service['readPendingAnonymousDraft']();
+    const draftPromise = service['readPendingAnonymousDraft'](0, null);
 
     return draftPromise.then((draft) => {
       expect(draft?.activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
@@ -485,6 +504,7 @@ describe('ChecklistCloudAutosaveService', () => {
       });
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
       await localAutosave.save();
+      enterAccount();
     };
 
     // Cenário: sem registro remoto (404) e rascunho local de edição não suportada.
@@ -686,6 +706,7 @@ describe('ChecklistCloudAutosaveService', () => {
       loadRopeCatalog();
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
       await localAutosave.save();
+      enterAccount();
       const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
 
       const restorePromise = service.restore({ force: true });
@@ -697,7 +718,7 @@ describe('ChecklistCloudAutosaveService', () => {
       expect(confirmSpy).not.toHaveBeenCalled();
       expect(result.restored).toBe(true);
       expect(service.remoteVersion()).toBe(5);
-      expect(localAutosave.hasStoredDraft()).toBe(false);
+      expectNoStoredDraft();
     });
 
     // Cenário: Rascunho local e nuvem com respostas realmente diferentes.
@@ -706,6 +727,7 @@ describe('ChecklistCloudAutosaveService', () => {
       loadRopeCatalog();
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
       await localAutosave.save();
+      enterAccount();
       const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
 
       const restorePromise = service.restore({ force: true });
@@ -783,6 +805,47 @@ describe('ChecklistCloudAutosaveService', () => {
       });
       expect(checklistState.answeredItemsCount()).toBe(0);
       expect(service.remoteVersion()).toBe(1);
+    });
+
+    // Cenário: visitante escolheu a Completa, sem respostas, e a conta ainda não tem checklist.
+    // Objetivo: o primeiro checklist da conta nasce na edição em uso.
+    it('should create the first checklist in the edition in use', async () => {
+      // Arrange
+      loadRopeCatalog();
+      checklistState.setVersionType(ChecklistVersionType.Complete);
+      jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'ensureEditionActive')
+        .mockResolvedValue();
+
+      // Act
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const post = httpMock.expectOne(COLLECTION_URL);
+      post.flush(dto(PREFILLED_V2, 1));
+      await restorePromise;
+
+      // Assert
+      expect(post.request.body.versionType).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: edição em uso Completa sem respostas e conta com respostas na Mínima.
+    // Objetivo: as respostas da conta prevalecem.
+    it('should let the account edition with answers prevail over the edition in use', async () => {
+      // Arrange
+      loadRopeCatalog();
+      checklistState.setVersionType(ChecklistVersionType.Complete);
+      jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'ensureEditionActive')
+        .mockResolvedValue();
+
+      // Act
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush(dto('{"item_rope":{"primaryScale":"favorite"}}', 3));
+      await restorePromise;
+
+      // Assert
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Minimal);
     });
 
     // Cenário: o POST do primeiro checklist falha.
@@ -987,6 +1050,7 @@ describe('ChecklistCloudAutosaveService', () => {
       await localAutosave.save();
       checklistState.resetAllAnswers();
       await openEdition(ChecklistVersionType.Minimal);
+      enterAccount();
     }
 
     function flushRemote(
@@ -1042,7 +1106,7 @@ describe('ChecklistCloudAutosaveService', () => {
       expect(checklistState.versionType()).toBe(versionType);
       expect(service.remoteVersion()).toBe(6);
       expect(service.isAccountChecked()).toBe(true);
-      expect(localAutosave.hasStoredDraft()).toBe(false);
+      expectNoStoredDraft();
     });
 
     // Cenário: o visitante já tinha subido para a Completa e a conta ainda está na Mínima, com as mesmas respostas.

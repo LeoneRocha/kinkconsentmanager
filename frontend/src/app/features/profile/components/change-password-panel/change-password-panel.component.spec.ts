@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AccountApiError, AuthUser } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
@@ -16,7 +16,7 @@ import { ChangePasswordPanelComponent } from './change-password-panel.component'
 describe('ChangePasswordPanelComponent', () => {
   let accountApi: { changePassword: jest.Mock };
   let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
-  let checklistSession: { clearSessionCaches: jest.Mock };
+  let checklistSession: { clearSessionCaches: jest.Mock; eraseSignedOutData: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
 
@@ -38,6 +38,7 @@ describe('ChangePasswordPanelComponent', () => {
     };
     checklistSession = {
       clearSessionCaches: jest.fn(),
+      eraseSignedOutData: jest.fn(),
     };
     feedback = {
       success: jest.fn(),
@@ -190,5 +191,58 @@ describe('ChangePasswordPanelComponent', () => {
       '[data-testid="change-password-server-error"]',
     );
     expect(alertEl?.textContent).toContain('Current password is incorrect.');
+  });
+
+  // Cenário: a tela é destruída antes de o servidor confirmar a troca de senha.
+  // Objetivo: a sessão e os caches são encerrados mesmo assim, sem forçar navegação.
+  it('should end the session when the server confirms after the panel is destroyed', async () => {
+    // Arrange
+    const response = new Subject<void>();
+    accountApi.changePassword.mockReturnValue(response);
+    const fixture = TestBed.createComponent(ChangePasswordPanelComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance['form'].patchValue({
+      currentPassword: 'OldStr0ng!1',
+      newPassword: 'NewStr0ng!2',
+      confirmPassword: 'NewStr0ng!2',
+    });
+    fixture.componentInstance['onSubmit']();
+    fixture.destroy();
+
+    // Act
+    response.next();
+
+    // Assert
+    expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
+    expect(authService.clearSession).toHaveBeenCalledTimes(1);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  // Cenário: outra conta entra antes de o servidor confirmar a troca de senha.
+  // Objetivo: a sessão e os caches dela ficam, e ninguém é levado à entrada.
+  it('should leave another account alone when it signs in before the confirmation', async () => {
+    // Arrange
+    const response = new Subject<void>();
+    accountApi.changePassword.mockReturnValue(response);
+    const fixture = TestBed.createComponent(ChangePasswordPanelComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance['form'].patchValue({
+      currentPassword: 'OldStr0ng!1',
+      newPassword: 'NewStr0ng!2',
+      confirmPassword: 'NewStr0ng!2',
+    });
+    fixture.componentInstance['onSubmit']();
+    authService.user.update((current) => current && { ...current, id: 2 });
+
+    // Act
+    response.next();
+
+    // Assert
+    expect(checklistSession.clearSessionCaches).not.toHaveBeenCalled();
+    expect(authService.clearSession).not.toHaveBeenCalled();
+    expect(checklistSession.eraseSignedOutData).toHaveBeenCalledWith(1);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

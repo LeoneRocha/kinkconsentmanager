@@ -6,3 +6,4 @@ export * from './session-storage.adapter';
 export * from './indexed-db.adapter';
 export * from './memory-storage.adapter';
 export * from './storage.providers';
+export * from './storage-key-scope.helper';

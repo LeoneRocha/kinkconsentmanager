@@ -89,7 +89,6 @@ describe('IndexedDbCryptoKeyStore', () => {
       const storage = TestBed.inject(StorageService);
       const setAsyncSpy = jest.spyOn(storage, 'setAsync');
       const getAsyncSpy = jest.spyOn(storage, 'getAsync');
-      const removeAsyncSpy = jest.spyOn(storage, 'removeAsync');
 
       const store = TestBed.inject(CRYPTO_KEY_STORE_TOKEN);
       expect(store).toBeInstanceOf(IndexedDbCryptoKeyStore);
@@ -111,10 +110,6 @@ describe('IndexedDbCryptoKeyStore', () => {
       expect(getAsyncSpy).toHaveBeenCalledWith('indexeddb', 'kcm_crypto_draft_session_key_v1');
       expect(loaded).toBe(nonExtractableKey);
       expect(loaded?.extractable).toBe(false);
-
-      await store.deleteKey();
-      expect(removeAsyncSpy).toHaveBeenCalledWith('indexeddb', 'kcm_crypto_draft_session_key_v1');
-      expect(await store.getKey()).toBeNull();
     } finally {
       if (originalDescriptor) {
         Object.defineProperty(globalThis, 'indexedDB', originalDescriptor);
@@ -145,9 +140,6 @@ describe('IndexedDbCryptoKeyStore', () => {
 
       await store.saveKey(key);
       expect(await store.getKey()).toBe(key);
-
-      await store.deleteKey();
-      expect(await store.getKey()).toBeNull();
     } finally {
       if (originalDescriptor) {
         Object.defineProperty(globalThis, 'indexedDB', originalDescriptor);

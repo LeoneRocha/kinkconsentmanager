@@ -2,7 +2,7 @@
 
 **Documento:** Levantamento Funcional e Técnico de Melhoria  
 **Escopo:** Frontend Angular 22 (`frontend/src/app/core/`)  
-**Status:** Aprovada em 2026-12-25, em implementação (seção 7)  
+**Status:** Implementada e validada em 2026-12-26 (seção 7); D12 aguarda confirmação do PO
 **Data:** 2026-12-25  
 
 ---
@@ -39,6 +39,7 @@ Levantamento realizado em `frontend/src/app/` (excluindo classes CSS `kcm-*` e a
 |---|---|---|---|
 | `kcm_user_profile_cache_enc_v1` | `core/services/user-profile-state.service.ts` | `localStorage` (AES-GCM) | Cache cifrado do perfil (`UserProfileDto`). Só deve existir com `_user_<id>` (nunca `_anonymous`). Permite manter cache independente por conta sem colisão. |
 | `kcm_checklist_autosave_enc_v1` | `core/services/checklist-local-autosave.service.ts` | `localStorage` (AES-GCM) | Rascunho local cifrado. Visitante usa `_anonymous`; se houver rascunho vinculado a uma conta em fluxo offline/migração, usa `_user_<id>`. |
+| `kcm_checklist_guest_declined_v1` **(nova)** | `core/services/checklist-local-autosave.service.ts` | `localStorage` | Só `_user_<id>`: `savedAt` do rascunho de visitante preterido pelo da conta, sem respostas (D12). |
 | `kcm_checklist_autosave_enabled_v1` | `core/services/checklist-local-autosave.service.ts` | `localStorage` | Preferência booleana de autosave local isolada entre visitante (`_anonymous`) e contas (`_user_<id>`). |
 | `kcm_checklist_online_autosave_enabled_v1` | `core/services/checklist-cloud-autosave.service.ts` | `localStorage` | Preferência booleana de autosave na nuvem por usuário (`_user_<id>`), com fallback `_anonymous` se alterada antes do login. |
 | `kcm_checklist_state_v1` | `core/services/local-storage-persistence.service.ts` | `localStorage` | Navegação do preenchimento: modo de visualização, data da escolha e categoria aberta. Passa a guardar também a **edição em uso** (`versionType`, seção 3.4) e a respeitar o escopo ativo. |
@@ -47,7 +48,7 @@ Levantamento realizado em `frontend/src/app/` (excluindo classes CSS `kcm-*` e a
 | `kcm_theme_v1` | `core/repositories/user-preferences.repository.ts` | `localStorage` | Tema selecionado (`sober`, `light`, `dark`). |
 | `kcm_lang_v1` | `core/repositories/user-preferences.repository.ts` | `localStorage` | Idioma selecionado (`pt-BR`, `en-US`, `es-ES`). |
 | `kcm_a11y_v1` | `core/repositories/user-preferences.repository.ts` | `localStorage` | Preferências de acessibilidade (áudio, legendas, contraste, escala de fonte, redução de movimento). |
-| `kcm_external_ux_mode_v1` | `features/auth/components/auth-external-section/` | `localStorage` | Preferência de UX do bloco de login externo. |
+| `kcm_external_ux_mode_v1` | `features/dashboard/components/auth-external-section/` | `localStorage` | Preferência de UX do bloco de login externo. |
 
 ### 2.2 Grupo B — Chaves de Infraestrutura / Bootstrap que NÃO devem receber sufixo de usuário
 
@@ -65,12 +66,12 @@ Estas chaves existem antes de haver identidade resolvida ou controlam o próprio
 | `kcm_support_feedback_unlock_v1` | `features/support/.../support-feedback-unlock.service.ts` | `sessionStorage` | Desbloqueio da página de suporte por senha de convite na sessão da aba. |
 | `kcm:loading-tagline-bag`, `kcm:mascot-message-bag`, `kcm:mascot-figure-last` | `core/services/loading-taglines.config.ts`, `mascot-easter-egg.service.ts` | `localStorage` / `sessionStorage` | Sorteio visual sem repetição de frases/poses do mascote. |
 
-### 2.3 Ponto de Atenção — Chaves Criptográficas (`CryptoKey` / Legado)
+### 2.3 Chaves Criptográficas (`CryptoKey` / Legado)
 
-| Chave | Onde é definida / usada | Mecanismo | Decisão recomendada |
+| Chave | Onde é definida / usada | Mecanismo | Decisão |
 |---|---|---|---|
-| `kcm_crypto_draft_session_key_v1` | `core/services/crypto-key-store.service.ts` | `IndexedDB` (`kcm_storage_db`) + `memory` | **Manter global por navegador (opção mais simples)** OU **escopar (`_user_<id>` / `_anonymous`)** para permitir apagar a chave na exclusão de conta sem invalidar o rascunho de outros usuários/visitante no mesmo navegador. |
-| `kcm_session_crypto_key_v1` | `core/services/crypto.service.ts` | `sessionStorage` (legado) | Manter global apenas para migração/remoção de chave legada. |
+| `kcm_crypto_draft_session_key_v1` | `core/services/crypto-key-store.service.ts` | `IndexedDB` (`kcm_storage_db`) + `memory` | Global por navegador; não é apagada no logout nem na exclusão de conta (D10). Cifra os rascunhos e perfis de todas as contas e do visitante, então apagá-la os inutilizaria. |
+| `kcm_session_crypto_key_v1` | `core/services/crypto.service.ts` | `sessionStorage` (legado) | Global, só para recifrar o rascunho antigo; removida quando nenhum rascunho depende dela. |
 
 ---
 
@@ -78,71 +79,52 @@ Estas chaves existem antes de haver identidade resolvida ou controlam o próprio
 
 ### 3.1 Helper Centralizado de Escopo de Chave
 
-Criar um contrato único e puro (ex.: `core/storage/storage-key-scope.helper.ts` + integração opcional no `StorageService` / `BrowserStorageRepository`):
+Contrato único e puro em `core/storage/storage-key-scope.helper.ts`:
 
 ```ts
-export const ANONYMOUS_STORAGE_SUFFIX = '_anonymous';
-export const USER_STORAGE_SUFFIX_PREFIX = '_user_';
-
-/**
- * Resolve o nome efetivo da chave no navegador aplicando o sufixo de identidade:
- * - Usuário autenticado (`userId` inteiro positivo): `<baseKey>_user_<id>`
- * - Visitante anônimo (`null` / `undefined`): `<baseKey>_anonymous`
- */
-export function resolveScopedStorageKey(
-  baseKey: string,
-  userId?: number | null,
-): string {
-  const normalizedBase = baseKey.trim();
-  if (typeof userId === 'number' && Number.isInteger(userId) && userId > 0) {
-    return `${normalizedBase}${USER_STORAGE_SUFFIX_PREFIX}${userId}`;
-  }
-  return `${normalizedBase}${ANONYMOUS_STORAGE_SUFFIX}`;
-}
+export function resolveScopedStorageKey(baseKey: string, userId: number | null): string;
+export function isKeyOwnedBy(key: string, userId: number): boolean;
 ```
 
-**Regras do helper:**
-1. Nunca concatenar `_user_` ou `_anonymous` manualmente dentro de componentes ou serviços de feature.
-2. Garantir idempotência caso uma chave já venha com o sufixo esperado ou padronizar que serviços sempre passem a `baseKey` pura.
-3. Fornecer também um helper de limpeza por escopo (`removeAllKeysWithSuffix(suffix, targets)`), essencial para exclusão de conta (`_user_<id>`) e limpeza de visitante (`_anonymous`).
+**Regras:**
+1. Nunca concatenar `_user_` ou `_anonymous` à mão: o sufixo sai só do helper. Os serviços passam sempre a chave base.
+2. Id que não seja inteiro positivo resulta em `_anonymous`.
+3. O apagamento por conta é `ScopedStorageMaintenanceService.purgeUserScope(id)`, que usa `isKeyOwnedBy` (só chaves `kcm_*`; `_user_1` não casa com `_user_11`).
 
 ### 3.2 Fluxo de Bootstrap e Troca de Sessão (Autenticação)
 
-Como `ThemeService`, `I18nService` e `AccessibilityService` executam no `provideAppInitializer` **antes** do `AuthService` concluir o `/auth/refresh` inicial via cookie `HttpOnly`:
+Como `ThemeService`, `I18nService` e `AccessibilityService` executam no `provideAppInitializer` **antes** de o `AuthService` concluir o `/auth/refresh` inicial, o `StorageScopeService` mantém duas identidades:
+
+- `userId`: conta confirmada pelo servidor; vale para dados sensíveis.
+- `preferenceUserId`: conta confirmada ou, antes disso, a de `kcm_storage_scope_hint_v1` (D11), aceita só com a dica de sessão presente.
 
 ```mermaid
 flowchart TD
-    Boot["1. App Boot (user ainda desconhecido)"] --> ReadAnon["Lê preferências de *_anonymous (ou chave legada migrada)"]
-    ReadAnon --> AuthResolve{"AuthService resolve sessão?"}
-    AuthResolve -->|"Não (visitante)"| StayAnon["Permanece gravando e lendo em *_anonymous"]
-    AuthResolve -->|"Sim (user.id = 19)"| Rehydrate["Reidrata preferências, chrome, perfil e autosave de *_user_19"]
-    Rehydrate --> FallbackPref{"*_user_19 ainda não existe?"}
-    FallbackPref -->|"Sim (para theme/lang/a11y)"| CopyAnon["Opcional: inicializa com *_anonymous / padrão do sistema"]
-    FallbackPref -->|"Não"| UseUser["Usa valores próprios de *_user_19"]
+    Boot["1. App Boot"] --> Hint{"Há dica de sessão e id salvo?"}
+    Hint -->|"Sim"| ReadUser["Lê preferências de *_user_id"]
+    Hint -->|"Não"| ReadAnon["Lê preferências de *_anonymous"]
+    ReadUser --> Auth{"Refresh confirma a sessão?"}
+    ReadAnon --> Login{"Login?"}
+    Auth -->|"Sim"| Activate["Semeia conta sem preferências e reidrata sem gravar"]
+    Auth -->|"Recusado (400/401/403)"| Back["Volta a *_anonymous"]
+    Auth -->|"Rede, timeout ou 5xx"| Keep["Mantém as preferências do id salvo"]
+    Login -->|"Sim"| Activate
 ```
 
-**Eventos de ciclo de vida a tratar:**
-1. **Login / Refresh inicial (`user.id = 19`):**
-   - `UserProfileStateService` lê/grava apenas `kcm_user_profile_cache_enc_v1_user_19`.
-   - `UserPreferencesRepository` / serviços consumidores (`ThemeService`, `I18nService`, `AccessibilityService`, `ChecklistChromePreferences`) passam a ler/gravar em `*_user_19`.
-   - `ChecklistCloudAutosaveService` lê/grava `kcm_checklist_online_autosave_enabled_v1_user_19`.
-2. **Logout (`user` volta a `null`):**
-   - Limpa apenas estado em memória dos serviços autenticados (perfil em Signal, `accessToken`, respostas carregadas da nuvem).
-   - **Não** apaga `*_user_19` do `localStorage` no logout simples (ou apaga apenas se política explícita exigir), mantendo os dados cifrados intactos caso o mesmo usuário faça login novamente, enquanto a interface volta imediatamente para `*_anonymous`.
-3. **Troca direta de conta (`user.id = 19` → `user.id = 42`):**
-   - Isolamento automático por chave (`*_user_19` vs. `*_user_42`), sem risco de vazar perfil, preferências ou chrome entre contas.
-4. **Exclusão de conta (`DELETE /api/v1/account`):**
-   - Remove **todas** as chaves terminadas em `_user_<id>` em `localStorage` e `sessionStorage` (e a chave em `IndexedDB` se optar por chave por usuário), deixando `*_anonymous` e outras contas intactas.
+**Eventos de ciclo de vida:**
 
-### 3.3 Migração Transparente das Chaves Legadas (Sem Sufixo)
+1. **Login ou refresh:** preferências, navegação, perfil e rascunho passam a `*_user_<id>`. Conta sem nenhuma preferência no navegador herda do visitante tema, idioma, acessibilidade, painéis e as duas flags de autosave.
+2. **Logout:** apaga o rascunho e o cache do perfil da conta, além de todo o `sessionStorage` (D1, D9). Preferências, navegação e edição marcada da conta ficam; a interface volta às do visitante (D4). `_anonymous` e outras contas não são tocados.
+3. **Sessão expirada:** o cache do perfil da conta carregada é apagado. O rascunho fica na chave da conta, que o visitante não lê após recarregar, e volta quando a mesma conta entrar (D2).
+4. **Troca direta de conta:** limpa só a memória; nada da conta anterior é apagado nem mostrado.
+5. **Exclusão de conta:** remove todas as chaves `kcm_*` terminadas em `_user_<id>` em `localStorage` e `sessionStorage`. A chave criptográfica fica (D10).
 
-Para não perder dados ou preferências já salvas em navegadores de usuários atuais quando a melhoria entrar em produção:
+### 3.3 Migração das Chaves Legadas (Sem Sufixo)
 
-1. Ao tentar ler `<baseKey>_anonymous` (ou `<baseKey>_user_<id>`), se a chave escopada **não existir**, verificar se existe a chave legada `<baseKey>` (sem sufixo).
-2. **Regras de segurança na migração:**
-   - **Dados sem conteúdo sensível de conta** (`kcm_theme_v1`, `kcm_lang_v1`, `kcm_a11y_v1`, `kcm_checklist_chrome_v1`): migrar uma vez para `_anonymous` (no boot) e remover a chave legada.
-   - **Perfil cifrado (`kcm_user_profile_cache_enc_v1`):** só migrar para `kcm_user_profile_cache_enc_v1_user_<id>` se, após decifrar, `payload.userId === user.id`. Caso contrário, descartar a legada.
-   - **Rascunho cifrado (`kcm_checklist_autosave_enc_v1`):** se `ownerAccountId` estiver ausente, migrar para `_anonymous`; se `ownerAccountId` existir e bater com `user.id`, migrar para `_user_<id>`. Em ambos os casos, remover a legada após migração bem-sucedida.
+- **Preferências, painéis, navegação, flags de autosave, edição e modo do login externo:** movidas para `_anonymous` no primeiro acesso; se o destino já existe, ele prevalece e a legada é removida. No primeiro login, as semeáveis são movidas antes da herança.
+- **Navegação:** respostas em texto puro de formatos antigos são descartadas na migração.
+- **Perfil cifrado (`kcm_user_profile_cache_enc_v1`):** descartado, sem migrar. É só cache; o custo é um `GET`.
+- **Rascunho cifrado (`kcm_checklist_autosave_enc_v1`):** vai para a chave do `ownerAccountId` declarado (sem dono, `_anonymous`); havendo os dois, vale o `savedAt` mais novo. Ilegível ou com falha de gravação, fica como está; só "Apagar preenchimento" e "Iniciar novo" o removem.
 
 ### 3.4 Salvar a Edição Escolhida (Mínima ou Completa)
 
@@ -194,46 +176,36 @@ Em `/checklist`, sem respostas, o cartão já aparece marcado com a escolha salv
 
 ---
 
-## 5. Plano de Implementação Sugerido (Em Blocos)
+## 5. Plano de Implementação (Em Blocos)
 
-0. **Bloco 0 — Edição escolhida (independente, pode sair antes):**
-   - Gravar e ler `versionType` em `kcm_checklist_state_v1` (`ChecklistStateService`).
-   - Criar `kcm_checklist_edition_choice_v1` no `UserPreferencesRepository` e usá-la na tela de início (`ChecklistStartPageComponent`).
-   - Testes Jest: recarregar sem respostas mantém a Completa; respostas da Mínima prevalecem sobre a escolha salva; valor inválido e registro antigo; desmarcar o cartão; rota de preenchimento continua fechada só com a marcação.
-   - Conferir em tela, como visitante e com login.
-1. **Bloco 1 — Infraestrutura de chaves escopadas:**
-   - Criar `resolveScopedStorageKey` e utilitário de varredura/remoção por sufixo em `core/storage/`.
-   - Expor acesso ao escopo ativo (Signal/callback de `AuthService.currentUser()?.id ?? null`) sem criar dependência circular com `StorageService`.
-   - Cobrir com testes unitários Jest (escopo válido, `null`/`undefined`/inválido, limpeza seletiva por sufixo).
-2. **Bloco 2 — Preferências e Chrome (`UserPreferencesRepository`):**
-   - Aplicar escopo em `kcm_theme_v1`, `kcm_lang_v1`, `kcm_a11y_v1`, `kcm_checklist_chrome_v1` e `kcm_checklist_edition_choice_v1`.
-   - Implementar reidratação no evento de mudança de usuário (`AuthService`) + migração única da chave legada sem sufixo.
-3. **Bloco 3 — Perfil e Autosave (`UserProfileStateService`, `ChecklistLocalAutosaveService`, `ChecklistCloudAutosaveService`, `LocalStoragePersistenceService`):**
-   - Aplicar escopo `_user_<id>` / `_anonymous` e migração segura validando `userId` / `ownerAccountId` do payload cifrado.
-   - Atualizar `deleteAccount` para remover todas as chaves `*_user_<id>`.
-4. **Bloco 4 — Validação completa:**
-   - Testes Jest cobrindo multi-usuário no mesmo navegador, transição anônimo ↔ logado, exclusão de conta e migração legada.
-   - Executar `tsc`, `prettier --check`, `check:i18n`, `test:ci` e `build:prod`.
+0. **Bloco 0, edição escolhida:** `versionType` em `kcm_checklist_state_v1` e `kcm_checklist_edition_choice_v1` na tela de início.
+1. **Bloco 1, infraestrutura:** `resolveScopedStorageKey`, `StorageScopeService` e `ScopedStorageMaintenanceService` (migração, herança e limpeza por sufixo).
+2. **Bloco 2, preferências:** tema, idioma, acessibilidade, painéis, edição marcada e login externo, com reidratação na troca de escopo.
+3. **Bloco 3A, rascunho, navegação e autosave:** escopo, migração do rascunho e resolução de conflito entre visitante e conta.
+4. **Bloco 3B, cache do perfil:** sempre `_user_<id>`, legado descartado.
+5. **Bloco 4, documentação, validação, QA e revisão:** `tsc`, `prettier --check`, `check:i18n`, `test:ci` e `build:prod`.
 
 ---
 
 ## 6. Critérios de Aceite
 
-- [ ] Toda chave de preferência ou cache de usuário no navegador termina com `_user_<id>` quando autenticada ou `_anonymous` quando visitante.
-- [ ] Trocar de usuário ou sair para modo anônimo não sobrescreve nem mistura dados/preferências do escopo anterior.
-- [ ] Exclusão de conta remove exclusivamente as chaves `*_user_<id>` da conta excluída, preservando `_anonymous` e eventuais outras contas.
-- [ ] Chaves legadas sem sufixo existentes no navegador são migradas com segurança na primeira leitura (sem perda de tema/idioma/rascunho válido e sem vazamento entre contas).
-- [ ] Chaves de bootstrap/infraestrutura (`kcm_session_hint_v1`, `kcm:api-warmup-last-success`, `kcm_chunk_reload_at_v1`, `kcm_fatal_redirect_at_v1`, etc.) permanecem globais conforme seção 2.2.
-- [ ] Escolher a Completa, abrir o preenchimento e recarregar **sem responder nada** mantém a Completa, com as 185 perguntas e o mesmo modo.
-- [ ] Marcar uma edição em `/checklist` e recarregar mantém o cartão marcado; desmarcar e recarregar mantém desmarcado.
-- [ ] A edição salva nunca altera um preenchimento com respostas nem dispensa a confirmação de migrar ou iniciar novo.
-- [ ] Edição salva inválida ou não oferecida é ignorada, e o checklist abre na Mínima sem erro.
+Marcados os cobertos por teste automatizado; os demais dependem de conferência em tela.
+
+- [x] Toda chave de preferência ou cache de usuário no navegador termina com `_user_<id>` quando autenticada ou `_anonymous` quando visitante (o cache do perfil só existe com `_user_<id>`).
+- [x] Trocar de usuário ou sair para modo anônimo não sobrescreve nem mistura dados/preferências do escopo anterior.
+- [x] Exclusão de conta remove exclusivamente as chaves `*_user_<id>` da conta excluída, preservando `_anonymous` e eventuais outras contas.
+- [x] Chaves legadas sem sufixo são migradas na primeira leitura, sem perda de tema, idioma ou rascunho válido e sem vazamento entre contas; o cache de perfil legado é descartado.
+- [x] Chaves de bootstrap/infraestrutura (`kcm_session_hint_v1`, `kcm:api-warmup-last-success`, `kcm_chunk_reload_at_v1`, `kcm_fatal_redirect_at_v1`, etc.) permanecem globais conforme seção 2.2.
+- [x] Escolher a Completa, abrir o preenchimento e recarregar **sem responder nada** mantém a Completa, com as 185 perguntas e o mesmo modo.
+- [x] Marcar uma edição em `/checklist` e recarregar mantém o cartão marcado; desmarcar e recarregar mantém desmarcado.
+- [x] A edição salva nunca altera um preenchimento com respostas nem dispensa a confirmação de migrar ou iniciar novo.
+- [x] Edição salva inválida ou não oferecida é ignorada, e o checklist abre na Mínima sem erro.
 
 ---
 
 ## 7. Decisões Aprovadas e Progresso
 
-Aprovadas pelo PO em 2026-12-25. Onde divergirem das seções anteriores, valem estas.
+D1 a D11 foram aprovadas pelo PO em 2026-12-25. A D12 foi definida na correção da revisão e aguarda confirmação do PO. Onde divergirem das seções anteriores, valem estas.
 
 | # | Decisão |
 |---|---|
@@ -248,12 +220,13 @@ Aprovadas pelo PO em 2026-12-25. Onde divergirem das seções anteriores, valem 
 | D9 | O logout continua limpando todo o `sessionStorage`. |
 | D10 | A chave criptográfica do IndexedDB é global por navegador e não é apagada no logout nem na exclusão de conta. |
 | D11 | Nova chave global `kcm_storage_scope_hint_v1`, só com o id numérico da conta, para o boot ler as preferências certas sem piscar. |
+| D12 | **(aguarda confirmação do PO)** Quando o rascunho da conta vence por D3, a chave `kcm_checklist_guest_declined_v1_user_<id>` guarda o `savedAt` do rascunho de visitante preterido. Enquanto ele tiver essa data, a conta não o reivindica; alterado pelo visitante, volta a ser candidato. O logout não apaga o marcador. |
 
 | Bloco | Entrega | Situação |
 |---|---|---|
-| 0 | Edição escolhida (Mínima ou Completa) | 🟨 iniciado em 2026-12-25 |
-| 1 | Infraestrutura de escopo e limpeza na exclusão | ⬜ |
-| 2 | Preferências, painéis e login externo | ⬜ |
-| 3A | Rascunho, navegação e autosave | ⬜ |
-| 3B | Cache do perfil | ⬜ |
-| 4 | Documentação, validação oficial, QA e revisão | ⬜ |
+| 0 | Edição escolhida (Mínima ou Completa) | ✅ 2026-12-25: chaves atuais, sem sufixo; tsc, Jest e Prettier verdes; conferência em tela (visitante e login) fica para o QA |
+| 1 | Infraestrutura de escopo e limpeza na exclusão | ✅ 2026-12-25: helper, escopo de sessão, manutenção e limpeza na exclusão; chaves atuais ainda sem sufixo e migração não executada no boot; tsc, Jest (core, profile, app.config) e Prettier verdes |
+| 2 | Preferências, painéis e login externo | ✅ 2026-12-25: preferências, painéis, edição e login externo com escopo e reidratação sem gravação; flags de autosave seguem sem sufixo até o 3A; tsc, Jest (core, features, app.config) e Prettier verdes |
+| 3A | Rascunho, navegação e autosave | ✅ 2026-12-25: rascunho, navegação e flags com escopo, migração das chaves sem sufixo, D2, D3, D9 e D10; tsc, Jest (core, features, app.config) e Prettier verdes; conferência em tela fica para o QA |
+| 3B | Cache do perfil | ✅ 2026-12-25: cache só em `_user_<id>`, legado descartado, gravação em voo barrada; tsc, Jest (core, features, layouts, app.config) e Prettier verdes; conferência em tela fica para o QA |
+| 4 | Documentação, validação oficial, revisão e QA | ✅ 2026-12-26; 2780 testes Jest; revisão e QA em navegador aprovados |

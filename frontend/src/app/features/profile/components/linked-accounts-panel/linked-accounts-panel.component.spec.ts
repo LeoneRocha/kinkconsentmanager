@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import {
   EXTERNAL_IDENTITY_CLIENTS,
   MICROSOFT_MSAL_CONFIG,
@@ -10,6 +10,11 @@ import {
 } from '../../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { AccountApiError, AuthUser } from '../../../../core/models';
+import { ChecklistVersionType } from '../../../../core/models/enums';
+import {
+  DEFAULT_CHECKLIST_CHROME_PREFERENCES,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -17,6 +22,8 @@ import {
   ChecklistSessionService,
   UiFeedbackHostService,
 } from '../../../../core/services';
+import { ScopedStorageMaintenanceService } from '../../../../core/storage/scoped-storage-maintenance.service';
+import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import { LinkedAccountsPanelComponent } from './linked-accounts-panel.component';
 
 function user(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -44,7 +51,7 @@ describe('LinkedAccountsPanelComponent', () => {
     unlinkAllExternalProviders: jest.Mock;
   };
   let authMock: { user: typeof authUser; isAuthenticated: () => boolean; clearSession: jest.Mock };
-  let checklistSession: { clearSessionCaches: jest.Mock };
+  let checklistSession: { clearSessionCaches: jest.Mock; purgeAccountStorage: jest.Mock };
   let router: { navigate: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock; confirm: jest.Mock };
   let fixture: ComponentFixture<LinkedAccountsPanelComponent>;
@@ -82,7 +89,7 @@ describe('LinkedAccountsPanelComponent', () => {
       }),
     };
     authMock = { user: authUser, isAuthenticated: () => true, clearSession: jest.fn() };
-    checklistSession = { clearSessionCaches: jest.fn() };
+    checklistSession = { clearSessionCaches: jest.fn(), purgeAccountStorage: jest.fn() };
     router = { navigate: jest.fn(() => Promise.resolve(true)) };
     feedback = { success: jest.fn(), error: jest.fn(), confirm: jest.fn(() => of(true)) };
 
@@ -437,8 +444,18 @@ describe('LinkedAccountsPanelComponent', () => {
       accountApi.unlinkExternalProvider.mockReturnValue(
         of(user({ linkedProviders: [], accountDeleted: true })),
       );
+      const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+      const scope = TestBed.inject(StorageScopeService);
+      preferences.saveEditionChoice(ChecklistVersionType.Minimal);
+      scope.activate(1);
+      preferences.saveEditionChoice(ChecklistVersionType.Complete);
+      preferences.saveChecklistChrome(DEFAULT_CHECKLIST_CHROME_PREFERENCES);
+      checklistSession.purgeAccountStorage.mockImplementation((id: number) =>
+        TestBed.inject(ScopedStorageMaintenanceService).purgeUserScope(id),
+      );
       const el = await renderPasswordlessWithGoogle();
       await openDeletionDialog(el, 'linked-account-unlink-Google');
+      authMock.clearSession.mockImplementation(() => authUser.set(null));
 
       google.emitIdToken('fresh-id-token');
       fixture.detectChanges();
@@ -453,7 +470,12 @@ describe('LinkedAccountsPanelComponent', () => {
         externalIdToken: 'fresh-id-token',
       });
       expect(checklistSession.clearSessionCaches).toHaveBeenCalled();
+      expect(preferences.getEditionChoice()).toBeNull();
+      expect(preferences.getChecklistChrome()).toBeNull();
       expect(authMock.clearSession).toHaveBeenCalled();
+      expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+      scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+      expect(preferences.getEditionChoice()).toBe(ChecklistVersionType.Minimal);
       expect(feedback.success).toHaveBeenCalledWith('Account deleted.');
       expect(router.navigate).toHaveBeenCalledWith([...APP_ROUTE_COMMANDS.landing], {
         replaceUrl: true,
@@ -565,7 +587,84 @@ describe('LinkedAccountsPanelComponent', () => {
         externalIdToken: 'fresh-id-token',
       });
       expect(authMock.clearSession).toHaveBeenCalled();
+      expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
       expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('UnlinkAll_WhenServerDeletesTheAccount_ShouldPurgeItsBrowserData', async () => {
+      // Cenário: desvínculo comum em que o servidor informa a conta excluída. Objetivo: apagar os dados dela no navegador.
+      // Arrange
+      accountApi.unlinkAllExternalProviders.mockReturnValue(
+        of(user({ linkedProviders: [], accountDeleted: true })),
+      );
+      authUser.set(user({ linkedProviders: ['Google'] }));
+      const el = await render();
+
+      // Act
+      query(el, 'linked-accounts-unlink-all')!.click();
+      fixture.detectChanges();
+
+      // Assert
+      expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+    });
+
+    it.each([
+      ['dialog', true],
+      ['confirmation', false],
+    ])(
+      'Unlink_PanelDestroyedBeforeTheResponse_ShouldStillPurge (%s)',
+      async (_path, isPasswordless) => {
+        // Cenário: a tela é destruída antes de o servidor confirmar a exclusão da conta.
+        // Objetivo: limpar e apagar os dados dela mesmo assim, sem forçar navegação.
+        // Arrange
+        const response = new Subject<AuthUser>();
+        accountApi.unlinkExternalProvider.mockReturnValue(response);
+        let el: HTMLElement;
+        if (isPasswordless) {
+          el = await renderPasswordlessWithGoogle();
+          await openDeletionDialog(el, 'linked-account-unlink-Google');
+          google.emitIdToken('fresh-id-token');
+          fixture.detectChanges();
+          type(el, 'DELETE');
+          understand(el);
+          confirmButton(el).click();
+        } else {
+          authUser.set(user({ linkedProviders: ['Google'] }));
+          el = await render();
+          query(el, 'linked-account-unlink-Google')!.click();
+        }
+        fixture.destroy();
+
+        // Act
+        response.next(user({ linkedProviders: [], accountDeleted: true }));
+
+        // Assert
+        expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
+        expect(authMock.clearSession).toHaveBeenCalledTimes(1);
+        expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+        expect(router.navigate).not.toHaveBeenCalled();
+      },
+    );
+
+    it('Unlink_AnotherAccountSignedInBeforeTheResponse_ShouldOnlyPurgeTheDeletedOne', async () => {
+      // Cenário: outra conta entra antes de o servidor confirmar a exclusão.
+      // Objetivo: só os dados da conta excluída são apagados.
+      // Arrange
+      const response = new Subject<AuthUser>();
+      accountApi.unlinkExternalProvider.mockReturnValue(response);
+      authUser.set(user({ linkedProviders: ['Google'] }));
+      const el = await render();
+      query(el, 'linked-account-unlink-Google')!.click();
+      authUser.set(user({ id: 2 }));
+
+      // Act
+      response.next(user({ linkedProviders: [], accountDeleted: true }));
+
+      // Assert
+      expect(checklistSession.clearSessionCaches).not.toHaveBeenCalled();
+      expect(authMock.clearSession).not.toHaveBeenCalled();
+      expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+      expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('UnlinkActions_WhenCancelled_ShouldNotCallApi', async () => {

@@ -6,6 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Dados do navegador separados por conta e visitante (`2026-12-25`)
+
+- **Chaves:** preferências, navegação, rascunho e perfil passam a ter o sufixo `_user_<id>` ou `_anonymous`; contas no mesmo navegador não se sobrescrevem. Nova chave global `kcm_storage_scope_hint_v1`, só com o id numérico.
+- **Migração:** chaves sem sufixo vão para o visitante ou, no rascunho, para o dono declarado; o cache de perfil antigo é descartado.
+- **Sair:** apaga o rascunho e o perfil da conta e mantém as preferências dela; tema, idioma e acessibilidade voltam aos do visitante. Excluir a conta apaga tudo o que é dela no navegador.
+- **Rascunho do visitante preterido:** quando o da conta é mais recente, o do visitante fica guardado e não é levado para essa conta depois; só volta a valer se o visitante o alterar.
+- **Edição lembrada:** a edição marcada e a em uso continuam após recarregar, mesmo sem respostas.
+- **Risco aceito pelo PO:** uma aba antiga pode regravar o rascunho de uma conta excluída em outra aba.
+- Detalhes em [MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md](./Improvements/MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md) e [ARCHITECTURE.md §5.9](./ARCHITECTURE.md).
+
+---
+
 ## Revisão das traduções das perguntas (`2026-12-25`)
 
 - **Termo em inglês:** o texto entre parênteses passa a ser sempre idêntico ao título em `en-US`; acabaram as 9 exceções. Em `en-US`, `item_foot_fetish` passa a "Foot fetish" e `item_dirty_talk`, a "Dirty talk".

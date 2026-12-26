@@ -11,8 +11,11 @@ import {
 import {
   AutosavePersistenceMode,
   GenerateChecklistShareRequest,
+  SupportedLanguage,
   UpdateChecklistShareMetadataRequest,
 } from '../models';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { AuthService } from './auth.service';
 import {
   ChecklistCloudAutosaveService,
@@ -24,7 +27,6 @@ import {
 } from './checklist-local-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { checklistFingerprint } from '../utils/checklist-fingerprint.helper';
-import { CryptoService } from './crypto.service';
 import { I18nService } from './i18n.service';
 import { StorageService } from './storage.service';
 
@@ -74,8 +76,9 @@ export class ChecklistAutosaveService {
   private readonly auth = inject(AuthService);
   private readonly localAutosave = inject(ChecklistLocalAutosaveService);
   private readonly cloudAutosave = inject(ChecklistCloudAutosaveService);
-  private readonly crypto = inject(CryptoService);
+  private readonly scope = inject(StorageScopeService);
   private readonly storage = inject(StorageService);
+  private readonly scopedStorage = inject(ScopedStorageMaintenanceService);
   private readonly intervalMs = inject(CHECKLIST_AUTOSAVE_INTERVAL_MS);
   private readonly onlineDebounceMs = inject(CHECKLIST_ONLINE_DEBOUNCE_MS);
 
@@ -173,6 +176,14 @@ export class ChecklistAutosaveService {
   constructor() {
     this.auth.onSessionUser((userId) => this.claimChecklistData(userId));
     this.auth.onSessionRestored(() => this.syncLateSession());
+    this.auth.onSupersededLogout((userId) => this.eraseSignedOutData(userId));
+    this.i18n.onLanguageRehydrated((previousLang) => this.keepSavedAcrossLanguage(previousLang));
+    // A navegação relida de outro escopo não é uma alteração do preenchimento (o estado já escutou antes daqui).
+    this.scope.onPreferenceScopeChange(() => {
+      if (!this.hasAnswers() && !this.checklistState.hasConfirmedStartMode()) {
+        this.markCurrentAsSaved();
+      }
+    });
     effect(() => {
       const running = this.isRunningSignal();
       const online = this.isOnlineMode();
@@ -269,7 +280,10 @@ export class ChecklistAutosaveService {
 
     if (!this.hasAnswers()) {
       if (!this.isOnlineMode()) {
-        this.localAutosave.clear();
+        // Só quem tirou respostas salvas apaga o rascunho; um estado ainda sem respostas não o descarta.
+        if (this.lastSavedHadAnswers) {
+          this.localAutosave.clear();
+        }
       } else if (this.lastSavedHadAnswers && this.cloudAutosave.remoteVersion() !== null) {
         // Vazio se sincroniza com PUT (com a versão esperada), nunca com DELETE: excluir é sempre ação explícita.
         return this.saveNow();
@@ -398,40 +412,61 @@ export class ChecklistAutosaveService {
   }
 
   /**
-   * Limpa respostas em memória, rascunhos locais, chave em IndexedDB, `sessionStorage`
-   * e estado de sincronização ao encerrar a sessão autenticada ou excluir a conta.
+   * Ao encerrar a sessão autenticada ou excluir a conta: limpa a memória, o `sessionStorage` e o estado de
+   * sincronização e apaga o rascunho local só da conta que saiu. A navegação e as preferências dela ficam, assim como
+   * os dados do visitante e de outras contas.
    */
   handleLogoutCleanup(): void {
     this.stop();
     this.isOpenAsGuest = false;
-    this.checklistState.resetAllAnswers();
-    this.checklistState.clearStartModeConfirmation();
+    const accounts = [this.checklistState.ownerAccountId, this.scope.lastUserId];
+    this.checklistState.resetAnswersInMemory();
     this.checklistState.ownerAccountId = null;
-    this.localAutosave.clear();
+    for (const accountId of accounts) {
+      this.localAutosave.clearAccountDraft(accountId);
+    }
+    this.localAutosave.hasGuestAnswers = false;
     this.cloudAutosave.resetSessionState();
     this.localAutosave.resetRestoreAttempt();
-    void this.crypto.resetSessionKey();
     this.storage.clearSession();
+    // Com o escopo já trocado não haverá outro aviso; antes da troca, a releitura fica para ele.
+    if (!accounts.includes(this.scope.preferenceUserId())) {
+      this.checklistState.reloadNavigationForScope();
+    }
     this.lastAutosavedAtSignal.set(null);
     this.markCurrentAsSaved();
   }
 
   /**
-   * A conta informada vai assumir a sessão. Respostas e rascunho de outra conta são descartados antes de qualquer tela,
-   * comparação ou envio; os de visitante passam a ser dela, e os dela própria ficam como estão.
+   * Sessão encerrada no servidor com outra conta já ativa (saída ou troca de senha): apaga só o rascunho e o cache de
+   * perfil de quem saiu.
+   */
+  eraseSignedOutData(userId: number): void {
+    this.localAutosave.clearAccountDraft(userId);
+    this.scopedStorage.removeProfileCache(userId);
+  }
+
+  /**
+   * A conta informada vai assumir a sessão. As respostas de outra conta saem da memória antes de qualquer tela,
+   * comparação ou envio, sem apagar nada do navegador; as de visitante passam a ser dela, e as dela própria ficam.
    */
   private claimChecklistData(userId: number): void {
     const owner = this.checklistState.ownerAccountId;
-    if (owner !== null && owner !== userId) {
-      this.checklistState.resetAllAnswers();
-      this.checklistState.clearStartModeConfirmation();
-      this.localAutosave.clear();
-      this.localAutosave.resetRestoreAttempt();
-      this.cloudAutosave.resetSessionState();
-      this.lastAutosavedAtSignal.set(null);
-      this.markCurrentAsSaved();
+    if (owner === userId) {
+      return;
     }
+    this.localAutosave.hasGuestAnswers = owner === null && this.hasAnswers();
+    if (owner === null) {
+      this.checklistState.ownerAccountId = userId;
+      return;
+    }
+    this.checklistState.resetAnswersInMemory();
     this.checklistState.ownerAccountId = userId;
+    this.checklistState.reloadNavigationForScope();
+    this.localAutosave.resetRestoreAttempt();
+    this.cloudAutosave.resetSessionState();
+    this.lastAutosavedAtSignal.set(null);
+    this.markCurrentAsSaved();
   }
 
   /**
@@ -457,10 +492,13 @@ export class ChecklistAutosaveService {
         }
       } else {
         this.cloudAutosave.resetSessionState();
-        this.checklistState.ownerAccountId = null;
       }
+      // Antes de soltar o dono: é a chave dele que se apaga.
       this.checklistState.resetAllAnswers();
-      this.localAutosave.clear();
+      this.localAutosave.discardDraft();
+      if (!this.isOnlineMode()) {
+        this.localAutosave.releaseOwner();
+      }
       this.lastAutosavedAtSignal.set(null);
       this.markCurrentAsSaved();
       return true;
@@ -498,12 +536,12 @@ export class ChecklistAutosaveService {
   }
 
   /**
-   * Remove apenas o rascunho local cifrado e zera metadados de sync locais (não chama DELETE remoto).
+   * Remove apenas o rascunho local cifrado do dono atual e zera metadados de sync locais (não chama DELETE remoto).
    * Usado após `POST /checklists` (start-new) que já substituiu o current no servidor.
    */
   clearLocalOnly(): Promise<void> {
     this.clearDebounceTimer();
-    this.localAutosave.clear();
+    this.localAutosave.discardDraft();
     this.cloudAutosave.resetSessionState();
     this.lastAutosavedAtSignal.set(null);
     this.markCurrentAsSaved();
@@ -616,14 +654,23 @@ export class ChecklistAutosaveService {
     this.markSaved(this.computeStateFingerprint(), this.hasAnswers());
   }
 
+  /**
+   * O idioma trocado por login ou logout não é uma alteração do preenchimento: o que estava salvo continua salvo.
+   */
+  private keepSavedAcrossLanguage(previousLang: SupportedLanguage): void {
+    if (this.computeStateFingerprint(previousLang) === this.lastSavedFingerprintSignal()) {
+      this.markSaved(this.computeStateFingerprint(), this.lastSavedHadAnswers);
+    }
+  }
+
   /** Serializa respostas, navegação e idioma para detectar alterações pendentes. */
-  private computeStateFingerprint(): string {
+  private computeStateFingerprint(language: SupportedLanguage = this.i18n.currentLang()): string {
     return checklistFingerprint({
       answers: this.checklistState.answers(),
       viewMode: this.checklistState.viewMode(),
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),
       activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
-      language: this.i18n.currentLang(),
+      language,
     });
   }
 }

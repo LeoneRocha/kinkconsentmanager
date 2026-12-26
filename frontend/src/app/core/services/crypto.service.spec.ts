@@ -16,9 +16,6 @@ describe('CryptoService', () => {
       saveKey: jest.fn(async (key: CryptoKey) => {
         storedKey = key;
       }),
-      deleteKey: jest.fn(async () => {
-        storedKey = null;
-      }),
     };
 
     TestBed.configureTestingModule({
@@ -28,7 +25,6 @@ describe('CryptoService', () => {
   });
 
   afterEach(async () => {
-    await service.resetSessionKey();
     sessionStorage.clear();
     localStorage.clear();
     jest.restoreAllMocks();
@@ -103,9 +99,9 @@ describe('CryptoService', () => {
     expect(await service.decrypt(cipher, activeKey)).toBe('ok');
   });
 
-  // Cenário: Descriptografia com outra chave, ciphertext adulterado ou resetSessionKey().
+  // Cenário: Descriptografia com outra chave, ciphertext adulterado.
   // Objetivo: Rejeitar payloads adulterados ou criptografados por outra sessão/chave.
-  it('should reject tampered payloads and fail decryption after resetSessionKey()', async () => {
+  it('should reject tampered payloads and data from another key', async () => {
     const keyA = await service.generateKey();
     const keyB = await service.generateKey();
 
@@ -117,10 +113,5 @@ describe('CryptoService', () => {
     const tampered = btoa(Array.from(rawBytes, (b) => String.fromCodePoint(b)).join(''));
     await expect(service.decrypt(tampered, keyA)).rejects.toThrow();
     await expect(service.decrypt(btoa('short'), keyA)).rejects.toThrow();
-
-    const sessionCipher = await service.encrypt('sessao-antiga');
-    await service.resetSessionKey();
-    expect(keyStoreMock.deleteKey).toHaveBeenCalled();
-    await expect(service.decrypt(sessionCipher)).rejects.toThrow();
   });
 });

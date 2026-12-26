@@ -20,8 +20,10 @@ import {
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
   UserProfileStateService,
 } from '../../../../core/services';
+import { resolveScopedStorageKey } from '../../../../core/storage/storage-key-scope.helper';
 import { ProfilePageComponent } from './profile-page.component';
 import { ChecklistQuestionType } from '../../../../core/models/enums';
+import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../../../../core/repositories';
 
 const MOCK_PROFILE: UserProfileDto = {
   id: 3,
@@ -87,13 +89,17 @@ function seedAuthenticatedSession(): void {
   });
 }
 
+/** Esvazia o armazenamento do navegador pelo repositório. */
+function clearBrowserStorage(): void {
+  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  repository.clear('local');
+  repository.clear('session');
+}
+
 describe('ProfilePageComponent', () => {
   let profileApi: { getProfile: jest.Mock; upsertProfile: jest.Mock };
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
-
     profileApi = {
       getProfile: jest.fn(() => of(null)),
       upsertProfile: jest.fn((payload) =>
@@ -127,6 +133,7 @@ describe('ProfilePageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     seedAuthenticatedSession();
 
@@ -216,8 +223,7 @@ describe('ProfilePageComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 
@@ -341,9 +347,11 @@ describe('ProfilePageComponent', () => {
 
     const profileState = TestBed.inject(UserProfileStateService);
     expect(profileState.profile()?.displayName).toBe('NewNick');
-    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toContain(
-      '"__kcmEncryptedEnvelope":true',
-    );
+    expect(
+      TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).get(
+        resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, 10),
+      ),
+    ).toEqual(expect.objectContaining({ __kcmEncryptedEnvelope: true }));
     expect(saveBtn.disabled).toBe(true);
   });
 
@@ -704,7 +712,7 @@ describe('ProfilePageComponent', () => {
       expect(stored).not.toContain('Latex');
       expect(stored).not.toContain(SAFEWORD_UID);
       expect(stored).not.toContain(OPT_RED_UID);
-      expect(sessionStorage).toHaveLength(0);
+      expect(TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).keys('session')).toHaveLength(0);
       for (const spy of consoleSpies) {
         expect(spy).not.toHaveBeenCalled();
       }

@@ -11,7 +11,13 @@ import { of, Subject } from 'rxjs';
 import { AuthUser, CloudChecklistDto } from '../models';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
-import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import {
+  BROWSER_STORAGE_REPOSITORY_TOKEN,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../repositories';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
+import { StorageScopeService } from '../storage/storage-scope.service';
+import { I18nService } from './i18n.service';
 import { AuthService } from './auth.service';
 import { markAccountConsulted } from '../testing/account-consulted';
 import { API_BASE_URL } from './base-data.service';
@@ -32,6 +38,15 @@ import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
 import { settle } from '../testing/settle';
+
+/** Chaves do visitante e da conta `MOCK_AUTH_USER` (id 2). */
+const GUEST_DRAFT_KEY = resolveScopedStorageKey(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY, null);
+const ACCOUNT_DRAFT_KEY = resolveScopedStorageKey(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY, 2);
+const GUEST_ENABLED_KEY = resolveScopedStorageKey(CHECKLIST_AUTOSAVE_ENABLED_KEY, null);
+const ACCOUNT_ONLINE_ENABLED_KEY = resolveScopedStorageKey(
+  CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
+  2,
+);
 
 @Component({
   selector: 'app-autosave-host-stub',
@@ -137,16 +152,12 @@ describe('ChecklistAutosaveService', () => {
       saveKey: jest.fn(async (key: CryptoKey) => {
         persistedStoreKey = key;
       }),
-      deleteKey: jest.fn(async () => {
-        persistedStoreKey = null;
-      }),
     };
     configureAutosaveModule();
   });
 
   afterEach(async () => {
     service.stop();
-    await cryptoService.resetSessionKey();
     httpMock.verify();
     TestBed.resetTestingModule();
     localStorage.clear();
@@ -193,7 +204,7 @@ describe('ChecklistAutosaveService', () => {
     expect(service.hasUnsavedChanges()).toBe(false);
     expect(service.lastAutosavedAt()).not.toBeNull();
 
-    const rawEncrypted = localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY);
+    const rawEncrypted = localStorage.getItem(GUEST_DRAFT_KEY);
     expect(rawEncrypted).toBeTruthy();
     expect(rawEncrypted).toContain('"__kcmEncryptedEnvelope":true');
     expect(rawEncrypted).not.toContain('item_safeword');
@@ -242,24 +253,23 @@ describe('ChecklistAutosaveService', () => {
     expect(restoredAutosave.lastAutosavedAt()).not.toBeNull();
 
     restoredAutosave.stop();
-    restoredCrypto.resetSessionKey();
   });
 
-  // Cenário: Nova sessão sem a chave anterior (simulada com resetSessionKey).
+  // Cenário: Nova sessão sem a chave anterior (simulada com a decifra recusada).
   // Objetivo: Falhar de forma segura na descriptografia, remover o blob ilegível e não lançar exceção.
   it('should return false and remove unreadable autosave blob when session key is rotated', async () => {
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     expect(await service.saveNow()).toBe(true);
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).not.toBeNull();
 
     // Simula fechamento/abertura de sessão gerando nova chave de sessão
-    cryptoService.resetSessionKey();
+    jest.spyOn(cryptoService, 'decrypt').mockRejectedValue(new Error('wrong key'));
     checklistState.resetAllAnswers();
 
     const restored = await service.restoreFromAutosave();
     expect(restored).toBe(false);
     expect(checklistState.answers()).toEqual({});
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
   });
 
   // Cenário: Limpeza explícita do autosave e destruição automática via DestroyRef.
@@ -278,7 +288,7 @@ describe('ChecklistAutosaveService', () => {
 
     autosave.clearAutosave();
     expect(autosave.lastAutosavedAt()).toBeNull();
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
 
     fixture.destroy();
     expect(autosave.isRunning()).toBe(false);
@@ -296,7 +306,7 @@ describe('ChecklistAutosaveService', () => {
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
     expect(service.isRunning()).toBe(false);
-    expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(false);
+    expect(repo.get<boolean>(GUEST_ENABLED_KEY, 'local')).toBe(false);
 
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     expect(await service.saveIfDirty()).toBe(false);
@@ -311,7 +321,7 @@ describe('ChecklistAutosaveService', () => {
     service.setEnabled(true);
     expect(service.isEnabled()).toBe(true);
     expect(service.isRunning()).toBe(true);
-    expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
+    expect(repo.get<boolean>(GUEST_ENABLED_KEY, 'local')).toBe(true);
 
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
@@ -382,7 +392,7 @@ describe('ChecklistAutosaveService', () => {
     expect(service.remoteVersion()).toBe(1);
     expect(service.hasUnsavedChanges()).toBe(false);
     expect(service.syncError()).toBe(false);
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
 
     // Limpar tudo dispara DELETE /api/v1/checklists/current, já sem envio em curso
     await jest.advanceTimersByTimeAsync(0);
@@ -405,7 +415,7 @@ describe('ChecklistAutosaveService', () => {
 
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
-    expect(localStorage.getItem(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY)).toBe('false');
+    expect(localStorage.getItem(ACCOUNT_ONLINE_ENABLED_KEY)).toBe('false');
 
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     expect(await service.saveIfDirty()).toBe(false);
@@ -450,7 +460,7 @@ describe('ChecklistAutosaveService', () => {
     // 1. Preenche anônimo antes do login
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
     expect(await service.saveNow()).toBe(true);
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).not.toBeNull();
 
     // 2. Autentica via AuthService.login e sincroniza -> banco retorna 404, logo migra via PUT e remove localStorage
     const authService = TestBed.inject(AuthService);
@@ -472,12 +482,12 @@ describe('ChecklistAutosaveService', () => {
     const syncPromise = service.syncOnSessionStarted();
     const getReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     getReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    const migratePut = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+    // A cifra real roda fora do laço de eventos: espera o PUT aparecer.
+    let [migratePut] = httpMock.match('https://api.example.test/api/v1/checklists/current');
+    for (let attempt = 0; !migratePut && attempt < 500; attempt += 1) {
+      await settle();
+      [migratePut] = httpMock.match('https://api.example.test/api/v1/checklists/current');
+    }
     expect(migratePut.request.method).toBe('PUT');
     expect(migratePut.request.body.answersJson).toContain('item_rope');
     migratePut.flush({
@@ -495,7 +505,8 @@ describe('ChecklistAutosaveService', () => {
       },
     });
     expect(await syncPromise).toBe(true);
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).toBeNull();
     expect(service.remoteVersion()).toBe(1);
 
     // 3. Simula conflito 409 ao salvar e usuário escolhe manter versão local e sobrescrever
@@ -537,16 +548,14 @@ describe('ChecklistAutosaveService', () => {
     expect(await conflictSavePromise).toBe(true);
     expect(service.remoteVersion()).toBe(3);
 
-    // 4. Logout limpa respostas da memória, versão remota, rascunhos, chave e sessionStorage
+    // 4. Logout limpa respostas da memória, versão remota, rascunho da conta e sessionStorage; a chave fica
     sessionStorage.setItem('temp_session_entry', 'sensitive');
-    const resetKeySpy = jest.spyOn(cryptoService, 'resetSessionKey');
     service.handleLogoutCleanup();
     expect(checklistState.answers()).toEqual({});
     expect(service.remoteVersion()).toBeNull();
     expect(service.lastAutosavedAt()).toBeNull();
-    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem('temp_session_entry')).toBeNull();
-    expect(resetKeySpy).toHaveBeenCalled();
   });
 
   // Cenário: a tarefa exclusiva rejeita, ou lança de forma síncrona antes de devolver a promessa.
@@ -712,6 +721,73 @@ describe('ChecklistAutosaveService', () => {
       httpMock.expectNone(CURRENT_URL);
       service.stop();
       jest.useRealTimers();
+    });
+  });
+
+  describe('language reread on account change', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+
+    /** Conta 42 com inglês salvo; o navegador segue sem escolha. */
+    const saveEnglishForAnotherAccount = (): void => {
+      const scope = TestBed.inject(StorageScopeService);
+      scope.activate(42);
+      TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).saveLanguage('en-US');
+      scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+    };
+
+    // Cenário: preenchimento sincronizado na conta e troca de escopo que muda o idioma.
+    // Objetivo: nada fica pendente e nenhum PUT é enviado.
+    it('should not mark the checklist as changed nor send it', async () => {
+      // Arrange
+      saveEnglishForAnotherAccount();
+      authenticateInMemory(httpMock);
+      loadRopeCatalog();
+      const restore = service.restoreFromAutosave();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 4,
+          schemaVersion: '2.0',
+          language: 'pt-BR',
+          answersJson: '{}',
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 2,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      await restore;
+      service.start();
+      TestBed.tick();
+      const previousLang = TestBed.inject(I18nService).currentLang();
+
+      // Act
+      TestBed.inject(StorageScopeService).activate(42);
+      TestBed.tick();
+      await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
+
+      // Assert
+      expect([previousLang, TestBed.inject(I18nService).currentLang()]).toEqual(['pt-BR', 'en-US']);
+      expect(service.hasUnsavedChanges()).toBe(false);
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: alteração ainda não salva quando o idioma é relido.
+    // Objetivo: a pendência continua.
+    it('should keep a pending change pending', () => {
+      // Arrange
+      saveEnglishForAnotherAccount();
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+
+      // Act
+      TestBed.inject(StorageScopeService).activate(42);
+
+      // Assert
+      expect(service.hasUnsavedChanges()).toBe(true);
     });
   });
 
@@ -1050,7 +1126,7 @@ describe('ChecklistAutosaveService', () => {
       expect(savedVersion()).toBeNull();
       expect(service.isRestoringRemote()).toBe(false);
       expect(service.hasAccountLoadFailed()).toBe(false);
-      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+      expect(localStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
     });
 
     // Cenário: outra conta entra enquanto a consulta da anterior ainda não respondeu.
@@ -1211,7 +1287,7 @@ describe('ChecklistAutosaveService', () => {
       expire();
       await service.saveNow();
       await settle();
-      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
+      expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).not.toBeNull();
       service.stop();
       TestBed.resetTestingModule();
       configureAutosaveModule();
@@ -1291,9 +1367,10 @@ describe('ChecklistAutosaveService', () => {
     });
 
     // Cenário: rascunho cifrado de A, F5 e login de B.
-    // Objetivo: o rascunho de A é descartado sem ser exibido, comparado ou enviado.
-    it('should discard the stored draft of another account after a reload', async () => {
+    // Objetivo: o rascunho de A não é exibido, comparado nem enviado, e continua guardado para A.
+    it('should keep the stored draft of another account hidden after a reload', async () => {
       await expireAndReload();
+      const stored = localStorage.getItem(ACCOUNT_DRAFT_KEY);
 
       authenticateInMemory(httpMock, OTHER_USER);
       const syncing = service.syncOnSessionStarted();
@@ -1304,22 +1381,21 @@ describe('ChecklistAutosaveService', () => {
       await syncing;
 
       expect(checklistState.answers()).toEqual({});
-      expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+      expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).toBe(stored);
       httpMock.expectNone(CURRENT_URL);
     });
 
-    // Cenário: depois do F5 o rascunho de A é restaurado sem sessão e só então B entra.
-    // Objetivo: o dono continua sendo A, e as respostas são descartadas na entrada de B.
-    it('should remember the owner of a draft restored without a session', async () => {
+    // Cenário: a sessão de A expira e a página é recarregada sem sessão.
+    // Objetivo: o visitante não vê o rascunho de A, que continua guardado.
+    it('should not show the account draft to the visitor after a reload', async () => {
       await expireAndReload();
-      await service.restoreFromAutosave();
+
+      const restored = await service.restoreFromAutosave();
       await settle();
-      const restored = currentScale();
 
-      authenticateInMemory(httpMock, OTHER_USER);
-
-      expect(restored).toBe(ChecklistScaleLevelType.Favorite);
+      expect(restored).toBe(false);
       expect(checklistState.answers()).toEqual({});
+      expect(localStorage.getItem(ACCOUNT_DRAFT_KEY)).not.toBeNull();
     });
 
     // Cenário: "Salvar" acionado enquanto a conta ainda está sendo consultada.

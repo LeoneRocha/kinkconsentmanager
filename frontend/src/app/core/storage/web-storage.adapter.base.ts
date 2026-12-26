@@ -30,6 +30,30 @@ export abstract class WebStorageAdapterBase implements ISyncStorageAdapter {
     }
   }
 
+  /** Texto gravado na chave, sem interpretar o envelope. */
+  getRawSync(key: string): string | null {
+    try {
+      return this.resolveNativeStorage()?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Grava um texto já serializado por `getRawSync`, sem novo envelope. */
+  setRawSync(key: string, raw: string): boolean {
+    const storage = this.resolveNativeStorage();
+    if (!storage || !key) {
+      return false;
+    }
+
+    try {
+      storage.setItem(key, raw);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   getSync<T>(key: string): T | null {
     return this.readEntrySync<T>(key, true);
   }

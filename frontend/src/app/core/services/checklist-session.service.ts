@@ -3,6 +3,7 @@ import { firstValueFrom, take, timeout } from 'rxjs';
 import { ChecklistDraft, ChecklistSchema, CloudChecklistDto } from '../models';
 import { ChecklistVersionType } from '../models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
@@ -15,6 +16,7 @@ import { ChecklistAnswersPayloadService } from './checklist-answers-payload.serv
 import { ChecklistAutosaveService } from './checklist-autosave.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
+import { ChecklistLocalAutosaveService } from './checklist-local-autosave.service';
 import { ACCOUNT_WAIT_MS, ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService } from './i18n.service';
@@ -55,8 +57,10 @@ const EDITION_CONFIRM_ICON = 'fa-solid fa-layer-group';
 export class ChecklistSessionService {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly localAutosave = inject(ChecklistLocalAutosaveService);
   private readonly cloudApi = inject(ChecklistCloudApiService);
   private readonly auth = inject(AuthService);
+  private readonly scopedStorage = inject(ScopedStorageMaintenanceService);
   private readonly telemetry = inject(TelemetryService);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly profileState = inject(UserProfileStateService);
@@ -73,6 +77,16 @@ export class ChecklistSessionService {
   clearSessionCaches(): void {
     this.autosave.handleLogoutCleanup();
     this.profileState.clearCache();
+  }
+
+  /** Apaga o rascunho e o cache de perfil de uma conta cuja sessão terminou com outra já ativa. */
+  eraseSignedOutData(userId: number): void {
+    this.autosave.eraseSignedOutData(userId);
+  }
+
+  /** Apaga do navegador tudo que está no escopo de uma conta excluída. */
+  purgeAccountStorage(userId: number): void {
+    this.scopedStorage.purgeUserScope(userId);
   }
 
   /**
@@ -231,17 +245,19 @@ export class ChecklistSessionService {
     }
 
     this.checklistState.resetAllAnswers();
-    if (mode === 'local') {
-      // Preenchimento novo de visitante: não é mais da conta cuja sessão terminou.
-      this.checklistState.ownerAccountId = null;
-    }
     // O reset volta a edição para a Mínima: redefine a pedida mesmo quando ela não muda.
     this.checklistState.setVersionType(versionType);
     this.activateTargetEdition(versionType, targetSchema);
     if (created !== null) {
       this.applyPrefillFromCreated(created.answersJson);
     }
-    await this.autosave.clearLocalOnly();
+    // A limpeza apaga o rascunho do dono atual: precisa vir antes de soltá-lo.
+    const clearing = this.autosave.clearLocalOnly();
+    if (mode === 'local') {
+      // Preenchimento novo de visitante: não é mais da conta cuja sessão terminou.
+      this.localAutosave.releaseOwner();
+    }
+    await clearing;
     if (created !== null) {
       // Depois da limpeza (que zera a versão): a primeira gravação já leva a versão do registro recém-criado.
       this.cloudAutosave.adoptStartedVersion(created.version);

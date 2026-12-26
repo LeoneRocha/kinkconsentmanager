@@ -6,7 +6,6 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { ChecklistVersionType } from '../../../../core/models/enums';
@@ -194,14 +193,17 @@ export class DashboardPageComponent implements OnInit {
 
   /** Encerra a sessão, limpa os caches da sessão e volta à página inicial. */
   protected handleLogout(): void {
+    // Sem `takeUntilDestroyed`: sair da tela não pode cancelar a saída nem a limpeza dos caches.
     this.authService
       .logout()
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(1))
       .subscribe({
         next: () => {
           this.checklistSession.clearSessionCaches();
           this.feedback.success(this.i18n.translateUi('authLogoutSuccess'));
-          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          if (!this.destroyRef.destroyed) {
+            void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          }
         },
       });
   }

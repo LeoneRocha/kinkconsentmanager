@@ -16,6 +16,10 @@ import {
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
 import {
   buildCatalogRequestForVersion,
@@ -31,7 +35,10 @@ import { sortSchemaItemsForLanguage } from '../utils/question-order.helpers';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
-import { LocalStoragePersistenceService } from './local-storage-persistence.service';
+import {
+  CHECKLIST_STORAGE_KEY,
+  LocalStoragePersistenceService,
+} from './local-storage-persistence.service';
 import { QuestionTextService } from './question-text.service';
 
 /** Versão do schema gravada no estado persistido e nos rascunhos novos (catálogo com enumeradores numéricos). */
@@ -43,10 +50,12 @@ const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set([
   DEFAULT_SCHEMA_VERSION,
 ]);
 
-/** Subconjunto do estado gravado em `localStorage`: só preferências de navegação, nunca respostas. */
+/** Subconjunto do estado gravado em `localStorage`: só edição e preferências de navegação, nunca respostas. */
 interface PersistedChecklistState {
   /** Schema ativo em modo somente leitura. */
   readonly schemaVersion: string;
+  /** Edição em uso; ausente (registro antigo) equivale a `Minimal`. */
+  readonly versionType?: ChecklistVersionType;
   /** Modo de visualização em uso; ausente enquanto nenhum foi escolhido ou salvo. */
   readonly viewMode?: ChecklistViewMode;
   /** Instante (ISO) da escolha do modo. */
@@ -196,6 +205,9 @@ function hasOwn(obj: object, key: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class ChecklistStateService extends BaseStateService<ChecklistState> {
   private readonly persistence = inject(LocalStoragePersistenceService);
+  private readonly scope = inject(StorageScopeService);
+  private readonly maintenance = inject(ScopedStorageMaintenanceService);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly catalog = inject(ChecklistCatalogService);
   private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
@@ -362,7 +374,11 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Inicia com o estado vazio e hidrata as preferências de navegação persistidas. */
   constructor() {
     super(createInitialChecklistState());
-    this.hydrateFromPersistence();
+    this.migrateUnscopedNavigation();
+    if (this.hydrateFromPersistence()) {
+      this.persistCurrentState();
+    }
+    this.scope.onPreferenceScopeChange(() => this.reloadNavigationForScope());
     // Ao trocar o idioma a ordem dos grupos muda: a categoria ativa acompanha o grupo pelo UID.
     effect(() => {
       if (this.schemaSignal()) {
@@ -507,6 +523,8 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     // Sem modo informado (importação), vale o modo que vai abrir, que passa a ser o salvo.
     this.setViewMode(mode ?? this.stateSignal().viewMode);
     this.startModeConfirmedSignal.set(true);
+    // Ao abrir o preenchimento, a escolha salva acompanha a edição em uso.
+    this.userPreferences.saveEditionChoice(this.versionTypeSignal());
   }
 
   /** Define a categoria ativa (limitada aos limites do schema), registra o UID do grupo e persiste ambos. */
@@ -581,6 +599,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     });
     this.versionTypeSignal.set(resolvedVersionType);
     this.startModeConfirmedSignal.set(true);
+    this.persistIfAlreadySaved();
   }
 
   /**
@@ -692,8 +711,16 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     };
   }
 
-  /** Limpa respostas e navegação, zera as confirmações e apaga o estado persistido. */
+  /** Limpa respostas e navegação, zera as confirmações e apaga o estado persistido do dono atual. */
   resetAllAnswers(): void {
+    // Antes de limpar a memória, que entra na escolha da chave.
+    const key = this.navigationKey();
+    this.resetAnswersInMemory();
+    this.persistence.clear(key);
+  }
+
+  /** Limpa respostas e navegação só da memória (saída e troca de conta); nada é apagado do navegador. */
+  resetAnswersInMemory(): void {
     this.setState({
       answers: {},
       viewModeUpdatedAt: null,
@@ -706,7 +733,34 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     this.hasPersistedStateSignal.set(false);
     this.startModeConfirmedSignal.set(false);
     this.viewModeSavedSignal.set(false);
-    this.persistence.clear();
+  }
+
+  /**
+   * Relê modo, categoria e edição do escopo ativo, sem gravar. Com respostas ou modo confirmado, a memória prevalece.
+   */
+  reloadNavigationForScope(): void {
+    if (this.startModeConfirmedSignal() || Object.keys(this.answers()).length > 0) {
+      return;
+    }
+    const { viewMode } = createInitialChecklistState();
+    this.setState({
+      viewMode,
+      viewModeUpdatedAt: null,
+      activeCategoryIndex: 0,
+      activeGroupUid: null,
+    });
+    this.versionTypeSignal.set(ChecklistVersionType.Minimal);
+    this.hasPersistedStateSignal.set(false);
+    this.viewModeSavedSignal.set(false);
+    this.hydrateFromPersistence();
+    // De outra edição, o schema é recarregado pelo efeito e a categoria se ajusta a ele.
+    const loaded = this.schemaSignal();
+    if (
+      loaded !== null &&
+      (loaded.versionType ?? ChecklistVersionType.Minimal) === this.versionTypeSignal()
+    ) {
+      this.realignActiveCategory();
+    }
   }
 
   /** Limpa a confirmação do modo inicial para o usuário escolher o modo de novo em `/checklist`. */
@@ -775,6 +829,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Define a edição do checklist em preenchimento (subida de edição); o chamador já ativou o schema dela. */
   setVersionType(versionType: ChecklistVersionType): void {
     this.versionTypeSignal.set(versionType);
+    this.persistIfAlreadySaved();
   }
 
   /**
@@ -804,18 +859,24 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   }
 
   /**
-   * Lê as preferências de navegação do armazenamento local, aceitando só versões de schema conhecidas.
-   * Remove respostas em texto puro de formatos legados regravando o estado sem elas.
+   * Lê a edição e as preferências de navegação do armazenamento local, aceitando só versões de schema conhecidas.
+   * A edição é definida aqui, antes de qualquer carga do catálogo. Devolve `true` quando o registro precisa ser
+   * regravado, para sair sem as respostas em texto puro de formatos legados ou sem a edição inválida.
    */
-  private hydrateFromPersistence(): void {
-    const persisted = this.persistence.load<unknown>();
+  private hydrateFromPersistence(): boolean {
+    const persisted = this.persistence.load<unknown>(this.navigationKey());
     if (!isPlainObject(persisted)) {
-      return;
+      return false;
     }
 
     const persistedVersion = persisted['schemaVersion'];
     if (typeof persistedVersion !== 'string' || !ACCEPTED_SCHEMA_VERSIONS.has(persistedVersion)) {
-      return;
+      return false;
+    }
+
+    const versionType = this.resolvePersistedVersionType(persisted['versionType']);
+    if (versionType !== null) {
+      this.versionTypeSignal.set(versionType);
     }
 
     const rawViewMode = persisted['viewMode'];
@@ -841,23 +902,72 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     });
     this.hasPersistedStateSignal.set(true);
 
-    // Purge legacy plaintext answer payloads from unencrypted storage immediately.
-    if (hasOwn(persisted, 'answers') || hasOwn(persisted, 'lastUpdatedAt')) {
+    return (
+      versionType === null || hasOwn(persisted, 'answers') || hasOwn(persisted, 'lastUpdatedAt')
+    );
+  }
+
+  /**
+   * Chave da navegação: a do dono das respostas em memória, para uma sessão expirada não escrever sobre a do
+   * visitante; sem dono, a do visitante quando há respostas e, sem elas, a do escopo de preferências.
+   */
+  private navigationKey(): string {
+    const hasAnswers = Object.keys(this.answers()).length > 0;
+    return resolveScopedStorageKey(
+      CHECKLIST_STORAGE_KEY,
+      this.ownerAccountId ?? (hasAnswers ? null : this.scope.preferenceUserId()),
+    );
+  }
+
+  /** Move o registro sem sufixo para o do visitante, já sem as respostas em texto puro de formatos legados. */
+  private migrateUnscopedNavigation(): void {
+    this.maintenance.migrateLegacyKey(CHECKLIST_STORAGE_KEY);
+    const guestKey = resolveScopedStorageKey(CHECKLIST_STORAGE_KEY, null);
+    // Sendo este o escopo ativo, a leitura que vem em seguida já regrava o registro, no formato atual.
+    if (guestKey === this.navigationKey()) {
+      return;
+    }
+    const record = this.persistence.load<unknown>(guestKey);
+    if (isPlainObject(record) && (hasOwn(record, 'answers') || hasOwn(record, 'lastUpdatedAt'))) {
+      const clean = Object.fromEntries(
+        Object.entries(record).filter(
+          ([field]) => field !== 'answers' && field !== 'lastUpdatedAt',
+        ),
+      );
+      this.persistence.save(clean, guestKey);
+    }
+  }
+
+  /** Edição do registro salvo (ausente é Mínima); `null` quando é inválida ou o app não a preenche. */
+  private resolvePersistedVersionType(raw: unknown): ChecklistVersionType | null {
+    const resolved = resolveVersionType(raw);
+    return resolved !== null && isFillableVersion(resolved, this.fillableVersions)
+      ? resolved
+      : null;
+  }
+
+  /**
+   * Regrava só quando já há estado ou modo salvo: criar o registro aqui liberaria `/checklist/fill` sem a pessoa ter
+   * escolhido o modo.
+   */
+  private persistIfAlreadySaved(): void {
+    if (this.hasPersistedStateSignal() || this.viewModeSavedSignal()) {
       this.persistCurrentState();
     }
   }
 
-  /** Grava no armazenamento local somente versão, modo de visualização e categoria ativa. */
+  /** Grava no armazenamento local somente versão do schema, edição, modo de visualização e categoria ativa. */
   private persistCurrentState(): void {
     const current = this.stateSignal();
     const payload: PersistedChecklistState = {
       schemaVersion: current.schemaVersion,
+      versionType: this.versionTypeSignal(),
       viewMode: this.savedViewMode() ?? undefined,
       viewModeUpdatedAt: current.viewModeUpdatedAt ?? undefined,
       activeCategoryIndex: current.activeCategoryIndex,
       activeGroupUid: current.activeGroupUid ?? null,
     };
-    this.persistence.save(payload);
+    this.persistence.save(payload, this.navigationKey());
   }
 
   /** Reposiciona o índice da categoria ativa pelo UID do grupo, após uma troca na ordem dos grupos. */

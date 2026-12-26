@@ -90,11 +90,11 @@ describe('ThemeService', () => {
     service.setTheme('light');
     expect(service.isSystemDefault()).toBe(false);
     expect(service.isDark()).toBe(false);
-    expect(localStorage.getItem(PREF_THEME_KEY)).toBe(JSON.stringify('light'));
+    expect(localStorage.getItem(`${PREF_THEME_KEY}_anonymous`)).toBe(JSON.stringify('light'));
 
     service.clearSavedTheme();
     expect(service.isSystemDefault()).toBe(true);
-    expect(localStorage.getItem(PREF_THEME_KEY)).toBeNull();
+    expect(localStorage.getItem(`${PREF_THEME_KEY}_anonymous`)).toBeNull();
     expect(service.isDark()).toBe(true);
     expect(service.theme()).toBe('dark-red');
   });
@@ -126,7 +126,7 @@ describe('ThemeService', () => {
     expect(service.theme()).toBe('dark-red');
     expect(service.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('dark-red'));
+    expect(localStorage.getItem(`${THEME_STORAGE_KEY}_anonymous`)).toBe(JSON.stringify('dark-red'));
   });
 
   // Cenário: Alternância manual entre tema claro e escuro vermelho pelo usuário.
@@ -139,13 +139,13 @@ describe('ThemeService', () => {
     expect(service.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark-red');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('dark-red'));
+    expect(localStorage.getItem(`${THEME_STORAGE_KEY}_anonymous`)).toBe(JSON.stringify('dark-red'));
 
     service.setTheme('light');
     expect(service.theme()).toBe('light');
     expect(service.isDark()).toBe(false);
     expect(document.documentElement.classList.contains('app-dark')).toBe(false);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('light'));
+    expect(localStorage.getItem(`${THEME_STORAGE_KEY}_anonymous`)).toBe(JSON.stringify('light'));
   });
 
   // Cenário: Seleção do tema Claro (Preto & Branco) e sobrescrita futura de tokens de cor.

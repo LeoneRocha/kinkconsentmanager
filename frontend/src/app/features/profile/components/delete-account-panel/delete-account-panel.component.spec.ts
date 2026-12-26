@@ -2,10 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { AccountApiError, AuthUser } from '../../../../core/models';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
@@ -14,6 +15,8 @@ import {
   ChecklistSessionService,
   UiFeedbackHostService,
 } from '../../../../core/services';
+import { ScopedStorageMaintenanceService } from '../../../../core/storage/scoped-storage-maintenance.service';
+import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import { DeleteAccountPanelComponent } from './delete-account-panel.component';
 
 describe('DeleteAccountPanelComponent', () => {
@@ -21,7 +24,7 @@ describe('DeleteAccountPanelComponent', () => {
   let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
   let googleClient: FakeExternalIdentityClient;
   let microsoftClient: FakeExternalIdentityClient;
-  let checklistSession: { clearSessionCaches: jest.Mock };
+  let checklistSession: { clearSessionCaches: jest.Mock; purgeAccountStorage: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
 
@@ -45,6 +48,7 @@ describe('DeleteAccountPanelComponent', () => {
     microsoftClient = new FakeExternalIdentityClient('Microsoft', false);
     checklistSession = {
       clearSessionCaches: jest.fn(),
+      purgeAccountStorage: jest.fn(),
     };
     feedback = {
       success: jest.fn(),
@@ -162,14 +166,22 @@ describe('DeleteAccountPanelComponent', () => {
 
   it('should call deleteAccount, clear storage/session, and navigate to landing on confirm (CA-07)', async () => {
     // Cenário: Usuário com preferência do checklist salva confirma a exclusão da conta (CA-07).
-    // Objetivo: Garantir a chamada à API, a limpeza da preferência e da sessão e o retorno à landing.
+    // Objetivo: Garantir a chamada à API, a limpeza das preferências da conta (as do visitante ficam) e da sessão e o
+    // retorno à landing.
     // Arrange
     const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+    const scope = TestBed.inject(StorageScopeService);
+    preferences.saveEditionChoice(ChecklistVersionType.Complete);
+    scope.activate(1);
+    checklistSession.purgeAccountStorage.mockImplementation((id: number) =>
+      TestBed.inject(ScopedStorageMaintenanceService).purgeUserScope(id),
+    );
     preferences.saveChecklistChrome({
       viewSectionExpanded: false,
       progressExpanded: false,
       legendExpanded: false,
     });
+    preferences.saveEditionChoice(ChecklistVersionType.Minimal);
     const fixture = TestBed.createComponent(DeleteAccountPanelComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -186,18 +198,25 @@ describe('DeleteAccountPanelComponent', () => {
     });
     fixture.detectChanges();
 
+    // A sessão perde o usuário no encerramento: o id precisa ter sido lido antes da chamada.
+    authService.clearSession.mockImplementation(() => authService.user.set(null));
+
     // Act
     el.querySelector<HTMLButtonElement>('[data-testid="delete-account-confirm-btn"]')?.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
     // Assert
+    expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
     expect(accountApi.deleteAccount).toHaveBeenCalledWith({
       currentPassword: 'Str0ng!Password1',
       confirmation: 'DELETE',
     });
     expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
     expect(preferences.getChecklistChrome()).toBeNull();
+    expect(preferences.getEditionChoice()).toBeNull();
+    scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+    expect(preferences.getEditionChoice()).toBe(ChecklistVersionType.Complete);
     expect(authService.clearSession).toHaveBeenCalled();
     expect(feedback.success).toHaveBeenCalledWith('Account deleted.');
     expect(router.navigate).toHaveBeenCalledWith([...APP_ROUTE_COMMANDS.landing], {
@@ -238,6 +257,7 @@ describe('DeleteAccountPanelComponent', () => {
     await fixture.whenStable();
 
     expect(authService.clearSession).not.toHaveBeenCalled();
+    expect(checklistSession.purgeAccountStorage).not.toHaveBeenCalled();
     expect(feedback.error).toHaveBeenCalledWith('Current password is incorrect.');
     expect(el.querySelector('[data-testid="delete-account-modal"]')).not.toBeNull();
     expect(component['form'].controls.currentPassword.value).toBe('');
@@ -394,5 +414,59 @@ describe('DeleteAccountPanelComponent', () => {
       expect(el.querySelector('[data-testid="delete-account-reauth-unavailable"]')).not.toBeNull();
       expect(microsoftClient.renders).toHaveLength(0);
     });
+  });
+
+  // Cenário: a tela é destruída antes de o servidor confirmar a exclusão.
+  // Objetivo: a limpeza e o apagamento rodam mesmo assim, sem forçar navegação.
+  it('should purge the account when the server confirms after the panel is destroyed', async () => {
+    // Arrange
+    const response = new Subject<void>();
+    accountApi.deleteAccount.mockReturnValue(response);
+    const fixture = TestBed.createComponent(DeleteAccountPanelComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance['form'].patchValue({
+      currentPassword: 'Str0ng!Password1',
+      confirmation: 'DELETE',
+      understandPermanent: true,
+    });
+    fixture.componentInstance['onConfirmDelete']();
+    fixture.destroy();
+
+    // Act
+    response.next();
+
+    // Assert
+    expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
+    expect(authService.clearSession).toHaveBeenCalledTimes(1);
+    expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  // Cenário: outra conta entra antes de o servidor confirmar a exclusão.
+  // Objetivo: só os dados da conta excluída são apagados.
+  it('should only purge the deleted account when another one signed in meanwhile', async () => {
+    // Arrange
+    const response = new Subject<void>();
+    accountApi.deleteAccount.mockReturnValue(response);
+    const fixture = TestBed.createComponent(DeleteAccountPanelComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance['form'].patchValue({
+      currentPassword: 'Str0ng!Password1',
+      confirmation: 'DELETE',
+      understandPermanent: true,
+    });
+    fixture.componentInstance['onConfirmDelete']();
+    authService.user.update((current) => current && { ...current, id: 2 });
+
+    // Act
+    response.next();
+
+    // Assert
+    expect(checklistSession.clearSessionCaches).not.toHaveBeenCalled();
+    expect(authService.clearSession).not.toHaveBeenCalled();
+    expect(checklistSession.purgeAccountStorage).toHaveBeenCalledWith(1);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

@@ -17,20 +17,18 @@ import {
   ExternalIdentityProvider,
   ExternalSignInMode,
 } from '../../../../core/models';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AuthService,
   ChecklistAutosaveService,
   I18nService,
-  StorageService,
   TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
 import { ExternalSignInButtonComponent } from '../../../../shared/components/external-sign-in-button';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-
-export const EXTERNAL_UX_MODE_STORAGE_KEY = 'kcm_external_ux_mode_v1';
 
 /**
  * Bloco "ou continuar com" das páginas de login/cadastro: botão por provedor habilitado, seletor
@@ -53,7 +51,7 @@ export class AuthExternalSectionComponent {
   private readonly termsModal = inject(TermsAcceptanceModalService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
-  private readonly storage = inject(StorageService);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -61,7 +59,9 @@ export class AuthExternalSectionComponent {
 
   protected readonly providers = this.registry.enabledProviders();
   protected readonly isSubmitting = signal(false);
-  protected readonly uxMode = signal<ExternalAuthUxMode>(this.readSavedUxMode());
+  protected readonly uxMode = signal<ExternalAuthUxMode>(
+    this.userPreferences.getExternalUxMode() ?? 'redirect',
+  );
   protected readonly modeMenuOpen = signal(false);
 
   @HostListener('document:click', ['$event'])
@@ -91,7 +91,7 @@ export class AuthExternalSectionComponent {
 
   protected selectUxMode(nextMode: ExternalAuthUxMode): void {
     this.uxMode.set(nextMode);
-    this.storage.setLocal(EXTERNAL_UX_MODE_STORAGE_KEY, nextMode);
+    this.userPreferences.saveExternalUxMode(nextMode);
     this.modeMenuOpen.set(false);
   }
 
@@ -125,10 +125,5 @@ export class AuthExternalSectionComponent {
           this.isSubmitting.set(false);
         },
       });
-  }
-
-  private readSavedUxMode(): ExternalAuthUxMode {
-    const saved = this.storage.getLocal<string>(EXTERNAL_UX_MODE_STORAGE_KEY);
-    return saved === 'popup' ? 'popup' : 'redirect';
   }
 }

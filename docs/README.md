@@ -141,11 +141,25 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |
 | `/forbidden`, `/error`, qualquer rota inexistente | Páginas de status: acesso negado (403), erro grave com código de suporte e 404 no mesmo endereço, com o diabinho como mascote |
 
+### O que o navegador lembra (entregue)
+
+Cada conta e o visitante têm os próprios dados no navegador, sem um sobrescrever o outro.
+
+- **Edição lembrada:** o cartão marcado em `/checklist` e a edição em uso continuam depois de recarregar, mesmo sem nenhuma resposta. A escolha salva nunca muda um preenchimento que já tem respostas.
+- **Preferências por conta:** tema, idioma, acessibilidade, painéis do preenchimento, salvamento automático, ponto em que parou, edição e modo do login externo. Uma conta nova no navegador começa com o tema, o idioma, a acessibilidade, os painéis e o salvamento automático do visitante.
+- **Rascunho do visitante ao entrar:** passa para a conta. Se a conta já tiver um rascunho mais recente neste aparelho, ele vale e o do visitante fica guardado; ele só volta a ser levado para essa conta se o visitante o alterar.
+
+| Situação | O que sai do navegador | O que fica |
+| -------- | ---------------------- | ---------- |
+| Sair da conta | Rascunho e cópia do perfil da conta, além das marcas temporárias da aba | Preferências e ponto em que parou da conta; dados do visitante e de outras contas. A tela volta às preferências do visitante |
+| Sessão expirada | Cópia do perfil | Rascunho e preferências da conta |
+| Excluir a conta | Tudo o que é daquela conta | Dados do visitante e de outras contas, e a chave que embaralha os rascunhos |
+
 ### Páginas e avisos de status (entregue)
 
 - **404, 403 e erro grave:** telas próprias com o diabinho, texto traduzido e CTA de volta ao início. O erro grave mostra um código `KCM-...` copiável para o suporte. Essas páginas não são indexadas.
 - **Avisos no topo, sem tirar a pessoa da tela:** sem conexão, manutenção, excesso de tentativas (com contagem regressiva) e conexão restaurada. O aviso fica visível ao rolar.
-- **Sessão expirada:** em tela que exige login, a pessoa vai ao `/signin` com o diabinho dormindo e volta ao ponto de origem depois de entrar; em tela pública aparece um aviso com o botão "Entrar", só se a sessão expirou durante o uso. O rascunho do checklist continua no aparelho.
+- **Sessão expirada:** em tela que exige login, a pessoa vai ao `/signin` com o diabinho dormindo e volta ao ponto de origem depois de entrar; em tela pública aparece um aviso com o botão "Entrar", só se a sessão expirou durante o uso. O rascunho de quem estava com a conta continua no aparelho, mas, depois de recarregar, só aparece quando a mesma conta entrar de novo; a cópia do perfil guardada no navegador é apagada.
 - **Limite conhecido:** o servidor ainda responde 200 para endereços inexistentes (soft 404); o status 404 real fica para uma etapa futura. Ver [StatusPages](./Features/done/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
 - **Como testar:** `/not-found` ou `/rota/inexistente` (404), `/forbidden` (403), `/error?code=KCM-TEST-1234` (erro grave) e `/signin?reason=expired&returnUrl=%2Fprofile` (sessão expirada). Os avisos do banner e o passo a passo completo estão em [README-TECNICO.md](./README-TECNICO.md#testar-as-páginas-e-avisos-de-status-statuspages).
 
@@ -163,7 +177,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | -------------- | ----------------- |
 | **Cadastrar** | Cria a conta em estado pendente, aguardando ativação por e-mail |
 | **Ativar** | Habilita a conta para autenticação e uso dos recursos em nuvem |
-| **Entrar / Sair** | Inicia sessão autenticada com renovação ou encerra a sessão ativa |
+| **Entrar / Sair** | Inicia sessão autenticada com renovação ou encerra a sessão ativa; sair apaga deste navegador o rascunho e a cópia do perfil da conta |
 | **Salvar checklist** | Cria ou substitui a cópia sincronizada da conta na nuvem |
 | **Apagar checklist on-line** | Remove a cópia da nuvem preservando o rascunho local do navegador |
 | **Publicar link** | Gera URL somente leitura com prazo de validade |

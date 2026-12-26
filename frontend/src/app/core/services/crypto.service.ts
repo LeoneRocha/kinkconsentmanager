@@ -118,15 +118,6 @@ export class CryptoService {
   }
 
   /**
-   * Clears the cached key and removes stored keys from IndexedDB and legacy sessionStorage.
-   */
-  async resetSessionKey(): Promise<void> {
-    this.sessionKeyPromise = null;
-    this.clearLegacySessionKey();
-    await this.keyStore.deleteKey();
-  }
-
-  /**
    * Encrypts UTF-8 plaintext with AES-GCM (random 12-byte IV prepended to ciphertext, Base64 encoded).
    */
   async encrypt(plaintext: string, key?: CryptoKey): Promise<string> {

@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  linkedSignal,
   OnInit,
   signal,
 } from '@angular/core';
@@ -14,7 +15,10 @@ import { Subscription, take } from 'rxjs';
 import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
 import { ChecklistViewMode } from '../../../../core/models';
 import { ChecklistVersionType } from '../../../../core/models/enums';
-import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import {
+  CHECKLIST_CATALOG_DEFAULT_REQUEST,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../../../../core/repositories';
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
@@ -79,6 +83,7 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
 
   /** Edições com cartão (`checklistVersions.offered`), na ordem configurada. */
   private readonly offeredEditions = inject(UI_BEHAVIOR_CONFIG).checklistVersions.offered.filter(
@@ -88,6 +93,11 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly questionCounts = signal<Partial<Record<ChecklistVersionType, number>>>({});
   /** Escolha da pessoa: `undefined` antes de clicar (vale a edição em uso) e `null` depois de desmarcar. */
   private readonly chosenEdition = signal<ChecklistVersionType | null | undefined>(undefined);
+  /** Escolha salva no aparelho, só entre as oferecidas; vale enquanto não há respostas nem clique na tela. */
+  private readonly savedEdition = linkedSignal({
+    source: this.userPreferences.preferenceScope,
+    computation: () => this.readSavedEdition(),
+  });
   /**
    * Modo do botão expresso: ao continuar ou migrar, o salvo com o preenchimento; senão, o sugerido para o aparelho.
    */
@@ -108,8 +118,8 @@ export class ChecklistStartPageComponent implements OnInit {
   });
 
   /**
-   * Edição que o passo 2 vai abrir: a marcada pela pessoa ou a do preenchimento em andamento. `null` sem escolha, e o
-   * passo 2 fica fechado. Com uma só opção não há o que escolher, e ela já vale.
+   * Edição que o passo 2 vai abrir: a marcada pela pessoa, a do preenchimento em andamento ou, sem respostas, a escolha
+   * salva. `null` sem escolha, e o passo 2 fica fechado. Com uma só opção não há o que escolher, e ela já vale.
    */
   protected readonly selectedEdition = computed<ChecklistVersionType | null>(() => {
     const chosen = this.chosenEdition();
@@ -121,7 +131,7 @@ export class ChecklistStartPageComponent implements OnInit {
       return current;
     }
     const visible = this.visibleEditions();
-    return visible.length > 1 ? null : (visible[0] ?? current);
+    return visible.length > 1 ? this.savedEdition() : (visible[0] ?? current);
   });
 
   /** A edição marcada é a em uso: só então o passo 2 mostra progresso, "Continuar" e "Iniciar novo". */
@@ -319,6 +329,8 @@ export class ChecklistStartPageComponent implements OnInit {
   /** Inicia o autosave, restaura o preenchimento salvo, carrega o schema da edição e conta as perguntas. */
   ngOnInit(): void {
     this.autosave.start(this.destroyRef);
+    // Lida já na abertura para descartar a escolha que não é mais oferecida.
+    this.savedEdition();
     this.loadQuestionCounts();
     const restored = this.flow.restore();
     if (this.checklistState.schema() !== null) {
@@ -352,9 +364,16 @@ export class ChecklistStartPageComponent implements OnInit {
       });
   }
 
-  /** Marca a edição do passo 1 ou, clicando na já marcada, desmarca. */
+  /** Marca a edição do passo 1 ou, clicando na já marcada, desmarca; a escolha fica salva no aparelho. */
   protected onEditionToggled(edition: ChecklistVersionType): void {
-    this.chosenEdition.set(this.selectedEdition() === edition ? null : edition);
+    const next = this.selectedEdition() === edition ? null : edition;
+    this.chosenEdition.set(next);
+    this.savedEdition.set(next);
+    if (next === null) {
+      this.userPreferences.clearEditionChoice();
+    } else {
+      this.userPreferences.saveEditionChoice(next);
+    }
   }
 
   /** Abre o preenchimento no modo pedido, na edição marcada no passo 1. */
@@ -504,6 +523,16 @@ export class ChecklistStartPageComponent implements OnInit {
           error: () => undefined,
         });
     }
+  }
+
+  /** Lê a escolha salva, removendo a que não está entre as oferecidas. */
+  private readSavedEdition(): ChecklistVersionType | null {
+    const saved = this.userPreferences.getEditionChoice();
+    if (saved === null || this.offeredEditions.includes(saved)) {
+      return saved;
+    }
+    this.userPreferences.clearEditionChoice();
+    return null;
   }
 
   /** Monta o cartão da edição; edição sem textos no passo 1 não tem cartão. */

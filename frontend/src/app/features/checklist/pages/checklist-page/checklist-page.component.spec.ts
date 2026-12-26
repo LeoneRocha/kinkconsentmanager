@@ -1,3 +1,4 @@
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -10,6 +11,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ChecklistSchema, ChecklistViewMode, ItemResponseValue } from '../../../../core/models';
 import {
+  BROWSER_STORAGE_REPOSITORY_TOKEN,
   ChecklistCatalogRequest,
   DEFAULT_CHECKLIST_CATALOG_REQUEST,
   USER_PREFERENCES_REPOSITORY_TOKEN,
@@ -24,6 +26,7 @@ import {
   UiFeedbackHostService,
   ChecklistCatalogService,
 } from '../../../../core/services';
+import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import { ChecklistPageComponent } from './checklist-page.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
@@ -250,6 +253,13 @@ const EN_US_TRANSLATIONS = {
   },
 };
 
+/** Esvazia o armazenamento do navegador pelo repositório. */
+function clearBrowserStorage(): void {
+  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  repository.clear('local');
+  repository.clear('session');
+}
+
 describe('ChecklistPageComponent', () => {
   let fixture: ComponentFixture<ChecklistPageComponent>;
   let checklistState: ChecklistStateService;
@@ -286,8 +296,6 @@ describe('ChecklistPageComponent', () => {
     schemaFactory: () => Observable<ChecklistSchema>,
     options?: { authenticated?: boolean; beforeCreate?: () => void },
   ): Promise<void> => {
-    localStorage.clear();
-    sessionStorage.clear();
     getChecklistSchemaMock = jest.fn(schemaFactory);
 
     await TestBed.configureTestingModule({
@@ -310,6 +318,7 @@ describe('ChecklistPageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', PT_BR_TRANSLATIONS);
@@ -355,9 +364,8 @@ describe('ChecklistPageComponent', () => {
     autosaveService?.stop();
     httpMock?.verify();
     fixture?.destroy();
+    clearBrowserStorage();
     TestBed.resetTestingModule();
-    localStorage.clear();
-    sessionStorage.clear();
     jest.restoreAllMocks();
   });
 
@@ -686,6 +694,9 @@ describe('ChecklistPageComponent', () => {
     const clearBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__clear-btn');
     expect(clearBtn?.disabled).toBe(false);
 
+    const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+    preferences.saveEditionChoice(ChecklistVersionType.Complete);
+
     // Reject first -> answers remain
     clearBtn!.click();
     await fixture.whenStable();
@@ -693,6 +704,7 @@ describe('ChecklistPageComponent', () => {
     expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
     expect(clearAutosaveSpy).not.toHaveBeenCalled();
+    expect(preferences.getEditionChoice()).toBe(ChecklistVersionType.Complete);
 
     // Trigger again and accept -> answers and encrypted autosave cleared
     clearBtn!.click();
@@ -702,6 +714,7 @@ describe('ChecklistPageComponent', () => {
     expect(checklistState.answers()).toEqual({});
     expect(checklistState.answeredItemsCount()).toBe(0);
     expect(clearAutosaveSpy).toHaveBeenCalledTimes(1);
+    expect(preferences.getEditionChoice()).toBeNull();
   });
 
   // Cenário: a exclusão do registro falha em "Limpar tudo".
@@ -1279,6 +1292,62 @@ describe('ChecklistPageComponent', () => {
         progressExpanded: false,
         legendExpanded: true,
       });
+    });
+
+    // Cenário: preenchimento aberto como visitante; a conta 19, com outros painéis salvos, entra.
+    // Objetivo: reler os três estados sem gravar; o primeiro clique grava só na conta.
+    it('should reread the panel states when the account changes', async () => {
+      // Arrange
+      await createTestModule(() => of(MOCK_SCHEMA), {
+        beforeCreate: () => {
+          const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+          const scope = TestBed.inject(StorageScopeService);
+          scope.activate(19);
+          preferences.saveChecklistChrome({
+            viewSectionExpanded: true,
+            progressExpanded: true,
+            legendExpanded: false,
+          });
+          scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+        },
+      });
+      const hostEl = await startInMode('stepper');
+      const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+      const scope = TestBed.inject(StorageScopeService);
+      const save = jest.spyOn(preferences, 'saveChecklistChrome');
+      const hidden = (selector: string): boolean =>
+        hostEl.querySelector<HTMLElement>(selector)!.hidden === true;
+      const states = (): boolean[] => [
+        hidden('.checklist-view-section__body'),
+        hidden('.checklist-progress-bar__details'),
+        hidden('.checklist-legend-section__body'),
+      ];
+      const asGuest = states();
+
+      // Act
+      scope.activate(19);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const asAccount = states();
+      const savesOnSwitch = save.mock.calls.length;
+      hostEl.querySelector<HTMLButtonElement>('.checklist-legend-section__toggle')!.click();
+      await fixture.whenStable();
+      const saved = preferences.getChecklistChrome();
+      scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      // Assert
+      expect(asGuest).toEqual([true, true, false]);
+      expect(asAccount).toEqual([false, false, true]);
+      expect(savesOnSwitch).toBe(0);
+      expect(saved).toEqual({
+        viewSectionExpanded: true,
+        progressExpanded: true,
+        legendExpanded: true,
+      });
+      expect(states()).toEqual(asGuest);
+      expect(preferences.getChecklistChrome()).toBeNull();
     });
   });
 });

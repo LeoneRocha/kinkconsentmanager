@@ -14,7 +14,11 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../../../../core/models/enums';
-import { CHECKLIST_CATALOG_ADAPTERS } from '../../../../core/repositories';
+import {
+  BROWSER_STORAGE_REPOSITORY_TOKEN,
+  CHECKLIST_CATALOG_ADAPTERS,
+  USER_PREFERENCES_REPOSITORY_TOKEN,
+} from '../../../../core/repositories';
 import {
   AccessibilityService,
   API_BASE_URL,
@@ -24,6 +28,7 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
+import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import { ChecklistCloudAutosaveService } from '../../../../core/services/checklist-cloud-autosave.service';
 import { ChecklistLocalAutosaveService } from '../../../../core/services/checklist-local-autosave.service';
 import {
@@ -37,6 +42,13 @@ import { ChecklistStartPageComponent } from './checklist-start-page.component';
 
 const MINIMAL = ChecklistVersionType.Minimal;
 const COMPLETE = ChecklistVersionType.Complete;
+
+/** Esvazia o armazenamento do navegador pelo repositório. */
+function clearBrowserStorage(): void {
+  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  repository.clear('local');
+  repository.clear('session');
+}
 
 describe('ChecklistStartPageComponent editions', () => {
   let fixture: ComponentFixture<ChecklistStartPageComponent>;
@@ -148,8 +160,7 @@ describe('ChecklistStartPageComponent editions', () => {
   }
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     document.documentElement.classList.remove('app-read-aloud-icons');
     confirmSpy = jest.fn(() => of(true));
     feedbackMock = { success: jest.fn(), error: jest.fn(), confirm: confirmSpy };
@@ -159,8 +170,7 @@ describe('ChecklistStartPageComponent editions', () => {
   afterEach(() => {
     TestBed.inject(ChecklistAutosaveService).stop();
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 
@@ -775,5 +785,124 @@ describe('ChecklistStartPageComponent editions', () => {
     const stepper = host().querySelector('[data-start-mode="stepper"]');
     expect(stepper?.textContent).toContain('Migrar e continuar neste modo');
     expect(stepper?.textContent).not.toContain('Começar neste modo');
+  });
+
+  describe('saved edition choice', () => {
+    const preferences = () => TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+    const pressed = (): string | null =>
+      host().querySelector('[aria-pressed="true"]')?.getAttribute('data-edition') ?? null;
+
+    // Cenário: marcar a Completa, recarregar, desmarcar e recarregar.
+    // Objetivo: a marcação e a desmarcação persistem, sem liberar /checklist/fill.
+    it('should remember the marked and the unmarked card without opening the fill route', async () => {
+      // Arrange
+      await select(COMPLETE);
+      const canEnterAfterMark = checklistState.canEnterFillRoute();
+
+      // Act
+      await setup();
+      const afterReload = pressed();
+      const canEnterAfterReload = checklistState.canEnterFillRoute();
+      await select(COMPLETE);
+      const afterUnmark = pressed();
+      await setup();
+
+      // Assert
+      expect([canEnterAfterMark, canEnterAfterReload]).toEqual([false, false]);
+      expect(afterReload).toBe(String(COMPLETE));
+      expect(afterUnmark).toBeNull();
+      expect(pressed()).toBeNull();
+      expect(preferences().getEditionChoice()).toBeNull();
+    });
+
+    // Cenário: Mínima (0) salva no aparelho.
+    // Objetivo: o cartão aparece marcado, sem checagem falsy.
+    it('should mark the saved Minimal edition', async () => {
+      // Arrange
+      preferences().saveEditionChoice(MINIMAL);
+
+      // Act
+      await setup();
+
+      // Assert
+      expect(pressed()).toBe(String(MINIMAL));
+    });
+
+    // Cenário: visitante com a Mínima salva e conta com a Completa; a pessoa entra e sai com a tela aberta.
+    // Objetivo: o cartão segue o escopo, sem gravar, e um clique já feito continua valendo.
+    it('should reread the saved edition when the account changes', async () => {
+      // Arrange
+      const scope = TestBed.inject(StorageScopeService);
+      scope.activate(19);
+      preferences().saveEditionChoice(COMPLETE);
+      scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+      preferences().saveEditionChoice(MINIMAL);
+      await setup();
+      const asGuest = pressed();
+      const save = jest.spyOn(preferences(), 'saveEditionChoice');
+
+      // Act
+      TestBed.inject(StorageScopeService).activate(19);
+      await render();
+      const asAccount = pressed();
+      const savesOnSwitch = save.mock.calls.length;
+      await select(MINIMAL);
+      TestBed.inject(StorageScopeService).deactivate({
+        forgetHint: true,
+        keepPreferenceScope: false,
+      });
+      await render();
+
+      // Assert
+      expect([asGuest, asAccount]).toEqual([String(MINIMAL), String(COMPLETE)]);
+      expect(savesOnSwitch).toBe(0);
+      expect(pressed()).toBe(String(MINIMAL));
+    });
+
+    // Cenário: escolha salva de uma edição que deixou de ser oferecida.
+    // Objetivo: ignorar e remover.
+    it('should discard a saved edition that is not offered', async () => {
+      // Arrange
+      preferences().saveEditionChoice(COMPLETE);
+
+      // Act
+      await setup({ offered: [0] });
+
+      // Assert
+      expect(preferences().getEditionChoice()).toBeNull();
+      expect(checklistState.versionType()).toBe(MINIMAL);
+    });
+
+    // Cenário: respostas na Mínima com a Completa salva como escolha.
+    // Objetivo: o cartão segue o preenchimento e nada é alterado.
+    it('should follow the filling with answers instead of the saved choice', async () => {
+      // Arrange
+      preferences().saveEditionChoice(COMPLETE);
+      await setup();
+
+      // Act
+      await answerShared();
+
+      // Assert
+      expect(pressed()).toBe(String(MINIMAL));
+      expect(checklistState.versionType()).toBe(MINIMAL);
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    // Cenário: a escolha salva diverge da edição aberta.
+    // Objetivo: abrir o preenchimento alinha a escolha.
+    it('should align the saved choice when the filling opens', async () => {
+      // Arrange
+      preferences().saveEditionChoice(MINIMAL);
+      await setup();
+      await select(COMPLETE);
+
+      // Act
+      await start(COMPLETE);
+
+      // Assert
+      expect(preferences().getEditionChoice()).toBe(COMPLETE);
+      expect(checklistState.versionType()).toBe(COMPLETE);
+    });
   });
 });

@@ -10,6 +10,7 @@ import {
   ThemeColorTokens,
   ThemePresetDefinition,
 } from '../themes';
+import { StorageScopeService } from '../storage/storage-scope.service';
 
 export { PREF_THEME_KEY as THEME_STORAGE_KEY } from '../repositories/user-preferences.repository';
 export type { ThemeMode } from '../repositories/user-preferences.repository';
@@ -53,6 +54,7 @@ export class ThemeService {
       this.applyThemeToDom(this.activePreset(), this.tokenOverrides());
     });
     this.watchSystemTheme();
+    inject(StorageScopeService).onPreferenceScopeChange(() => this.reloadSavedTheme());
   }
 
   /**
@@ -96,6 +98,12 @@ export class ThemeService {
   clearCustomColorTokens(): void {
     this.tokenOverrides.set({});
     this.applyThemeToDom(this.activePreset(), {});
+  }
+
+  /** Relê o tema do escopo ativo e o aplica, sem gravar. */
+  private reloadSavedTheme(): void {
+    this.savedMode.set(this.preferencesRepo.getTheme());
+    this.applyThemeToDom(this.activePreset(), this.tokenOverrides());
   }
 
   private getMatchMedia(): ((query: string) => MediaQueryList) | null {

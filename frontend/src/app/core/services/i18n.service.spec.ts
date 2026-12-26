@@ -226,7 +226,9 @@ describe('I18nService', () => {
     expect(useSpy).toHaveBeenCalledWith('en-US');
     expect(service.currentLang()).toBe('en-US');
     expect(service.translateUi('greeting', { name: 'Alex' })).toBe('Hello, Alex');
-    expect(JSON.parse(localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? '""')).toBe('en-US');
+    expect(JSON.parse(localStorage.getItem(`${LANGUAGE_STORAGE_KEY}_anonymous`) ?? '""')).toBe(
+      'en-US',
+    );
   });
 
   it('should fallback to fallbackLang when key is missing in active language and to ID when absent everywhere', () => {
@@ -591,7 +593,7 @@ describe('I18nService', () => {
     autoI18n.clearSavedLanguage();
     expect(autoI18n.isBrowserDefault()).toBe(true);
     expect(autoI18n.currentLang()).toBe('en-US');
-    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(`${LANGUAGE_STORAGE_KEY}_anonymous`)).toBeNull();
 
     // Agora simulando navegador em espanhol
     Object.defineProperty(Navigator.prototype, 'languages', {

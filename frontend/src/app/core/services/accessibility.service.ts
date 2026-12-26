@@ -11,6 +11,7 @@ import {
   SpeechRate,
   USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../repositories/user-preferences.repository';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { THEME_CSS_VAR_MAP, ThemeColorTokens } from '../themes';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
@@ -185,9 +186,8 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
 
   constructor() {
     super(INITIAL_STATE);
-    const restored = this.preferencesRepo.getAccessibility() ?? DEFAULT_PREFERENCES;
-    this.setState(restored);
-    this.applyDomClasses(this.state());
+    this.reloadSavedPreferences();
+    inject(StorageScopeService).onPreferenceScopeChange(() => this.reloadSavedPreferences());
   }
 
   /**
@@ -481,6 +481,12 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
       liveAnnouncement: '',
     });
     this.preferencesRepo.saveAccessibility(DEFAULT_PREFERENCES);
+    this.applyDomClasses(this.state());
+  }
+
+  /** Aplica as preferências do escopo ativo (ou as padrão), sem gravar, falar nem anunciar. */
+  private reloadSavedPreferences(): void {
+    this.setState(this.preferencesRepo.getAccessibility() ?? DEFAULT_PREFERENCES);
     this.applyDomClasses(this.state());
   }
 

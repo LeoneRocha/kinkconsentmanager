@@ -227,17 +227,23 @@ export class LinkedAccountsPanelComponent {
 
     this.dialogError.set(null);
     this.busy.set(true);
+    // Lido antes da chamada: depois da exclusão a sessão pode já não ter usuário.
+    const accountId = this.auth.user()?.id;
+    // Sem `takeUntilDestroyed`: confirmada a exclusão, o apagamento roda mesmo com a tela destruída.
     this.callUnlink(pending, confirmation)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(1))
       .subscribe({
         next: (user) => {
           this.busy.set(false);
           this.resetDialog();
           if (user.accountDeleted === true) {
-            this.finishAccountDeletion();
+            this.finishAccountDeletion(accountId);
           }
         },
         error: (err: unknown) => {
+          if (this.destroyRef.destroyed) {
+            return;
+          }
           this.busy.set(false);
           this.reauthToken.set(null);
           this.dialogError.set(this.errorMessage(err));
@@ -258,6 +264,7 @@ export class LinkedAccountsPanelComponent {
         ? [this.providerName(pending.provider)]
         : this.linkedProviders().map((p) => this.providerName(p));
     const listed = names.join(', ');
+    const accountId = this.auth.user()?.id;
     const prefix =
       pending.kind === 'one'
         ? 'account.linkedAccounts.unlinkConfirm'
@@ -278,17 +285,21 @@ export class LinkedAccountsPanelComponent {
       .pipe(
         take(1),
         filter((confirmed) => confirmed),
+        // Antes do `switchMap`: a destruição desiste do diálogo, nunca de um desvínculo já enviado.
+        takeUntilDestroyed(this.destroyRef),
         switchMap(() => {
           this.busy.set(true);
           return this.callUnlink(pending);
         }),
-        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (user) => {
           this.busy.set(false);
           if (user.accountDeleted === true) {
-            this.finishAccountDeletion();
+            this.finishAccountDeletion(accountId);
+            return;
+          }
+          if (this.destroyRef.destroyed) {
             return;
           }
           this.feedback.success(
@@ -300,7 +311,11 @@ export class LinkedAccountsPanelComponent {
             ),
           );
         },
-        error: (err: unknown) => this.handleError(err),
+        error: (err: unknown) => {
+          if (!this.destroyRef.destroyed) {
+            this.handleError(err);
+          }
+        },
       });
   }
 
@@ -338,10 +353,21 @@ export class LinkedAccountsPanelComponent {
   }
 
   /** A conta foi apagada pelo desvínculo: mesmo encerramento da exclusão de conta (limpa sessão e volta ao início). */
-  private finishAccountDeletion(): void {
-    this.checklistSession.clearSessionCaches();
-    this.auth.clearSession();
+  private finishAccountDeletion(accountId: number | undefined): void {
+    // Outra conta entrou enquanto a resposta não vinha: a sessão e os dados dela ficam.
+    const currentId = this.auth.user()?.id;
+    const isReplaced = currentId !== undefined && currentId !== accountId;
+    if (!isReplaced) {
+      this.checklistSession.clearSessionCaches();
+      this.auth.clearSession();
+    }
+    if (accountId !== undefined) {
+      this.checklistSession.purgeAccountStorage(accountId);
+    }
     this.feedback.success(this.i18n.translateProfile('account.delete.success'));
+    if (isReplaced || this.destroyRef.destroyed) {
+      return;
+    }
     this.router
       .navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true })
       .catch(() => undefined);

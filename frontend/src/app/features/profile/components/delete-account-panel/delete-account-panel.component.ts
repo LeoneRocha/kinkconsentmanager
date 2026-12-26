@@ -8,13 +8,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { ExternalIdentityRegistry } from '../../../../core/external-identity';
 import { AccountApiError, DeleteAccountRequest } from '../../../../core/models';
-import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -42,7 +41,6 @@ export class DeleteAccountPanelComponent {
   private readonly accountApi = inject(AccountApiService);
   private readonly auth = inject(AuthService);
   private readonly checklistSession = inject(ChecklistSessionService);
-  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -151,6 +149,8 @@ export class DeleteAccountPanelComponent {
     this.serverError.set(null);
     this.isDeleting.set(true);
     const raw = this.form.getRawValue();
+    // Lido antes da chamada: depois da exclusão a sessão pode já não ter usuário.
+    const accountId = this.auth.user()?.id;
     const request: DeleteAccountRequest = this.usesPassword()
       ? { currentPassword: raw.currentPassword, confirmation: raw.confirmation.trim() }
       : {
@@ -159,21 +159,34 @@ export class DeleteAccountPanelComponent {
           externalIdToken: this.reauthToken(),
         };
 
+    // Sem `takeUntilDestroyed`: confirmada a exclusão, o apagamento roda mesmo com a tela destruída.
     this.accountApi
       .deleteAccount(request)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(1))
       .subscribe({
         next: () => {
           this.isDeleting.set(false);
           this.isModalOpen.set(false);
           this.reauthToken.set(null);
-          this.checklistSession.clearSessionCaches();
-          this.userPreferences.clearChecklistChrome();
-          this.auth.clearSession();
+          // Outra conta entrou enquanto a resposta não vinha: a sessão e os dados dela ficam.
+          const currentId = this.auth.user()?.id;
+          const isReplaced = currentId !== undefined && currentId !== accountId;
+          if (!isReplaced) {
+            this.checklistSession.clearSessionCaches();
+            this.auth.clearSession();
+          }
+          if (accountId !== undefined) {
+            this.checklistSession.purgeAccountStorage(accountId);
+          }
           this.feedback.success(this.i18n.translateProfile('account.delete.success'));
-          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          if (!isReplaced && !this.destroyRef.destroyed) {
+            void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+          }
         },
         error: (err: unknown) => {
+          if (this.destroyRef.destroyed) {
+            return;
+          }
           this.isDeleting.set(false);
           this.form.controls.currentPassword.setValue('');
           this.reauthToken.set(null);

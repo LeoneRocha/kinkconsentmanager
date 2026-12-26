@@ -1,13 +1,30 @@
-import { inject, Injectable, InjectionToken } from '@angular/core';
-import { SupportedLanguage } from '../models';
+import { inject, Injectable, InjectionToken, Signal } from '@angular/core';
+import { ExternalAuthUxMode, SupportedLanguage } from '../models';
+import { ChecklistVersionType, isChecklistVersionType } from '../models/enums';
 import { StorageOptions } from '../services/storage.service';
+import { ScopedStorageMaintenanceService } from '../storage/scoped-storage-maintenance.service';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
+import {
+  PREF_ACCESSIBILITY_KEY,
+  PREF_CHECKLIST_CHROME_KEY,
+  PREF_EXTERNAL_UX_MODE_KEY,
+  PREF_LANGUAGE_KEY,
+  PREF_THEME_KEY,
+} from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { migrateLegacyThemeId, ThemeId } from '../themes';
+import { CHECKLIST_FILLABLE_VERSIONS, isFillableVersion } from '../utils/checklist-version.helper';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from './browser-storage.repository';
 
-export const PREF_THEME_KEY = 'kcm_theme_v1';
-export const PREF_LANGUAGE_KEY = 'kcm_lang_v1';
-export const PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
-export const PREF_CHECKLIST_CHROME_KEY = 'kcm_checklist_chrome_v1';
+export {
+  PREF_ACCESSIBILITY_KEY,
+  PREF_CHECKLIST_CHROME_KEY,
+  PREF_EXTERNAL_UX_MODE_KEY,
+  PREF_LANGUAGE_KEY,
+  PREF_THEME_KEY,
+};
+/** Edição marcada no passo 1 de `/checklist` (só o número; `0` é a Mínima). */
+export const PREF_EDITION_CHOICE_KEY = 'kcm_checklist_edition_choice_v1';
 
 export type ThemeMode = ThemeId;
 export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
@@ -144,8 +161,12 @@ function sanitizeChecklistChrome(raw: unknown): ChecklistChromePreferences | nul
 
 /**
  * Repository contract managing browser-persisted user preferences (theme, language, accessibility, and custom keys).
+ * Named preferences live under the active identity scope (`_user_<id>` or `_anonymous`); the generic
+ * `getPreference`/`savePreference`/`removePreference` use the key exactly as given, without a scope.
  */
 export interface IUserPreferencesRepository {
+  /** Identity whose preferences are read and written; `null` for the anonymous visitor. */
+  readonly preferenceScope: Signal<number | null>;
   getTheme(): ThemeMode | null;
   saveTheme(theme: ThemeMode): boolean;
   clearTheme(): void;
@@ -158,6 +179,12 @@ export interface IUserPreferencesRepository {
   getChecklistChrome(): ChecklistChromePreferences | null;
   saveChecklistChrome(preferences: ChecklistChromePreferences): boolean;
   clearChecklistChrome(): void;
+  getEditionChoice(): ChecklistVersionType | null;
+  saveEditionChoice(edition: ChecklistVersionType): boolean;
+  clearEditionChoice(): void;
+  getExternalUxMode(): ExternalAuthUxMode | null;
+  saveExternalUxMode(mode: ExternalAuthUxMode): boolean;
+  clearExternalUxMode(): void;
   getPreference<T>(key: string): T | null;
   savePreference<T>(key: string, value: T, options?: StorageOptions): boolean;
   removePreference(key: string): void;
@@ -171,9 +198,13 @@ export interface IUserPreferencesRepository {
 @Injectable({ providedIn: 'root' })
 export class UserPreferencesRepository implements IUserPreferencesRepository {
   private readonly storageRepo = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
+  private readonly maintenance = inject(ScopedStorageMaintenanceService);
+
+  readonly preferenceScope = inject(StorageScopeService).preferenceUserId;
 
   getTheme(): ThemeMode | null {
-    const raw = this.storageRepo.get<unknown>(PREF_THEME_KEY, 'local');
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_THEME_KEY), 'local');
     const theme = resolveThemeMode(raw);
     // Escuro (Azul) legado (`dark`) → persiste o substituto `dark-red`.
     if (theme && raw === 'dark') {
@@ -183,50 +214,104 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
   }
 
   saveTheme(theme: ThemeMode): boolean {
-    return this.storageRepo.set(PREF_THEME_KEY, theme, undefined, 'local');
+    return this.storageRepo.set(this.scopedKey(PREF_THEME_KEY), theme, undefined, 'local');
   }
 
   clearTheme(): void {
-    this.storageRepo.remove(PREF_THEME_KEY, 'local');
+    this.storageRepo.remove(this.scopedKey(PREF_THEME_KEY), 'local');
   }
 
   getLanguage(): SupportedLanguage | null {
-    const raw = this.storageRepo.get<unknown>(PREF_LANGUAGE_KEY, 'local');
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_LANGUAGE_KEY), 'local');
     return isSupportedLanguage(raw) ? raw : null;
   }
 
   saveLanguage(language: SupportedLanguage): boolean {
-    return this.storageRepo.set(PREF_LANGUAGE_KEY, language, undefined, 'local');
+    return this.storageRepo.set(this.scopedKey(PREF_LANGUAGE_KEY), language, undefined, 'local');
   }
 
   clearLanguage(): void {
-    this.storageRepo.remove(PREF_LANGUAGE_KEY, 'local');
+    this.storageRepo.remove(this.scopedKey(PREF_LANGUAGE_KEY), 'local');
   }
 
   getAccessibility(): AccessibilityPreferences | null {
-    const raw = this.storageRepo.get<unknown>(PREF_ACCESSIBILITY_KEY, 'local');
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_ACCESSIBILITY_KEY), 'local');
     return sanitizeAccessibility(raw);
   }
 
   saveAccessibility(preferences: AccessibilityPreferences): boolean {
-    return this.storageRepo.set(PREF_ACCESSIBILITY_KEY, preferences, undefined, 'local');
+    return this.storageRepo.set(
+      this.scopedKey(PREF_ACCESSIBILITY_KEY),
+      preferences,
+      undefined,
+      'local',
+    );
   }
 
   clearAccessibility(): void {
-    this.storageRepo.remove(PREF_ACCESSIBILITY_KEY, 'local');
+    this.storageRepo.remove(this.scopedKey(PREF_ACCESSIBILITY_KEY), 'local');
   }
 
   getChecklistChrome(): ChecklistChromePreferences | null {
-    const raw = this.storageRepo.get<unknown>(PREF_CHECKLIST_CHROME_KEY, 'local');
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_CHECKLIST_CHROME_KEY), 'local');
     return sanitizeChecklistChrome(raw);
   }
 
   saveChecklistChrome(preferences: ChecklistChromePreferences): boolean {
-    return this.storageRepo.set(PREF_CHECKLIST_CHROME_KEY, preferences, undefined, 'local');
+    return this.storageRepo.set(
+      this.scopedKey(PREF_CHECKLIST_CHROME_KEY),
+      preferences,
+      undefined,
+      'local',
+    );
   }
 
   clearChecklistChrome(): void {
-    this.storageRepo.remove(PREF_CHECKLIST_CHROME_KEY, 'local');
+    this.storageRepo.remove(this.scopedKey(PREF_CHECKLIST_CHROME_KEY), 'local');
+  }
+
+  /** Edição salva; valor inválido ou que o app não preenche é removido. O `0` (Mínima) é válido. */
+  getEditionChoice(): ChecklistVersionType | null {
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_EDITION_CHOICE_KEY), 'local');
+    if (raw === null) {
+      return null;
+    }
+    if (isChecklistVersionType(raw) && isFillableVersion(raw, this.fillableVersions)) {
+      return raw;
+    }
+    this.clearEditionChoice();
+    return null;
+  }
+
+  saveEditionChoice(edition: ChecklistVersionType): boolean {
+    return this.storageRepo.set(
+      this.scopedKey(PREF_EDITION_CHOICE_KEY),
+      edition,
+      undefined,
+      'local',
+    );
+  }
+
+  clearEditionChoice(): void {
+    this.storageRepo.remove(this.scopedKey(PREF_EDITION_CHOICE_KEY), 'local');
+  }
+
+  getExternalUxMode(): ExternalAuthUxMode | null {
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_EXTERNAL_UX_MODE_KEY), 'local');
+    return raw === 'redirect' || raw === 'popup' ? raw : null;
+  }
+
+  saveExternalUxMode(mode: ExternalAuthUxMode): boolean {
+    return this.storageRepo.set(
+      this.scopedKey(PREF_EXTERNAL_UX_MODE_KEY),
+      mode,
+      undefined,
+      'local',
+    );
+  }
+
+  clearExternalUxMode(): void {
+    this.storageRepo.remove(this.scopedKey(PREF_EXTERNAL_UX_MODE_KEY), 'local');
   }
 
   getPreference<T>(key: string): T | null {
@@ -254,6 +339,14 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.clearLanguage();
     this.clearAccessibility();
     this.clearChecklistChrome();
+    this.clearEditionChoice();
+    this.clearExternalUxMode();
+  }
+
+  /** Chave do escopo ativo, resolvida a cada acesso, depois de mover a chave sem sufixo para o visitante. */
+  private scopedKey(baseKey: string): string {
+    this.maintenance.migrateLegacyKey(baseKey);
+    return resolveScopedStorageKey(baseKey, this.preferenceScope());
   }
 }
 

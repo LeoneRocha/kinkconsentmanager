@@ -6,7 +6,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
@@ -94,13 +93,15 @@ export class ChangePasswordPanelComponent {
     this.isSubmitting.set(true);
     const raw = this.form.getRawValue();
 
+    const accountId = this.auth.user()?.id;
+    // Sem `takeUntilDestroyed`: a troca confirmada pelo servidor encerra a sessão mesmo com a tela destruída.
     this.accountApi
       .changePassword({
         currentPassword: raw.currentPassword,
         newPassword: raw.newPassword,
         confirmPassword: raw.confirmPassword,
       })
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(1))
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
@@ -110,11 +111,24 @@ export class ChangePasswordPanelComponent {
             confirmPassword: '',
           });
           this.feedback.success(this.i18n.translateProfile('account.changePassword.success'));
+          // Outra conta entrou enquanto a resposta não vinha: a sessão e os dados dela ficam; saem os de quem trocou.
+          const currentId = this.auth.user()?.id;
+          if (currentId !== undefined && currentId !== accountId) {
+            if (accountId !== undefined) {
+              this.checklistSession.eraseSignedOutData(accountId);
+            }
+            return;
+          }
           this.checklistSession.clearSessionCaches();
           this.auth.clearSession();
-          void this.router.navigate([...APP_ROUTE_COMMANDS.signin], { replaceUrl: true });
+          if (!this.destroyRef.destroyed) {
+            void this.router.navigate([...APP_ROUTE_COMMANDS.signin], { replaceUrl: true });
+          }
         },
         error: (err: unknown) => {
+          if (this.destroyRef.destroyed) {
+            return;
+          }
           this.isSubmitting.set(false);
           const message =
             err instanceof AccountApiError

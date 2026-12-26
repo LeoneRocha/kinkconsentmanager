@@ -2,12 +2,18 @@ import { computed, effect, inject, Injectable, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { UserProfileDto } from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { isStorageUserId, resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
+import { USER_PROFILE_ENCRYPTED_CACHE_KEY } from '../storage/storage-keys.constants';
+import { StorageScopeService } from '../storage/storage-scope.service';
 import { BaseStateService } from './base-state.service';
 import { AuthService } from './auth.service';
 import { ProfileApiService } from './profile-api.service';
 
-/** Chave de `localStorage` do cache cifrado do perfil. */
-export const USER_PROFILE_ENCRYPTED_CACHE_KEY = 'kcm_user_profile_cache_enc_v1';
+/**
+ * Nome base do cache cifrado do perfil; a chave gravada leva sempre o sufixo da conta (nunca o do visitante). A chave
+ * sem sufixo, anterior ao escopo, é descartada: o custo de refazer o cache é uma consulta.
+ */
+export { USER_PROFILE_ENCRYPTED_CACHE_KEY };
 
 /** Estados do carregamento do perfil. */
 export type UserProfileLoadState = 'idle' | 'loading' | 'loaded' | 'error';
@@ -33,6 +39,7 @@ interface UserProfileCacheState {
   readonly displayName: string | null;
   /** Estado atual do carregamento. */
   readonly loadState: UserProfileLoadState;
+  /** Conta cujo perfil está carregado ou em carregamento. */
   readonly loadedUserId: number | null;
   /** Indica se o perfil veio da API e, portanto, traz as respostas padrão do checklist. */
   readonly checklistDefaultsHydrated: boolean;
@@ -91,6 +98,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
   private readonly auth = inject(AuthService);
   private readonly profileApi = inject(ProfileApiService);
   private readonly storageRepository = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+  private readonly scope = inject(StorageScopeService);
 
   readonly profile = this.select('profile');
   readonly displayName = this.select('displayName');
@@ -117,23 +125,34 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
   /** Carregamento em curso, reaproveitado por chamadas concorrentes. */
   private loadPromise: Promise<UserProfileDto | null> | null = null;
 
-  /** Reage à sessão: limpa o cache ao sair ou ao trocar de usuário e carrega o perfil quando autenticado. */
+  /** Muda a cada limpeza da memória; uma leitura iniciada antes dela é descartada. */
+  private memoryEpoch = 0;
+  /** Numera gravações e remoções do cache, na ordem em que foram pedidas. */
+  private writeSequence = 0;
+  /** Por chave, o número da última gravação feita ou remoção: nada mais antigo que isso é gravado. */
+  private readonly supersededUpTo = new Map<string, number>();
+
+  /**
+   * Reage à sessão: carrega o perfil quando autenticado; ao perder a autenticação, apaga o cache só da conta que estava
+   * carregada; na troca direta de conta, limpa só a memória.
+   */
   constructor() {
     super(INITIAL_STATE);
+    this.storageRepository.remove(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
 
     effect(() => {
       const authenticated = this.auth.isAuthenticated();
-      const userId = this.auth.user()?.id ?? null;
+      this.auth.user();
       untracked(() => {
-        if (!authenticated) {
-          this.clearCache();
+        if (authenticated) {
+          void this.ensureLoadedAsync();
           return;
         }
-        const loadedUserId = this.stateSignal().loadedUserId;
-        if (loadedUserId !== null && userId !== null && loadedUserId !== userId) {
-          this.clearCache();
+        const { loadedUserId } = this.stateSignal();
+        this.resetMemory();
+        if (loadedUserId !== null) {
+          this.removeStoredCache(loadedUserId);
         }
-        void this.ensureLoadedAsync();
       });
     });
   }
@@ -148,10 +167,13 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
 
   /**
    * Atualiza os caches em memória e criptografado no navegador com o retorno da API
-   * após uma atualização bem-sucedida em `/profile`.
+   * após uma atualização bem-sucedida em `/profile`. Sem sessão autenticada, não faz nada.
    */
   async updateCachedProfile(profile: UserProfileDto): Promise<void> {
-    const currentUserId = this.resolveCurrentUserId() ?? this.stateSignal().loadedUserId;
+    const currentUserId = this.resolveCurrentUserId();
+    if (currentUserId === null || !this.auth.isAuthenticated()) {
+      return;
+    }
     const nick = profile.displayName?.trim() ?? '';
     this.setState({
       profile,
@@ -160,9 +182,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
       loadedUserId: currentUserId,
       checklistDefaultsHydrated: true,
     });
-    if (currentUserId !== null) {
-      await this.writeEncryptedCache(currentUserId, profile);
-    }
+    await this.writeEncryptedCache(currentUserId, profile);
   }
 
   /**
@@ -179,12 +199,15 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
   }
 
   /**
-   * Limpa os caches em memória e criptografado no navegador (logout ou exclusão de conta).
+   * Logout ou exclusão de conta: limpa a memória e apaga o cache cifrado da conta carregada ou, sem ela, da última
+   * confirmada. Os caches de outras contas ficam.
    */
   clearCache(): void {
-    this.loadPromise = null;
-    this.resetState(INITIAL_STATE);
-    this.removeStoredCache();
+    const accountId = this.stateSignal().loadedUserId ?? this.scope.lastUserId;
+    this.resetMemory();
+    if (accountId !== null) {
+      this.removeStoredCache(accountId);
+    }
   }
 
   /**
@@ -192,17 +215,22 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
    * ou via API quando ausente). Sem sessão autenticada, resolve com `null`.
    */
   ensureLoadedAsync(options?: EnsureProfileLoadedOptions): Promise<UserProfileDto | null> {
-    if (!this.auth.isAuthenticated()) {
+    const currentUserId = this.resolveCurrentUserId();
+    if (currentUserId === null || !this.auth.isAuthenticated()) {
       return Promise.resolve(null);
     }
 
-    if (!options?.forceRefresh && this.loadPromise) {
+    // Troca direta de conta: o que está em memória (ou a caminho) não é desta.
+    const loadedUserId = this.stateSignal().loadedUserId;
+    if (loadedUserId !== null && loadedUserId !== currentUserId) {
+      this.resetMemory();
+    }
+
+    if (this.loadPromise) {
       return this.loadPromise;
     }
 
-    const currentUserId = this.resolveCurrentUserId();
-    const { loadState, loadedUserId, profile } = this.stateSignal();
-
+    const { loadState, profile } = this.stateSignal();
     if (!options?.forceRefresh) {
       if (loadState === 'loaded' && loadedUserId === currentUserId) {
         return Promise.resolve(profile);
@@ -212,29 +240,32 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
       }
     }
 
-    if (this.loadPromise) {
-      return this.loadPromise;
-    }
+    const epoch = this.memoryEpoch;
+    const shouldTryEncryptedCache = !options?.forceRefresh && this.hasStoredCache(currentUserId);
 
-    const shouldTryEncryptedCache =
-      !options?.forceRefresh && currentUserId !== null && this.hasStoredCache();
+    this.setState({ loadState: 'loading', loadedUserId: currentUserId });
+    const load = shouldTryEncryptedCache
+      ? this.loadFromEncryptedCacheOrApi(currentUserId, epoch)
+      : this.fetchAndCacheFromApi(currentUserId, epoch);
 
-    this.setState({ loadState: 'loading' });
-    const pending = shouldTryEncryptedCache
-      ? this.loadFromEncryptedCacheOrApi(currentUserId)
-      : this.fetchAndCacheFromApi(currentUserId);
-
-    this.loadPromise = pending.finally(() => {
-      this.loadPromise = null;
+    const tracked = load.finally(() => {
+      // Uma carga descartada não pode soltar a que veio depois dela.
+      if (this.loadPromise === tracked) {
+        this.loadPromise = null;
+      }
     });
+    this.loadPromise = tracked;
 
-    return this.loadPromise;
+    return tracked;
   }
 
   /** Tenta o cache cifrado do usuário e, se estiver ausente ou inválido, descarta-o e consulta a API. */
-  private async loadFromEncryptedCacheOrApi(currentUserId: number): Promise<UserProfileDto | null> {
+  private async loadFromEncryptedCacheOrApi(
+    currentUserId: number,
+    epoch: number,
+  ): Promise<UserProfileDto | null> {
     const cached = await this.readEncryptedCache(currentUserId);
-    if (!this.isSameAuthenticatedUser(currentUserId)) {
+    if (this.isStale(currentUserId, epoch)) {
       return null;
     }
     if (cached) {
@@ -249,15 +280,18 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
       return cached;
     }
 
-    this.removeStoredCache();
-    return this.fetchAndCacheFromApi(currentUserId);
+    this.removeStoredCache(currentUserId);
+    return this.fetchAndCacheFromApi(currentUserId, epoch);
   }
 
-  /** Consulta o perfil na API e atualiza o estado e o cache cifrado; ignora o resultado se o usuário mudou no caminho. */
-  private async fetchAndCacheFromApi(currentUserId: number | null): Promise<UserProfileDto | null> {
+  /** Consulta o perfil na API e atualiza o estado e o cache cifrado; ignora o resultado se a sessão mudou no caminho. */
+  private async fetchAndCacheFromApi(
+    currentUserId: number,
+    epoch: number,
+  ): Promise<UserProfileDto | null> {
     try {
       const fetched = await firstValueFrom(this.profileApi.getProfile());
-      if (!this.isSameAuthenticatedUser(currentUserId)) {
+      if (this.isStale(currentUserId, epoch)) {
         return null;
       }
 
@@ -270,9 +304,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
           loadedUserId: currentUserId,
           checklistDefaultsHydrated: true,
         });
-        if (currentUserId !== null) {
-          await this.writeEncryptedCache(currentUserId, fetched);
-        }
+        await this.writeEncryptedCache(currentUserId, fetched);
         return fetched;
       }
 
@@ -283,42 +315,51 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
         loadedUserId: currentUserId,
         checklistDefaultsHydrated: true,
       });
-      this.removeStoredCache();
+      this.removeStoredCache(currentUserId);
       return null;
     } catch {
-      if (this.isSameAuthenticatedUser(currentUserId)) {
+      if (!this.isStale(currentUserId, epoch)) {
         this.setState({ loadState: 'error' });
       }
       return null;
     }
   }
 
-  /** ID do usuário autenticado, ou `null` quando indisponível. */
+  /** ID do usuário da sessão, ou `null` quando indisponível. */
   private resolveCurrentUserId(): number | null {
     const id = this.auth.user()?.id;
-    return typeof id === 'number' && Number.isFinite(id) ? id : null;
+    return isStorageUserId(id) ? id : null;
   }
 
   /** Confirma que a sessão segue autenticada e é do usuário esperado. */
-  private isSameAuthenticatedUser(expectedUserId: number | null): boolean {
-    if (!this.auth.isAuthenticated()) {
-      return false;
-    }
-    if (expectedUserId === null) {
-      return true;
-    }
-    return this.resolveCurrentUserId() === expectedUserId;
+  private isSameAuthenticatedUser(expectedUserId: number): boolean {
+    return this.auth.isAuthenticated() && this.resolveCurrentUserId() === expectedUserId;
   }
 
-  /** Indica se há cache cifrado do perfil no `localStorage`. */
-  private hasStoredCache(): boolean {
-    return this.storageRepository.keys('local').includes(USER_PROFILE_ENCRYPTED_CACHE_KEY);
+  /** `true` quando a memória foi limpa ou a sessão mudou desde o início da leitura. */
+  private isStale(userId: number, epoch: number): boolean {
+    return epoch !== this.memoryEpoch || !this.isSameAuthenticatedUser(userId);
+  }
+
+  private resetMemory(): void {
+    this.memoryEpoch += 1;
+    this.loadPromise = null;
+    this.resetState(INITIAL_STATE);
+  }
+
+  private cacheKey(userId: number): string {
+    return resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, userId);
+  }
+
+  /** Indica se há cache cifrado do perfil da conta no `localStorage`. */
+  private hasStoredCache(userId: number): boolean {
+    return this.storageRepository.keys('local').includes(this.cacheKey(userId));
   }
 
   /** Lê o cache cifrado e o devolve só se for do usuário esperado e válido, sempre sem respostas padrão. */
   private async readEncryptedCache(expectedUserId: number): Promise<UserProfileDto | null> {
     const payload = await this.storageRepository.getEncrypted<UserProfileEncryptedCachePayload>(
-      USER_PROFILE_ENCRYPTED_CACHE_KEY,
+      this.cacheKey(expectedUserId),
       'local',
     );
     if (
@@ -332,23 +373,36 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     return withoutChecklistDefaults(payload.profile);
   }
 
-  /** Grava o perfil no cache cifrado, sem as respostas padrão do checklist. */
+  /**
+   * Grava o perfil no cache cifrado, sem as respostas padrão do checklist. A gravação é descartada se, durante a
+   * cifra, o cache foi apagado ou recebeu algo pedido depois, a sessão deixou de ser a da conta ou a conta foi excluída.
+   */
   private async writeEncryptedCache(userId: number, profile: UserProfileDto): Promise<void> {
+    const key = this.cacheKey(userId);
+    const sequence = ++this.writeSequence;
     const payload: UserProfileEncryptedCachePayload = {
       userId,
       profile: withoutChecklistDefaults(profile),
       cachedAt: new Date().toISOString(),
     };
-    await this.storageRepository.setEncrypted(
-      USER_PROFILE_ENCRYPTED_CACHE_KEY,
-      payload,
-      undefined,
-      'local',
-    );
+    const canWrite = (): boolean => {
+      if (
+        sequence <= (this.supersededUpTo.get(key) ?? 0) ||
+        this.scope.isPurged(userId) ||
+        !this.isSameAuthenticatedUser(userId)
+      ) {
+        return false;
+      }
+      this.supersededUpTo.set(key, sequence);
+      return true;
+    };
+    await this.storageRepository.setEncrypted(key, payload, { canWrite }, 'local');
   }
 
-  /** Remove o cache cifrado do perfil. */
-  private removeStoredCache(): void {
-    this.storageRepository.remove(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
+  /** Apaga o cache cifrado da conta; gravações pendentes mais antigas dele são descartadas. */
+  private removeStoredCache(userId: number): void {
+    const key = this.cacheKey(userId);
+    this.supersededUpTo.set(key, ++this.writeSequence);
+    this.storageRepository.remove(key, 'local');
   }
 }

@@ -16,7 +16,9 @@ import {
   EDITION_SHARED_ITEM_ID,
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
+import { resolveScopedStorageKey } from '../storage/storage-key-scope.helper';
 import { ChecklistCatalogService } from './checklist-catalog.service';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
 import {
   ChecklistOptOutType,
   ChecklistItemOriginType,
@@ -97,6 +99,8 @@ const TEST_SCHEMA: ChecklistSchema = {
   ],
 };
 import { ChecklistVersionType } from '../models/enums';
+
+const GUEST_STATE_KEY = resolveScopedStorageKey(CHECKLIST_STORAGE_KEY, null);
 
 describe('ChecklistStateService', () => {
   let service: ChecklistStateService;
@@ -186,10 +190,11 @@ describe('ChecklistStateService', () => {
     expect(hydratedService.activeCategoryIndex()).toBe(1);
     expect(hydratedService.lastUpdatedAt()).toBeNull();
 
-    const sanitized = localPersistence.load<Record<string, unknown>>();
+    const sanitized = localPersistence.load<Record<string, unknown>>(GUEST_STATE_KEY);
     // Estado legado 1.0.0 é aceito e regravado já na versão atual do catálogo.
     expect(sanitized).toEqual({
       schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Minimal,
       viewMode: 'full',
       activeCategoryIndex: 1,
       activeGroupUid: null,
@@ -384,7 +389,7 @@ describe('ChecklistStateService', () => {
 
     migratedService.setViewMode('classic');
     expect(migratedService.viewMode()).toBe('classic');
-    expect(persistence.load<{ viewMode: string }>()?.viewMode).toBe('classic');
+    expect(persistence.load<{ viewMode: string }>(GUEST_STATE_KEY)?.viewMode).toBe('classic');
   });
 
   // Cenário: o state inicia o schema da edição Completa, já carregada no catálogo.
@@ -425,7 +430,7 @@ describe('ChecklistStateService', () => {
     });
     expect(service.lastUpdatedAt()).not.toBeNull();
 
-    const stored = persistence.load<Record<string, unknown>>();
+    const stored = persistence.load<Record<string, unknown>>(GUEST_STATE_KEY);
     expect(stored?.['answers']).toBeUndefined();
   });
 
@@ -544,14 +549,16 @@ describe('ChecklistStateService', () => {
 
     service.setViewMode('full');
     expect(service.viewMode()).toBe('full');
-    expect(persistence.load<{ viewMode: string }>()?.viewMode).toBe('full');
+    expect(persistence.load<{ viewMode: string }>(GUEST_STATE_KEY)?.viewMode).toBe('full');
 
     service.setActiveCategory(-5);
     expect(service.activeCategoryIndex()).toBe(0);
 
     expect(service.nextCategory()).toBe(true);
     expect(service.activeCategoryIndex()).toBe(1);
-    expect(persistence.load<{ activeCategoryIndex: number }>()?.activeCategoryIndex).toBe(1);
+    expect(
+      persistence.load<{ activeCategoryIndex: number }>(GUEST_STATE_KEY)?.activeCategoryIndex,
+    ).toBe(1);
 
     // At last group (index 1 of 2 groups), nextCategory returns false
     expect(service.nextCategory()).toBe(false);
@@ -574,7 +581,7 @@ describe('ChecklistStateService', () => {
     service.importDraft(draft);
     expect(service.answers()).toEqual(draft.answers);
     expect(service.answeredItemsCount()).toBe(2);
-    expect(persistence.load<Record<string, unknown>>()?.['answers']).toBeUndefined();
+    expect(persistence.load<Record<string, unknown>>(GUEST_STATE_KEY)?.['answers']).toBeUndefined();
 
     const exported = service.exportDraftSnapshot('pt-BR');
     expect(exported.schemaVersion).toBe('1.0.0');
@@ -627,7 +634,9 @@ describe('ChecklistStateService', () => {
 
     const safetyUid = fixtureUid('group', 'safety');
     expect(service.state().activeGroupUid).toBe(safetyUid);
-    expect(persistence.load<Record<string, unknown>>()?.['activeGroupUid']).toBe(safetyUid);
+    expect(persistence.load<Record<string, unknown>>(GUEST_STATE_KEY)?.['activeGroupUid']).toBe(
+      safetyUid,
+    );
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
@@ -717,7 +726,7 @@ describe('ChecklistStateService', () => {
     legacy.initializeSchema(TEST_SCHEMA);
     legacy.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
-    const persisted = persistedBefore.load<Record<string, unknown>>();
+    const persisted = persistedBefore.load<Record<string, unknown>>(GUEST_STATE_KEY);
     expect(persisted?.['activeGroupUid']).toBe(fixtureUid('group', 'safety'));
   });
 
@@ -732,7 +741,7 @@ describe('ChecklistStateService', () => {
 
     service.initializeSchema(TEST_SCHEMA);
 
-    expect(persistence.load<Record<string, unknown>>()?.['activeGroupUid']).toBe(
+    expect(persistence.load<Record<string, unknown>>(GUEST_STATE_KEY)?.['activeGroupUid']).toBe(
       fixtureUid('group', 'safety'),
     );
   });
@@ -763,7 +772,7 @@ describe('ChecklistStateService', () => {
     service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
     service.setActiveCategory(1);
 
-    expect(persistence.load()).not.toBeNull();
+    expect(persistence.load(GUEST_STATE_KEY)).not.toBeNull();
 
     service.resetAllAnswers();
 
@@ -771,7 +780,7 @@ describe('ChecklistStateService', () => {
     expect(service.activeCategoryIndex()).toBe(0);
     expect(service.lastUpdatedAt()).toBeNull();
     expect(service.answeredItemsCount()).toBe(0);
-    expect(persistence.load()).toBeNull();
+    expect(persistence.load(GUEST_STATE_KEY)).toBeNull();
   });
 
   // Cenário: Resposta com a 6ª escala 'not_applicable' (Não se aplica) em item dual-role e persistência/importação.
@@ -1246,7 +1255,7 @@ describe('ChecklistStateService', () => {
         mode: 'classic',
         updatedAt: '2999-01-01T00:00:00.000Z',
       });
-      expect(localStorage.getItem(CHECKLIST_STORAGE_KEY)).toContain('2999-01-01T00:00:00.000Z');
+      expect(localStorage.getItem(GUEST_STATE_KEY)).toContain('2999-01-01T00:00:00.000Z');
     });
 
     // Cenário: Exportação do backup JSON, importação de um arquivo com o par e reset.
@@ -1271,6 +1280,144 @@ describe('ChecklistStateService', () => {
       expect(Object.keys(backup)).not.toContain('viewModeUpdatedAt');
       expect(afterImport).toEqual(before);
       expect(service.viewModePreference()).toBeNull();
+    });
+  });
+
+  describe('edition persisted with the filling', () => {
+    const COMPLETE = ChecklistVersionType.Complete;
+    const MINIMAL = ChecklistVersionType.Minimal;
+
+    /** Simula a recarga: nova instância lendo o mesmo armazenamento. */
+    const reload = (): ChecklistStateService => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({});
+      return TestBed.inject(ChecklistStateService);
+    };
+    const stored = (): Record<string, unknown> | null =>
+      TestBed.inject(LocalStoragePersistenceService).load<Record<string, unknown>>(GUEST_STATE_KEY);
+    const store = (record: Record<string, unknown>): void => {
+      TestBed.inject(LocalStoragePersistenceService).save(
+        { schemaVersion: '3.1', ...record },
+        GUEST_STATE_KEY,
+      );
+    };
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    // Cenário: Completa aberta e página recarregada sem respostas.
+    // Objetivo: manter edição e modo, e alinhar a escolha salva.
+    it('should keep the edition and the mode after a reload without answers', () => {
+      // Arrange
+      const service = reload();
+      service.setVersionType(COMPLETE);
+      service.confirmStartMode('classic');
+
+      // Act
+      const reloaded = reload();
+
+      // Assert
+      expect(reloaded.versionType()).toBe(COMPLETE);
+      expect(reloaded.savedViewMode()).toBe('classic');
+      expect(reloaded.canEnterFillRoute()).toBe(true);
+      expect(TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).getEditionChoice()).toBe(COMPLETE);
+    });
+
+    // Cenário: troca e importação com o modo já salvo.
+    // Objetivo: a edição em uso é regravada, inclusive a Mínima (0).
+    it('should persist edition changes once something is saved', () => {
+      // Arrange
+      const service = reload();
+      service.setViewMode('full');
+
+      // Act
+      service.setVersionType(COMPLETE);
+      const afterSwitch = stored()?.['versionType'];
+      service.importDraft({
+        schemaVersion: '3.1',
+        exportedAt: '2026-12-25T10:00:00.000Z',
+        language: 'pt-BR',
+        versionType: MINIMAL,
+        answers: {},
+      });
+
+      // Assert
+      expect(afterSwitch).toBe(COMPLETE);
+      expect(stored()?.['versionType']).toBe(MINIMAL);
+      expect(reload().versionType()).toBe(MINIMAL);
+    });
+
+    // Cenário: edição definida sem estado nem modo salvo.
+    // Objetivo: não criar o registro, que liberaria /checklist/fill.
+    it('should not persist an edition change when nothing is saved', () => {
+      // Arrange
+      const service = reload();
+
+      // Act
+      service.setVersionType(COMPLETE);
+
+      // Assert
+      expect(stored()).toBeNull();
+      expect(reload().canEnterFillRoute()).toBe(false);
+    });
+
+    // Cenário: registro com edição inválida ou não preenchível.
+    // Objetivo: ignorar e remover o valor, preservando modo e categoria.
+    it.each([ChecklistVersionType.UserCustom, 99, 'complete'])(
+      'should replace the invalid saved edition %p and keep mode and category',
+      (versionType) => {
+        // Arrange
+        reload();
+        store({ versionType, viewMode: 'classic', activeCategoryIndex: 1 });
+
+        // Act
+        const service = reload();
+
+        // Assert
+        expect(service.versionType()).toBe(MINIMAL);
+        expect(service.savedViewMode()).toBe('classic');
+        expect(service.activeCategoryIndex()).toBe(1);
+        expect(stored()).toMatchObject({ versionType: MINIMAL, viewMode: 'classic' });
+      },
+    );
+
+    // Cenário: registro antigo, sem o campo, e registro com a Mínima (0).
+    // Objetivo: ambos valem Mínima sem perder modo e categoria.
+    it.each<[string, Record<string, unknown>]>([
+      ['a legacy record', {}],
+      ['a saved Minimal', { versionType: MINIMAL }],
+    ])('should read %s as Minimal', (_, extra) => {
+      // Arrange
+      reload();
+      store({ ...extra, viewMode: 'stepper', activeCategoryIndex: 1 });
+
+      // Act
+      const service = reload();
+
+      // Assert
+      expect(service.versionType()).toBe(MINIMAL);
+      expect(service.savedViewMode()).toBe('stepper');
+      expect(service.activeCategoryIndex()).toBe(1);
+    });
+
+    // Cenário: a edição salva difere da do rascunho local com respostas.
+    // Objetivo: as respostas prevalecem.
+    it('should let the local draft edition prevail over the saved one', () => {
+      // Arrange
+      reload();
+      store({ versionType: COMPLETE, viewMode: 'classic' });
+      const service = reload();
+
+      // Act
+      service.restoreFromEncryptedAutosave({
+        versionType: MINIMAL,
+        answers: { rope_bondage: { primaryScale: 'enjoy' } },
+      });
+
+      // Assert
+      expect(service.versionType()).toBe(MINIMAL);
+      expect(stored()?.['versionType']).toBe(MINIMAL);
     });
   });
 });
