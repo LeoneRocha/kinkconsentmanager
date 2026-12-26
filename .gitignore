@@ -105,5 +105,6 @@ docs/local/
 # SEO: gerado no build por frontend/scripts/seo-files-generator.js (robots.txt segue versionado)
 frontend/public/sitemap.xml
 
-# Monitor de agentes: gerado pelo claude-sync.mjs; o modelo versionado é agents-definitions.base.json
+# Monitor de agentes: gerados pelo claude-sync.mjs; os modelos versionados são os *.base.json
 monitoragent/agents-definitions.json
+monitoragent/agents-status.json

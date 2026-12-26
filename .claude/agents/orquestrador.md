@@ -39,7 +39,7 @@ Mantenha atualizado o `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` da feature, se houv
 
 ## Monitor de agentes
 
-Você só delega; o status é atualizado por script. Acione pelo tipo predefinido, com `description` de 3 a 6 palavras em português, sem segredos nem dados pessoais (aparece na tela e no git).
+Você só delega; o status é atualizado por script. Acione pelo tipo predefinido, com `description` de 3 a 6 palavras em português, sem segredos nem dados pessoais (aparece na tela).
 
 ## Ciclo de correção
 

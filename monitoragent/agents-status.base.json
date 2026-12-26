@@ -1,0 +1,113 @@
+{
+  "updatedAt": null,
+  "source": "base",
+  "mission": {
+    "title": "Nenhuma sessão ativa",
+    "description": "Modelo inicial do monitor",
+    "startedAt": null,
+    "finishedAt": null,
+    "progress": 0
+  },
+  "agents": [
+    {
+      "agentId": "orquestrador",
+      "status": "idle",
+      "mainTask": "Coordena demandas de Backend, Frontend ou Full-Stack delegando aos subagentes arquiteto, implementador, sonar, auxiliar, ux, qa, revisor, redator e especialista.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "arquiteto",
+      "status": "idle",
+      "mainTask": "Planeja mudanças de Backend (.NET 10), Frontend (Angular 22) ou Full-Stack em modo somente leitura. Use antes de funcionalidades e refatorações.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "auxiliar",
+      "status": "idle",
+      "mainTask": "Executa tarefas mecânicas de baixo custo e a validação oficial da entrega (build, testes, Prettier, i18n e teste de subida), reportando sem corrigir código.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "especialista",
+      "status": "idle",
+      "mainTask": "Investiga a causa raiz de casos críticos (P0, travamento, incidente em produção, segurança/LGPD, perda de dados, falha recorrente) e sugere correções priorizadas, sem alterar arquivos. Só com aprovação explícita do usuário.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "implementador",
+      "status": "idle",
+      "mainTask": "Implementa um bloco aprovado em Backend (.NET 10) ou Frontend (Angular 22), com testes e validação de build.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "pacotes",
+      "status": "idle",
+      "mainTask": "Atualiza pacotes NuGet (Backend .NET 10) e npm (Frontend Angular 22) em ciclos homologados, respeitando as travas TRV-. Aplica tudo o que não tiver trava, conflito ou breaking change; o resto retém e reporta. Execução isolada, só quando o usuário pedir.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "qa",
+      "status": "idle",
+      "mainTask": "Sobe a aplicação (local ou Docker) e executa testes de integração e E2E como usuário, validando endpoints, fluxos críticos e logs de erro, sem alterar código de produção ou testes.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "redator",
+      "status": "idle",
+      "mainTask": "Propõe textos institucionais (Privacidade, Termos, Landing, Sobre, Ajuda, avisos e mensagens da API) em linguagem simples, nos três idiomas, sem alterar arquivos.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "revisor",
+      "status": "idle",
+      "mainTask": "Audita em modo somente leitura o git diff e o git status (arquitetura, segurança/LGPD, testes, Sonar) antes do commit manual.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "sonar",
+      "status": "idle",
+      "mainTask": "Corrige lotes de issues de SonarQube/SonarCloud, Roslyn ou TypeScript (vulnerabilidades, hotspots, bugs e code smells) em Backend e Frontend, sem regressão nem mudança de contrato.",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    },
+    {
+      "agentId": "ux",
+      "status": "idle",
+      "mainTask": "Avalia UX/UI do frontend após o implementador (beleza, facilidade, acessibilidade, desktop, mobile e PWA), sem alterar arquivos. Só com aprovação explícita do Product Owner (usuário).",
+      "currentStep": "Inativo",
+      "startedAt": null,
+      "finishedAt": null,
+      "progress": 0
+    }
+  ],
+  "subagents": []
+}

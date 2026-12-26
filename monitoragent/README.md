@@ -3,7 +3,7 @@
 Página estilo game para acompanhar os agentes reais do Kink Consent Manager e os subagentes da sessão atual do Claude Code. A cena 3D e os painéis juntam dois arquivos JSON, sem recarregar a página:
 
 - **agents-definitions.json**: agentes predefinidos do projeto, gerados a partir de .claude/agents/*.md (orquestrador, arquiteto, auxiliar, especialista, implementador, pacotes, qa, redator, revisor, sonar, ux). Só muda quando esses .md mudam. O arquivo é local e não vai para o git: o modelo versionado é **agents-definitions.base.json**. O claude-sync.mjs cria o arquivo local sozinho; sem ele, copie o modelo com o nome agents-definitions.json.
-- **agents-status.json**: status dinâmico por agentId (updatedAt, mission, agents) e a lista subagents com robôs extras da sessão atual.
+- **agents-status.json**: status dinâmico por agentId (updatedAt, mission, agents) e a lista subagents com robôs extras da sessão atual. Também é local e não vai para o git: o modelo versionado é **agents-status.base.json**.
 
 A página lê os dois arquivos e faz o merge automaticamente. Os agentes fictícios antigos foram removidos.
 
