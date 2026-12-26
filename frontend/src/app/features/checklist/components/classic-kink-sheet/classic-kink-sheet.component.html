@@ -114,15 +114,42 @@
               <div
                 class="classic-block__roles"
                 [class.classic-block__roles--dual]="headerRoles.isDual && !!headerRoles.secondary"
-                aria-hidden="true"
               >
-                <span class="classic-block__role-tag" [attr.title]="headerRoles.primary">
-                  {{ headerRoles.primary }}
+                <span class="classic-block__role-cell">
+                  <span
+                    class="classic-block__role-tag"
+                    [matTooltip]="headerRoles.primaryTooltip ?? ''"
+                    [matTooltipDisabled]="!headerRoles.primaryTooltip"
+                    matTooltipPosition="above"
+                    [attr.title]="headerRoles.primaryTooltip ?? headerRoles.primary"
+                  >
+                    {{ headerRoles.primary }}
+                  </span>
+                  @if (headerRoles.primaryTooltip; as explanation) {
+                    <app-role-info-button
+                      [roleName]="headerRoles.primary"
+                      [explanation]="explanation"
+                    />
+                  }
                 </span>
                 @if (headerRoles.isDual && headerRoles.secondary) {
                   <span class="classic-block__roles-divider" aria-hidden="true"></span>
-                  <span class="classic-block__role-tag" [attr.title]="headerRoles.secondary">
-                    {{ headerRoles.secondary }}
+                  <span class="classic-block__role-cell">
+                    <span
+                      class="classic-block__role-tag"
+                      [matTooltip]="headerRoles.secondaryTooltip ?? ''"
+                      [matTooltipDisabled]="!headerRoles.secondaryTooltip"
+                      matTooltipPosition="above"
+                      [attr.title]="headerRoles.secondaryTooltip ?? headerRoles.secondary"
+                    >
+                      {{ headerRoles.secondary }}
+                    </span>
+                    @if (headerRoles.secondaryTooltip; as explanation) {
+                      <app-role-info-button
+                        [roleName]="headerRoles.secondary"
+                        [explanation]="explanation"
+                      />
+                    }
                   </span>
                 }
               </div>

@@ -7,6 +7,7 @@ import {
   output,
   viewChildren,
 } from '@angular/core';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   getScaleAnswerValue,
   resolveOrderedScales,
@@ -14,9 +15,11 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
+import { RoleInfoButtonComponent } from '../role-info-button';
 
 @Component({
   selector: 'app-scale-selector',
+  imports: [MatTooltipModule, RoleInfoButtonComponent],
   templateUrl: './scale-selector.component.html',
   styleUrl: './scale-selector.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +28,7 @@ export class ScaleSelectorComponent {
   readonly scales = input.required<readonly ScaleOption[]>();
   readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
   readonly roleTitle = input<string>('');
+  readonly roleTooltip = input<string | undefined>(undefined);
   readonly selectedScale = input<ScaleId | undefined>(undefined);
   readonly disabled = input<boolean>(false);
   readonly compact = input<boolean>(false);

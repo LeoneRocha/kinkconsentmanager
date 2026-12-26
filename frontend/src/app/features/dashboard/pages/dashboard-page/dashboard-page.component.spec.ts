@@ -28,6 +28,7 @@ import {
 import { loadLocaleBundle } from '../../../../core/testing/i18n-bundles.fixtures';
 import { settle } from '../../../../core/testing/settle';
 import { DashboardPageComponent } from './dashboard-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_AUTH_USER: AuthUser = {
   id: 2,
@@ -116,8 +117,7 @@ describe('DashboardPageComponent', () => {
   }
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     document.documentElement.classList.remove('app-read-aloud-icons');
     confirmSpy = jest.fn(() => of(true));
     feedbackMock = { success: jest.fn(), error: jest.fn(), confirm: confirmSpy };
@@ -126,8 +126,7 @@ describe('DashboardPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 

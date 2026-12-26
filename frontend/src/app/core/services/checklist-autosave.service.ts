@@ -100,6 +100,13 @@ export class ChecklistAutosaveService {
   /** Vezes em que o conteúdo local foi trocado pelo da conta num conflito de salvamento. */
   private readonly accountReloadCountSignal = signal<number>(0);
 
+  /** Há uma tela de preenchimento aberta: entre `start` e `stop` os timers acompanham o botão. */
+  private readonly isScreenOpenSignal = signal<boolean>(false);
+  /** Instante (epoch em ms) do próximo tique do salvamento periódico; `null` com o timer parado. */
+  private readonly intervalDueAtSignal = signal<number | null>(null);
+  /** Instante (epoch em ms) em que o debounce pendente dispara; `null` sem debounce. */
+  private readonly debounceDueAtSignal = signal<number | null>(null);
+
   /** Identificador do timer periódico. */
   private intervalHandle: ReturnType<typeof setInterval> | null = null;
   /** Identificador do timer de debounce do modo on-line. */
@@ -127,6 +134,18 @@ export class ChecklistAutosaveService {
   readonly isSaving = this.isSavingSignal.asReadonly();
   /** Vezes em que um conflito de salvamento manteve o conteúdo da conta (somente leitura). */
   readonly accountReloadCount = this.accountReloadCountSignal.asReadonly();
+  /**
+   * Instante (epoch em ms) do próximo salvamento automático, o mais próximo entre o intervalo e o debounce pendente;
+   * `null` com o salvamento automático desligado ou parado, ou durante um salvamento.
+   */
+  readonly nextAutosaveAt = computed<number | null>(() => {
+    const intervalDueAt = this.intervalDueAtSignal();
+    if (intervalDueAt === null || !this.isEnabled() || this.isSaving()) {
+      return null;
+    }
+    const debounceDueAt = this.debounceDueAtSignal();
+    return debounceDueAt === null ? intervalDueAt : Math.min(intervalDueAt, debounceDueAt);
+  });
   /** Indica se o rascunho local é gravado cifrado. */
   readonly isEncrypted = this.localAutosave.isEncrypted;
   /** Indica timers ativos (somente leitura). */
@@ -172,7 +191,10 @@ export class ChecklistAutosaveService {
       !this.isSaving(),
   );
 
-  /** Agenda o salvamento on-line com debounce sempre que o estado muda e o autosave está ativo. */
+  /**
+   * Com a tela aberta, liga e desliga os timers conforme o botão do modo ativo (login, logout, sessão expirada e troca de
+   * conta) e agenda o salvamento on-line com debounce sempre que o estado muda.
+   */
   constructor() {
     this.auth.onSessionUser((userId) => this.claimChecklistData(userId));
     this.auth.onSessionRestored(() => this.syncLateSession());
@@ -185,6 +207,22 @@ export class ChecklistAutosaveService {
       }
     });
     effect(() => {
+      const isScreenOpen = this.isScreenOpenSignal();
+      const enabled = this.isEnabled();
+      const running = this.isRunningSignal();
+
+      untracked(() => {
+        if (!isScreenOpen || enabled === running) {
+          return;
+        }
+        if (enabled) {
+          this.startTimers();
+        } else {
+          this.stopTimers();
+        }
+      });
+    });
+    effect(() => {
       const running = this.isRunningSignal();
       const online = this.isOnlineMode();
       const enabled = this.isEnabled();
@@ -195,8 +233,10 @@ export class ChecklistAutosaveService {
       untracked(() => {
         this.clearDebounceTimer();
         if (running && online && enabled && !restoring && currentFingerprint !== savedFingerprint) {
+          this.debounceDueAtSignal.set(Date.now() + this.onlineDebounceMs);
           this.debounceHandle = setTimeout(() => {
             this.debounceHandle = null;
+            this.debounceDueAtSignal.set(null);
             void this.saveIfDirty();
           }, this.onlineDebounceMs);
         }
@@ -213,6 +253,7 @@ export class ChecklistAutosaveService {
       this.localAutosave.initializeSessionKey();
     }
     void this.restoreFromAutosave();
+    this.isScreenOpenSignal.set(true);
 
     if (this.isEnabled()) {
       this.startTimers();
@@ -236,18 +277,25 @@ export class ChecklistAutosaveService {
     if (enabled) {
       this.startTimers();
     } else {
-      this.stop();
+      this.stopTimers();
     }
   }
 
   /**
-   * Para todos os timers ativos (periódico, debounce) e remove listeners de ciclo de vida.
+   * Encerra o ciclo da tela de preenchimento: para os timers e deixa de acompanhar o botão.
    */
   stop(): void {
+    this.isScreenOpenSignal.set(false);
+    this.stopTimers();
+  }
+
+  /** Para os timers (periódico e debounce) e remove o listener de `pagehide`. */
+  private stopTimers(): void {
     this.clearDebounceTimer();
     if (this.intervalHandle !== null) {
       clearInterval(this.intervalHandle);
       this.intervalHandle = null;
+      this.intervalDueAtSignal.set(null);
     }
     if (typeof window !== 'undefined' && this.pageHideListener !== null) {
       window.removeEventListener('pagehide', this.pageHideListener);
@@ -339,6 +387,7 @@ export class ChecklistAutosaveService {
       if (result.saved) {
         this.lastAutosavedAtSignal.set(result.savedAt);
         this.markSaved(fingerprint, hadAnswers);
+        this.restartInterval();
         return true;
       }
       if (result.reloadedFromCloud) {
@@ -353,6 +402,7 @@ export class ChecklistAutosaveService {
     if (localResult.saved) {
       this.lastAutosavedAtSignal.set(localResult.savedAt);
       this.markSaved(fingerprint, hadAnswers);
+      this.restartInterval();
     }
     return localResult.saved;
   }
@@ -417,7 +467,8 @@ export class ChecklistAutosaveService {
    * os dados do visitante e de outras contas.
    */
   handleLogoutCleanup(): void {
-    this.stop();
+    // A tela pode continuar aberta: os timers voltam conforme o botão do modo que ficar.
+    this.stopTimers();
     this.isOpenAsGuest = false;
     const accounts = [this.checklistState.ownerAccountId, this.scope.lastUserId];
     this.checklistState.resetAnswersInMemory();
@@ -574,6 +625,7 @@ export class ChecklistAutosaveService {
     } else {
       this.markSaved(sentFingerprint, hadAnswers);
     }
+    this.restartInterval();
     return true;
   }
 
@@ -616,9 +668,7 @@ export class ChecklistAutosaveService {
   /** Inicia o timer periódico e o listener de `pagehide`, sem duplicá-los. */
   private startTimers(): void {
     if (this.intervalHandle === null) {
-      this.intervalHandle = setInterval(() => {
-        void this.saveIfDirty();
-      }, this.intervalMs);
+      this.startInterval();
       this.isRunningSignal.set(true);
     }
 
@@ -630,11 +680,29 @@ export class ChecklistAutosaveService {
     }
   }
 
+  /** Agenda o salvamento periódico e publica o instante de cada próximo tique. */
+  private startInterval(): void {
+    this.intervalDueAtSignal.set(Date.now() + this.intervalMs);
+    this.intervalHandle = setInterval(() => {
+      this.intervalDueAtSignal.set(Date.now() + this.intervalMs);
+      void this.saveIfDirty();
+    }, this.intervalMs);
+  }
+
+  /** Depois de um salvamento bem-sucedido, o intervalo recomeça; com o timer parado, nada muda. */
+  private restartInterval(): void {
+    if (this.intervalHandle !== null) {
+      clearInterval(this.intervalHandle);
+      this.startInterval();
+    }
+  }
+
   /** Cancela o debounce pendente, se houver. */
   private clearDebounceTimer(): void {
     if (this.debounceHandle !== null) {
       clearTimeout(this.debounceHandle);
       this.debounceHandle = null;
+      this.debounceDueAtSignal.set(null);
     }
   }
 

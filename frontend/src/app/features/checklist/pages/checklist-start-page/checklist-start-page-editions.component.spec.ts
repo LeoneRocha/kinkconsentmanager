@@ -15,7 +15,6 @@ import {
   ChecklistVersionType,
 } from '../../../../core/models/enums';
 import {
-  BROWSER_STORAGE_REPOSITORY_TOKEN,
   CHECKLIST_CATALOG_ADAPTERS,
   USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../../../../core/repositories';
@@ -39,16 +38,10 @@ import {
 import { loadLocaleBundle } from '../../../../core/testing/i18n-bundles.fixtures';
 import { settle } from '../../../../core/testing/settle';
 import { ChecklistStartPageComponent } from './checklist-start-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MINIMAL = ChecklistVersionType.Minimal;
 const COMPLETE = ChecklistVersionType.Complete;
-
-/** Esvazia o armazenamento do navegador pelo repositório. */
-function clearBrowserStorage(): void {
-  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
-  repository.clear('local');
-  repository.clear('session');
-}
 
 describe('ChecklistStartPageComponent editions', () => {
   let fixture: ComponentFixture<ChecklistStartPageComponent>;

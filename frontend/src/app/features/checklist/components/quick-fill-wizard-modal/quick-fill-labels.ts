@@ -24,8 +24,17 @@ export interface QuickFillLabels {
   readonly change?: string;
   readonly answer?: string;
   readonly sameAnswer?: string;
+  readonly sameAnswerConfirmTitle?: string;
+  /** Confirmação ao substituir a resposta do outro lado; aceita `{answer}`, `{primary}` e `{secondary}`. */
+  readonly sameAnswerConfirmMessage?: string;
+  /** Confirmação quando o outro lado está vazio; mesmos marcadores. */
+  readonly sameAnswerFillMessage?: string;
+  readonly sameAnswerConfirmYes?: string;
   /** Texto do botão de limpar, sem a tecla. */
   readonly clear?: string;
+  readonly clearConfirmTitle?: string;
+  readonly clearConfirmMessage?: string;
+  readonly clearConfirmYes?: string;
   /** Aviso do lado que falta; `{role}` é o nome do papel. */
   readonly roleMissing?: string;
   /** Dica das perguntas com dois papéis; `{primary}` e `{secondary}` são os nomes. */
@@ -59,7 +68,16 @@ export const DEFAULT_QUICK_FILL_LABELS: Required<
   change: 'Alterar',
   answer: 'Responder',
   sameAnswer: 'Usar a mesma resposta nos dois',
+  sameAnswerConfirmTitle: 'Usar a mesma resposta nos dois?',
+  sameAnswerConfirmMessage:
+    'Isso vai aplicar "{answer}" em "{primary}" e em "{secondary}", substituindo a resposta do outro lado. Deseja continuar?',
+  sameAnswerFillMessage:
+    'Isso vai aplicar "{answer}" em "{primary}" e em "{secondary}". Deseja continuar?',
+  sameAnswerConfirmYes: 'Sim, aplicar nos dois',
   clear: 'Limpar',
+  clearConfirmTitle: 'Limpar esta resposta?',
+  clearConfirmMessage: 'A resposta desta pergunta será apagada. Deseja continuar?',
+  clearConfirmYes: 'Sim, limpar',
   roleMissing: 'Falta responder: {role}.',
   dualHint:
     'Atalhos: 1–6 respondem "{primary}" e Q W E R T Y respondem "{secondary}", em qualquer ordem. = usa a mesma resposta nos dois, repetir a tecla desmarca, 0 limpa os dois e ↑/↓ trocam de pergunta.',

@@ -252,7 +252,16 @@
     background-color: v.$border-strong;
   }
 
+  &__role-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
   &__role-tag {
+    min-width: 0;
     color: v.$text-secondary;
     font-size: 0.72rem;
     font-weight: 700;

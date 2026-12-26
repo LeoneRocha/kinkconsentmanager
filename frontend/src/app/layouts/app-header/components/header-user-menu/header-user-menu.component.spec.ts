@@ -5,11 +5,10 @@ import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthService, ChecklistSessionService } from '../../../../core/services';
 import { HeaderUserMenuComponent } from './header-user-menu.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HeaderUserMenuComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [HeaderUserMenuComponent],
       providers: [
@@ -19,6 +18,7 @@ describe('HeaderUserMenuComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
@@ -31,7 +31,7 @@ describe('HeaderUserMenuComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should stay hidden when user is not authenticated', async () => {

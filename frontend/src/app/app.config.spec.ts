@@ -1,3 +1,4 @@
+import { BROWSER_STORAGE_REPOSITORY_TOKEN } from './core/repositories';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, Component, provideAppInitializer } from '@angular/core';
@@ -19,19 +20,22 @@ import {
   I18nService,
   SESSION_HINT_STORAGE_KEY,
 } from './core/services';
+import { clearBrowserStorage } from './core/testing/clear-browser-storage';
 
 @Component({ selector: 'app-stub', template: '' })
 class StubComponent {}
 
 describe('boot initializers', () => {
   beforeEach(() => {
-    localStorage.clear();
+    // Os initializers rodam na primeira injeção: o módulo usado na limpeza é descartado antes de cada configuração.
+    clearBrowserStorage();
+    TestBed.resetTestingModule();
   });
 
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   // Cenário: O refresh da sessão nunca responde (API lenta ou travada em celular).
@@ -113,7 +117,8 @@ describe('boot initializers', () => {
   // Objetivo: O app inicializa, a rota pública abre e, ao passar o timeout, a sessão é liberada sem login.
   it('should boot and open a public route while the refresh hangs, then release sessionReady', async () => {
     jest.useFakeTimers();
-    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).set(SESSION_HINT_STORAGE_KEY, true);
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),

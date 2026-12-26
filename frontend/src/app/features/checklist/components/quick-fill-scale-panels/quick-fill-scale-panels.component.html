@@ -15,10 +15,33 @@
       (click)="onPanelClick($event, roleIndex)"
     >
       <div class="qf-scales__head">
-        <span class="qf-scales__icon" aria-hidden="true">
-          <app-role-icon [name]="role.icon" />
-        </span>
-        <span class="qf-scales__names">
+        @if (role.tooltip) {
+          <button
+            type="button"
+            class="qf-scales__icon qf-scales__icon--interactive"
+            data-role-info
+            aria-haspopup="dialog"
+            [matTooltip]="role.tooltip"
+            matTooltipPosition="above"
+            [attr.title]="role.tooltip"
+            [attr.aria-label]="role.label + ': ' + role.tooltip"
+            (keydown)="onActivationKeydown($event)"
+            (click)="$event.stopPropagation(); roleInfoRequested.emit(role)"
+          >
+            <app-role-icon [name]="role.icon" />
+          </button>
+        } @else {
+          <span class="qf-scales__icon" aria-hidden="true">
+            <app-role-icon [name]="role.icon" />
+          </span>
+        }
+        <span
+          class="qf-scales__names"
+          [matTooltip]="role.tooltip ?? ''"
+          [matTooltipDisabled]="!role.tooltip"
+          matTooltipPosition="above"
+          [attr.title]="role.tooltip ?? null"
+        >
           <strong class="qf-scales__role">{{ role.label }}</strong>
           @if (role.phrase) {
             <span class="qf-scales__phrase">{{ role.phrase }}</span>
@@ -61,6 +84,8 @@
             [class.qf-scales__scale--selected]="selected"
             [attr.aria-pressed]="selected"
             [attr.aria-keyshortcuts]="role.keys[index] ?? null"
+            [matTooltip]="scale.label"
+            matTooltipPosition="above"
             [attr.title]="scale.label"
             [style.border-color]="scale.color"
             [style.background-color]="selected ? scale.color : null"

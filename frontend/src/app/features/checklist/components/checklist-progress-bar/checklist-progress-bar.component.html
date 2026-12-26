@@ -106,17 +106,26 @@
       </div>
 
       <div class="checklist-progress-bar__autosave-row">
-        <mat-slide-toggle
-          class="checklist-progress-bar__autosave-toggle"
-          [checked]="autosaveEnabled()"
-          [attr.title]="labels().autosaveToggleLabel"
-          [attr.aria-label]="labels().autosaveToggleLabel"
-          (change)="onAutosaveEnabledModelChange($event.checked)"
-        >
-          <span [attr.title]="labels().autosaveToggleLabel">{{
-            labels().autosaveToggleLabel
-          }}</span>
-        </mat-slide-toggle>
+        <div class="checklist-progress-bar__autosave-switch">
+          <mat-slide-toggle
+            class="checklist-progress-bar__autosave-toggle"
+            [checked]="autosaveEnabled()"
+            [attr.title]="labels().autosaveToggleLabel"
+            [attr.aria-label]="labels().autosaveToggleLabel"
+            (change)="onAutosaveEnabledModelChange($event.checked)"
+          >
+            <span [attr.title]="labels().autosaveToggleLabel">{{
+              labels().autosaveToggleLabel
+            }}</span>
+          </mat-slide-toggle>
+
+          @if (autosaveEnabled()) {
+            <app-autosave-countdown
+              [nextSaveAt]="nextAutosaveAt()"
+              [label]="labels().autosaveCountdownTooltip"
+            />
+          }
+        </div>
 
         <span class="checklist-progress-bar__sep" aria-hidden="true"></span>
 

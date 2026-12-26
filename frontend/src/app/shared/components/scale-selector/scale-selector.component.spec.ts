@@ -1,3 +1,7 @@
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
+import { UiFeedbackHostService } from '../../../core/services';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScaleId, ScaleOption } from '../../../core/models';
 import { ScaleSelectorComponent } from './scale-selector.component';
@@ -210,5 +214,62 @@ describe('ScaleSelectorComponent', () => {
 
     const rootEl = (fixture.nativeElement as HTMLElement).querySelector('.scale-selector');
     expect(rootEl?.classList.contains('scale-selector--compact')).toBe(true);
+  });
+
+  // Cenário: roleTooltip informado para o rótulo do papel.
+  // Objetivo: o atributo title exibe a legenda explicativa em vez de repetir apenas o rótulo curto.
+  it('should display roleTooltip as title on the role label when provided', async () => {
+    const tooltip = 'Top (Ativo/Executor): papel físico e técnico na prática.';
+    fixture.componentRef.setInput('roleTitle', 'Top');
+    fixture.componentRef.setInput('roleTooltip', tooltip);
+    await fixture.whenStable();
+
+    const roleEl = (fixture.nativeElement as HTMLElement).querySelector('.scale-selector__role');
+    expect(roleEl?.textContent?.trim()).toBe('Top');
+    expect(roleEl?.getAttribute('title')).toBe(tooltip);
+  });
+
+  // Cenário: papel com explicação; clique no botão de informação ao lado do nome.
+  // Objetivo: abrir a explicação sem responder a escala.
+  it('should explain the role from the info button without answering', async () => {
+    // Arrange
+    const modalSpy = jest
+      .spyOn(TestBed.inject(UiFeedbackHostService), 'modalAlert')
+      .mockReturnValue(of(true));
+    const emitted = jest.fn();
+    component.scaleChange.subscribe(emitted);
+    fixture.componentRef.setInput('roleTooltip', 'Explicação do papel.');
+    await fixture.whenStable();
+
+    // Act
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('app-role-info-button button')
+      ?.click();
+
+    // Assert
+    expect(modalSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Dando', message: 'Explicação do papel.' }),
+    );
+    expect(emitted).not.toHaveBeenCalled();
+  });
+
+  // Cenário: ícones das opções da escala.
+  // Objetivo: cada um tem tooltip e title com o nome da opção e o clique continua respondendo.
+  it('should give every option a tooltip with its name and keep the click answering', async () => {
+    // Arrange
+    const modalSpy = jest.spyOn(TestBed.inject(UiFeedbackHostService), 'modalAlert');
+    const emitted = jest.fn();
+    component.scaleChange.subscribe(emitted);
+    const options = fixture.debugElement.queryAll(By.css('button[role="radio"]'));
+
+    // Act
+    options[0].nativeElement.click();
+
+    // Assert
+    for (const option of options) {
+      expect(option.injector.get(MatTooltip).message).toBe(option.nativeElement.title);
+    }
+    expect(emitted).toHaveBeenCalledTimes(1);
+    expect(modalSpy).not.toHaveBeenCalled();
   });
 });

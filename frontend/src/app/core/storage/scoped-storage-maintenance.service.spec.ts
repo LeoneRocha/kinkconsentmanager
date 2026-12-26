@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ScopedStorageMaintenanceService } from './scoped-storage-maintenance.service';
 import {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
+  LEGACY_PREF_ACCESSIBILITY_KEY,
+  PREF_ACCESSIBILITY_KEY,
   PREF_CHECKLIST_CHROME_KEY,
   PREF_EXTERNAL_UX_MODE_KEY,
   PREF_LANGUAGE_KEY,
@@ -10,6 +12,7 @@ import {
   STORAGE_SCOPE_HINT_KEY,
 } from './storage-keys.constants';
 import { StorageScopeService } from './storage-scope.service';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
 
 describe('ScopedStorageMaintenanceService', () => {
   let service: ScopedStorageMaintenanceService;
@@ -36,8 +39,8 @@ describe('ScopedStorageMaintenanceService', () => {
     localStorage.setItem(PREF_THEME_KEY, raw);
 
     // Act
-    service.migrateLegacyKey(PREF_THEME_KEY);
-    service.migrateLegacyKey(PREF_THEME_KEY);
+    service.migrateLegacyKey(PREF_THEME_KEY, null);
+    service.migrateLegacyKey(PREF_THEME_KEY, null);
 
     // Assert
     expect(localStorage.getItem(`${PREF_THEME_KEY}_anonymous`)).toBe(raw);
@@ -52,7 +55,7 @@ describe('ScopedStorageMaintenanceService', () => {
     localStorage.setItem(`${PREF_THEME_KEY}_anonymous`, '"light"');
 
     // Act
-    service.migrateLegacyKey(PREF_THEME_KEY);
+    service.migrateLegacyKey(PREF_THEME_KEY, null);
 
     // Assert
     expect(localStorage.getItem(`${PREF_THEME_KEY}_anonymous`)).toBe('"light"');
@@ -69,7 +72,7 @@ describe('ScopedStorageMaintenanceService', () => {
     });
 
     // Act
-    service.migrateLegacyKey(PREF_THEME_KEY);
+    service.migrateLegacyKey(PREF_THEME_KEY, null);
 
     // Assert
     expect(localStorage.getItem(PREF_THEME_KEY)).toBe('"dark"');
@@ -179,5 +182,98 @@ describe('ScopedStorageMaintenanceService', () => {
 
     // Assert
     expect(localStorage.getItem(`${PREF_EXTERNAL_UX_MODE_KEY}_user_19`)).toBeNull();
+  });
+
+  // Cenário: chaves legadas kcm_a11y_v1_anonymous e kcm_a11y_v1 presentes no navegador.
+  // Objetivo: migrar para kcm_accessibility_v1_anonymous priorizando o valor já escopado e remover as legadas.
+  it('should migrate legacy kcm_a11y_v1_anonymous and kcm_a11y_v1 to kcm_accessibility_v1_anonymous', () => {
+    // Arrange
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_anonymous`, '{"fontScale":"large"}');
+    localStorage.setItem(LEGACY_PREF_ACCESSIBILITY_KEY, '{"fontScale":"small"}');
+
+    // Act
+    service.migrateLegacyKey(PREF_ACCESSIBILITY_KEY, null);
+
+    // Assert
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_anonymous`)).toBe(
+      '{"fontScale":"large"}',
+    );
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_anonymous`)).toBeNull();
+    expect(localStorage.getItem(LEGACY_PREF_ACCESSIBILITY_KEY)).toBeNull();
+  });
+
+  // Cenário: conta que usou a versão publicada tem kcm_a11y_v1_user_<id> e entra de novo, com outras preferências.
+  // Objetivo: a acessibilidade dela passa para o nome novo, sem herdar a do visitante nem tocar outra conta.
+  it('should rename the old accessibility key of the signing-in account before seeding', () => {
+    // Arrange
+    localStorage.setItem(`${PREF_THEME_KEY}_user_19`, '"dark"');
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`, '{"fontScale":"large"}');
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_1`, '{"fontScale":"small"}');
+    localStorage.setItem(`${PREF_ACCESSIBILITY_KEY}_anonymous`, '{"fontScale":"medium"}');
+
+    // Act
+    service.seedUserScope(19);
+
+    // Assert
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_user_19`)).toBe('{"fontScale":"large"}');
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`)).toBeNull();
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_1`)).toBe(
+      '{"fontScale":"small"}',
+    );
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_user_1`)).toBeNull();
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_anonymous`)).toBe(
+      '{"fontScale":"medium"}',
+    );
+  });
+
+  // Cenário: boot com o hint da conta, antes de qualquer login, com a chave no nome antigo.
+  // Objetivo: a leitura da preferência já encontra o valor da conta e não o leva ao visitante.
+  it('should read the old accessibility key of the hinted account at boot', () => {
+    // Arrange
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    localStorage.setItem(STORAGE_SCOPE_HINT_KEY, '19');
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`, '{"fontScale":"large"}');
+    TestBed.resetTestingModule();
+
+    // Act
+    const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).getAccessibility();
+
+    // Assert
+    expect(preferences?.fontScale).toBe('large');
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`)).toBeNull();
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_anonymous`)).toBeNull();
+  });
+
+  // Cenário: a conta já tem a chave nova e ainda guarda a antiga.
+  // Objetivo: a nova prevalece e a antiga é removida.
+  it('should keep the new accessibility value of the account over the old one', () => {
+    // Arrange
+    localStorage.setItem(`${PREF_ACCESSIBILITY_KEY}_user_19`, '{"fontScale":"small"}');
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`, '{"fontScale":"large"}');
+
+    // Act
+    service.seedUserScope(19);
+
+    // Assert
+    expect(localStorage.getItem(`${PREF_ACCESSIBILITY_KEY}_user_19`)).toBe('{"fontScale":"small"}');
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`)).toBeNull();
+  });
+
+  // Cenário: armazenamento sem espaço ao renomear a chave da conta.
+  // Objetivo: a chave antiga fica no navegador.
+  it('should keep the old account key when the write fails', () => {
+    // Arrange
+    localStorage.setItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`, '{"fontScale":"large"}');
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    // Act
+    service.seedUserScope(19);
+
+    // Assert
+    expect(localStorage.getItem(`${LEGACY_PREF_ACCESSIBILITY_KEY}_user_19`)).toBe(
+      '{"fontScale":"large"}',
+    );
   });
 });

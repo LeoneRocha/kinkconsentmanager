@@ -1,0 +1,39 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.role-info-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-block: -0.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: v.$text-muted;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  // No toque, o botão inteiro tem o tamanho mínimo, sem área invisível sobre as escalas vizinhas.
+  @media (pointer: coarse) {
+    @include m.touch-target;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+    }
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}

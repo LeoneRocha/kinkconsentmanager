@@ -284,6 +284,10 @@ export class ChecklistPageComponent implements OnInit {
       autosaveToggleLabel: isOnline
         ? this.translateWithFallback('autosaveOnlineToggleLabel', 'Salvamento automático (on-line)')
         : this.translateWithFallback('autosaveToggleLabel', 'Salvamento automático'),
+      autosaveCountdownTooltip: this.translateWithFallback(
+        'autosaveCountdownTooltip',
+        'Próximo salvamento automático, se houver alteração',
+      ),
       compactEnableLabel: this.translateWithFallback(
         'progressCompactEnable',
         'Ocultar detalhes do progresso',
@@ -413,7 +417,14 @@ export class ChecklistPageComponent implements OnInit {
       change: this.i18n.translateUi('quickFillChange'),
       answer: this.i18n.translateUi('quickFillAnswer'),
       sameAnswer: this.i18n.translateUi('quickFillSameAnswer'),
+      sameAnswerConfirmTitle: this.i18n.translateUi('quickFillSameAnswerConfirmTitle'),
+      sameAnswerConfirmMessage: this.i18n.translateUi('quickFillSameAnswerConfirmMessage'),
+      sameAnswerFillMessage: this.i18n.translateUi('quickFillSameAnswerFillMessage'),
+      sameAnswerConfirmYes: this.i18n.translateUi('quickFillSameAnswerConfirmYes'),
       clear: this.i18n.translateUi('quickFillClear'),
+      clearConfirmTitle: this.i18n.translateUi('quickFillClearConfirmTitle'),
+      clearConfirmMessage: this.i18n.translateUi('quickFillClearConfirmMessage'),
+      clearConfirmYes: this.i18n.translateUi('quickFillClearConfirmYes'),
       roleMissing: this.i18n.translateUi('quickFillRoleMissing'),
       dualHint: this.i18n.translateUi('quickFillDualHint'),
       info: this.i18n.translateUi('notificationTitleInfo'),

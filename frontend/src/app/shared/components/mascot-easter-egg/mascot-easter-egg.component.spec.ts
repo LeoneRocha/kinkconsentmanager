@@ -6,6 +6,7 @@ import {
   MascotEasterEggService,
 } from '../../../core/services';
 import { MascotEasterEggComponent } from './mascot-easter-egg.component';
+import { clearBrowserStorage } from '../../../core/testing/clear-browser-storage';
 
 describe('MascotEasterEggComponent', () => {
   let fixture: ComponentFixture<MascotEasterEggComponent>;
@@ -14,8 +15,6 @@ describe('MascotEasterEggComponent', () => {
   let figureRandom: number;
 
   beforeEach(async () => {
-    // A última arma exibida fica no localStorage; cada teste começa sem histórico.
-    localStorage.clear();
     figureRandom = 0;
     await TestBed.configureTestingModule({
       imports: [MascotEasterEggComponent],
@@ -25,6 +24,8 @@ describe('MascotEasterEggComponent', () => {
         { provide: MASCOT_FIGURE_RANDOM, useValue: () => figureRandom },
       ],
     }).compileComponents();
+    // A última arma exibida fica no localStorage; cada teste começa sem histórico.
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -43,7 +44,7 @@ describe('MascotEasterEggComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 

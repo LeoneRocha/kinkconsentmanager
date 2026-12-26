@@ -19,8 +19,12 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { map } from 'rxjs';
-import { CompletionBannerComponent, OptOutChoicesComponent } from '../../../../shared/components';
+import { finalize, map, take } from 'rxjs';
+import {
+  CompletionBannerComponent,
+  openRoleExplanation,
+  OptOutChoicesComponent,
+} from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
   getScaleAnswerValue,
@@ -48,6 +52,7 @@ import {
   ScaleField,
 } from '../../utils/quick-fill-steps';
 import {
+  QuickFillRoleModel,
   QuickFillScaleChoice,
   QuickFillScalePanelsComponent,
   QuickFillScalePanelsModel,
@@ -193,6 +198,8 @@ export class QuickFillWizardModalComponent {
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
   /** Textos apagados por uma recusa, guardados só enquanto o componente existe. */
   private readonly drafts = new OptOutTextDrafts();
+  /** Evita diálogos duplicados e bloqueia atalhos enquanto uma confirmação está aberta. */
+  private isConfirmingAction = false;
   /** Identificador numérico único desta instância, usado nos `id` do DOM. */
   private readonly uid = ++nextQuickFillUid;
   /** Índice bruto do passo atual; pode igualar o total de passos para indicar a tela de conclusão. */
@@ -633,7 +640,13 @@ export class QuickFillWizardModalComponent {
   /** Trata os atalhos globais: Escape fecha, números e letras respondem, `=` repete, `0` limpa e setas navegam. */
   @HostListener('window:keydown', ['$event'])
   protected onWindowKeydown(event: KeyboardEvent): void {
-    if (!this.visible() || event.ctrlKey || event.metaKey || event.altKey) {
+    if (
+      !this.visible() ||
+      this.isConfirmingAction ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
       return;
     }
     if (
@@ -822,15 +835,54 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Copia a resposta para o outro papel (vale a do primeiro) e avança; sem resposta, não faz nada. */
+  /**
+   * Copia a resposta para o outro papel (vale a do primeiro) e avança, pedindo confirmação antes. Com os dois lados
+   * já iguais não há o que confirmar.
+   */
   protected applySameAnswer(): void {
     const step = this.currentStep();
     const answer = this.currentAnswer();
     const value = answer?.primaryScale ?? answer?.secondaryScale;
-    if (step?.roles.length !== 2 || value === undefined) {
+    if (this.isConfirmingAction || step?.roles.length !== 2 || value === undefined) {
       return;
     }
 
+    const primary = answer?.primaryScale;
+    const secondary = answer?.secondaryScale;
+    if (primary === secondary) {
+      this.executeApplySameAnswer(step, value);
+      return;
+    }
+
+    // Só fala em substituição quando o outro lado já tem uma resposta diferente.
+    const replaces = primary !== undefined && secondary !== undefined;
+    const message = this.label(replaces ? 'sameAnswerConfirmMessage' : 'sameAnswerFillMessage')
+      .replaceAll('{answer}', this.getScaleLabel(value))
+      .replaceAll('{primary}', step.roles[0].label)
+      .replaceAll('{secondary}', step.roles[1].label);
+
+    this.isConfirmingAction = true;
+    this.feedbackHost
+      .confirm({
+        title: this.label('sameAnswerConfirmTitle'),
+        message,
+        confirmLabel: this.label('sameAnswerConfirmYes'),
+        icon: 'fa-solid fa-copy',
+      })
+      .pipe(
+        take(1),
+        finalize(() => {
+          this.isConfirmingAction = false;
+        }),
+      )
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.executeApplySameAnswer(step, value);
+        }
+      });
+  }
+
+  private executeApplySameAnswer(step: QuickFillStep, value: ScaleId): void {
     this.hasUserInteracted = true;
     this.emitScales(step, { primaryScale: value, secondaryScale: value });
     this.advanceAfterAnswer(step);
@@ -883,7 +935,7 @@ export class QuickFillWizardModalComponent {
     const step = this.currentStep();
     if (step && this.selectedSingleValue() === optionId) {
       if (this.findOptOut(optionId) === undefined) {
-        this.clearCurrentStep();
+        this.executeClearCurrentStep(step);
         return;
       }
       this.hasUserInteracted = true;
@@ -1081,13 +1133,60 @@ export class QuickFillWizardModalComponent {
     this.itemsReviewed.emit([itemId]);
   }
 
-  /** Limpa a resposta do passo atual conforme o tipo da pergunta. */
+  /** Pede confirmação e, se aceito, limpa a resposta do passo atual conforme o tipo da pergunta. */
   protected clearCurrentStep(): void {
     const step = this.currentStep();
-    if (!step) {
+    if (this.isConfirmingAction || !step || !this.hasStepContent(step, this.currentAnswer())) {
       return;
     }
 
+    this.isConfirmingAction = true;
+    this.feedbackHost
+      .confirm({
+        title: this.label('clearConfirmTitle'),
+        message: this.label('clearConfirmMessage'),
+        confirmLabel: this.label('clearConfirmYes'),
+        icon: 'fa-solid fa-eraser',
+        danger: true,
+      })
+      .pipe(
+        take(1),
+        finalize(() => {
+          this.isConfirmingAction = false;
+        }),
+      )
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.executeClearCurrentStep(step);
+        }
+      });
+  }
+
+  private hasStepContent(step: QuickFillStep, answer: ItemResponseValue | undefined): boolean {
+    if (!answer) {
+      return false;
+    }
+    switch (step.itemType) {
+      case ChecklistQuestionType.ScaleMatrix:
+        return step.roles.some((role) => answer[role.field] !== undefined);
+      case ChecklistQuestionType.SingleChoice:
+        return (
+          answer.selectedOption !== undefined ||
+          answer.otherText !== undefined ||
+          answer.optOut !== undefined
+        );
+      case ChecklistQuestionType.MultipleChoice:
+        return (
+          (answer.selectedOptions?.length ?? 0) > 0 ||
+          answer.otherText !== undefined ||
+          answer.optOut !== undefined
+        );
+      case ChecklistQuestionType.RestrictedText:
+        return (answer.customText?.trim().length ?? 0) > 0 || answer.optOut !== undefined;
+    }
+  }
+
+  private executeClearCurrentStep(step: QuickFillStep): void {
     this.hasUserInteracted = true;
     this.drafts.forget(step.itemId);
 
@@ -1182,6 +1281,11 @@ export class QuickFillWizardModalComponent {
       message: step.itemTooltip.trim(),
       icon: 'fa-solid fa-circle-info',
     });
+  }
+
+  /** Abre a legenda explicativa do papel (ex.: Top/Bottom vs. Dom/Sub) ao clicar/tocar no ícone. */
+  protected openRoleInfoPopup(role: QuickFillRoleModel): void {
+    openRoleExplanation(this.feedbackHost, role.label, role.tooltip);
   }
 
   /** Rótulo informado ou o padrão. */

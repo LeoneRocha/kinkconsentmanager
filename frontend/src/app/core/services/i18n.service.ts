@@ -244,13 +244,20 @@ export class I18nService {
     const legacyKey = rolePairToLegacyKey(pairId);
     const primary = this.resolveRaw(`roles.${legacyKey}.primary`) ?? legacyKey;
     if (pairId === ChecklistRolePairType.General) {
-      return { primary };
+      const primaryTooltip = this.resolveRaw(`roles.${legacyKey}.primaryTooltip`);
+      return primaryTooltip !== null ? { primary, primaryTooltip } : { primary };
     }
 
     const labels: { -readonly [K in keyof ResolvedRolePairLabels]: ResolvedRolePairLabels[K] } = {
       primary,
     };
-    for (const field of ['secondary', 'primaryPhrase', 'secondaryPhrase'] as const) {
+    for (const field of [
+      'secondary',
+      'primaryPhrase',
+      'secondaryPhrase',
+      'primaryTooltip',
+      'secondaryTooltip',
+    ] as const) {
       const value = this.resolveRaw(`roles.${legacyKey}.${field}`);
       if (value !== null) {
         labels[field] = value;

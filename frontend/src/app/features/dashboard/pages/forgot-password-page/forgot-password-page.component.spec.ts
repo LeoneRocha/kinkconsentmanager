@@ -6,6 +6,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
 import { environment } from '../../../../../environments/environment';
 import { ForgotPasswordPageComponent } from './forgot-password-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('ForgotPasswordPageComponent', () => {
   let fixture: ComponentFixture<ForgotPasswordPageComponent>;
@@ -15,8 +16,6 @@ describe('ForgotPasswordPageComponent', () => {
   let hostEl: HTMLElement;
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
     feedbackMock = { success: jest.fn(), error: jest.fn() };
 
     await TestBed.configureTestingModule({
@@ -30,6 +29,7 @@ describe('ForgotPasswordPageComponent', () => {
         { provide: UiFeedbackHostService, useValue: feedbackMock },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -52,8 +52,7 @@ describe('ForgotPasswordPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   async function submitEmail(email: string): Promise<void> {

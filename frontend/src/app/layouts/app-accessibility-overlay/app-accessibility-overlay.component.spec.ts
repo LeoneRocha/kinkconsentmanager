@@ -2,15 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AccessibilityService } from '../../core/services';
 import { AppAccessibilityOverlayComponent } from './app-accessibility-overlay.component';
+import { clearBrowserStorage } from '../../core/testing/clear-browser-storage';
 
 describe('AppAccessibilityOverlayComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [AppAccessibilityOverlayComponent],
       providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -23,7 +23,7 @@ describe('AppAccessibilityOverlayComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 

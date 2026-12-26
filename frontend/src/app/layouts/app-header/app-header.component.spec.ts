@@ -14,6 +14,7 @@ import {
 } from '../../core/services';
 import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { AppHeaderComponent } from './app-header.component';
+import { clearBrowserStorage } from '../../core/testing/clear-browser-storage';
 
 @Component({
   template: '',
@@ -51,7 +52,6 @@ describe('AppHeaderComponent', () => {
   };
 
   beforeEach(async () => {
-    localStorage.clear();
     clearRootClasses();
 
     await TestBed.configureTestingModule({
@@ -69,6 +69,7 @@ describe('AppHeaderComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -136,7 +137,7 @@ describe('AppHeaderComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     clearRootClasses();
     jest.useRealTimers();
     jest.useRealTimers();

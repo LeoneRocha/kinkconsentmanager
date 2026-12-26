@@ -1,0 +1,21 @@
+@use 'variables' as v;
+
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.autosave-countdown {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 3.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid v.$border-color;
+  border-radius: 9999px;
+  background-color: v.$surface-card;
+  color: v.$text-secondary;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}

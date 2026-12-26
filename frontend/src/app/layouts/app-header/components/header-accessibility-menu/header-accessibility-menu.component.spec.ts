@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AccessibilityService } from '../../../../core/services';
 import { HeaderAccessibilityMenuComponent } from './header-accessibility-menu.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HeaderAccessibilityMenuComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove(
       'app-high-contrast',
       'app-contrast-light',
@@ -19,6 +19,7 @@ describe('HeaderAccessibilityMenuComponent', () => {
       imports: [HeaderAccessibilityMenuComponent],
       providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
+    clearBrowserStorage();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
@@ -61,7 +62,7 @@ describe('HeaderAccessibilityMenuComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     document.documentElement.classList.remove(
       'app-high-contrast',
       'app-contrast-light',

@@ -2,15 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AccessibilityService, I18nService } from '../../../../core/services';
 import { HeaderLanguageMenuComponent } from './header-language-menu.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HeaderLanguageMenuComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [HeaderLanguageMenuComponent],
       providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
+    clearBrowserStorage();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
@@ -21,7 +21,7 @@ describe('HeaderLanguageMenuComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should render language pill, emit toggleRequested, and switch language cleanly', async () => {

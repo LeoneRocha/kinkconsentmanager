@@ -269,4 +269,31 @@ describe('ChecklistProgressBarComponent', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
+
+  // Cenário: salvamento automático ligado e depois desligado, com um próximo salvamento agendado.
+  // Objetivo: a contagem fica junto do botão, fora da região viva, e some ao desligar; "Salvo às" não muda.
+  it('should show the countdown beside the toggle only while autosave is enabled', async () => {
+    // Arrange
+    await expandProgress();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const countdownSelector =
+      '.checklist-progress-bar__autosave-switch app-autosave-countdown .autosave-countdown';
+
+    // Act
+    fixture.componentRef.setInput('nextAutosaveAt', Date.now() + 42_000);
+    await setBaseInputs({ autosaveEnabled: true, autosaveText: 'Salvo às 13:05' });
+
+    // Assert
+    expect(hostEl.querySelector(countdownSelector)?.textContent?.trim()).toMatch(/^0:4[12]$/);
+    expect(hostEl.querySelector('[role="status"] app-autosave-countdown')).toBeNull();
+    expect(hostEl.querySelector('.checklist-progress-bar__save-meta')?.textContent?.trim()).toBe(
+      'Salvo às 13:05',
+    );
+
+    // Act
+    await setBaseInputs({ autosaveEnabled: false });
+
+    // Assert
+    expect(hostEl.querySelector('app-autosave-countdown')).toBeNull();
+  });
 });

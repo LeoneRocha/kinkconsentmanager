@@ -26,6 +26,7 @@ import { UiFeedbackHostService } from '../../../../core/services';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
+  RoleInfoButtonComponent,
 } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
@@ -53,6 +54,7 @@ import {
     CompletionBannerComponent,
     DynamicQuestionItemComponent,
     ReviewOnVisibleDirective,
+    RoleInfoButtonComponent,
   ],
   templateUrl: './classic-kink-sheet.component.html',
   styleUrl: './classic-kink-sheet.component.scss',
@@ -240,6 +242,8 @@ export class ClassicKinkSheetComponent {
   protected groupRoleHeader(group: GroupDefinition): {
     readonly primary: string;
     readonly secondary?: string;
+    readonly primaryTooltip?: string;
+    readonly secondaryTooltip?: string;
     readonly isDual: boolean;
   } {
     const firstMatrixItem = group.items.find(
@@ -253,6 +257,8 @@ export class ClassicKinkSheetComponent {
     return {
       primary: labels.primary,
       secondary: isDual ? labels.secondary : undefined,
+      primaryTooltip: labels.primaryTooltip,
+      secondaryTooltip: isDual ? labels.secondaryTooltip : undefined,
       isDual,
     };
   }

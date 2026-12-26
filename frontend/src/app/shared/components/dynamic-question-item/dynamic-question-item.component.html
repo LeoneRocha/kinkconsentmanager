@@ -63,6 +63,7 @@
               [scales]="effectiveScales()"
               [scaleLabels]="scaleLabels()"
               [roleTitle]="roleLabels().primary"
+              [roleTooltip]="roleLabels().primaryTooltip"
               [selectedScale]="answer()?.primaryScale"
               (scaleChange)="onPrimaryScaleChange($event)"
             />
@@ -70,6 +71,7 @@
               [scales]="effectiveScales()"
               [scaleLabels]="scaleLabels()"
               [roleTitle]="roleLabels().secondary ?? ''"
+              [roleTooltip]="roleLabels().secondaryTooltip"
               [selectedScale]="answer()?.secondaryScale"
               (scaleChange)="onSecondaryScaleChange($event)"
             />
@@ -79,6 +81,7 @@
             [scales]="effectiveScales()"
             [scaleLabels]="scaleLabels()"
             [roleTitle]="roleLabels().primary"
+            [roleTooltip]="roleLabels().primaryTooltip"
             [selectedScale]="answer()?.primaryScale"
             (scaleChange)="onPrimaryScaleChange($event)"
           />

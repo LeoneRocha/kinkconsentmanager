@@ -1080,7 +1080,7 @@ export class ChecklistCloudAutosaveService {
 
   /** Chave da preferência no escopo ativo, depois de mover a chave sem sufixo para o visitante. */
   private enabledKey(): string {
-    this.maintenance.migrateLegacyKey(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY);
+    this.maintenance.migrateLegacyKey(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY, null);
     return resolveScopedStorageKey(
       CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
       this.scope.preferenceUserId(),

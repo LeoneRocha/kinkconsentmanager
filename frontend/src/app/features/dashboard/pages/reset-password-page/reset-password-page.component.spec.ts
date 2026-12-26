@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
 import { ResetPasswordPageComponent } from './reset-password-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('ResetPasswordPageComponent', () => {
   let fixture: ComponentFixture<ResetPasswordPageComponent>;
@@ -14,8 +15,6 @@ describe('ResetPasswordPageComponent', () => {
   let hostEl: HTMLElement;
 
   async function setup(queryParams: Record<string, string>): Promise<void> {
-    localStorage.clear();
-    sessionStorage.clear();
     feedbackMock = { success: jest.fn(), error: jest.fn() };
 
     await TestBed.configureTestingModule({
@@ -33,6 +32,7 @@ describe('ResetPasswordPageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -56,8 +56,7 @@ describe('ResetPasswordPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   async function fill(selector: string, value: string): Promise<void> {

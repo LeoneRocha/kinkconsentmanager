@@ -6,6 +6,7 @@ import {
   SUPPORT_FEEDBACK_UNLOCK_STORAGE_KEY,
   SupportFeedbackUnlockService,
 } from './support-feedback-unlock.service';
+import { clearBrowserStorage } from '../../../core/testing/clear-browser-storage';
 
 describe('SupportFeedbackUnlockService', () => {
   const originalConfig = { ...environment.supportFeedback };
@@ -14,7 +15,7 @@ describe('SupportFeedbackUnlockService', () => {
     (environment as { supportFeedback: typeof originalConfig }).supportFeedback = {
       ...originalConfig,
     };
-    sessionStorage.clear();
+    clearBrowserStorage();
     TestBed.resetTestingModule();
   });
 
@@ -56,7 +57,7 @@ describe('SupportFeedbackUnlockService', () => {
   });
 
   it('should restore unlock from sessionStorage and invalidate when password fingerprint changes', () => {
-    sessionStorage.clear();
+    clearBrowserStorage();
     const first = setup('invite-ok');
     expect(first.tryUnlock('invite-ok')).toBe(true);
     TestBed.resetTestingModule();
@@ -85,7 +86,7 @@ describe('SupportFeedbackUnlockService', () => {
   it('should report feature enabled from environment', () => {
     expect(setup('x', true).isFeatureEnabled()).toBe(true);
     TestBed.resetTestingModule();
-    sessionStorage.clear();
+    clearBrowserStorage();
     expect(setup('x', false).isFeatureEnabled()).toBe(false);
   });
 });

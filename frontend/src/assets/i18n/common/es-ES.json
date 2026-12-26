@@ -155,22 +155,29 @@
       "primary": "Dar",
       "secondary": "Recibir",
       "primaryPhrase": "Yo se lo hago a la otra persona",
-      "secondaryPhrase": "La otra persona me lo hace a mí"
+      "secondaryPhrase": "La otra persona me lo hace a mí",
+      "primaryTooltip": "Dar: tú realizas, aplicas o guías esta práctica en la otra persona.",
+      "secondaryTooltip": "Recibir: la otra persona realiza, aplica o guía esta práctica en ti."
     },
     "dominant_submissive": {
-      "primary": "Dominante (Dom)",
-      "secondary": "Sumiso(a/e) (Sub)",
+      "primary": "Top",
+      "secondary": "Bottom",
       "primaryPhrase": "Yo guío la escena",
-      "secondaryPhrase": "Me dejo guiar"
+      "secondaryPhrase": "Me dejo guiar",
+      "primaryTooltip": "Top (Activo/Ejecutor): rol físico y técnico en la práctica — quien realiza la acción. Dom (Dominante): rol psicológico e intercambio de poder — quien asume el control. Una persona puede ser Top sin ser Dom, o ser Switch.",
+      "secondaryTooltip": "Bottom (Receptivo): rol físico y técnico en la práctica — quien recibe la acción. Sub (Sumiso/Sumisa): rol psicológico e intercambio de poder — quien cede el control. Una persona puede ser Bottom sin ser Sub, o ser Switch."
     },
     "self_partner": {
       "primary": "En Mí",
       "secondary": "En Pareja",
       "primaryPhrase": "Yo lo uso",
-      "secondaryPhrase": "La otra persona lo usa"
+      "secondaryPhrase": "La otra persona lo usa",
+      "primaryTooltip": "En Mí: tú usas, vistes o experimentas este ítem o práctica en ti.",
+      "secondaryTooltip": "En Pareja: la otra persona usa, viste o experimenta este ítem o práctica contigo."
     },
     "general": {
-      "primary": "General"
+      "primary": "General",
+      "primaryTooltip": "General: evalúa tu interés o límite general para esta práctica, sin dividir roles."
     }
   },
   "participantRoles": {

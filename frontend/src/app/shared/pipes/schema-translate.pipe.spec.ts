@@ -5,6 +5,7 @@ import { buildGroup, buildSchema } from '../../core/testing/checklist-schema.fix
 import { ChecklistCatalogService, I18nService } from '../../core/services';
 import { SchemaTranslatePipe } from './schema-translate.pipe';
 import { ChecklistQuestionType } from '../../core/models/enums';
+import { clearBrowserStorage } from '../../core/testing/clear-browser-storage';
 
 @Component({
   standalone: true,
@@ -29,12 +30,11 @@ describe('SchemaTranslatePipe', () => {
   let i18nService: I18nService;
 
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [PipeHostTestComponent],
       providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
+    clearBrowserStorage();
 
     translateService = TestBed.inject(TranslateService);
     translateService.setTranslation('pt-BR', {
@@ -56,7 +56,7 @@ describe('SchemaTranslatePipe', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should translate every category accurately and reactively update on language change under OnPush', async () => {

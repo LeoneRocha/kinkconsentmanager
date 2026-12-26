@@ -510,7 +510,14 @@ describe('I18nService', () => {
     const freshTranslate = TestBed.inject(TranslateService);
     freshTranslate.setTranslation('en-US', {
       scales: { enjoy: 'Enjoy' },
-      roles: { dominant_submissive: { primary: 'Dom', secondary: 'Sub' } },
+      roles: {
+        dominant_submissive: {
+          primary: 'Top',
+          secondary: 'Bottom',
+          primaryTooltip: 'Top tooltip text',
+          secondaryTooltip: 'Bottom tooltip text',
+        },
+      },
       groups: { g1: { title: 'Group 1' } },
       items: { i1: { label: 'Item 1' } },
     });
@@ -550,7 +557,12 @@ describe('I18nService', () => {
     const preview = freshI18n.buildResolvedPreviewTexts(schemaWithItemRole, '2026-11-22');
     expect(preview.title).toBe('Checklist');
     expect(preview.notAnsweredLabel).toBe('Not answered');
-    expect(preview.roles['dominant_submissive']).toEqual({ primary: 'Dom', secondary: 'Sub' });
+    expect(preview.roles['dominant_submissive']).toEqual({
+      primary: 'Top',
+      secondary: 'Bottom',
+      primaryTooltip: 'Top tooltip text',
+      secondaryTooltip: 'Bottom tooltip text',
+    });
     expect(freshI18n.availableLocales.map((l) => l.code)).toEqual(['pt-BR', 'en-US', 'es-ES']);
     expect(document.documentElement.lang).toBe('en-US');
   });
@@ -721,6 +733,19 @@ describe('I18nService edition label with the real bundles', () => {
     expect([pair.primaryPhrase, pair.secondaryPhrase]).toEqual([giving, receiving]);
     expect(own.primaryPhrase).toBe(self);
     expect(dom.primaryPhrase).toBe(dominant);
+    expect([dom.primary, dom.secondary]).toEqual(['Top', 'Bottom']);
     expect([own.secondaryPhrase, dom.secondaryPhrase].every(Boolean)).toBe(true);
+    const general = service.getRoleLabels(ChecklistRolePairType.General);
+    expect(
+      [
+        pair.primaryTooltip,
+        pair.secondaryTooltip,
+        own.primaryTooltip,
+        own.secondaryTooltip,
+        dom.primaryTooltip,
+        dom.secondaryTooltip,
+        general.primaryTooltip,
+      ].every((tip) => typeof tip === 'string' && tip.trim().length > 0),
+    ).toBe(true);
   });
 });

@@ -343,10 +343,11 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.clearExternalUxMode();
   }
 
-  /** Chave do escopo ativo, resolvida a cada acesso, depois de mover a chave sem sufixo para o visitante. */
+  /** Chave do escopo ativo, resolvida a cada acesso, depois de migrar as chaves antigas. */
   private scopedKey(baseKey: string): string {
-    this.maintenance.migrateLegacyKey(baseKey);
-    return resolveScopedStorageKey(baseKey, this.preferenceScope());
+    const userId = this.preferenceScope();
+    this.maintenance.migrateLegacyKey(baseKey, userId);
+    return resolveScopedStorageKey(baseKey, userId);
   }
 }
 

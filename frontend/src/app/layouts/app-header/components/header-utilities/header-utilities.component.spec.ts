@@ -5,11 +5,10 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/services';
 import { HeaderUtilitiesComponent } from './header-utilities.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HeaderUtilitiesComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [HeaderUtilitiesComponent],
       providers: [
@@ -19,6 +18,7 @@ describe('HeaderUtilitiesComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
@@ -70,7 +70,7 @@ describe('HeaderUtilitiesComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should coordinate mutually exclusive popovers and close on Escape or outside click', async () => {

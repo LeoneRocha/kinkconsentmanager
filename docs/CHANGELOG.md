@@ -6,6 +6,23 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Rótulos Top/Bottom, explicação dos papéis e confirmações (`2026-12-26`)
+
+- **Papéis D/s:** as escalas passam a exibir `Top` e `Bottom` nos três idiomas, também na prévia e nas exportações; o perfil não muda.
+- **Explicação dos papéis:** nos quatro modos, um botão ao lado do nome do papel tem tooltip e abre a explicação no clique ou toque. No Preenchimento Rápido é o próprio ícone do papel. Os ícones das opções da escala seguem respondendo e ganham tooltip com o nome da opção.
+- **Confirmações no Preenchimento Rápido:** "Limpar" (`0`) e "Usar a mesma resposta nos dois" (`=`) pedem confirmação; a substituição só é citada quando há resposta diferente do outro lado, e respostas iguais avançam direto.
+- **Chave de acessibilidade:** `kcm_a11y_v1` passa a `kcm_accessibility_v1`; o valor do visitante e o de cada conta são migrados sem misturar.
+- Detalhes em [MELHORIA_ROTULOS_NEUTROS_TOP_BOTTOM_ESCALAS.md](./Improvements/MELHORIA_ROTULOS_NEUTROS_TOP_BOTTOM_ESCALAS.md).
+
+---
+
+## Contagem até o próximo salvamento automático (`2026-12-26`)
+
+- **Contagem:** ao lado do botão "Salvamento automático", quando ligado, uma etiqueta mostra `m:ss` até o próximo salvamento (com login, até o envio após uma alteração). "Salvo às" não muda.
+- **Intervalo:** passa a recomeçar depois de cada salvamento bem-sucedido, automático ou manual. Uma falha não interrompe o ciclo, e sem alteração nada é gravado.
+
+---
+
 ## Dados do navegador separados por conta e visitante (`2026-12-25`)
 
 - **Chaves:** preferências, navegação, rascunho e perfil passam a ter o sufixo `_user_<id>` ou `_anonymous`; contas no mesmo navegador não se sobrescrevem. Nova chave global `kcm_storage_scope_hint_v1`, só com o id numérico.
@@ -14,7 +31,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Rascunho do visitante preterido:** quando o da conta é mais recente, o do visitante fica guardado e não é levado para essa conta depois; só volta a valer se o visitante o alterar.
 - **Edição lembrada:** a edição marcada e a em uso continuam após recarregar, mesmo sem respostas.
 - **Risco aceito pelo PO:** uma aba antiga pode regravar o rascunho de uma conta excluída em outra aba.
-- Detalhes em [MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md](./Improvements/MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md) e [ARCHITECTURE.md §5.9](./ARCHITECTURE.md).
+- Detalhes em [MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md](./Improvements/done/MELHORIA_ESCOPO_CHAVES_CACHE_NAVEGADOR.md) e [ARCHITECTURE.md §5.9](./ARCHITECTURE.md).
 
 ---
 

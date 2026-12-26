@@ -1,5 +1,8 @@
+import { MatDialog } from '@angular/material/dialog';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { UiFeedbackHostService } from '../../../../core/services';
 import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -245,6 +248,39 @@ describe('QuickFillWizardModalComponent', () => {
     expect(infoButton()).toBeNull();
   });
 
+  // Cenário: acionamento do pedido de legenda do papel (ex.: clique no ícone Top/Bottom).
+  // Objetivo: abrir modal informativo com título e legenda do papel, e ignorar tooltip vazio.
+  it('should open role legend modal when roleInfoRequested is triggered with tooltip', () => {
+    // Arrange
+    const modalSpy = jest
+      .spyOn(TestBed.inject(UiFeedbackHostService), 'modalAlert')
+      .mockReturnValue(of(true));
+
+    // Act
+    component['openRoleInfoPopup']({
+      field: 'primaryScale',
+      label: 'Top',
+      tooltip: '  Top (Ativo/Executor): papel físico e técnico na prática.  ',
+      icon: 'dominant',
+      keys: ['1', '2'],
+    });
+    component['openRoleInfoPopup']({
+      field: 'secondaryScale',
+      label: 'Bottom',
+      tooltip: '   ',
+      icon: 'submissive',
+      keys: ['Q', 'W'],
+    });
+
+    // Assert
+    expect(modalSpy).toHaveBeenCalledTimes(1);
+    expect(modalSpy).toHaveBeenCalledWith({
+      title: 'Top',
+      message: 'Top (Ativo/Executor): papel físico e técnico na prática.',
+      icon: 'fa-solid fa-circle-info',
+    });
+  });
+
   // Cenário: pergunta de escolha em grupo sem ícone e, depois, em grupo com ícone.
   // Objetivo: o ícone aparece antes do título só quando o catálogo define um.
   it('should show the icon next to the title of a choice question only when declared', async () => {
@@ -463,6 +499,7 @@ describe('QuickFillWizardModalComponent', () => {
     fixture.componentRef.setInput('isComplete', false);
     await fixture.whenStable();
 
+    jest.spyOn(TestBed.inject(UiFeedbackHostService), 'confirm').mockReturnValue(of(true));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
     await fixture.whenStable();
 
@@ -1177,6 +1214,7 @@ describe('QuickFillWizardModalComponent', () => {
       const emitted = await openStep(index, {
         [itemId]: { optOut: ChecklistOptOutType.NotApplicable },
       });
+      jest.spyOn(TestBed.inject(UiFeedbackHostService), 'confirm').mockReturnValue(of(true));
 
       // Act
       await press('0');
@@ -1427,6 +1465,7 @@ describe('QuickFillWizardModalComponent', () => {
       const emitted = await openWritten();
       await click(3);
       await answerWith(optedOut);
+      jest.spyOn(TestBed.inject(UiFeedbackHostService), 'confirm').mockReturnValue(of(true));
 
       // Act
       if (means === 'button') {
@@ -1611,15 +1650,22 @@ describe('QuickFillWizardModalComponent', () => {
       ['the first side', { primaryScale: NotApplicable }, NotApplicable],
       ['the second side', { secondaryScale: Curious }, Curious],
       ['both sides', { primaryScale: Enjoy, secondaryScale: SoftLimit }, Enjoy],
+      ['both sides equal', { primaryScale: Enjoy, secondaryScale: Enjoy }, Enjoy],
     ])('should apply the same answer with %s', async (_label, answer, value) => {
       // Arrange
       const emitted = await openRope(answer, [...MOCK_GROUPS, SECOND_RAIL]);
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(true));
 
       // Act
       press('=');
       await fixture.whenStable();
 
       // Assert
+      const nothingToConfirm =
+        value === undefined || answer?.primaryScale === answer?.secondaryScale;
+      expect(confirmSpy).toHaveBeenCalledTimes(nothingToConfirm ? 0 : 1);
       expect(emitted).toStrictEqual(
         value === undefined ? [] : [rope({ primaryScale: value, secondaryScale: value })],
       );
@@ -1736,11 +1782,14 @@ describe('QuickFillWizardModalComponent', () => {
       expect(emitted).toStrictEqual([rope({ primaryScale: HardLimit })]);
     });
 
-    // Cenário: botões "Usar a mesma resposta nos dois" e "Limpar".
-    // Objetivo: um único patch com os dois papéis.
+    // Cenário: botões "Usar a mesma resposta nos dois" e "Limpar" confirmados.
+    // Objetivo: um único patch com os dois papéis após confirmação.
     it('should emit both sides from the same and clear buttons', async () => {
       // Arrange
       const emitted = await openRope({ secondaryScale: Curious });
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(true));
 
       // Act
       host().querySelector<HTMLButtonElement>('.qf-scales__action--clear')?.click();
@@ -1748,10 +1797,180 @@ describe('QuickFillWizardModalComponent', () => {
       host().querySelector<HTMLButtonElement>('.qf-scales__action--same')?.click();
 
       // Assert
+      expect(confirmSpy).toHaveBeenCalledTimes(2);
       expect(emitted).toStrictEqual([
         rope({ primaryScale: undefined, secondaryScale: undefined }),
         rope({ primaryScale: Curious, secondaryScale: Curious }),
       ]);
+    });
+
+    // Cenário: usuário cancela a confirmação do botão "Limpar".
+    // Objetivo: não apagar a resposta atual.
+    it('should keep the answer intact when clear confirmation is cancelled', async () => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy, secondaryScale: Curious });
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(false));
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--clear')?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Limpar esta resposta?',
+          danger: true,
+        }),
+      );
+      expect(emitted).toStrictEqual([]);
+    });
+
+    // Cenário: usuário clica em "Limpar" em uma pergunta ainda sem resposta.
+    // Objetivo: não exibir alerta de confirmação desnecessário.
+    it('should not prompt for confirmation when clearing an empty step', async () => {
+      // Arrange
+      const emitted = await openRope(undefined);
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(true));
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--clear')?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(emitted).toStrictEqual([]);
+    });
+
+    // Cenário: usuário cancela a confirmação de "Usar a mesma resposta nos dois".
+    // Objetivo: não sobrescrever os dois papéis nem avançar de pergunta.
+    it('should keep both sides unchanged when same-answer confirmation is cancelled', async () => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy, secondaryScale: SoftLimit }, [
+        ...MOCK_GROUPS,
+        SECOND_RAIL,
+      ]);
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(false));
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--same')?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Usar a mesma resposta nos dois?',
+          message: expect.stringContaining('Enjoy'),
+        }),
+      );
+      expect(emitted).toStrictEqual([]);
+      expect(component['safeIndex']()).toBe(4);
+    });
+
+    // Cenário: usuário confirma "Usar a mesma resposta nos dois" em pergunta com dois papéis.
+    // Objetivo: exibir os nomes dos dois papéis na confirmação e aplicar o valor nos dois lados.
+    it('should mention both role names in same-answer confirmation and apply when confirmed', async () => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy, secondaryScale: SoftLimit }, [
+        ...MOCK_GROUPS,
+        SECOND_RAIL,
+      ]);
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(true));
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--same')?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining('Giving'),
+        }),
+      );
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining('Receiving'),
+        }),
+      );
+      expect(emitted).toStrictEqual([rope({ primaryScale: Enjoy, secondaryScale: Enjoy })]);
+    });
+
+    // Cenário: só um lado respondido; o outro está vazio.
+    // Objetivo: confirmar sem falar em substituição.
+    it.each<[string, ItemResponseValue, boolean]>([
+      ['the other side is empty', { primaryScale: Enjoy }, false],
+      ['the sides differ', { primaryScale: Enjoy, secondaryScale: SoftLimit }, true],
+    ])('should mention replacement only when %s', async (_label, answer, replaces) => {
+      // Arrange
+      await openRope(answer);
+      const confirmSpy = jest
+        .spyOn(TestBed.inject(UiFeedbackHostService), 'confirm')
+        .mockReturnValue(of(false));
+
+      // Act
+      press('=');
+      await fixture.whenStable();
+
+      // Assert
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(confirmSpy.mock.calls[0][0].message.includes('substituindo')).toBe(replaces);
+    });
+
+    // Cenário: confirmação real aberta por clique ou atalho e cancelada, com outra tecla no meio.
+    // Objetivo: uma só janela, nada muda, a pergunta continua e o foco volta ao botão de origem.
+    it.each([
+      ['the same button', '.qf-scales__action--same', null],
+      ['the = shortcut', '.qf-scales__action--same', '='],
+      ['the clear button', '.qf-scales__action--clear', null],
+      ['the 0 shortcut', '.qf-scales__action--clear', '0'],
+    ])('should change nothing and restore focus after cancelling %s', async (_n, selector, key) => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy, secondaryScale: SoftLimit });
+      const dialog = TestBed.inject(MatDialog);
+      const origin = host().querySelector<HTMLButtonElement>(selector) as HTMLButtonElement;
+      origin.focus();
+
+      // Act
+      if (key === null) {
+        origin.click();
+      } else {
+        press(key);
+      }
+      press('1');
+      await fixture.whenStable();
+      const opened = dialog.openDialogs.length;
+      const closed = firstValueFrom(dialog.openDialogs[0].afterClosed());
+      document.querySelector<HTMLButtonElement>('.confirm-dialog__reject-btn')?.click();
+      await closed;
+
+      // Assert
+      expect(opened).toBe(1);
+      expect(emitted).toStrictEqual([]);
+      expect(component['safeIndex']()).toBe(4);
+      expect(document.activeElement).toBe(origin);
+    });
+
+    // Cenário: ícones das opções no Preenchimento Rápido.
+    // Objetivo: tooltip e title com o nome da opção.
+    it('should give every scale option a tooltip with its name', async () => {
+      // Arrange
+      await openRope();
+
+      // Act
+      const options = fixture.debugElement.queryAll(By.css('.qf-scales__scale'));
+
+      // Assert
+      expect(options.length).toBeGreaterThan(0);
+      for (const option of options) {
+        expect(option.injector.get(MatTooltip).message).toBe(option.nativeElement.title);
+      }
     });
 
     // Cenário: leitura em voz alta com um lado respondido.

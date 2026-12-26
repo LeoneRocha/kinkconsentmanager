@@ -1,4 +1,5 @@
 export * from './scale-selector';
+export * from './role-info-button';
 export * from './dynamic-question-item';
 export * from './legend-bar';
 export * from './progress-indicator';

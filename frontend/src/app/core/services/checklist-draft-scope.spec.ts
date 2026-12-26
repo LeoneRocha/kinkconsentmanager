@@ -194,6 +194,33 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
     return release;
   };
 
+  /**
+   * A produção detecta a alteração comparando `lastUpdatedAt`, em milissegundos: duas no mesmo milissegundo contam como
+   * uma. Falseia só o `Date` (timers e cifra seguem reais) e devolve o avanço para o instante seguinte.
+   */
+  const controlClock = (): (() => void) => {
+    jest.useFakeTimers({
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+      now: Date.now(),
+    });
+    return () => jest.setSystemTime(Date.now() + 1);
+  };
+
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -203,6 +230,7 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
 
   afterEach(() => {
     service.stop();
+    jest.useRealTimers();
     jest.restoreAllMocks();
     TestBed.resetTestingModule();
     localStorage.clear();
@@ -1090,11 +1118,13 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
 
     /** Responde como visitante, entra como 19, a consulta falha e a resposta é alterada já na conta. */
     const editAfterFailedLookup = async (): Promise<void> => {
+      const nextInstant = controlClock();
       answer(ChecklistScaleLevelType.Curious);
       login(19);
       const failed = service.syncOnSessionStarted();
       (await nextRequest()).flush({}, { status: 500, statusText: 'Server Error' });
       await failed;
+      nextInstant();
       answer(ChecklistScaleLevelType.Favorite);
     };
 
@@ -1232,6 +1262,7 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
     // Objetivo: o importado não vai para o visitante nem é descartado; segue para a reconciliação.
     it('should reconcile answers imported over a newer account draft', async () => {
       // Arrange
+      const nextInstant = controlClock();
       await putDraft(
         draftKey(19),
         ChecklistScaleLevelType.HardLimit,
@@ -1242,6 +1273,7 @@ describe('encrypted draft, navigation and autosave flags by account', () => {
       login(19);
       const syncing = service.syncOnSessionStarted();
       const lookup = await nextRequest();
+      nextInstant();
       state.importDraft({
         schemaVersion: '3.1',
         language: 'pt-BR',

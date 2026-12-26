@@ -240,4 +240,36 @@ describe('QuickFillScalePanelsComponent', () => {
     expect(icons[0]?.querySelector('[data-role-icon="give"]')).not.toBeNull();
     expect(icons[1]?.querySelector('[data-role-icon="receive"]')).not.toBeNull();
   });
+
+  // Cenário: lado com tooltip explicativo (ex.: Top/Bottom vs. Dom/Sub).
+  // Objetivo: título e ícone exibem tooltip no hover; clicar no ícone emite roleInfoRequested sem propagar ao painel.
+  it('should expose tooltip on hover and emit roleInfoRequested when clicking the role icon', async () => {
+    // Arrange
+    const tooltip =
+      'Top (Ativo/Executor): papel físico e técnico na prática. Dom: papel psicológico.';
+    const infoEvents: QuickFillRoleModel[] = [];
+    const roleChanges: number[] = [];
+    component.roleInfoRequested.subscribe((role) => infoEvents.push(role));
+    component.activeRoleChange.subscribe((index) => roleChanges.push(index));
+    await setModel({
+      roles: [PRIMARY, { ...SECONDARY, label: 'Top', tooltip }],
+      activeRole: 0,
+    });
+
+    // Act
+    const roleIconButton = panels()[1].querySelector<HTMLButtonElement>('button[data-role-info]');
+    const namesWrap = panels()[1].querySelector<HTMLElement>('.qf-scales__names');
+    roleIconButton?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    roleIconButton?.click();
+
+    // Assert
+    expect(roleIconButton).not.toBeNull();
+    expect(roleIconButton?.getAttribute('title')).toBe(tooltip);
+    expect(namesWrap?.getAttribute('title')).toBe(tooltip);
+    expect(roleIconButton?.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(infoEvents).toHaveLength(1);
+    expect(infoEvents[0].label).toBe('Top');
+    expect(infoEvents[0].tooltip).toBe(tooltip);
+    expect(roleChanges).toEqual([]);
+  });
 });

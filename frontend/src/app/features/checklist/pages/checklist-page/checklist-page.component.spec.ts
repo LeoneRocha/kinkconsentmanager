@@ -11,7 +11,6 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ChecklistSchema, ChecklistViewMode, ItemResponseValue } from '../../../../core/models';
 import {
-  BROWSER_STORAGE_REPOSITORY_TOKEN,
   ChecklistCatalogRequest,
   DEFAULT_CHECKLIST_CATALOG_REQUEST,
   USER_PREFERENCES_REPOSITORY_TOKEN,
@@ -34,6 +33,7 @@ import {
   ChecklistRolePairType,
   ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
@@ -252,13 +252,6 @@ const EN_US_TRANSLATIONS = {
     opt_word: 'Custom Word',
   },
 };
-
-/** Esvazia o armazenamento do navegador pelo repositório. */
-function clearBrowserStorage(): void {
-  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
-  repository.clear('local');
-  repository.clear('session');
-}
 
 describe('ChecklistPageComponent', () => {
   let fixture: ComponentFixture<ChecklistPageComponent>;

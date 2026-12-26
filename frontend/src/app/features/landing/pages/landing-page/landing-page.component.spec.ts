@@ -8,12 +8,12 @@ import { AccessibilityService, AuthService } from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
 import { LANDING_STORY_SLIDES } from '../../landing-story.config';
 import { LandingPageComponent } from './landing-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('LandingPageComponent', () => {
   let fixture: ComponentFixture<LandingPageComponent>;
 
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove('app-read-aloud-icons');
     await TestBed.configureTestingModule({
       imports: [LandingPageComponent],
@@ -23,6 +23,7 @@ describe('LandingPageComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -188,7 +189,6 @@ describe('LandingPageComponent when authenticated', () => {
   let fixture: ComponentFixture<LandingPageComponent>;
 
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove('app-read-aloud-icons');
 
     await TestBed.configureTestingModule({
@@ -200,6 +200,7 @@ describe('LandingPageComponent when authenticated', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const authService = TestBed.inject(AuthService);
     const httpMock = TestBed.inject(HttpTestingController);
@@ -236,7 +237,7 @@ describe('LandingPageComponent when authenticated', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should hide the sign-in CTA and keep the checklist CTA', () => {

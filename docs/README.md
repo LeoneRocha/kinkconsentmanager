@@ -32,7 +32,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   4. **Interesse / Curiosidade** (`curious`) — vontade de explorar ou conhecer melhor; não é um sim e ainda pede conversa;
   5. **Gosto** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
-- **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
+- **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Top* vs. *Bottom*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral. Em todos os modos de preenchimento, o nome do papel tem um botão (ícone de informação ou o ícone do papel) com tooltip e, ao clicar ou tocar, a explicação do papel; *Top* e *Bottom* descrevem quem faz e quem recebe a ação, sem implicar *Dom* ou *Sub*.
 - **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (185 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática. Nas perguntas sem escala, a pessoa também pode marcar "Não se aplica" ou "Prefiro não responder" ([OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md)).
 
@@ -79,7 +79,7 @@ O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**:
 
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
-- **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Dominante e Submisso(a/e)), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo, `=` usa a mesma resposta nos dois e `0` limpa os dois. Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez.
+- **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Top e Bottom), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo, `=` usa a mesma resposta nos dois e `0` limpa os dois; os botões e os atalhos pedem confirmação antes. Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez.
 - **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir. No computador, `←` volta e `→` avança como os botões (passo incompleto mostra o aviso); `↑`/`↓` seguem rolando a página. Numa opção percorrida pelo teclado as setas continuam mudando de opção; depois de um clique, mudam de passo sem alterar a resposta.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
 - **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
@@ -87,6 +87,7 @@ O sistema adapta a experiência de resposta ao momento e à preferência de cada
 ### 3. Autosave Local, Visualização e Exportação Portátil
 
 - **Autosave local cifrado:** o progresso é guardado automaticamente no navegador (criptografado localmente) apenas quando há alterações pendentes.
+- **Contagem até o próximo salvamento:** ao lado do botão do salvamento automático ligado, uma etiqueta mostra quanto falta (`m:ss`). Ela recomeça a cada salvamento, automático ou manual, e também quando não há nada a salvar.
 - **Duas apresentações de resultado:** na prévia de exportação, a pessoa escolhe entre a **Visualização Moderna** (tabelas detalhadas com etiquetas coloridas) e a **Visualização Clássica** (folha compacta em colunas com marcadores circulares).
 - **Múltiplos formatos de saída:** download em **PNG**, **PDF**, **XLSX** (planilha), **CSV**, **Impressão** direta e **JSON** (backup e restauração portátil do rascunho em qualquer dispositivo).
 

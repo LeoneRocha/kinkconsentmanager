@@ -1,6 +1,18 @@
 <div class="scale-selector" [class.scale-selector--compact]="compact()">
   @if (roleTitle().trim().length > 0) {
-    <span class="scale-selector__role" [attr.title]="roleTitle()">{{ roleTitle() }}</span>
+    <div class="scale-selector__role-row">
+      <span
+        class="scale-selector__role"
+        [matTooltip]="roleTooltip() ?? ''"
+        [matTooltipDisabled]="!roleTooltip()"
+        matTooltipPosition="above"
+        [attr.title]="roleTooltip() || roleTitle()"
+        >{{ roleTitle() }}</span
+      >
+      @if (roleTooltip(); as explanation) {
+        <app-role-info-button [roleName]="roleTitle()" [explanation]="explanation" />
+      }
+    </div>
   }
 
   <div
@@ -20,6 +32,8 @@
         [disabled]="disabled()"
         [attr.aria-checked]="isSelected(scale)"
         [attr.aria-label]="getScaleLabel(scale)"
+        [matTooltip]="getScaleLabel(scale)"
+        matTooltipPosition="above"
         [attr.title]="getScaleLabel(scale)"
         [attr.tabindex]="focusableScaleId() === scaleVal ? 0 : -1"
         [style.background-color]="isSelected(scale) ? scale.color : null"

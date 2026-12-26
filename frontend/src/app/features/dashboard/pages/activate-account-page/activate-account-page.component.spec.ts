@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
 import { ActivateAccountPageComponent } from './activate-account-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('ActivateAccountPageComponent', () => {
   let fixture: ComponentFixture<ActivateAccountPageComponent>;
@@ -14,8 +15,6 @@ describe('ActivateAccountPageComponent', () => {
   let hostEl: HTMLElement;
 
   async function setup(queryParams: Record<string, string>): Promise<void> {
-    localStorage.clear();
-    sessionStorage.clear();
     feedbackMock = { success: jest.fn(), error: jest.fn() };
 
     await TestBed.configureTestingModule({
@@ -33,6 +32,7 @@ describe('ActivateAccountPageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -60,8 +60,7 @@ describe('ActivateAccountPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   // Cenário: Link do e-mail com token válido.

@@ -402,4 +402,38 @@ describe('ClassicKinkSheetComponent', () => {
       expect(badges).toHaveLength(1);
     });
   });
+
+  // Cenário: cabeçalho do Clássico com explicação dos papéis.
+  // Objetivo: um botão por papel, fora de aria-hidden, que explica sem responder nem recolher o grupo.
+  it('should explain each role from the header without answering or collapsing', async () => {
+    // Arrange
+    const modalSpy = jest
+      .spyOn(TestBed.inject(UiFeedbackHostService), 'modalAlert')
+      .mockReturnValue(of(true));
+    const emitted = jest.fn();
+    component.answerChange.subscribe(emitted);
+    const texts = component.texts();
+    const roles = Object.fromEntries(
+      Object.entries(texts.roles).map(([key, labels]) => [
+        key,
+        { ...labels, primaryTooltip: 'Explica o primeiro.', secondaryTooltip: 'Explica o outro.' },
+      ]),
+    );
+    fixture.componentRef.setInput('texts', { ...texts, roles });
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const header = hostEl.querySelector('.classic-block__roles--dual') as HTMLElement;
+    const buttons = header.querySelectorAll<HTMLButtonElement>('app-role-info-button button');
+
+    // Act
+    buttons[1].click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].closest('[aria-hidden="true"]')).toBeNull();
+    expect(modalSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'Explica o outro.' }));
+    expect(emitted).not.toHaveBeenCalled();
+    expect(hostEl.querySelector('.classic-block--collapsed')).toBeNull();
+  });
 });

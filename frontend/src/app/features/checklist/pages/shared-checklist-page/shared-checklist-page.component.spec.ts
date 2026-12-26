@@ -34,6 +34,7 @@ import {
   XlsxExportService,
 } from '../../../export/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_SCHEMA = buildSchema({
   groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
@@ -49,7 +50,6 @@ describe('SharedChecklistPageComponent', () => {
   let activateMock: jest.Mock;
 
   beforeEach(async () => {
-    sessionStorage.clear();
     loadMock = jest.fn((request?: ChecklistCatalogRequest) =>
       of(request?.versionType === ChecklistVersionType.Complete ? COMPLETE_SCHEMA : MOCK_SCHEMA),
     );
@@ -82,6 +82,7 @@ describe('SharedChecklistPageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     meta = TestBed.inject(Meta);
     meta.updateTag({ name: 'robots', content: 'index, follow' });
@@ -93,7 +94,7 @@ describe('SharedChecklistPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    sessionStorage.clear();
+    clearBrowserStorage();
     meta.removeTag('name="robots"');
     meta.removeTag('name="referrer"');
     jest.restoreAllMocks();

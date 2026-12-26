@@ -7,6 +7,7 @@ import {
   ReadAloudButtonComponent,
 } from '../../../../shared/components';
 import { HeaderToggleDirective } from '../../../../shared/directives';
+import { AutosaveCountdownComponent } from '../autosave-countdown';
 
 export interface ChecklistProgressBarLabels {
   readonly progressLabel: string;
@@ -15,6 +16,7 @@ export interface ChecklistProgressBarLabels {
   readonly exportButton: string;
   readonly clearButton: string;
   readonly autosaveToggleLabel: string;
+  readonly autosaveCountdownTooltip: string;
   readonly compactEnableLabel?: string;
   readonly compactDisableLabel?: string;
 }
@@ -26,6 +28,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
   exportButton: 'Exportar',
   clearButton: 'Apagar preenchimento',
   autosaveToggleLabel: 'Salvamento automático',
+  autosaveCountdownTooltip: 'Próximo salvamento automático, se houver alteração',
   compactEnableLabel: 'Ocultar detalhes do progresso',
   compactDisableLabel: 'Expandir detalhes do progresso',
 };
@@ -37,6 +40,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
 @Component({
   selector: 'app-checklist-progress-bar',
   imports: [
+    AutosaveCountdownComponent,
     HeaderToggleDirective,
     MatButtonModule,
     MatSlideToggleModule,
@@ -59,6 +63,8 @@ export class ChecklistProgressBarComponent {
   readonly hasUnsavedChanges = input<boolean>(false);
   readonly autosaveEnabled = input<boolean>(true);
   readonly isOnlineAutosave = input<boolean>(false);
+  /** Instante (epoch em ms) do próximo salvamento automático; `null` quando não há contagem. */
+  readonly nextAutosaveAt = input<number | null>(null);
   readonly hasAnswers = input<boolean>(false);
   readonly labels = input<ChecklistProgressBarLabels>(DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS);
 

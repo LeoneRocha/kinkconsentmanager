@@ -26,6 +26,7 @@ export interface QuickFillStepRole {
   readonly field: ScaleField;
   readonly label: string;
   readonly phrase?: string;
+  readonly tooltip?: string;
   readonly icon: ChecklistIconName;
 }
 
@@ -81,8 +82,16 @@ function buildRoles(
   singleRoleLabel: string,
 ): readonly QuickFillStepRole[] {
   if (!isDualRoleScaleItem(group, item)) {
+    const labels: ResolvedRolePairLabels = getItemRoleLabels(group, item, texts);
     const icon = resolveSingleIcon(group, item) ?? SINGLE_ROLE_ICON;
-    return [{ field: 'primaryScale', label: singleRoleLabel, icon }];
+    return [
+      {
+        field: 'primaryScale',
+        label: singleRoleLabel,
+        tooltip: labels.primaryTooltip,
+        icon,
+      },
+    ];
   }
   const labels: ResolvedRolePairLabels = getItemRoleLabels(group, item, texts);
   const icons = { ...inheritedIcons(group, item), ...item.icons };
@@ -92,12 +101,14 @@ function buildRoles(
       field: 'primaryScale',
       label: labels.primary,
       phrase: labels.primaryPhrase,
+      tooltip: labels.primaryTooltip,
       icon: icons.primary ?? primaryIcon,
     },
     {
       field: 'secondaryScale',
       label: labels.secondary ?? labels.primary,
       phrase: labels.secondaryPhrase,
+      tooltip: labels.secondaryTooltip,
       icon: icons.secondary ?? secondaryIcon,
     },
   ];

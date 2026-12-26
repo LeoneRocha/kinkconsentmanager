@@ -4,12 +4,12 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
 import { AccessibilityService } from '../../../../core/services';
 import { HelpPageComponent } from './help-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HelpPageComponent', () => {
   let fixture: ComponentFixture<HelpPageComponent>;
 
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove('app-read-aloud-icons');
 
     await TestBed.configureTestingModule({
@@ -19,6 +19,7 @@ describe('HelpPageComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {

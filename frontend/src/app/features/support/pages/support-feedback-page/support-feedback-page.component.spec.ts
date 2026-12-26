@@ -5,6 +5,7 @@ import { environment } from '../../../../../environments/environment';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
 import { SupportFeedbackUnlockService } from '../../services/support-feedback-unlock.service';
 import { SupportFeedbackPageComponent } from './support-feedback-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const TALLY_URL =
   'https://tally.so/embed/1Wl26b?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1';
@@ -19,7 +20,7 @@ describe('SupportFeedbackPageComponent', () => {
     (environment as { supportFeedback: SupportCfg }).supportFeedback = JSON.parse(
       JSON.stringify(originalConfig),
     ) as SupportCfg;
-    sessionStorage.clear();
+    clearBrowserStorage();
     TestBed.resetTestingModule();
   });
 

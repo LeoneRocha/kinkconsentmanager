@@ -21,13 +21,7 @@ import { resolveScopedStorageKey } from '../../../../core/storage/storage-key-sc
 import { settle } from '../../../../core/testing/settle';
 import { SigninPageComponent } from './signin-page.component';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../../../../core/repositories';
-
-/** Esvazia o armazenamento do navegador pelo repositório. */
-function clearBrowserStorage(): void {
-  const repository = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
-  repository.clear('local');
-  repository.clear('session');
-}
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('SigninPageComponent', () => {
   let fixture: ComponentFixture<SigninPageComponent>;

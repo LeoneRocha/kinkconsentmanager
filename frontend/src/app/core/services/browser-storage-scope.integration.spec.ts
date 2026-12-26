@@ -42,7 +42,7 @@ const LEGACY_KEYS: readonly string[] = [DRAFT, PROFILE, ...Object.keys(PLAIN_LEG
 
 /** Preferências que uma conta nova herda do visitante. */
 const SEEDED = [
-  'kcm_a11y_v1',
+  'kcm_accessibility_v1',
   'kcm_checklist_autosave_enabled_v1',
   'kcm_checklist_chrome_v1',
   'kcm_checklist_online_autosave_enabled_v1',
@@ -185,7 +185,13 @@ describe('browser storage scope from a legacy browser to account deletion', () =
     const afterDeletion = appKeys();
 
     // Assert
-    const guestKeys = scoped('_anonymous', DRAFT, ...Object.keys(PLAIN_LEGACY));
+    const guestKeys = scoped(
+      '_anonymous',
+      DRAFT,
+      ...Object.keys(PLAIN_LEGACY).map((key) =>
+        key === 'kcm_a11y_v1' ? 'kcm_accessibility_v1' : key,
+      ),
+    );
     const keptByFirst = scoped('_user_19', ...SEEDED, 'kcm_checklist_state_v1');
     const signedIn = (id: number): string[] => [
       'kcm_session_hint_v1',

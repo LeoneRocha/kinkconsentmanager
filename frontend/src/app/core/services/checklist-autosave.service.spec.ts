@@ -25,6 +25,7 @@ import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
+  CHECKLIST_AUTOSAVE_INTERVAL_MS,
   CLEAR_WAIT_MS,
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
@@ -33,6 +34,7 @@ import {
   DEFAULT_ONLINE_DEBOUNCE_MS,
 } from './checklist-autosave.service';
 import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
+import { ChecklistLocalAutosaveService } from './checklist-local-autosave.service';
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
@@ -1622,6 +1624,313 @@ describe('ChecklistAutosaveService', () => {
       await settle();
 
       httpMock.expectNone((request) => request.method === 'GET' && request.url === CURRENT_URL);
+    });
+  });
+
+  describe('next autosave instant', () => {
+    const INTERVAL_MS = 42_000;
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+
+    const remaining = (): number => service.nextAutosaveAt()! - Date.now();
+
+    const answer = (scale: ChecklistScaleLevelType): void => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: scale });
+      TestBed.tick();
+    };
+
+    const spyOnLocalWrites = (): jest.SpyInstance =>
+      jest.spyOn(TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN), 'setEncrypted');
+
+    const flushPut = (): void => {
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 1,
+          schemaVersion: '2.0',
+          language: 'pt-BR',
+          answersJson: put.request.body.answersJson,
+          clientUpdatedAtUtc: '2026-12-26T12:00:00.000Z',
+          version: 1,
+          createdAt: '2026-12-26T12:00:00.000Z',
+          updatedAt: '2026-12-26T12:00:00.000Z',
+        },
+      });
+    };
+
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      TestBed.overrideProvider(CHECKLIST_AUTOSAVE_INTERVAL_MS, { useValue: INTERVAL_MS });
+      configureAutosaveModule();
+    });
+
+    // Cenário: salvamento automático parado, iniciado, desligado e religado.
+    // Objetivo: o instante vem do token, some quando parado e a contagem recomeça ao religar.
+    it('should count from the token and restart when autosave is turned back on', async () => {
+      // Arrange
+      expect(service.nextAutosaveAt()).toBeNull();
+
+      // Act
+      service.start();
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+
+      // Act
+      await jest.advanceTimersByTimeAsync(10_000);
+      service.setEnabled(false);
+
+      // Assert
+      expect(service.nextAutosaveAt()).toBeNull();
+
+      // Act
+      service.setEnabled(true);
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+    });
+
+    // Cenário: nada a salvar quando a contagem chega a zero.
+    // Objetivo: recomeça sem gravar e sem mudar "Salvo às".
+    it('should start over without saving when nothing changed', async () => {
+      // Arrange
+      const writes = spyOnLocalWrites();
+      service.start();
+
+      // Act
+      await jest.advanceTimersByTimeAsync(INTERVAL_MS);
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+      expect(writes).not.toHaveBeenCalled();
+      expect(service.lastAutosavedAt()).toBeNull();
+    });
+
+    // Cenário: salvamento manual no meio do intervalo.
+    // Objetivo: sem contagem durante a gravação; o intervalo recomeça e não há gravação a mais.
+    it('should restart the interval after a manual save', async () => {
+      // Arrange
+      const writes = spyOnLocalWrites();
+      service.start();
+      await jest.advanceTimersByTimeAsync(30_000);
+      answer(ChecklistScaleLevelType.Enjoy);
+
+      // Act
+      const saving = service.saveNow();
+
+      // Assert
+      expect(service.nextAutosaveAt()).toBeNull();
+
+      // Act
+      expect(await saving).toBe(true);
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+      await jest.advanceTimersByTimeAsync(INTERVAL_MS - 1);
+      expect(remaining()).toBe(1);
+      expect(writes).toHaveBeenCalledTimes(1);
+    });
+
+    // Cenário: a gravação automática falha e a seguinte funciona.
+    // Objetivo: a falha não para o ciclo, e o sucesso recomeça a contagem.
+    it('should keep the cycle after a failed save and restart after an automatic one', async () => {
+      // Arrange
+      const save = jest
+        .spyOn(TestBed.inject(ChecklistLocalAutosaveService), 'save')
+        .mockResolvedValueOnce({ saved: false, savedAt: null })
+        .mockResolvedValue({ saved: true, savedAt: '2026-12-26T12:00:00.000Z' });
+      service.start();
+      answer(ChecklistScaleLevelType.Enjoy);
+
+      // Act
+      await jest.advanceTimersByTimeAsync(INTERVAL_MS);
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+      expect(service.hasUnsavedChanges()).toBe(true);
+      expect(service.lastAutosavedAt()).toBeNull();
+
+      // Act
+      await jest.advanceTimersByTimeAsync(INTERVAL_MS);
+
+      // Assert
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(remaining()).toBe(INTERVAL_MS);
+      expect(service.hasUnsavedChanges()).toBe(false);
+    });
+
+    // Cenário: com login, uma alteração agenda o debounce on-line.
+    // Objetivo: a contagem cai para o debounce e volta ao intervalo depois do envio, com um único PUT.
+    it('should fall to the online debounce and return to the interval', async () => {
+      // Arrange
+      loadRopeCatalog();
+      authenticateInMemory(httpMock);
+      markAccountConsulted();
+      // Só os timers: `start()` consultaria a conta, que não é o alvo aqui.
+      service.setEnabled(true);
+      TestBed.tick();
+      expect(remaining()).toBe(INTERVAL_MS);
+
+      // Act
+      answer(ChecklistScaleLevelType.Favorite);
+
+      // Assert
+      expect(remaining()).toBe(DEFAULT_ONLINE_DEBOUNCE_MS);
+
+      // Act
+      await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+      flushPut();
+      await settle();
+      TestBed.tick();
+
+      // Assert
+      expect(remaining()).toBe(INTERVAL_MS);
+      expect(service.hasUnsavedChanges()).toBe(false);
+      await jest.advanceTimersByTimeAsync(INTERVAL_MS);
+      httpMock.expectNone(CURRENT_URL);
+    });
+  });
+
+  describe('timers follow the toggle while the fill screen is open', () => {
+    const openScreen = (): DestroyRef & { destroy: () => void } => {
+      const callbacks: (() => void)[] = [];
+      const destroyRef = {
+        onDestroy: (callback: () => void) => {
+          callbacks.push(callback);
+          return () => undefined;
+        },
+        destroy: () => callbacks.forEach((callback) => callback()),
+      } as unknown as DestroyRef & { destroy: () => void };
+      service.start(destroyRef);
+      TestBed.tick();
+      return destroyRef;
+    };
+
+    const login = (): void => {
+      authenticateInMemory(httpMock);
+      TestBed.tick();
+    };
+
+    const expireSession = (): void => {
+      TestBed.inject(AuthService).clearSession();
+      TestBed.tick();
+    };
+
+    const storeAccountToggle = (enabled: boolean): void => {
+      TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).set(
+        ACCOUNT_ONLINE_ENABLED_KEY,
+        enabled,
+        undefined,
+        'local',
+      );
+    };
+
+    const disableAsGuest = (): void => {
+      service.setEnabled(false);
+      TestBed.tick();
+    };
+
+    // Cenário: visitante com o botão desligado entra numa conta que o tem ligado, com o preenchimento aberto.
+    // Objetivo: o ciclo começa, sem nenhum envio antes de haver alteração.
+    it('should start the timers when the account has autosave on', () => {
+      // Arrange
+      disableAsGuest();
+      openScreen();
+      expect(service.isRunning()).toBe(false);
+
+      // Act
+      login();
+
+      // Assert
+      expect(service.isRunning()).toBe(true);
+      expect(service.nextAutosaveAt()).not.toBeNull();
+      httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    });
+
+    // Cenário: visitante com o botão ligado entra numa conta que o tem desligado.
+    // Objetivo: o ciclo para; quando a sessão expira, volta com o estado do visitante.
+    it('should stop for an account with autosave off and resume when the session ends', () => {
+      // Arrange
+      storeAccountToggle(false);
+      openScreen();
+
+      // Act
+      login();
+
+      // Assert
+      expect(service.isRunning()).toBe(false);
+      expect(service.nextAutosaveAt()).toBeNull();
+
+      // Act
+      expireSession();
+
+      // Assert
+      expect(service.isRunning()).toBe(true);
+      expect(service.nextAutosaveAt()).not.toBeNull();
+    });
+
+    // Cenário: a sessão termina pelo "Sair" com o preenchimento aberto.
+    // Objetivo: a limpeza não deixa o botão ligado com o ciclo parado.
+    it('should resume after the logout cleanup', () => {
+      // Arrange
+      openScreen();
+      login();
+
+      // Act
+      service.handleLogoutCleanup();
+      expireSession();
+
+      // Assert
+      expect(service.isEnabled()).toBe(true);
+      expect(service.isRunning()).toBe(true);
+    });
+
+    // Cenário: várias trocas de sessão com a tela aberta.
+    // Objetivo: nunca mais de um intervalo nem de um listener de pagehide ativos.
+    it('should not duplicate the interval or the pagehide listener across sessions', () => {
+      // Arrange
+      const addSpy = jest.spyOn(window, 'addEventListener');
+      const removeSpy = jest.spyOn(window, 'removeEventListener');
+      const setSpy = jest.spyOn(globalThis, 'setInterval');
+      const clearSpy = jest.spyOn(globalThis, 'clearInterval');
+      const pageHideCount = (spy: jest.SpyInstance): number =>
+        spy.mock.calls.filter(([type]) => type === 'pagehide').length;
+      storeAccountToggle(false);
+      openScreen();
+
+      // Act
+      login();
+      expireSession();
+      login();
+      expireSession();
+
+      // Assert
+      expect(pageHideCount(addSpy) - pageHideCount(removeSpy)).toBe(1);
+      expect(setSpy.mock.calls.length - clearSpy.mock.calls.length).toBe(1);
+    });
+
+    // Cenário: login sem o preenchimento aberto (dashboard) ou depois de a tela ser destruída.
+    // Objetivo: nenhum timer é iniciado.
+    it('should not start any timer without an open fill screen', () => {
+      // Arrange
+      disableAsGuest();
+
+      // Act
+      login();
+
+      // Assert
+      expect(service.isRunning()).toBe(false);
+
+      // Arrange
+      expireSession();
+      openScreen().destroy();
+
+      // Act
+      login();
+
+      // Assert
+      expect(service.isRunning()).toBe(false);
     });
   });
 });

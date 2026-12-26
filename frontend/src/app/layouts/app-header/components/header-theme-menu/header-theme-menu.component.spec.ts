@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AccessibilityService, ThemeService } from '../../../../core/services';
 import { HeaderThemeMenuComponent } from './header-theme-menu.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('HeaderThemeMenuComponent', () => {
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove('app-dark', 'app-theme-sober');
     document.documentElement.removeAttribute('data-theme');
 
@@ -13,6 +13,7 @@ describe('HeaderThemeMenuComponent', () => {
       imports: [HeaderThemeMenuComponent],
       providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
+    clearBrowserStorage();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
@@ -35,7 +36,7 @@ describe('HeaderThemeMenuComponent', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     document.documentElement.classList.remove('app-dark', 'app-theme-sober');
     document.documentElement.removeAttribute('data-theme');
   });

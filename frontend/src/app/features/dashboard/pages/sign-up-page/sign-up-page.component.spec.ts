@@ -1,3 +1,4 @@
+import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -9,6 +10,7 @@ import {
   UiFeedbackHostService,
 } from '../../../../core/services';
 import { SignUpPageComponent } from './sign-up-page.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('SignUpPageComponent', () => {
   let fixture: ComponentFixture<SignUpPageComponent>;
@@ -17,8 +19,6 @@ describe('SignUpPageComponent', () => {
   let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error'>>;
 
   beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
     feedbackMock = { success: jest.fn(), error: jest.fn() };
 
     await TestBed.configureTestingModule({
@@ -32,6 +32,7 @@ describe('SignUpPageComponent', () => {
         { provide: UiFeedbackHostService, useValue: feedbackMock },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -56,8 +57,7 @@ describe('SignUpPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should navigate to /signin when login switch is clicked', () => {
@@ -176,7 +176,9 @@ describe('SignUpPageComponent', () => {
     expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe(
       'user.kink@kinkconsentmanager.local',
     );
-    expect(localStorage.getItem('kcm_auth_session_v1')).toBeNull();
+    expect(TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).keys('local')).not.toContain(
+      'kcm_auth_session_v1',
+    );
 
     // Act — reenvio
     hostEl

@@ -11,6 +11,7 @@ import {
 import { provideTranslateService } from '@ngx-translate/core';
 import { ChecklistAutosaveService, ChecklistStateService } from '../../../core/services';
 import { checklistFillGuard } from './checklist-fill.guard';
+import { clearBrowserStorage } from '../../../core/testing/clear-browser-storage';
 
 describe('checklistFillGuard', () => {
   let checklistState: ChecklistStateService;
@@ -20,9 +21,6 @@ describe('checklistFillGuard', () => {
   const dummyState = { url: '/checklist/fill' } as RouterStateSnapshot;
 
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -31,14 +29,14 @@ describe('checklistFillGuard', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     });
+    clearBrowserStorage();
 
     checklistState = TestBed.inject(ChecklistStateService);
     autosave = TestBed.inject(ChecklistAutosaveService);
   });
 
   afterEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    clearBrowserStorage();
     jest.restoreAllMocks();
   });
 

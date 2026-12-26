@@ -4,6 +4,7 @@
 **Escopo:** Frontend Angular 22 (`frontend/src/app/core/`)  
 **Status:** Implementada e validada em 2026-12-26 (seção 7); D12 aguarda confirmação do PO
 **Data:** 2026-12-25  
+**Nota (2026-12-26):** a chave `kcm_a11y_v1`, citada neste documento, passou a `kcm_accessibility_v1`.
 
 ---
 

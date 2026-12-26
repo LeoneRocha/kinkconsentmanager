@@ -30,6 +30,7 @@ import {
   ChecklistRolePairType,
   ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
@@ -71,8 +72,6 @@ describe('ChecklistStartPageComponent', () => {
     schemaFactory: () => Observable<ChecklistSchema> = () => of(MOCK_SCHEMA),
     options?: { authenticated?: boolean },
   ): Promise<void> => {
-    localStorage.clear();
-    sessionStorage.clear();
     getChecklistSchemaMock = jest.fn(schemaFactory);
 
     await TestBed.configureTestingModule({
@@ -95,6 +94,7 @@ describe('ChecklistStartPageComponent', () => {
         },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     httpMock = TestBed.inject(HttpTestingController);
     if (options?.authenticated) {
@@ -172,9 +172,8 @@ describe('ChecklistStartPageComponent', () => {
     autosaveService?.stop();
     httpMock?.verify();
     fixture?.destroy();
+    clearBrowserStorage();
     TestBed.resetTestingModule();
-    localStorage.clear();
-    sessionStorage.clear();
     jest.restoreAllMocks();
   });
 

@@ -3,6 +3,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
 import { SupportFeedbackUnlockService } from '../../services/support-feedback-unlock.service';
 import { SupportFeedbackGateComponent } from './support-feedback-gate.component';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 describe('SupportFeedbackGateComponent', () => {
   let fixture: ComponentFixture<SupportFeedbackGateComponent>;
@@ -40,7 +41,7 @@ describe('SupportFeedbackGateComponent', () => {
     (environment as { supportFeedback: typeof originalConfig }).supportFeedback = {
       ...originalConfig,
     };
-    sessionStorage.clear();
+    clearBrowserStorage();
   });
 
   it('should emit unlocked and hide error on valid password', () => {

@@ -1,0 +1,12 @@
+<button
+  type="button"
+  class="role-info-button"
+  aria-haspopup="dialog"
+  [matTooltip]="explanation()"
+  matTooltipPosition="above"
+  [attr.title]="explanation()"
+  [attr.aria-label]="roleName() + ': ' + explanation()"
+  (click)="onClick($event)"
+>
+  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+</button>

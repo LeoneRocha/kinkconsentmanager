@@ -32,6 +32,7 @@ import {
   ThemeService,
 } from './core/services';
 import { environment } from '../environments/environment';
+import { clearBrowserStorage } from './core/testing/clear-browser-storage';
 
 @Component({
   template: '',
@@ -77,7 +78,6 @@ describe('App', () => {
     clockMs = 2000;
     loadingMode = 'festive';
     soberNavigationLoading = false;
-    localStorage.clear();
     clearRootClasses();
 
     await TestBed.configureTestingModule({
@@ -94,6 +94,7 @@ describe('App', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -162,7 +163,7 @@ describe('App', () => {
   });
 
   afterEach(() => {
-    localStorage.clear();
+    clearBrowserStorage();
     clearRootClasses();
     jest.restoreAllMocks();
   });

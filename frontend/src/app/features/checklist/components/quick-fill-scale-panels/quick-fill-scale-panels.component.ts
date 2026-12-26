@@ -8,6 +8,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChecklistIconName, ScaleId } from '../../../../core/models';
 import { RoleIconComponent } from '../role-icon';
 import { ScaleField } from '../../utils/quick-fill-steps';
@@ -26,6 +27,7 @@ export interface QuickFillRoleModel {
   readonly field: ScaleField;
   readonly label: string;
   readonly phrase?: string;
+  readonly tooltip?: string;
   readonly icon: ChecklistIconName;
   /** Tecla de cada opção, na ordem da escala. */
   readonly keys: readonly string[];
@@ -77,7 +79,7 @@ function isHidden(element: Element, root: Element): boolean {
 /** Os lados ("Dar" e "Receber") de uma pergunta de escala do Preenchimento Rápido; só apresentação. */
 @Component({
   selector: 'app-quick-fill-scale-panels',
-  imports: [RoleIconComponent],
+  imports: [MatTooltipModule, RoleIconComponent],
   templateUrl: './quick-fill-scale-panels.component.html',
   styleUrl: './quick-fill-scale-panels.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +96,8 @@ export class QuickFillScalePanelsComponent {
   readonly sameRequested = output<void>();
   /** Emite o lado que a pessoa tocou, focou ou pediu para abrir. */
   readonly activeRoleChange = output<number>();
+  /** Emite o pedido de exibir a legenda explicativa do papel ao clicar no ícone. */
+  readonly roleInfoRequested = output<QuickFillRoleModel>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -107,9 +111,13 @@ export class QuickFillScalePanelsComponent {
     });
   }
 
-  /** Foco num lado muda o destaque; o botão de abrir só age ao ser acionado. */
+  /** Foco num lado muda o destaque; os botões de abrir e de legenda têm ação própria. */
   protected onPanelFocus(event: FocusEvent, roleIndex: number): void {
-    if (event.target instanceof HTMLElement && event.target.dataset['expand'] === undefined) {
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.dataset['expand'] === undefined &&
+      event.target.dataset['roleInfo'] === undefined
+    ) {
       this.activate(roleIndex);
     }
   }

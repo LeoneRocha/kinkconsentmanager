@@ -37,6 +37,7 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../../../../core/models/enums';
+import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
@@ -199,7 +200,6 @@ describe('ExportPageComponent', () => {
   let pdfLoaderMock: jest.Mock<Promise<PdfMakerInstance>, []>;
 
   beforeEach(async () => {
-    localStorage.clear();
     document.documentElement.classList.remove('app-read-aloud-icons');
 
     schemaRepoMock = {
@@ -236,6 +236,7 @@ describe('ExportPageComponent', () => {
         { provide: PDF_MAKER_LOADER, useValue: pdfLoaderMock },
       ],
     }).compileComponents();
+    clearBrowserStorage();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', PT_BR_TRANSLATIONS);
@@ -249,7 +250,7 @@ describe('ExportPageComponent', () => {
   afterEach(() => {
     feedbackHost?.dismissAll();
     jest.restoreAllMocks();
-    localStorage.clear();
+    clearBrowserStorage();
   });
 
   const createPage = async (): Promise<void> => {

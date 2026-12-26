@@ -921,7 +921,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
   /** Move o registro sem sufixo para o do visitante, já sem as respostas em texto puro de formatos legados. */
   private migrateUnscopedNavigation(): void {
-    this.maintenance.migrateLegacyKey(CHECKLIST_STORAGE_KEY);
+    this.maintenance.migrateLegacyKey(CHECKLIST_STORAGE_KEY, null);
     const guestKey = resolveScopedStorageKey(CHECKLIST_STORAGE_KEY, null);
     // Sendo este o escopo ativo, a leitura que vem em seguida já regrava o registro, no formato atual.
     if (guestKey === this.navigationKey()) {

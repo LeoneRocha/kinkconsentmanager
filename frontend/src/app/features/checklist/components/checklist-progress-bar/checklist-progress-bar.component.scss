@@ -123,6 +123,13 @@
     gap: 0.5rem 0.625rem;
   }
 
+  &__autosave-switch {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   &__sep {
     display: none;
 

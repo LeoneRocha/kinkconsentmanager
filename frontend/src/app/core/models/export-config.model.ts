@@ -31,6 +31,9 @@ export interface ResolvedRolePairLabels {
   /** Frase que explica o lado, usada no Preenchimento Rápido. */
   readonly primaryPhrase?: string;
   readonly secondaryPhrase?: string;
+  /** Legenda explicativa do papel exibida no hover e ao clicar no ícone. */
+  readonly primaryTooltip?: string;
+  readonly secondaryTooltip?: string;
 }
 
 export interface ResolvedProfileExportField {

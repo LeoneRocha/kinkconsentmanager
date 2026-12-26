@@ -4,7 +4,9 @@
  */
 export const PREF_THEME_KEY = 'kcm_theme_v1';
 export const PREF_LANGUAGE_KEY = 'kcm_lang_v1';
-export const PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
+export const PREF_ACCESSIBILITY_KEY = 'kcm_accessibility_v1';
+/** Nome legado da preferência de acessibilidade, mantido apenas para migração transparente. */
+export const LEGACY_PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
 export const PREF_CHECKLIST_CHROME_KEY = 'kcm_checklist_chrome_v1';
 /** Modo do login externo (`redirect` ou `popup`); tem escopo, mas não é semeado em conta nova. */
 export const PREF_EXTERNAL_UX_MODE_KEY = 'kcm_external_ux_mode_v1';

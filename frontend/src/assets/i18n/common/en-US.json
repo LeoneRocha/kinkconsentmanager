@@ -155,22 +155,29 @@
       "primary": "Giving",
       "secondary": "Receiving",
       "primaryPhrase": "I do it to the other person",
-      "secondaryPhrase": "The other person does it to me"
+      "secondaryPhrase": "The other person does it to me",
+      "primaryTooltip": "Giving: you perform, apply, or lead this practice on the other person.",
+      "secondaryTooltip": "Receiving: the other person performs, applies, or leads this practice on you."
     },
     "dominant_submissive": {
-      "primary": "Dominant",
-      "secondary": "Submissive",
+      "primary": "Top",
+      "secondary": "Bottom",
       "primaryPhrase": "I lead the scene",
-      "secondaryPhrase": "I am led"
+      "secondaryPhrase": "I am led",
+      "primaryTooltip": "Top (Active/Doer): physical and technical role in the practice — who performs the action. Dom (Dominant): psychological role and power exchange — who takes control. Someone can be a Top without being a Dom, or be a Switch.",
+      "secondaryTooltip": "Bottom (Receiver): physical and technical role in the practice — who receives the action. Sub (Submissive): psychological role and power exchange — who yields control. Someone can be a Bottom without being a Sub, or be a Switch."
     },
     "self_partner": {
       "primary": "Self",
       "secondary": "Partner",
       "primaryPhrase": "I wear or use it",
-      "secondaryPhrase": "The other person wears or uses it"
+      "secondaryPhrase": "The other person wears or uses it",
+      "primaryTooltip": "Self: you wear, use, or experience this item or practice yourself.",
+      "secondaryTooltip": "Partner: the other person wears, uses, or experiences this item or practice with you."
     },
     "general": {
-      "primary": "General"
+      "primary": "General",
+      "primaryTooltip": "General: rates your overall interest or limit for this practice, without splitting roles."
     }
   },
   "participantRoles": {
