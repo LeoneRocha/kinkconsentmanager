@@ -1,0 +1,10 @@
+# Permissões do Grok Build neste repositório (espelha .claude/agents/settings.json).
+# R-GOV-GIT: commit, push, reset e checkout ficam com o usuário.
+
+[permission]
+deny = [
+  "Bash(git push*)",
+  "Bash(git commit*)",
+  "Bash(git reset*)",
+  "Bash(git checkout*)",
+]

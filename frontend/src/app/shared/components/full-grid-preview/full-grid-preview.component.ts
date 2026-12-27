@@ -22,6 +22,11 @@ import {
   rolePairToLegacyKey,
   scaleLevelToLegacyKey,
 } from '../../../core/models/enums';
+import {
+  balanceModernGroupsIntoColumns,
+  ModernColumns,
+  SCREEN_COLUMN_METRICS,
+} from '../../../core/utils/modern-column-balance.helper';
 
 /** Célula de escala da pré-visualização (rótulo e cores da escala respondida). */
 interface PreviewScaleCell {
@@ -45,6 +50,8 @@ interface PreviewRowViewModel {
   readonly secondaryScaleCell?: PreviewScaleCell;
   readonly formattedTextValue?: string;
   readonly isAnswered: boolean;
+  /** Textos das células de resposta, usados para estimar a altura da linha nas colunas. */
+  readonly valueLabels: readonly string[];
 }
 
 /** Layouts disponíveis para pré-visualização e exportação. */
@@ -88,7 +95,6 @@ export class FullGridPreviewComponent {
   readonly expiresAtLabel = input<string | null>(null);
   /** Valor formatado da expiração do link, quando houver. */
   readonly expiresAtValue = input<string | null>(null);
-
   /** Escalas do schema na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveOrderedScales(this.schema().scales),
@@ -152,6 +158,9 @@ export class FullGridPreviewComponent {
             primaryScaleCell,
             secondaryScaleCell,
             isAnswered,
+            valueLabels: secondaryScaleCell
+              ? [primaryScaleCell.label, secondaryScaleCell.label]
+              : [primaryScaleCell.label],
           };
         }
 
@@ -165,6 +174,7 @@ export class FullGridPreviewComponent {
           primaryRoleLabel: itemRoles.primary,
           formattedTextValue: formatted,
           isAnswered: answered,
+          valueLabels: [formatted],
         };
       });
 
@@ -184,6 +194,11 @@ export class FullGridPreviewComponent {
       };
     });
   });
+
+  /** As duas colunas da Visualização Moderna. */
+  protected readonly modernColumns = computed<
+    ModernColumns<PreviewRowViewModel, PreviewGroupViewModel>
+  >(() => balanceModernGroupsIntoColumns(this.previewGroups(), SCREEN_COLUMN_METRICS));
 
   /** Monta a célula de escala; sem resposta, usa o texto de "não respondido". */
   private buildScaleCell(

@@ -382,6 +382,7 @@
           <div
             #pngCaptureContainer
             class="export-page__capture-surface"
+            [class.export-page__capture-surface--modern]="selectedLayout === 'modern'"
             [class.export-page__capture-surface--classic]="selectedLayout === 'classic'"
           >
             <app-full-grid-preview

@@ -18,6 +18,14 @@ const RENDER_BUDGET_MS = 15000;
 /** Timeout do Jest maior que o orçamento, para que o `expect` do orçamento dispare antes do corte do teste. */
 const TEST_TIMEOUT_MS = 30000;
 
+/** Categorias na ordem exibida; a dividida entre as duas colunas conta uma vez. */
+function renderedGroupIds(host: HTMLElement): readonly string[] {
+  const ids = Array.from(host.querySelectorAll<HTMLElement>('[data-group-id]')).map(
+    (el) => el.dataset['groupId'] ?? '',
+  );
+  return [...new Set(ids)];
+}
+
 type PreviewLayout = 'modern' | 'classic';
 const LAYOUTS: readonly PreviewLayout[] = ['modern', 'classic'];
 
@@ -58,13 +66,13 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
 
         // Assert
         const host = fixture.nativeElement as HTMLElement;
-        const groups = Array.from(host.querySelectorAll<HTMLElement>('[data-group-id]'));
+        const groupIds = renderedGroupIds(host);
         const renderedItemIds = Array.from(
           host.querySelectorAll<HTMLElement>('[data-item-id]'),
         ).map((el) => el.dataset['itemId']);
         const expectedItemIds = expectedItemIdsForLanguage(schema, texts);
-        expect(groups.map((el) => el.dataset['groupId'])).toEqual(expectedGroupIds);
-        expect(groups).toHaveLength(COMPLETE_GROUP_COUNT);
+        expect(groupIds).toEqual(expectedGroupIds);
+        expect(groupIds).toHaveLength(COMPLETE_GROUP_COUNT);
         expect(renderedItemIds).toHaveLength(COMPLETE_QUESTION_COUNT);
         expect(renderedItemIds).toEqual(expectedItemIds);
         expect(elapsed).toBeLessThan(RENDER_BUDGET_MS);
@@ -87,12 +95,7 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
       fixture.componentRef.setInput('texts', buildCompleteTexts(lang));
       await fixture.whenStable();
       const host = fixture.nativeElement as HTMLElement;
-      orders.set(
-        lang,
-        Array.from(host.querySelectorAll<HTMLElement>('[data-group-id]')).map(
-          (el) => el.dataset['groupId'] ?? '',
-        ),
-      );
+      orders.set(lang, renderedGroupIds(host));
     }
 
     // Assert

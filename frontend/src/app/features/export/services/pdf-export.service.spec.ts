@@ -1,6 +1,12 @@
 import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import { TestBed } from '@angular/core/testing';
-import type { Content, ContentTable, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type {
+  Content,
+  ContentColumns,
+  ContentStack,
+  ContentTable,
+  TDocumentDefinitions,
+} from 'pdfmake/interfaces';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../../../core/models';
 import { BackgroundWorkerMessage, DRAFT_IMPORT_WORKER_FACTORY } from '../../../core/services';
 import { FileDownloadService } from './file-download.service';
@@ -190,7 +196,16 @@ describe('PdfExportService', () => {
     expect(serialized).toContain('#D32F2F');
     expect(serialized).toContain('#111827');
 
-    const tables = content.filter(
+    const columns = content.flatMap((node) =>
+      typeof node === 'object' && node !== null && 'columns' in node
+        ? (node as ContentColumns).columns
+        : [],
+    );
+    expect(columns).toHaveLength(2);
+    const tables = [
+      ...content,
+      ...columns.flatMap((column) => (column as ContentStack).stack),
+    ].filter(
       (node): node is ContentTable => typeof node === 'object' && node !== null && 'table' in node,
     );
     // 1 legend table + 2 group tables

@@ -2,7 +2,7 @@
 name: pacotes
 description: Atualiza pacotes NuGet (Backend .NET 10) e npm (Frontend Angular 22) em ciclos homologados, respeitando as travas TRV-*. Aplica tudo o que não tiver trava, conflito ou breaking change; o resto retém e reporta. Execução isolada, só quando o usuário pedir.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: haiku
+model: sonnet
 effort: medium
 ---
 

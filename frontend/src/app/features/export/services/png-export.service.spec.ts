@@ -1,16 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { FileDownloadService } from './file-download.service';
-import { PNG_RENDERER, PngExportService, resolvePngPixelRatio } from './png-export.service';
+import {
+  IMAGE_CANVAS_RENDERER,
+  PNG_RENDERER,
+  PngExportService,
+  resolvePngPixelRatio,
+} from './png-export.service';
 
 describe('PngExportService', () => {
   let service: PngExportService;
   let rendererMock: jest.Mock<Promise<string>, [HTMLElement]>;
+  let canvasRendererMock: jest.Mock<Promise<HTMLCanvasElement>, [HTMLElement]>;
   let fileDownloadMock: { downloadDataUrl: jest.Mock; downloadBlob: jest.Mock };
 
   beforeEach(() => {
     rendererMock = jest
       .fn<Promise<string>, [HTMLElement]>()
       .mockResolvedValue('data:image/png;base64,MOCKPNG');
+    canvasRendererMock = jest.fn<Promise<HTMLCanvasElement>, [HTMLElement]>();
     fileDownloadMock = {
       downloadDataUrl: jest.fn(),
       downloadBlob: jest.fn(),
@@ -19,6 +26,7 @@ describe('PngExportService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PNG_RENDERER, useValue: rendererMock },
+        { provide: IMAGE_CANVAS_RENDERER, useValue: canvasRendererMock },
         { provide: FileDownloadService, useValue: fileDownloadMock },
       ],
     });
@@ -138,5 +146,65 @@ describe('PngExportService', () => {
 
     // Assert
     expect(result.delivery).toBe(delivery);
+  });
+
+  function canvasWithBlob(blob: Blob | null, width = 2400): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = width > 0 ? 900 : 0;
+    canvas.toBlob = jest.fn((callback: BlobCallback) => callback(blob));
+    return canvas;
+  }
+
+  // Cenário: imagem da Visualização Moderna.
+  // Objetivo: codificar em JPEG com qualidade 0,85 e baixar como .jpg.
+  it('should export a JPEG image with the .jpg extension', async () => {
+    // Arrange
+    const canvas = canvasWithBlob(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    canvasRendererMock.mockResolvedValueOnce(canvas);
+
+    // Act
+    const result = await service.exportElementAsJpeg(document.createElement('div'), 'poster');
+
+    // Assert
+    expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.85);
+    expect(result).toEqual({ format: 'jpeg', filename: 'poster.jpg', success: true });
+    expect(fileDownloadMock.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'poster.jpg');
+  });
+
+  // Cenário: canvas acima do limite do navegador (sem área ou sem blob).
+  // Objetivo: falhar com a chave exportEmptyImageError, sem baixar nada.
+  it.each([
+    ['empty canvas', canvasWithBlob(new Blob(['jpeg']), 0)],
+    ['null blob', canvasWithBlob(null)],
+  ])('should report exportEmptyImageError for an %s', async (_case, canvas) => {
+    // Arrange
+    canvasRendererMock.mockResolvedValueOnce(canvas);
+
+    // Act
+    const result = await service.exportElementAsJpeg(document.createElement('div'), 'poster');
+
+    // Assert
+    expect(result.success).toBe(false);
+    expect(result.errorKey).toBe('exportEmptyImageError');
+    expect(fileDownloadMock.downloadBlob).not.toHaveBeenCalled();
+  });
+
+  // Cenário: falha na renderização e entrega pendente (Web Share no iOS).
+  it('should report render failures and forward the pending delivery of the JPEG', async () => {
+    // Arrange
+    canvasRendererMock.mockRejectedValueOnce(new Error('render failed'));
+    const delivery = Promise.resolve('delivered' as const);
+    fileDownloadMock.downloadBlob.mockReturnValueOnce(delivery);
+    const element = document.createElement('div');
+
+    // Act
+    const failed = await service.exportElementAsJpeg(element, 'poster');
+    canvasRendererMock.mockResolvedValueOnce(canvasWithBlob(new Blob(['jpeg'])));
+    const delivered = await service.exportElementAsJpeg(element, 'poster');
+
+    // Assert
+    expect(failed.errorMessage).toBe('render failed');
+    expect(delivered.delivery).toBe(delivery);
   });
 });

@@ -416,6 +416,14 @@ export class I18nService {
         }),
       ),
       optOutLabels: this.buildOptOutLabels(currentLang),
+      continuedSuffix: this.resolveFirstUiKey(
+        ['exportContinuedSuffix'],
+        this.pickLocalizedFallback(currentLang, {
+          'pt-BR': '(continuação)',
+          'es-ES': '(continuación)',
+          'en-US': '(continued)',
+        }),
+      ),
       scales,
       roles,
       groups: localizedMaps.groups,

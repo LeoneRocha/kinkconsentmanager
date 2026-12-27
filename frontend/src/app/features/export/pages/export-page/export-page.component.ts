@@ -597,6 +597,7 @@ export class ExportPageComponent implements OnInit {
       return;
     }
 
+    const isModern = this.previewLayout() === 'modern';
     this.busyFormat.set('png');
     const startedAt = Date.now();
     try {
@@ -608,12 +609,15 @@ export class ExportPageComponent implements OnInit {
       const baseFilename = this.buildExportFilename();
       const result = await this.backgroundWorker.runTrackedTask({
         kind: 'export_png',
-        fileName: `${baseFilename}.png`,
+        fileName: `${baseFilename}.${isModern ? 'jpg' : 'png'}`,
         initialStage: 'preparing',
         options: { progressMode: 'virtual' },
         // Sem entrega imediata não há conclusão a confirmar, e o overlay não pode cobrir o diálogo.
         shouldShowCompletion: (exportResult) => exportResult.success && !exportResult.delivery,
-        run: () => this.pngExport.exportElementAsPng(captureElement, baseFilename),
+        run: () =>
+          isModern
+            ? this.pngExport.exportElementAsJpeg(captureElement, baseFilename)
+            : this.pngExport.exportElementAsPng(captureElement, baseFilename),
       });
       this.notifyExportResult(result, Date.now() - startedAt);
     } finally {

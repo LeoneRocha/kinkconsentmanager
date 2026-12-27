@@ -21,6 +21,7 @@ import {
 } from '../../../../core/services';
 import {
   FileDownloadService,
+  IMAGE_CANVAS_RENDERER,
   PDF_MAKER_LOADER,
   PdfMakerInstance,
   PNG_RENDERER,
@@ -196,6 +197,7 @@ describe('ExportPageComponent', () => {
   };
   let fileDownloadMock: { downloadBlob: jest.Mock; downloadDataUrl: jest.Mock };
   let pngRendererMock: jest.Mock<Promise<string>, [HTMLElement]>;
+  let canvasRendererMock: jest.Mock<Promise<HTMLCanvasElement>, [HTMLElement]>;
   let pdfDownloadMock: jest.Mock<Promise<void>, [string?]>;
   let pdfLoaderMock: jest.Mock<Promise<PdfMakerInstance>, []>;
 
@@ -218,6 +220,15 @@ describe('ExportPageComponent', () => {
     pngRendererMock = jest
       .fn<Promise<string>, [HTMLElement]>()
       .mockResolvedValue('data:image/png;base64,EXPORTED');
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 900;
+    canvas.toBlob = jest.fn((callback: BlobCallback) =>
+      callback(new Blob(['jpeg'], { type: 'image/jpeg' })),
+    );
+    canvasRendererMock = jest
+      .fn<Promise<HTMLCanvasElement>, [HTMLElement]>()
+      .mockResolvedValue(canvas);
     pdfDownloadMock = jest.fn<Promise<void>, [string?]>().mockResolvedValue(undefined);
     pdfLoaderMock = jest.fn<Promise<PdfMakerInstance>, []>().mockResolvedValue({
       createPdf: () => ({ download: pdfDownloadMock }),
@@ -233,6 +244,7 @@ describe('ExportPageComponent', () => {
         { provide: ChecklistCatalogService, useValue: schemaRepoMock },
         { provide: FileDownloadService, useValue: fileDownloadMock },
         { provide: PNG_RENDERER, useValue: pngRendererMock },
+        { provide: IMAGE_CANVAS_RENDERER, useValue: canvasRendererMock },
         { provide: PDF_MAKER_LOADER, useValue: pdfLoaderMock },
       ],
     }).compileComponents();
@@ -370,7 +382,7 @@ describe('ExportPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
 
-  it('should capture the offscreen 1200px container for PNG export and display a success snackbar', async () => {
+  it('should capture the offscreen container for the modern JPEG export and display a success snackbar', async () => {
     const successSpy = jest.spyOn(feedbackHost, 'success');
     await createPage();
 
@@ -383,10 +395,11 @@ describe('ExportPageComponent', () => {
     hostEl.querySelector<HTMLButtonElement>('button[data-action="png"]')?.click();
     await fixture.whenStable();
 
-    expect(pngRendererMock).toHaveBeenCalledWith(offscreen);
-    expect(fileDownloadMock.downloadDataUrl).toHaveBeenCalledWith(
-      'data:image/png;base64,EXPORTED',
-      expect.stringMatching(/^kink-consent-checklist-modern-\d{4}-\d{2}-\d{2}\.png$/),
+    expect(canvasRendererMock).toHaveBeenCalledWith(offscreen);
+    expect(pngRendererMock).not.toHaveBeenCalled();
+    expect(fileDownloadMock.downloadBlob).toHaveBeenCalledWith(
+      expect.any(Blob),
+      expect.stringMatching(/^kink-consent-checklist-modern-\d{4}-\d{2}-\d{2}\.jpg$/),
     );
     expect(successSpy).toHaveBeenCalledWith(
       expect.stringContaining('Arquivo exportado com sucesso.'),
@@ -395,7 +408,7 @@ describe('ExportPageComponent', () => {
   });
 
   it('should show an error snackbar when PNG export fails', async () => {
-    pngRendererMock.mockRejectedValueOnce(new Error('PNG render crashed'));
+    canvasRendererMock.mockRejectedValueOnce(new Error('PNG render crashed'));
     const errorSpy = jest.spyOn(feedbackHost, 'error');
     await createPage();
 
@@ -815,7 +828,7 @@ describe('ExportPageComponent', () => {
     async (status, successCalls, errorCalls) => {
       // Arrange
       let settle: (value: string) => void = () => undefined;
-      fileDownloadMock.downloadDataUrl.mockReturnValue(
+      fileDownloadMock.downloadBlob.mockReturnValue(
         new Promise<string>((resolve) => (settle = resolve)),
       );
       await createPage();
@@ -839,4 +852,48 @@ describe('ExportPageComponent', () => {
       expect(errorSpy).toHaveBeenCalledTimes(errorCalls);
     },
   );
+
+  // Cenário: estilo Moderno ou Clássico escolhido na página de exportação.
+  // Objetivo: nenhuma opção, preset ou ajuste aparece; a pessoa só baixa.
+  it.each(['modern', 'classic'] as const)(
+    'should offer no options or presets with the %s layout',
+    async (layout) => {
+      // Arrange
+      await createPage();
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      // Act
+      hostEl.querySelector<HTMLButtonElement>(`button[data-layout="${layout}"]`)?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(
+        hostEl.querySelector(
+          'app-export-options-panel, app-export-summary-card, app-export-carousel-card, [data-preset], select, input[type="radio"], input[type="range"]',
+        ),
+      ).toBeNull();
+    },
+  );
+
+  // Cenário: Visualização Moderna escolhida.
+  // Objetivo: prévia e superfície de captura usam 2 colunas, com a captura na largura de 2 colunas.
+  it('should render the preview and the capture surface in two columns', async () => {
+    // Arrange
+    await createPage();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    hostEl.querySelector<HTMLButtonElement>('button[data-layout="modern"]')?.click();
+    await fixture.whenStable();
+
+    // Assert
+    const previews = hostEl.querySelectorAll('app-full-grid-preview');
+    expect(previews).toHaveLength(2);
+    previews.forEach((preview) =>
+      expect(preview.querySelectorAll('.full-grid-preview__column')).toHaveLength(2),
+    );
+    expect(
+      hostEl.querySelector('.export-page__capture-surface--modern app-full-grid-preview'),
+    ).not.toBeNull();
+  });
 });

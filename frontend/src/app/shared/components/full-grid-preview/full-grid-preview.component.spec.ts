@@ -7,7 +7,7 @@ import {
   ResolvedPreviewTexts,
 } from '../../../core/models';
 import { FullGridPreviewComponent } from './full-grid-preview.component';
-import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import { buildGroup, buildSchema } from '../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistOptOutType,
   ChecklistQuestionType,
@@ -414,4 +414,39 @@ describe('FullGridPreviewComponent', () => {
       expect(hostEl.querySelector('[data-testid="preview-edition"]')).toBeNull();
     },
   );
+
+  // Cenário: Visualização Moderna com uma categoria dividida na fronteira das colunas.
+  // Objetivo: duas colunas, cabeçalho repetido com o sufixo e perguntas sem resposta presentes.
+  it('should render two columns and repeat the header of a split category', async () => {
+    // Arrange
+    const splitSchema = buildSchema({
+      groups: [
+        buildGroup({
+          id: 'group_long',
+          items: Array.from({ length: 8 }, (_, index) => ({ id: `item_${index}` })),
+        }),
+      ],
+    });
+    fixture.componentRef.setInput('schema', splitSchema);
+    fixture.componentRef.setInput('answers', {});
+    fixture.componentRef.setInput('texts', {
+      ...fixture.componentInstance.texts(),
+      continuedSuffix: '(continuação)',
+    });
+    fixture.componentRef.setInput('layout', 'modern');
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const columns = hostEl.querySelectorAll('.full-grid-preview__column');
+    expect(columns).toHaveLength(2);
+    expect(columns[0].querySelectorAll('.preview-row')).toHaveLength(4);
+    expect(columns[1].querySelectorAll('.preview-row')).toHaveLength(4);
+    expect(columns[0].querySelector('.preview-group__continued')).toBeNull();
+    expect(columns[1].querySelector('.preview-group__continued')?.textContent?.trim()).toBe(
+      '(continuação)',
+    );
+  });
 });

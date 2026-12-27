@@ -38,3 +38,11 @@
     color: v.$text-primary;
   }
 }
+
+// Na impressão, a sombra pode sair como uma faixa escura em volta da legenda.
+@media print {
+  .legend-bar {
+    box-shadow: none;
+    transition: none;
+  }
+}

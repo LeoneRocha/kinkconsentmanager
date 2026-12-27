@@ -564,6 +564,7 @@ describe('SharedChecklistPageComponent', () => {
     const exportSpies = [
       jest.spyOn(TestBed.inject(BackgroundTaskWorkerService), 'runTrackedTask'),
       jest.spyOn(TestBed.inject(PngExportService), 'exportElementAsPng'),
+      jest.spyOn(TestBed.inject(PngExportService), 'exportElementAsJpeg'),
       jest.spyOn(TestBed.inject(PdfExportService), 'exportPdf'),
       jest.spyOn(TestBed.inject(CsvExportService), 'exportCsvInBackground'),
       jest.spyOn(TestBed.inject(XlsxExportService), 'exportXlsx'),
@@ -895,6 +896,47 @@ describe('SharedChecklistPageComponent', () => {
 
       // Assert
       expect(printLabel()).toBe('Imprimir filtrado');
+    });
+
+    // Cenário: "Baixar em imagem" no link compartilhado, nos dois estilos.
+    // Objetivo: a Moderna baixa .jpg em 2 colunas e a Clássica .png, sem opções na tela.
+    it.each([
+      ['modern', 'exportElementAsJpeg', 'jpg'],
+      ['classic', 'exportElementAsPng', 'png'],
+    ] as const)('should download the %s image as %s', async (layout, method, extension) => {
+      // Arrange
+      loadSharedWithFilters();
+      fixture.componentInstance['selectedLayout'].set(layout);
+      expandFiltersStep();
+      clickElement('[data-testid="shared-export-step-toggle"]');
+      const imageSpy = jest
+        .spyOn(TestBed.inject(PngExportService), method)
+        .mockResolvedValue({ format: 'png', filename: 'shared', success: true });
+      const taskSpy = jest
+        .spyOn(TestBed.inject(BackgroundTaskWorkerService), 'runTrackedTask')
+        .mockImplementation(async ({ run }) => (await run(() => undefined)) as never);
+
+      // Act
+      await fixture.componentInstance['onExportPng']();
+
+      // Assert
+      expect(imageSpy).toHaveBeenCalledTimes(1);
+      expect(taskSpy.mock.calls[0][0].fileName).toMatch(new RegExp(`\\.${extension}$`));
+      expect(
+        host().querySelector(
+          'app-export-options-panel, [data-preset], select, input[type="radio"], input[type="range"]',
+        ),
+      ).toBeNull();
+      if (layout === 'modern') {
+        host()
+          .querySelectorAll('app-full-grid-preview')
+          .forEach((preview) =>
+            expect(preview.querySelectorAll('.full-grid-preview__column')).toHaveLength(2),
+          );
+        expect(
+          host().querySelector('#pngCaptureContainer.shared-page__capture-surface--modern'),
+        ).not.toBeNull();
+      }
     });
 
     // Cenário: exportação em PNG com filtro ativo.

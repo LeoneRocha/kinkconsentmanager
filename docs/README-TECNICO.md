@@ -17,7 +17,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
 | i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. **Culturas suportadas por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI + API). UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
 | Schema e armazenamento local | `checklist-v1.json` (Mínima) e `checklist-v1-complete.json` (Completa) (`ChecklistCatalogService`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
-| Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`, gravado em `core/config/ui-behavior.json` por `scripts/ui-behavior-config-updater.js`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
+| Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`, gravado em `core/config/ui-behavior.json` por `scripts/ui-behavior-config-updater.js`): imagem JPEG (Moderna) ou PNG (Clássica) (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
 | CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
@@ -40,7 +40,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | `@ngx-translate/core`, `@ngx-translate/http-loader` | `^18.1.0` | Três culturas (pt-BR, en-US, es-ES) via `CompositeTranslateLoader` |
 | `@popperjs/core` | `^2.11.8` | Popovers |
 | `sweetalert2` | `^11.26.26` | Diálogos |
-| `html-to-image` | `^1.11.13` | PNG |
+| `html-to-image` | `^1.11.13` | Imagem: JPEG (Moderna) e PNG (Clássica) |
 | `pdfmake` | `^0.3.15` | PDF no cliente |
 | `rxjs` | `~7.8.0` | HTTP e cache de repositório |
 | `tslib` | `^2.8.1` | Helpers do TypeScript |

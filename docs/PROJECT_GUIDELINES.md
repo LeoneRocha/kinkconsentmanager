@@ -296,7 +296,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 - **Links Externos:** todo `<a target="_blank">` deve conter `rel="noopener noreferrer"`.
 - **Importação JSON (`JsonDraftService`):** validar sempre com `try/catch`, checagem estrutural de objeto e compatibilidade de `schemaVersion` antes de aplicar estado.
 - **Exportação CSV (`CsvExportService`):** prefixar obrigatoriamente `\uFEFF` (UTF-8 BOM) e escapar campos conforme RFC-4180 (aspas dobradas, vírgulas e quebras de linha).
-- **Exportadores Pesados Isolados:** `pdfmake` e `vfs_fonts` permanecem em *chunk lazy* via token `PDF_MAKER_LOADER`; `html-to-image` é abstraído por `PNG_RENDERER` (largura padrão `1200px`).
+- **Exportadores Pesados Isolados:** `pdfmake` e `vfs_fonts` permanecem em *chunk lazy* via token `PDF_MAKER_LOADER`; `html-to-image` é abstraído por `PNG_RENDERER` (Clássica em PNG, largura mínima `1200px`) e `IMAGE_CANVAS_RENDERER` (Moderna em JPEG, captura de `1600px` em 2 colunas).
 - **Contrato de Layout Classic (PNG ↔ PDF) — `R-GOV-CLASSIC-LAYOUT`:** o PDF da **Visualização Clássica** deve espelhar o padrão visual do PNG Classic (paisagem, 4 colunas, legenda com ○/●, grupos com título + papéis em itálico, linhas de escala com bolinhas coloridas e textos no formato `Label:`/`valor`). **É proibido alterar esse layout** (estrutura, densidade de colunas, marcadores ou hierarquia tipográfica) **sem aprovação explícita** de produto/design. O contrato é codificado em `CLASSIC_PDF_LAYOUT_CONTRACT` (`pdf-classic-layout.builder.ts`) e validado por `pdf-classic-layout.builder.spec.ts`.
 
 ### 4.6 Estrutura de Features e Versões de Stack

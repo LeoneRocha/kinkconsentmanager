@@ -1,4 +1,4 @@
-export type ExportFormat = 'png' | 'pdf' | 'print' | 'json' | 'csv' | 'xlsx';
+export type ExportFormat = 'png' | 'jpeg' | 'pdf' | 'print' | 'json' | 'csv' | 'xlsx';
 
 export type ExportSummaryLayout = 'modern' | 'classic';
 
@@ -94,6 +94,8 @@ export interface ResolvedPreviewTexts {
   /** Idioma dos textos, usado na ordem alfabética das perguntas. Sem ele, vale o `order` do catálogo. */
   readonly locale?: string;
   readonly items: Readonly<Record<string, { readonly label: string; readonly tooltip?: string }>>;
+  /** Sufixo do cabeçalho de uma categoria que continua na segunda coluna da Visualização Moderna. */
+  readonly continuedSuffix?: string;
   readonly options: Readonly<Record<string, string>>;
   readonly profileSection?: ResolvedProfileExportSection | null;
 }

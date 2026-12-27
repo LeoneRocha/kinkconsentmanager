@@ -89,7 +89,8 @@ O sistema adapta a experiência de resposta ao momento e à preferência de cada
 - **Autosave local cifrado:** o progresso é guardado automaticamente no navegador (criptografado localmente) apenas quando há alterações pendentes.
 - **Contagem até o próximo salvamento:** ao lado do botão do salvamento automático ligado, uma etiqueta mostra quanto falta (`m:ss`). Ela recomeça a cada salvamento, automático ou manual, e também quando não há nada a salvar.
 - **Duas apresentações de resultado:** na prévia de exportação, a pessoa escolhe entre a **Visualização Moderna** (tabelas detalhadas com etiquetas coloridas) e a **Visualização Clássica** (folha compacta em colunas com marcadores circulares).
-- **Múltiplos formatos de saída:** download em **PNG**, **PDF**, **XLSX** (planilha), **CSV**, **Impressão** direta e **JSON** (backup e restauração portátil do rascunho em qualquer dispositivo).
+- **Exportação sem opções avançadas:** a pessoa só escolhe o estilo (Moderna ou Clássica) e baixa. Não há presets nem escolha de formato, colunas ou qualidade. A Moderna sai sempre em 2 colunas (imagem JPEG e PDF A4 retrato; a prévia usa 1 coluna no celular) e a Clássica sai em PNG e PDF paisagem.
+- **Múltiplos formatos de saída:** download em **imagem** (JPEG na Moderna, PNG na Clássica), **PDF**, **XLSX** (planilha), **CSV**, **Impressão** direta e **JSON** (backup e restauração portátil do rascunho em qualquer dispositivo).
 
 ### 4. Conta Opcional, Sincronização na Nuvem e Link Compartilhado
 

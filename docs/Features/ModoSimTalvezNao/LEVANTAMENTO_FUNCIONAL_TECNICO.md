@@ -87,7 +87,7 @@ function projectSimplified(complete: ChecklistSchema): ChecklistSchema {
   const groups = complete.groups
     .map((g) => ({ ...g, items: g.items.filter((i) => i.type === ChecklistQuestionType.ScaleMatrix) }))
     .filter((g) => g.items.length > 0);
-  return { ...complete, versionType: ChecklistVersionType.Complete, groups };
+  return { ...complete, versionType: ChecklistVersionType.Simplified, groups };
 }
 ```
 
@@ -96,29 +96,30 @@ function projectSimplified(complete: ChecklistSchema): ChecklistSchema {
 - Os mesmos `questionUid`, textos (`languageStringKey`), ícones, `rolePairId` e papel duplo são reaproveitados.
 - Grupos sem nenhuma pergunta de escala não aparecem: hoje são `grp_safety_health` (9 perguntas), `grp_preferred_materials_tools` (2) e `grp_attraction_fantasy` (8). Sobram **11 grupos** com perguntas de escala.
 
-### 3.3 Identidade persistida: edição x modo de resposta
+### 3.3 Identidade persistida: `ChecklistVersionType.Simplified = 4` (decisão do PO)
 
-| Alternativa | Como funciona | Prós | Contras |
-|---|---|---|---|
-| **A. Novo `versionType = 4` (Simplified)** | Nova edição persistida na coluna `VersionType`. | Explícito no banco e no link compartilhado. | Valor novo de enum congelado; clientes antigos que recebem `versionType = 4` em um link compartilhado ou no `GET current` não reconhecem a edição (`isChecklistVersionType` devolve falso) e podem falhar ao abrir. Exige tratar subida/descida entre 3 edições. |
-| **B. `versionType = Complete` + novo campo de modo de resposta** (recomendado) | A Simplificada é a Completa respondida em modo **Sim / Talvez / Não**. Persistir `answerMode` (ex.: `detailed = 0`, `yes_maybe_no = 1`) ao lado de `viewMode`, com `answerModeUpdatedAt`. | Retrocompatível: clientes antigos ignoram o campo desconhecido e mostram a Completa com a escala de 6 níveis, com as mesmas respostas. Mesmo catálogo, mesmas validações, mesmas perguntas. Trocar entre Simplificada e Completa não perde nada. | Exige pequena mudança no backend para ler e regravar o novo campo (hoje ele seria descartado na reescrita v3). |
+> **Decisão definida pelo PO:** a Edição Simplificada terá um **novo id próprio em `ChecklistVersionType`** (`Simplified = 4`), espelhado entre TS e C#.
 
-**Recomendação:** alternativa **B**. Na interface, a pessoa vê três edições; por baixo, a Simplificada é `versionType = Complete` com `answerMode = yes_maybe_no`. O link compartilhado abre em modo simplificado para clientes novos e em modo detalhado (Completa) para clientes antigos, sem quebrar.
+- **Semelhante à Edição Completa (`Complete = 1`):** compartilha a mesma base de perguntas (projeção dinâmica das questões `scale_matrix` da Completa — hoje **166** itens em **11** grupos), mesmos `questionUid`, `languageStringKey`, `rolePairId`, ícones e escala `0..5`.
+- **Regra de migração:** quem começar com a Edição Simplificada (`Simplified = 4`) pode **migrar apenas para a Edição Completa (`Complete = 1`)**. A migração para a Edição Mínima (`Minimal = 0`) não é permitida (bloqueada no backend e não oferecida no frontend).
+- **Alternativa desconsiderada (`Complete` + `answerMode`):** a abordagem de gravar a Simplificada como `versionType = Complete` com campo auxiliar `answerMode` foi substituída pela decisão acima. **Não implementar `answerMode` e não voltar a perguntar ao PO sobre essa escolha.**
+
+| Regra de transição | Permitida? | Comportamento |
+|---|:---:|---|
+| `Minimal (0) -> Complete (1)` | Sim | Comportamento atual (preserva respostas compatíveis). |
+| `Simplified (4) -> Complete (1)` | **Sim** | Única migração permitida para quem começa na Simplificada; preserva todas as respostas (mesmos `questionUid` e escala `0..5`). |
+| `Simplified (4) -> Minimal (0)` | **Não** | Recusada (`ChecklistVersionTypeDowngrade` / regra de transição). |
+| `Complete (1) -> Minimal (0)` | Não | Comportamento atual (recusada). |
+
+> **Ponto de atenção (compatibilidade):** clientes antigos que ainda não conhecem `versionType = 4` podem falhar em `isChecklistVersionType` ao abrir um checklist ou link compartilhado criado na Simplificada. Backend e frontend devem ser atualizados em conjunto.
 
 ## 4. Modelo de dados e mapeamento de escala
 
-### 4.1 Opção 1 — `scaleSet` dedicado `yes_maybe_no`
+### 4.1 Opção 1 — `scaleSet` dedicado `yes_maybe_no` (DESCONSIDERADA)
 
-Criar um conjunto de escala próprio (o catálogo já prevê `scaleSets` no modelo `ChecklistSchema`) com valores próprios, por exemplo `no`, `maybe`, `yes`, gravados em um campo novo da resposta.
+> **DESCONSIDERADA:** esta opção foi **expressamente descartada pelo PO**. O agente **não deve implementar** um `scaleSet` dedicado `yes_maybe_no` nem voltar a perguntar ao PO sobre esta opção. Utilize exclusivamente a **Opção 2** (seção 4.2).
 
-| Prós | Contras |
-|---|---|
-| Semântica pura de 3 estados. | Novo campo/valor no `answersJson`; backend precisa aceitar e validar. |
-| Não "mistura" com a escala de 6 níveis. | Exportações (PDF, PNG, CSV, XLSX), impressão, link compartilhado e comparação entre parceiros precisam aprender o novo conjunto. |
-| | Clientes antigos não entendem o valor. |
-| | Ao abrir "Mais opções" ou mudar para a Completa, é preciso converter de qualquer forma. |
-
-### 4.2 Opção 2 — mapeamento compatível sobre a escala 0..5 (recomendado)
+### 4.2 Opção 2 — mapeamento compatível sobre a escala 0..5 (APROVADA — única opção válida)
 
 | Botão | Valor gravado | Rótulo detalhado correspondente |
 |---|---:|---|
@@ -188,12 +189,12 @@ Regra importante: **abrir** a Simplificada nunca reescreve valores detalhados (0
 | Área | Comportamento esperado |
 |---|---|
 | Exportação PDF/PNG/CSV/XLSX e impressão | Sem mudança: os valores são da escala 0..5 e os rótulos detalhados continuam valendo. Opcionalmente, indicar "Respondido no modo Sim / Talvez / Não". |
-| Link compartilhado | Abre com o mesmo conteúdo. Cliente novo pode exibir em modo simplificado se `answerMode = yes_maybe_no`; cliente antigo mostra a Completa detalhada. |
+| Link compartilhado | Abre com `versionType = 4` (`Simplified`) exibindo o modo simplificado (somente perguntas `scale_matrix`). Requer clientes atualizados para reconhecer o novo id do enum. |
 | Comparação entre parceiros | Sem mudança: compara níveis 0..5. |
 | Temas | Usa tokens existentes; funciona nos temas atuais. |
 | Privacidade | Respostas continuam locais/criptografadas como hoje; nenhuma telemetria nova com conteúdo de respostas. |
 | Idiomas | Todos os textos novos em `pt-BR`, `en-US` e `es-ES`. |
-| Armazenamento local | Rascunho local guarda `answerMode` junto do estado, como já faz com `viewMode`. |
+| Armazenamento local | Rascunho local guarda `versionType = 4` (`Simplified`), sem necessidade de `answerMode`. |
 
 ### 6.1 Textos sugeridos
 
@@ -215,12 +216,12 @@ Regra importante: **abrir** a Simplificada nunca reescreve valores detalhados (0
 
 A varredura de `app.kinkchecklist.com/try` encontrou **518** atividades: **452** já existem no KCM e **66** faltam (59 conceitos distintos após juntar duplicatas). Detalhes, originais e traduções em `TERMOS_FALTANTES_EDICAO_COMPLETA.md`. Os termos adicionados à Completa como `scale_matrix` entram automaticamente na Simplificada.
 
-## 8. Decisões em aberto
+## 8. Decisões (definidas e em aberto)
 
-| ID | Decisão | Recomendação |
+| ID | Decisão | Status / Definição |
 |---|---|---|
-| D1 | Identidade persistida: novo `versionType = 4` ou `Complete` + `answerMode`. | `Complete` + `answerMode` (retrocompatível). |
-| D2 | Escala: `scaleSet` dedicado ou mapeamento sobre 0..5. | Mapeamento sobre 0..5 (Não=1, Talvez=3, Sim=4, Pular=não respondido). |
+| D1 | Identidade persistida da Edição Simplificada | **DEFINIDA:** novo id em `ChecklistVersionType` (`Simplified = 4`), semelhante à Completa (`Complete = 1`). Quem começar com ela pode **migrar apenas para a Completa**. Não usar `answerMode`. |
+| D2 | Escala da Edição Simplificada | **DEFINIDA:** **Opção 2** — mapeamento compatível sobre a escala `0..5` (Não = `1`, Talvez = `3`, Sim = `4`, Pular = não respondido, Mais opções = `0..5`). Opção 1 (`scaleSet` dedicado `yes_maybe_no`) **DESCONSIDERADA** — não implementar e não perguntar novamente. |
 | D3 | Papel duplo: um trio para os dois papéis ou dois trios. | Um trio aplicado aos dois papéis; separar em "Mais opções". |
 | D4 | Nome do cartão. | "Edição Simplificada" com subtítulo "Sim / Talvez / Não". |
 | D5 | Notas por pergunta em "Mais opções". | Fora do escopo inicial (não há campo de nota no modelo). |

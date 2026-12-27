@@ -108,6 +108,7 @@
     "shareAllowPartnerExportHint": "Se você desmarcar, as opções de baixar, imprimir e copiar o texto são desligadas. Isso dificulta a cópia, mas não impede uma captura de tela.",
     "sharePartnerExportAllowedBadge": "Quem abrir este link pode exportar e imprimir",
     "sharePartnerExportBlockedBadge": "Este link é só para leitura na tela",
-    "sharePartnerExportUpdateError": "Não foi possível mudar esta opção. Tente novamente."
+    "sharePartnerExportUpdateError": "Não foi possível mudar esta opção. Tente novamente.",
+    "exportContinuedSuffix": "(continuação)"
   }
 }

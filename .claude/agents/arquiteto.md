@@ -2,7 +2,7 @@
 name: arquiteto
 description: Planeja mudanças de Backend (.NET 10), Frontend (Angular 22) ou Full-Stack em modo somente leitura. Use antes de funcionalidades e refatorações.
 tools: Read, Grep, Glob
-model: sonnet
+model: opus
 effort: medium
 ---
 

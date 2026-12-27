@@ -7,8 +7,8 @@ Legenda: `[ ]` pendente · `[x]` concluído.
 
 ## Fase 0 — Decisões
 
-- [ ] D1 — Identidade persistida: `Complete` + `answerMode` (recomendado) ou `versionType = 4`.
-- [ ] D2 — Escala: mapeamento sobre 0..5 (recomendado) ou `scaleSet` dedicado.
+- [x] D1 — Identidade persistida: **novo id `ChecklistVersionType.Simplified = 4`**, semelhante à Completa (`Complete = 1`). Quem começar com ela pode **migrar apenas para a Completa (`1`)**. (Alternativa `answerMode` desconsiderada.)
+- [x] D2 — Escala: **Opção 2 aprovada** — mapeamento compatível sobre `0..5` (Não = `1`, Talvez = `3`, Sim = `4`, Pular = não respondido, Mais opções = `0..5`). Opção 1 (`scaleSet` dedicado `yes_maybe_no`) **DESCONSIDERADA** — não implementar e não perguntar novamente.
 - [ ] D3 — Papel duplo: um trio para os dois papéis (recomendado) ou dois trios.
 - [ ] D4 — Nome do cartão: "Edição Simplificada".
 - [ ] D5 — Notas por pergunta em "Mais opções": fora do escopo inicial.
@@ -16,32 +16,31 @@ Legenda: `[ ]` pendente · `[x]` concluído.
 
 ## Fase 1 — Backend
 
-- [ ] BE-1 — Criar `ChecklistAnswerModeType` (`Detailed = 0`, `YesMaybeNo = 1`).
-- [ ] BE-1 — Definir `answerMode` + `answerModeUpdatedAt` na raiz do `answersJson`.
-- [ ] BE-2 — Ler e regravar o par em `ChecklistAnswersDocument`.
-- [ ] BE-2 — Resolver conflito por `updatedAt` no upsert; ausência preserva o salvo.
-- [ ] BE-2 — Preservar `answerMode` no merge de app antigo.
-- [ ] BE-2 — Ignorar `yes_maybe_no` quando a edição efetiva for Mínima.
-- [ ] BE-3 — Confirmar que a escala continua 0..5 e que `answerMode` inválido é ignorado.
-- [ ] BE-4 — Link compartilhado devolve `answerMode` quando presente.
-- [ ] BE-5 — Confirmar que não há migração de banco.
-- [ ] BE-6 — Testes xUnit de roundtrip, conflito, legado, compartilhamento e completude.
+- [ ] BE-1 — Adicionar `Simplified = 4` em `ChecklistVersionType` (C#), sem criar `ChecklistAnswerModeType` / `answerMode`.
+- [ ] BE-2 — Registrar `Simplified (4)` no catálogo como projeção dinâmica da Completa (`type == ScaleMatrix`, 166 hoje, 11 grupos).
+- [ ] BE-3 — Confirmar que a escala continua `0..5` (sem `scaleSet` dedicado).
+- [ ] BE-3 — Regras de migração: permitir `Simplified (4) -> Complete (1)` e recusar `Simplified (4) -> Minimal (0)`.
+- [ ] BE-3 — Preservar `Simplified (4)` e respostas fora da Mínima no merge de PUT legado sem `versionType`.
+- [ ] BE-3 — Completude de `Simplified (4)` usando o catálogo projetado (só `ScaleMatrix`).
+- [ ] BE-4 — Link compartilhado devolve `versionType = 4` (`Simplified`).
+- [ ] BE-5 — Confirmar que não há migração de banco (`smallint` sem `CHECK constraint`).
+- [ ] BE-6 — Testes xUnit de catálogo projetado, upsert, migração (`-> Complete` permitida / `-> Minimal` recusada), legado, compartilhamento e completude.
 
 ## Fase 2 — Frontend
 
-- [ ] FE-1 — `ChecklistAnswerModeType` no frontend.
-- [ ] FE-1 — Escolha de interface "Simplificada" = `Complete` + `yes_maybe_no`.
-- [ ] FE-1 — `projectSimplifiedCatalog` filtrando `type === ScaleMatrix` (166 hoje, 11 grupos).
+- [ ] FE-1 — Adicionar `Simplified = 4` em `ChecklistVersionType` (TS) e incluir em `FILLABLE_CHECKLIST_VERSIONS`.
+- [ ] FE-1 — `projectSimplifiedCatalog` filtrando `type === ScaleMatrix` (166 hoje, 11 grupos, `versionType: Simplified`).
 - [ ] FE-2 — Cartão **Edição Simplificada** no seletor, ao lado de Mínima e Completa.
 - [ ] FE-2 — Contagem dinâmica de perguntas no cartão.
+- [ ] FE-2 — Permitir migração de `Simplified (4)` **apenas para `Complete (1)`** (sem opção para `Minimal`).
 - [ ] FE-3 — Componente `simplified-answer-card` com Não / Talvez / Sim.
 - [ ] FE-3 — **Pular** avança sem gravar.
 - [ ] FE-3 — **Mais opções** com escala 0..5 por papel e "Não se aplica".
 - [ ] FE-3 — Papel duplo: um trio para os dois papéis; valores diferentes exibidos por papel.
 - [ ] FE-3 — Leitura de valores detalhados (2 e 5) sem reescrever.
 - [ ] FE-3 — Fluxo em sequência e visão em lista; progresso.
-- [ ] FE-4 — Persistir `answerMode` localmente, no rascunho e no `PUT current`.
-- [ ] FE-4 — `shared-checklist-page` em modo simplificado quando `answerMode = yes_maybe_no`.
+- [ ] FE-4 — Persistir `versionType = 4` localmente, no rascunho e no `PUT current` (sem `answerMode`).
+- [ ] FE-4 — `shared-checklist-page` em modo simplificado quando `versionType = 4`.
 - [ ] FE-4 — Exportações e impressão sem regressão.
 
 ## Fase 3 — Catálogo e termos faltantes
@@ -67,7 +66,7 @@ Legenda: `[ ]` pendente · `[x]` concluído.
 - [ ] Jest: compartilhamento simplificado e detalhado.
 - [ ] Jest: exportações PDF/PNG/CSV/XLSX e impressão com rótulos 0..5.
 - [ ] xUnit: backend conforme BE-6.
-- [ ] QA manual: trocar entre Simplificada e Completa sem perder respostas.
-- [ ] QA manual: abrir com cliente antigo um checklist salvo na Simplificada.
+- [ ] QA manual: migrar de Simplificada (`4`) para Completa (`1`) sem perder respostas e validar bloqueio para Mínima (`0`).
+- [ ] QA manual: validar compatibilidade de clientes antigos com `versionType = 4`.
 - [ ] QA manual: temas, teclado, leitor de tela e celular.
 - [ ] QA manual: privacidade (sem telemetria de conteúdo de respostas).

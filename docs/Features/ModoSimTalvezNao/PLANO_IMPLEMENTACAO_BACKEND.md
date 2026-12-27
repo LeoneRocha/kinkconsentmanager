@@ -24,78 +24,65 @@
 | Serviço | `Service/Services/ChecklistCompletionService.cs` | Completude calculada sobre os itens do catálogo da edição. |
 | Testes | `APIs/KinkConsentManager.API.Tests` (integração e controllers), `Core/KinkConsentManager.Core.Tests` (validadores, serviços, catálogo) | xUnit. |
 
-## 2. Diretriz
+## 2. Diretriz (decisões do PO)
 
-Seguir a recomendação do levantamento:
-
-- **Identidade:** a Edição Simplificada é persistida como `versionType = Complete` mais um novo modo de resposta `answerMode` (`detailed = 0`, `yes_maybe_no = 1`). Não se cria `versionType = 4`, para não quebrar clientes antigos que não conhecem esse valor.
-- **Escala:** mapeamento compatível sobre 0..5 (Não = 1, Talvez = 3, Sim = 4, Pular = não respondido). O backend **não** ganha valores novos de escala.
-- **Catálogo:** o backend continua validando contra o catálogo da Completa (185 perguntas). A projeção para as 166 perguntas de escala é responsabilidade do frontend; respostas de perguntas sem escala já existentes continuam válidas e preservadas.
-
-Se a decisão D1 escolher `versionType = 4`, ver a seção 5 (alternativa).
+- **Identidade:** a Edição Simplificada terá um **novo id próprio em `ChecklistVersionType`**: `Simplified = 4` (semelhante à Edição Completa `Complete = 1`). **Não criar `answerMode` / `ChecklistAnswerModeType`.**
+- **Regra de migração:** quem começar com a Edição Simplificada (`Simplified = 4`) pode **migrar apenas para a Edição Completa (`Complete = 1`)**. Transições `Simplified -> Minimal` são recusadas.
+- **Escala:** **Opção 2 aprovada** — mapeamento compatível sobre `0..5` (Não = `1`, Talvez = `3`, Sim = `4`, Pular = não respondido, Mais opções = `0..5`). A Opção 1 (`scaleSet` dedicado `yes_maybe_no`) está **DESCONSIDERADA** — não implementar e não perguntar novamente ao PO.
+- **Catálogo:** sem novo arquivo JSON. Registrar no catálogo uma **projeção dinâmica** da Edição Completa filtrada por `ScaleMatrix` (166 perguntas hoje; cresce automaticamente quando novos termos de escala entrarem na Completa).
 
 ## 3. Ondas
 
-### BE-1 — Contrato do modo de resposta
+### BE-1 — Novo valor de enum `ChecklistVersionType.Simplified = 4`
 
-- Criar `Domain/Enums/ChecklistAnswerModeType.cs`: `Detailed = 0`, `YesMaybeNo = 1` (valores congelados, espelhados no frontend).
-- Definir no `answersJson` (raiz, ao lado de `viewMode`): `answerMode` (número) e `answerModeUpdatedAt` (ISO UTC). Os dois andam juntos; se um faltar ou for inválido, o par é ignorado (mesmo comportamento de `viewMode`).
-- DTOs de leitura (`UserKinkChecklistDto`, `SharedChecklistPublicDto`) não precisam de campo novo se o modo viajar dentro do `answersJson` devolvido. Confirmar no frontend que o `answersJson` chega íntegro.
+- Adicionar `Simplified = 4` em `Domain/Enums/ChecklistVersionType.cs` (espelhado no frontend).
+- Não criar `ChecklistAnswerModeType`, `answerMode` nem `answerModeUpdatedAt` no `answersJson`.
 
-### BE-2 — Leitura, escrita e preservação
+### BE-2 — Registro no catálogo e projeção dinâmica
 
-- `ChecklistAnswersDocument`: ler `answerMode`/`answerModeUpdatedAt` nos formatos chaveados e regravar no `Write` quando `includeInternalFields` for verdadeiro, como já ocorre com `viewMode`.
-- `UserKinkChecklistService.UpsertCurrentAsync`: aplicar ao `answerMode` a mesma regra de `ResolveViewMode` (último `updatedAt` vence; ausência preserva o salvo; relógio adiantado é limitado ao agora).
-- `MergeForLegacyClient` (PUT sem `versionType`): preservar o `answerMode` salvo.
-- Garantir que `answerMode = yes_maybe_no` só é aceito quando a edição efetiva é `Complete`. Se vier com `Minimal`, ignorar o par (não rejeitar), para não quebrar clientes.
+- Em `Infrastructure/Schemas/ChecklistSchemaCatalog.cs` / `EmbeddedChecklistCatalogProvider.cs`: registrar `ChecklistVersionType.Simplified` usando a projeção do catálogo `Complete` filtrada por `type == ChecklistQuestionType.ScaleMatrix` (removendo grupos vazios; 166 perguntas e 11 grupos hoje).
+- `schemaCatalog.HasCatalog(ChecklistVersionType.Simplified)` passa a retornar `true`.
+- Sem arquivo JSON duplicado: novos itens `scale_matrix` adicionados à Completa aparecem automaticamente na Simplificada.
 
-### BE-3 — Validação
+### BE-3 — Validação e regras de migração
 
-- Não há validação nova de escala: os valores continuam 0..5.
-- `answerMode` inválido (tipo errado, valor desconhecido) é ignorado, não rejeitado, para manter compatibilidade.
-- Completude (`ChecklistCompletionService`): manter o cálculo atual da Completa (185 perguntas). Opcionalmente, expor no frontend o progresso só das perguntas de escala; não mudar o status do servidor sem decisão de produto.
+- Escala continua `0..5` (sem validação nova e sem `scaleSet` dedicado).
+- `UpsertCurrentAsync` e validadores (`UpsertUserKinkChecklistRequestValidator`, `StartNewUserKinkChecklistRequestValidator`):
+  - Aceitar `versionType = Simplified (4)`.
+  - **Permitir** migração `Simplified (4) -> Complete (1)`, preservando todas as respostas já preenchidas (mesmos `questionUid` e escala `0..5`).
+  - **Recusar** migração `Simplified (4) -> Minimal (0)` (quem começa com a Simplificada pode migrar apenas para a Completa).
+  - Manter a recusa atual `Complete (1) -> Minimal (0)`.
+- `MergeForLegacyClient` (PUT sem `versionType`): preservar respostas fora da Mínima quando o checklist salvo for `Simplified (4)` ou `Complete (1)`.
+- Completude (`ChecklistCompletionService`): usar o catálogo projetado de `Simplified (4)` (denominador = 166 perguntas de escala hoje).
 
 ### BE-4 — Compartilhamento
 
-- `GET /api/v1/shared-checklists/{token}` devolve o `answersJson` com `answerMode` quando presente.
-- Links antigos (sem `answerMode`) continuam abrindo como hoje.
+- `GET /api/v1/shared-checklists/{token}` devolve `versionType = 4` (`Simplified`) e o `answersJson` padrão `0..5`.
 - `AllowPartnerExport` não muda.
 
 ### BE-5 — Banco e migração
 
-- **Sem migração** na recomendação: `answerMode` fica dentro do payload protegido (`AnswersJsonProtected`), e `VersionType` continua 0/1.
-- Não há `CHECK constraint` em `VersionType`, mas isso só importaria na alternativa com `versionType = 4`.
+- **Sem migração de banco obrigatória:** `UserKinkCheclist.VersionType` já é coluna `smallint` sem `CHECK constraint`.
+- Atenção: clientes antigos que ainda não reconhecem `versionType = 4` devem ser atualizados em conjunto.
 
 ### BE-6 — Testes (xUnit)
 
 | Teste | Verificação |
 |---|---|
-| Documento lê e regrava `answerMode` | Roundtrip v3 preserva o par. |
-| Par incompleto/ inválido | Ignorado, sem erro. |
-| Upsert sem `answerMode` | Mantém o salvo. |
-| Upsert com `answerMode` mais recente | Substitui o salvo. |
-| PUT legado sem `versionType` | Preserva `answerMode` e respostas fora da Mínima. |
-| `answerMode = yes_maybe_no` com Mínima | Ignorado. |
-| Escala 0..5 | Continua aceita; fora do mapa continua rejeitada. |
-| Link compartilhado | Devolve `answerMode`; links antigos inalterados. |
-| Completude | Resultado igual ao atual para a Completa. |
+| Catálogo `Simplified (4)` | Retorna projeção da Completa apenas com `ScaleMatrix` (166 perguntas hoje, 11 grupos). |
+| Upsert `Simplified (4)` | Aceita `versionType = 4` e escala `0..5`; rejeita escala fora do mapa. |
+| Migração `Simplified -> Complete` | Permitida e preserva respostas existentes. |
+| Migração `Simplified -> Minimal` | Recusada. |
+| PUT legado sem `versionType` | Preserva `versionType = Simplified` e respostas fora da Mínima. |
+| Link compartilhado | Devolve `versionType = 4` (`Simplified`); links antigos inalterados. |
+| Completude | Usa denominador das perguntas de escala para `Simplified (4)`. |
 
-## 4. Retrocompatibilidade
+## 4. Compatibilidade
 
 | Cenário | Resultado |
 |---|---|
-| Cliente antigo lê checklist salvo pela Simplificada | Recebe `versionType = Complete` e escala 0..5; ignora `answerMode`; mostra a Completa detalhada. |
-| Cliente antigo salva por cima | Se o backend preservar o `answerMode` salvo quando o campo não vier, o modo simplificado não se perde. |
-| Cliente novo lê checklist antigo | Sem `answerMode` = modo detalhado. |
+| Cliente atualizado lê checklist `Simplified (4)` | Abre no modo simplificado (apenas perguntas de escala). |
+| Migração `Simplified (4) -> Complete (1)` | Todas as respostas existentes permanecem válidas na escala `0..5`. |
+| Tentativa `Simplified (4) -> Minimal (0)` | Bloqueada pela API. |
+| Cliente antigo lê checklist/link `Simplified (4)` | Pode não reconhecer `versionType = 4`; recomenda-se deploy coordenado. |
 | Link compartilhado antigo | Inalterado. |
-
-## 5. Alternativa: `versionType = 4` (Simplified)
-
-Se D1 escolher edição persistida própria:
-
-- Adicionar `Simplified = 4` em `ChecklistVersionType` (C# e TS) e registrar no catálogo uma **projeção** da Completa filtrada por `ScaleMatrix` (sem novo arquivo JSON).
-- Ajustar `HasCatalog`, validadores, completude (denominador = só escala) e regras de subida/descida entre Mínima, Simplificada e Completa.
-- Risco: clientes já publicados que recebem `versionType = 4` não reconhecem a edição. Seria preciso versionar a API ou garantir que todos os clientes foram atualizados antes.
-- Sem migração de banco (coluna `smallint` sem constraint), mas com mudança de contrato.
-
-Por isso a recomendação continua sendo `Complete` + `answerMode`.

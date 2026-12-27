@@ -1,7 +1,23 @@
 # Exportação Moderna do Checklist — Levantamento Funcional e Técnico
 
+> [!IMPORTANT]
+> **IMPORTANTE — Correção do PO (27/12/2026)**
+>
+> O usuário **só escolhe o estilo (Moderna ou Clássica) e baixa**. Não há opções, presets nem escolha de formato, colunas ou qualidade.
+>
+> **Foram removidos e não devem voltar sem novo pedido do PO:**
+> 1. Pôster 2 colunas (WebP)
+> 2. PDF A4 em colunas (como preset/cartão)
+> 3. Card-Resumo
+> 4. Carrossel para mensageiros
+> 5. Ajustes avançados (colunas, formato, qualidade, formato do PDF, proporção e entrega)
+>
+> Também saíram o toggle "Ocultar Não respondido / Não se aplica" (perguntas sem resposta continuam aparecendo), a contagem "Exibindo X de Y", o ZIP e a persistência dessas preferências.
+>
+> **Comportamento fixo da Moderna** (página de exportação e link compartilhado): prévia em 2 colunas em tela larga (a partir de cerca de 1200 px) e 1 coluna abaixo disso; captura e impressão em 2 colunas; "Baixar em imagem" gera JPEG (`.jpg`) com fundo branco; "Baixar PDF" gera A4 retrato em 2 colunas. A categoria na fronteira das colunas pode ser dividida, com o cabeçalho "(continuação)" e ao menos 2 linhas em cada parte. A Clássica não mudou (PNG, PDF paisagem em 4 colunas, impressão).
+
 > **Feature:** Melhorias na exportação e impressão da **Visualização Moderna** do checklist do KCM: quebra em 2 ou 3 colunas (prioridade), ocultação de itens "Não respondido / Não se aplica", formatos WebP/JPEG, PDF vetorial paginado e modos Card-Resumo / Carrossel.
-> **Status:** Levantamento inicial (para validação do PO; nenhuma alteração de código-fonte realizada)
+> **Status:** Implementado de forma simplificada, conforme a correção do PO de 27/12/2026 (aviso acima). O restante do documento é o levantamento original, mantido como histórico
 > **Data:** 26/12/2026
 > **Pasta da Feature:** `docs/Features/ExportacaoModernaChecklist/`
 > **Escopo analisado:** `frontend/src/app/features/export/`, `frontend/src/app/shared/components/full-grid-preview/`, `frontend/src/app/features/checklist/pages/shared-checklist-page/`, `frontend/src/app/core/workers/`, `frontend/package.json`, `frontend/src/assets/schemas/` e `frontend/src/assets/i18n/` (somente leitura)
@@ -11,6 +27,8 @@
 ---
 
 ## 1. Contexto e Diagnóstico Atual
+
+> **Situação anterior à entrega (histórico).** Descreve o código antes desta feature; o comportamento atual está no aviso do topo.
 
 ### 1.1 Como a exportação moderna funciona hoje
 
@@ -80,7 +98,11 @@ A **Visualização Clássica já prova** que colunas funcionam no KCM (3 na tela
 
 ## 2. As 5 Melhorias Detalhadas
 
+> **Parcialmente substituída** (Correção do PO de 27/12/2026): das cinco melhorias ficaram só as 2 colunas fixas, a imagem em JPEG e o PDF A4 retrato em 2 colunas.
+
 ### 2.1 Grid em 2 ou 3 colunas na impressão e na exportação de imagem (PRIORIDADE)
+
+> **Parcialmente cancelada:** não há 3 colunas nem escolha de colunas; a Moderna usa sempre 2.
 
 #### 2.1.1 Opções de layout
 
@@ -147,6 +169,8 @@ Observação: `@page size` não pode ser alternado por classe de forma confiáve
 
 ### 2.2 Toggle "Ocultar Não respondido / Não se aplica" na exportação
 
+> **Substituída pela Correção do PO de 27/12/2026** (aviso no topo). Mantida apenas como histórico: o toggle foi cancelado.
+
 #### 2.2.1 Regra de ocultação por tipo de pergunta
 
 | Tipo | Ocultar a linha quando... |
@@ -172,6 +196,8 @@ Cuidado obrigatório: comparar ausência por `=== undefined`, nunca por valor fa
 
 ### 2.3 Exportação em WebP e JPEG (qualidade 85–90%) além de PNG
 
+> **Substituída pela Correção do PO de 27/12/2026** (aviso no topo). Mantida apenas como histórico: não há WebP nem escolha de formato; a Moderna baixa JPEG e a Clássica PNG.
+
 #### 2.3.1 Comparativo técnico
 
 | Formato | Compressão | Transparência | Texto nítido | Peso esperado (Edição Completa, 1 coluna)* | Peso esperado (2 colunas)* |
@@ -196,6 +222,8 @@ Cuidado obrigatório: comparar ausência por `=== undefined`, nunca por valor fa
 ---
 
 ### 2.4 PDF vetorial paginado (A4 e formato celular)
+
+> **Parcialmente cancelada:** só A4 retrato em 2 colunas; sem paisagem, celular ou escolha de formato.
 
 #### 2.4.1 Duas abordagens
 
@@ -227,6 +255,8 @@ Cuidado obrigatório: comparar ausência por `=== undefined`, nunca por valor fa
 
 ### 2.5 Modo Carrossel (várias imagens) e Card-Resumo
 
+> **Substituída pela Correção do PO de 27/12/2026** (aviso no topo). Mantida apenas como histórico: Carrossel e Card-Resumo cancelados.
+
 #### 2.5.1 Card-Resumo (1 imagem curta)
 
 Conteúdo sugerido (1080 × 1350 px, proporção 4:5):
@@ -255,6 +285,8 @@ Sem bibliotecas de gráfico externas; tudo renderizado no DOM e capturado pelo m
 ---
 
 ## 3. UX do Modal/Painel de Exportação
+
+> **Substituída pela Correção do PO de 27/12/2026** (aviso no topo). Mantida apenas como histórico: não há painel, presets nem ajustes avançados.
 
 Fluxo proposto dentro da Etapa 2 da página de exportação, sem mudar as Etapas 1, 3 e 4:
 
@@ -308,6 +340,8 @@ Fluxo proposto dentro da Etapa 2 da página de exportação, sem mudar as Etapas
 ---
 
 ## 5. Decisões em Aberto (D1–D6)
+
+> **Decisões substituídas** (Correção do PO de 27/12/2026): **D1** 2 colunas fixas, sem 1 ou 3; **D2** cancelada; **D3** impressão em 2 colunas, sem injetar orientação; **D4** JPEG fixo, sem WebP; **D5** mantida (arquivo sempre claro); **D6** só o PDF em colunas permanece (sem Card-Resumo, Carrossel ou ZIP).
 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|

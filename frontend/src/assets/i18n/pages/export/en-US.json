@@ -108,6 +108,7 @@
     "shareAllowPartnerExportHint": "If you turn this off, downloading, printing, and copying text are disabled. This makes copying harder, but it does not prevent screenshots.",
     "sharePartnerExportAllowedBadge": "Anyone with this link can export and print",
     "sharePartnerExportBlockedBadge": "This link is for on-screen reading only",
-    "sharePartnerExportUpdateError": "We could not change this option. Try again."
+    "sharePartnerExportUpdateError": "We could not change this option. Try again.",
+    "exportContinuedSuffix": "(continued)"
   }
 }

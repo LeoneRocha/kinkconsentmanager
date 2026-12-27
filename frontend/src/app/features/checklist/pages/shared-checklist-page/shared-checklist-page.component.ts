@@ -557,17 +557,21 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const isModern = this.selectedLayout() === 'modern';
     this.busyFormat.set('png');
     try {
       const baseFilename = this.buildExportFilename();
       const result = await this.backgroundWorker.runTrackedTask({
         kind: 'export_png',
-        fileName: `${baseFilename}.png`,
+        fileName: `${baseFilename}.${isModern ? 'jpg' : 'png'}`,
         initialStage: 'preparing',
         options: { progressMode: 'virtual' },
         // Sem entrega imediata não há conclusão a confirmar, e o overlay não pode cobrir o diálogo.
         shouldShowCompletion: (exportResult) => exportResult.success && !exportResult.delivery,
-        run: () => this.pngExport.exportElementAsPng(captureElement, baseFilename),
+        run: () =>
+          isModern
+            ? this.pngExport.exportElementAsJpeg(captureElement, baseFilename)
+            : this.pngExport.exportElementAsPng(captureElement, baseFilename),
       });
       this.notifyExportResult(result);
     } finally {

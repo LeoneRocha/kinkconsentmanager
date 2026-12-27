@@ -107,12 +107,35 @@
     align-items: baseline;
   }
 
-  &__groups {
+  // Na tela, 2 colunas só quando cada uma tem pelo menos 30rem na largura real da prévia: abaixo
+  // disso as etiquetas de resposta quebrariam no meio da palavra.
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30rem, calc(50% - 0.5rem))), 1fr));
+    gap: 1rem;
+    align-items: start;
+    width: 100%;
+
+    // Captura e impressão saem sempre em 2 colunas, mesmo em tela estreita.
+    .full-grid-preview--print & {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__column {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    width: 100%;
+    gap: 1rem;
+    min-width: 0;
   }
+}
+
+.preview-group__continued {
+  margin-left: 0.35rem;
+  font-size: 0.8em;
+  font-weight: 500;
+  font-style: italic;
+  color: v.$text-secondary;
 }
 
 .preview-group {
@@ -219,7 +242,7 @@
 
   > span {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-wrap: balance;
   }
 }
@@ -474,6 +497,83 @@
   .full-grid-preview__meta-item--expires,
   .classic-preview__expires {
     display: none !important;
+  }
+
+  // Impressão pelo navegador, layout Moderno: 2 colunas em A4 retrato (cerca de 327 px cada), com fonte,
+  // espaçamento e proporção próprios para as palavras caberem. As categorias quebram entre linhas: um
+  // cartão indivisível deixava a folha 1 só com cabeçalho e legenda.
+  .full-grid-preview--print:not(.full-grid-preview--classic) {
+    gap: 0.625rem;
+    padding: 0;
+
+    .full-grid-preview__columns {
+      gap: 0.5rem;
+    }
+
+    .full-grid-preview__column {
+      gap: 0.5rem;
+    }
+
+    .preview-group {
+      // `overflow: hidden` impede a quebra do cartão entre folhas.
+      overflow: visible;
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+
+    .preview-group__header,
+    .preview-group__table thead {
+      break-inside: avoid;
+      break-after: avoid;
+    }
+
+    .preview-group__header {
+      padding: 0.375rem 0.5rem;
+    }
+
+    .preview-group__title {
+      font-size: 0.8125rem;
+    }
+
+    .preview-group__description {
+      font-size: 0.6875rem;
+    }
+
+    .preview-row {
+      break-inside: avoid;
+    }
+
+    .preview-group__col-item,
+    .preview-row__label {
+      width: 40%;
+    }
+
+    .preview-group__col-role {
+      width: 30%;
+    }
+
+    .preview-group__col-item,
+    .preview-group__col-role,
+    .preview-row__label,
+    .preview-row__value {
+      padding: 0.25rem;
+    }
+
+    .preview-group__col-role,
+    .preview-row__label,
+    .preview-unanswered,
+    .preview-free-text,
+    .preview-options-text,
+    .preview-row__role-hint {
+      font-size: 0.6875rem;
+    }
+
+    .preview-pill {
+      gap: 0.1875rem;
+      padding: 0.125rem 0.3125rem;
+      border-radius: 0.5rem;
+      font-size: 0.6875rem;
+    }
   }
 
   // Impressão pelo navegador, layout Clássico: uma categoria indivisível mais alta que o resto da folha

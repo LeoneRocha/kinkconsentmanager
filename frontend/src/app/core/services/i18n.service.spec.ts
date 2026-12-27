@@ -345,6 +345,7 @@ describe('I18nService', () => {
       generatedAtLabel: 'Gerado em',
       generatedAtValue: '22/11/2026',
       editionLabel: 'Edição Mínima',
+      continuedSuffix: '(continuação)',
       notAnsweredLabel: 'Não respondido',
       otherLabel: 'Outro',
       optOutLabels: {
