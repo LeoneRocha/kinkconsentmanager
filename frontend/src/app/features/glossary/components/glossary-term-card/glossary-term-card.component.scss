@@ -95,8 +95,8 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  /* Encosta no canto do cartão sem reduzir a área de toque. */
-  margin: -0.5rem -0.6rem 0 0;
+  /* Encosta no canto do cartão sem reduzir a área de toque nem aumentar a altura do cabeçalho. */
+  margin: -0.5rem -0.6rem -0.85rem 0;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 0.55rem;

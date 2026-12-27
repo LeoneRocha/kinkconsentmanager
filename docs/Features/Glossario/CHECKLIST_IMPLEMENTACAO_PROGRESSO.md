@@ -19,6 +19,7 @@
 | A | Correções de funcionamento e acessibilidade | ✅ | 26/12/2026 |
 | B | Conteúdo do catálogo e proteção no CI | ✅ | 26/12/2026 |
 | C | Documentação | ✅ | 26/12/2026 |
+| E | Ajustes finais do PO: busca limpa ao sair, `edge` e termo retirado | ✅ | 26/12/2026 |
 | Fechamento | Revisão, suíte completa e conferência no navegador | ✅ | 26/12/2026 |
 | D | Lista em coluna única, agrupada por categoria | ✅ | 26/12/2026 |
 
@@ -50,8 +51,15 @@
 - ✅ `GlossaryService.groupedTerms`: uma seção por categoria com resultado, na ordem de `sortOrder`, termos em ordem alfabética do idioma ativo.
 - ✅ Seções com `h2`, descrição e `aria-labelledby`; uma coluna em todas as larguras.
 - ✅ Cartão: sinônimos em linha, copiar link só com ícone (44px) e anúncio por região de status; etiqueta de categoria e duas chaves i18n retiradas.
-- ✅ Validação do bloco: `tsc`, Prettier, `check:i18n` (1108 chaves), `check:glossary`, suíte completa (301 suítes e 3109 testes) e `build:prod`.
-- ⬜ Conferência no navegador (temas, 320 px, deep link e leitor de tela).
+- ✅ Validação do bloco: `tsc`, Prettier, `check:i18n` (1109 chaves), `check:glossary`, suíte completa (301 suítes e 3110 testes) e `build:prod`.
+- ✅ Aviso de IA também no início da página, em cartão com triângulo de alerta.
+- ✅ Conferência no navegador: 4 temas, 320 a 1920 px, deep link e região de status do "Link copiado" (sem leitor de tela real).
+
+### E: Ajustes finais do PO
+
+- ✅ Busca e filtros são limpos ao sair da página.
+- ✅ `attraction-older-partners` retirado (241 termos); `edge` com selo `elevated`.
+- ✅ Validação do bloco: 301 suítes e 3111 testes, `build:prod` e conferência no navegador.
 
 ### Fechamento
 
@@ -63,7 +71,7 @@
 
 ## 3. Decisões
 
-Ver [Levantamento, seção 7.1](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#71-situação-das-decisões-26122026). D1, D2 e D7 confirmados pelo PO em 26/12/2026; D3 a D6 registrados conforme implementados, sem confirmação registrada do PO.
+Ver [Levantamento, seção 7.1](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#71-situação-das-decisões-26122026). D1 a D7 confirmados pelo PO em 26/12/2026.
 
 ---
 
@@ -71,9 +79,7 @@ Ver [Levantamento, seção 7.1](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#71-situaçã
 
 | Item | Pendência |
 |---|---|
-| `lpe` | Conferir a sigla: o uso corrente costuma ser "Limited Power Exchange", não "Low-Protocol Exchange". |
-| `attraction-older-partners` | Decidir se é só preferência pessoal (e sai) ou fica como termo. |
+| `lpe` | Sigla sem fonte: pesquisa de 26/12/2026 não confirmou "Low-Protocol Exchange" nem "Limited Power Exchange". Decidir na revisão humana. |
 | Nomes de termos | Alguns soam como campo de formulário (ex.: "Materiais preferidos para bondage", "Instrumentos de impacto preferidos"). |
 | Aliases em pt/es | Há traduções literais de títulos do checklist que não são apelidos consagrados. |
-| `edge` | O texto cita práticas de alto risco e o termo não tem selo. |
 | Catálogo inteiro | Revisão humana do conteúdo; só então preencher a data de revisão e rever o aviso. |

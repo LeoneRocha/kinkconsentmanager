@@ -112,7 +112,7 @@ Canal público e nativo (sem formulários de terceiros) para envio de mensagens 
 
 ### 7. Glossário Público (`/glossary`, aliases `/glossario` e `/glosario`)
 
-Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. A lista é uma coluna única agrupada por categoria: cada seção traz o nome e a descrição dela, com os termos em ordem alfabética e, em cada cartão, o nome, os sinônimos, a descrição e o botão de copiar o link. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
+Página aberta, sem conta, com 241 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. A lista é uma coluna única agrupada por categoria: cada seção traz o nome e a descrição dela, com os termos em ordem alfabética e, em cada cartão, o nome, os sinônimos, a descrição e o botão de copiar o link. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
 
 > **Aviso:** o conteúdo do glossário foi **gerado por IA e ainda não foi revisado**; pode conter erros. A data de revisão está **em branco**, e a própria página informa as duas coisas. Ver [Progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) e [Levantamento](./Features/Glossario/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 

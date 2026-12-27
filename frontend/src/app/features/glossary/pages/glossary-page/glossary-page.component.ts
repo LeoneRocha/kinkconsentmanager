@@ -87,6 +87,8 @@ export class GlossaryPageComponent implements OnInit {
 
     this.destroyRef.onDestroy(() => {
       this.isDestroyed = true;
+      // Privacidade: a busca não reaparece ao voltar à página em um aparelho compartilhado.
+      this.glossary.resetFilters();
       if (this.highlightTimer !== null) {
         clearTimeout(this.highlightTimer);
       }

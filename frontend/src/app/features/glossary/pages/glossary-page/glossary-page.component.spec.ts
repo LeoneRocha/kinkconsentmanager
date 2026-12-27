@@ -7,6 +7,7 @@ import {
   GLOSSARY_CATALOG_PROVIDER,
   GlossaryCatalogProvider,
 } from '../../../../core/services/glossary-catalog.provider';
+import { GlossaryService } from '../../../../core/services/glossary.service';
 import { GlossaryPageComponent } from './glossary-page.component';
 
 const MOCK_CATALOG: GlossaryCatalogSchema = {
@@ -244,6 +245,27 @@ describe('GlossaryPageComponent', () => {
 
     // Assert
     expect(copyButton(root).getAttribute('aria-label')).toBe('Copiar link');
+  });
+
+  // Cenário: sair da página com busca e voltar depois.
+  // Objetivo: não deixar o texto buscado visível em um aparelho compartilhado.
+  it('should clear search and filters when leaving the page', async () => {
+    // Arrange
+    const { fixture, root } = await renderPage();
+    const input = root.querySelector<HTMLInputElement>('input')!;
+    input.value = 'cane';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const queryBefore = TestBed.inject(GlossaryService).searchQuery();
+
+    // Act
+    fixture.destroy();
+    const reopened = await renderPage();
+
+    // Assert
+    expect(queryBefore).toBe('cane');
+    expect(reopened.root.querySelector<HTMLInputElement>('input')?.value).toBe('');
+    expect(TestBed.inject(GlossaryService).hasActiveFilters()).toBe(false);
   });
 
   // Cenário: componente destruído antes de a escrita terminar.

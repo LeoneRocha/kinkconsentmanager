@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-27T01:06:00Z",
+  "updatedAt": "2026-12-27T02:04:34Z",
   "defaultLanguage": "pt-BR",
   "supportedLanguages": ["pt-BR", "en-US", "es-ES"],
   "categories": [
@@ -1712,6 +1712,7 @@
       "categoryId": "2a846e9f-5db2-4f79-a264-fb6d7433c05d",
       "categoryName": "states-and-headspace",
       "relatedChecklistUids": ["question_9f2212cc-3e6a-493f-a451-f2d3a345fc75"],
+      "riskLevel": "elevated",
       "languages": [
         {
           "languageCode": "pt-BR",
@@ -3406,32 +3407,6 @@
           "languageCode": "es-ES",
           "name": "Instrucciones de masturbación (Masturbation instructions, JOI)",
           "description": "Una persona indica a la otra cómo y cuándo masturbarse, en directo, por mensaje o en vídeo. JOI es la sigla en inglés de esta práctica."
-        }
-      ]
-    },
-    {
-      "termId": "b4546967-7661-4be3-a7f6-1dd59cdeb3cf",
-      "slug": "attraction-older-partners",
-      "categoryId": "fe96063e-1a84-40c3-9f2c-f45f22a8fecf",
-      "categoryName": "attraction-fantasy",
-      "relatedChecklistUids": ["question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c"],
-      "languages": [
-        {
-          "languageCode": "pt-BR",
-          "name": "Pessoas mais velhas",
-          "description": "Atração por parceiros(as) adultos(as) com bem mais idade que a própria.",
-          "aliases": ["Older partners"]
-        },
-        {
-          "languageCode": "en-US",
-          "name": "Older partners",
-          "description": "Attraction to adult partners much older than oneself."
-        },
-        {
-          "languageCode": "es-ES",
-          "name": "Personas mayores que tú",
-          "description": "Atracción por parejas adultas de edad muy superior a la propia.",
-          "aliases": ["Older partners"]
         }
       ]
     },
