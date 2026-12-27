@@ -1,0 +1,36 @@
+<nav
+  class="glossary-categories"
+  [attr.aria-label]="'glossaryCategoriesAriaLabel' | schemaTranslate: 'ui'"
+>
+  <button
+    type="button"
+    class="glossary-categories__chip"
+    [class.glossary-categories__chip--active]="selectedCategoryId() === null"
+    [attr.aria-pressed]="selectedCategoryId() === null"
+    [attr.title]="'glossaryAllCategories' | schemaTranslate: 'ui'"
+    data-testid="glossary-category-all"
+    (click)="onSelect(null)"
+  >
+    <span>{{ 'glossaryAllCategories' | schemaTranslate: 'ui' }}</span>
+    <span class="glossary-categories__count">{{ totalCount() }}</span>
+  </button>
+
+  @for (category of categories(); track category.categoryId) {
+    <button
+      type="button"
+      class="glossary-categories__chip"
+      [class.glossary-categories__chip--active]="selectedCategoryId() === category.categoryId"
+      [class.glossary-categories__chip--empty]="countFor(category.categoryId) === 0"
+      [attr.aria-pressed]="selectedCategoryId() === category.categoryId"
+      [attr.title]="category.description"
+      [attr.data-testid]="'glossary-category-' + category.categoryName"
+      (click)="onSelect(category.categoryId)"
+    >
+      @if (category.icon) {
+        <i [class]="category.icon" aria-hidden="true"></i>
+      }
+      <span>{{ category.name }}</span>
+      <span class="glossary-categories__count">{{ countFor(category.categoryId) }}</span>
+    </button>
+  }
+</nav>

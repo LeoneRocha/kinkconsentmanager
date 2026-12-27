@@ -538,7 +538,7 @@
     },
     "item_prop_weapons": {
       "label": "Armas cenográficas (Prop weapons)",
-      "tooltip": "Réplicas ou armas descarregadas usadas como cenário. Nunca arma real carregada."
+      "tooltip": "Somente réplicas cenográficas de armas, usadas como cenário. Nunca use arma real, nem mesmo descarregada."
     },
     "item_diapers": {
       "label": "Fraldas entre adultos (Diapers)",

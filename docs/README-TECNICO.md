@@ -125,6 +125,14 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 
 `ChecklistCatalog:Source` (padrão `embedded`, em `ChecklistCatalogOptions`) escolhe o provider de catálogo do backend. A chave não está no `appsettings.json`, então vale o padrão.
 
+#### Catálogo do Glossário
+
+| Comando (em `frontend/`) | Quando usar |
+| ------------------------ | ----------- |
+| `npm.cmd run check:glossary` (`node scripts/check-glossary-catalog.mjs`) | Ao editar `src/assets/schemas/glossary-v1.json`: valida UTF-8 sem BOM, GUIDs RFC 4122, slugs, categorias, 3 idiomas, `riskLevel` e se os `relatedChecklistUids` existem no checklist completo. Não grava nada. No CI, a cobertura vem do `glossary-integrity.spec.ts` (`test:ci`). |
+
+O conteúdo do catálogo foi gerado por IA, não foi revisado e tem a data de revisão em branco.
+
 #### Edições oferecidas no painel
 
 `checklistVersions.offered`, em `frontend/src/app/core/config/ui-behavior.json`, define quais edições têm cartão no painel. O padrão é `[0, 1]` (0 = Mínima, 1 = Completa). O prebuild (`scripts/environment-build-orchestrator.js`, com a regra em `scripts/ui-behavior-config-updater.js`) falha se a lista estiver vazia, repetida ou tiver outro valor. Não há variável de ambiente que a substitua.

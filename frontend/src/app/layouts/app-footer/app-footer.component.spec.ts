@@ -40,6 +40,7 @@ describe('AppFooterComponent', () => {
         footerLinksAriaLabel: 'Links de ajuda e privacidade',
         footerAboutLink: 'Sobre nós',
         footerHelpLink: 'Ajuda',
+        footerGlossaryLink: 'Glossário',
         footerFeedbackLink: 'Feedback',
         footerPrivacyLink: 'Privacidade',
         footerTermsLink: 'Termos',

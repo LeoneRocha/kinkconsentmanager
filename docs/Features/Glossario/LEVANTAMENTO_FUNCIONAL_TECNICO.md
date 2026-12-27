@@ -1,7 +1,9 @@
 # Glossário (Glossary) — Levantamento Funcional e Técnico
 
 > **Feature:** Página pública de Glossário educativo de termos de BDSM, kink, consentimento e dinâmicas de poder, com busca instantânea, filtro por categoria e navegação alfabética. Fase 1 opera com catálogo estático em JSON + i18n (padrão análogo ao Checklist do KCM); Fase 2 evolui para cadastro/CRUD no backend sem quebrar o contrato do frontend.
-> **Status:** Levantamento inicial (para validação do PO; nenhuma alteração de código-fonte realizada)
+> **Status:** Fase 1 implementada e validada ([progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md))
+> **Conteúdo:** gerado por IA, não revisado; data de revisão em branco
+> **Atualização (26/12/2026):** o texto abaixo é o levantamento original. O catálogo previsto com 245 termos foi entregue com **242** (ver seção 7.1)
 > **Data:** 26/12/2026
 > **Pasta da Feature:** `docs/Features/Glossario/`
 > **Referência analisada:** `https://kinkchecklist.com/glossary` (79 termos em 9 categorias) + cruzamento integral com o checklist do KCM (`checklist-v1.json` e `checklist-v1-complete.json` — 185 itens em 14 grupos)
@@ -331,3 +333,15 @@ Quando o PO desejar cadastrar, editar ou publicar termos sem novo deploy do fron
 | **D5** | Sincronização de filtros com a URL | (A) Apenas âncora de termo (`/glossary#cane`) sem query string de busca; (B) `?category=impactplay` na URL, mas nunca `?q=` | **(A)** ou **(B)** — nunca colocar o texto livre digitado (`?q=`) na URL para preservar privacidade |
 | **D6** | Link contextual nas questões do Checklist | (A) Incluir já na Fase 1; (B) Deixar para Fase 1.5 após validar a página do Glossário | **(B)** — mantém o MVP enxuto e focado na página `/glossary` |
 | **D7** | Nível de risco / selo educativo por termo | (A) Apenas nome, categoria e descrição na Fase 1; (B) Incluir selo opcional de atenção (ex.: *RACK / Alto Risco*) para práticas de borda | **(B)** como campo opcional `riskLevel?: 'standard' | 'elevated' | 'high'` já previsto no schema, sem obrigar preenchimento imediato |
+
+### 7.1 Situação das decisões (26/12/2026)
+
+| ID | Situação | Origem |
+|---|---|---|
+| **D1** | Retiradas 3 perguntas de preferência (`attraction-body-types`, `attraction-body-features`, `attraction-hair`): de 245 para **242** termos | Confirmado pelo PO em 26/12/2026 |
+| **D2** | Mantidas as 23 categorias por ora; `cane`, `flogger` e `paddle` em `impact-play` | Confirmado pelo PO em 26/12/2026 |
+| **D3** | Opção (A): publicado direto em `/glossary`, sem feature flag | Conforme implementado, sem confirmação registrada do PO |
+| **D4** | Opção (A): link no menu do topo e no rodapé | Conforme implementado, sem confirmação registrada do PO |
+| **D5** | Opção (A): só a âncora `#slug` na URL; busca, categoria e letra ficam em memória | Conforme implementado, sem confirmação registrada do PO |
+| **D6** | Opção (B): sem link nas perguntas do checklist; `relatedChecklistUids` e `findByChecklistUid` já preparados | Conforme implementado, sem confirmação registrada do PO |
+| **D7** | Selo `high` em `scat` e `vomit`; `elevated` em `play-piercing`, `electro-stimulation`, `semenawa` e `edge-play` (os termos que já tinham `high` seguem) | Confirmado pelo PO em 26/12/2026 |

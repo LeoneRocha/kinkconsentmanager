@@ -535,7 +535,7 @@
     },
     "item_prop_weapons": {
       "label": "Prop weapons",
-      "tooltip": "Replicas or unloaded weapons used as props. Never a real loaded weapon."
+      "tooltip": "Stage replicas of weapons only, used as props. Never use a real weapon, not even an unloaded one."
     },
     "item_diapers": {
       "label": "Diapers (between adults)",

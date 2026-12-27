@@ -11,4 +11,5 @@ export * from './auth.model';
 export * from './account.model';
 export * from './cloud-checklist.model';
 export * from './user-profile.model';
+export * from './glossary.model';
 export * from './enums';

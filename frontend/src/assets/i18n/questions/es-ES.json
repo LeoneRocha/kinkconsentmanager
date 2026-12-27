@@ -538,7 +538,7 @@
     },
     "item_prop_weapons": {
       "label": "Armas de atrezo (Prop weapons)",
-      "tooltip": "Réplicas o armas descargadas usadas como atrezo. Nunca un arma real cargada."
+      "tooltip": "Solo réplicas de atrezo de armas, usadas como decorado. Nunca uses un arma real, ni siquiera descargada."
     },
     "item_diapers": {
       "label": "Pañales entre adultos (Diapers)",

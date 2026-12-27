@@ -301,4 +301,13 @@ describe('CompositeTranslateLoader', () => {
       suffix: '.json',
     });
   });
+
+  // Cenário: namespace do Glossário registrado nas fontes padrão.
+  // Objetivo: garantir que pages/glossary entra no carregamento composto.
+  it('should register the pages/glossary namespace in the default sources', () => {
+    expect(DEFAULT_TRANSLATE_RESOURCE_SOURCES).toContainEqual({
+      prefix: './assets/i18n/pages/glossary/',
+      suffix: '.json',
+    });
+  });
 });

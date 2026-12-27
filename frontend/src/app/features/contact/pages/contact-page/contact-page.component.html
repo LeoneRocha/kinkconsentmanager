@@ -177,10 +177,25 @@
 
       <div class="contact-page__row">
         <div class="contact-page__field">
-          <div class="contact-page__label-row">
-            <label for="contact-identity" class="contact-page__label">
-              {{ 'contactIdentityLabel' | schemaTranslate: 'ui' }}
-            </label>
+          <label for="contact-identity" class="contact-page__label">
+            {{ 'contactIdentityLabel' | schemaTranslate: 'ui' }}
+          </label>
+          <div class="contact-page__input-row">
+            <input
+              #identityInput
+              id="contact-identity"
+              type="text"
+              class="contact-page__input"
+              formControlName="senderIdentity"
+              maxlength="120"
+              [attr.placeholder]="'contactIdentityPlaceholder' | schemaTranslate: 'ui'"
+              [attr.aria-describedby]="
+                showFieldError('senderIdentity')
+                  ? 'contact-identity-hint contact-identity-error'
+                  : 'contact-identity-hint'
+              "
+              [attr.aria-invalid]="showFieldError('senderIdentity') ? 'true' : null"
+            />
             @if (isAuthenticated() && authenticatedLogin()) {
               <button
                 type="button"
@@ -195,21 +210,6 @@
               </button>
             }
           </div>
-          <input
-            #identityInput
-            id="contact-identity"
-            type="text"
-            class="contact-page__input"
-            formControlName="senderIdentity"
-            maxlength="120"
-            [attr.placeholder]="'contactIdentityPlaceholder' | schemaTranslate: 'ui'"
-            [attr.aria-describedby]="
-              showFieldError('senderIdentity')
-                ? 'contact-identity-hint contact-identity-error'
-                : 'contact-identity-hint'
-            "
-            [attr.aria-invalid]="showFieldError('senderIdentity') ? 'true' : null"
-          />
           <p id="contact-identity-hint" class="contact-page__hint">
             {{ 'contactIdentityHint' | schemaTranslate: 'ui' }}
           </p>

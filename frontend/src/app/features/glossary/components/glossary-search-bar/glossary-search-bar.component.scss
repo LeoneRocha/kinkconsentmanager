@@ -1,0 +1,89 @@
+.glossary-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.glossary-search__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--kcm-text-primary);
+}
+
+.glossary-search__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.glossary-search__icon {
+  position: absolute;
+  left: 1rem;
+  color: var(--kcm-text-muted);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.glossary-search__input {
+  width: 100%;
+  min-height: 2.85rem;
+  padding: 0.65rem 2.75rem;
+  border: 1px solid var(--kcm-border-color);
+  border-radius: 0.85rem;
+  background-color: var(--kcm-surface-card);
+  color: var(--kcm-text-primary);
+  font-family: inherit;
+  font-size: 1rem;
+  box-shadow: var(--kcm-shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: var(--kcm-text-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kcm-accent-primary);
+    outline-offset: 2px;
+    border-color: var(--kcm-accent-primary);
+  }
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.glossary-search__clear {
+  position: absolute;
+  right: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kcm-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background-color: var(--kcm-surface-subtle);
+    color: var(--kcm-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kcm-accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.glossary-search__status {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--kcm-text-secondary);
+}

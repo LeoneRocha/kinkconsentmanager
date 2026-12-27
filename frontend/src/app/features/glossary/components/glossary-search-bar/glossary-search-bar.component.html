@@ -1,0 +1,53 @@
+<div class="glossary-search">
+  <label class="glossary-search__label" for="glossary-search-input">
+    {{ 'glossarySearchLabel' | schemaTranslate: 'ui' }}
+  </label>
+
+  <div class="glossary-search__control">
+    <i class="fa-solid fa-magnifying-glass glossary-search__icon" aria-hidden="true"></i>
+    <input
+      #searchInput
+      id="glossary-search-input"
+      type="search"
+      class="glossary-search__input"
+      data-testid="glossary-search-input"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="query()"
+      [placeholder]="'glossarySearchPlaceholder' | schemaTranslate: 'ui'"
+      [attr.title]="'glossarySearchLabel' | schemaTranslate: 'ui'"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+    @if (hasQuery()) {
+      <button
+        type="button"
+        class="glossary-search__clear"
+        data-testid="glossary-search-clear"
+        [attr.aria-label]="'glossarySearchClear' | schemaTranslate: 'ui'"
+        [attr.title]="'glossarySearchClear' | schemaTranslate: 'ui'"
+        (click)="onClear()"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <p
+    class="glossary-search__status"
+    role="status"
+    aria-live="polite"
+    data-testid="glossary-search-status"
+  >
+    @if (isShowingAll()) {
+      {{ 'glossarySearchResultsAll' | schemaTranslate: 'ui' : { total: totalCount() } }}
+    } @else if (resultCount() === 1) {
+      {{ 'glossarySearchResultsSingle' | schemaTranslate: 'ui' : { total: totalCount() } }}
+    } @else {
+      {{
+        'glossarySearchResultsCount'
+          | schemaTranslate: 'ui' : { count: resultCount(), total: totalCount() }
+      }}
+    }
+  </p>
+</div>

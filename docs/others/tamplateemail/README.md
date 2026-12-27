@@ -103,7 +103,7 @@ O texto segue o português de Portugal. O `TemplateKey` não muda.
 
 ### `kcm_ContactSupportMessage`
 
-A API envia todas as variáveis **sem codificação HTML**; quem codifica é o SmartCoreHub. `MessageText` é texto simples: mantenha `{{MessageText}}` dentro do `<pre>` com `white-space: pre-wrap`, sem espaços ou quebras entre a tag e a variável, para preservar as quebras de linha. Não há imagens no e-mail; o envio de imagens depende de anexo no Hub (`docs/Features/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md`).
+A API envia todas as variáveis **sem codificação HTML**; quem codifica é o SmartCoreHub. `MessageText` é texto simples: mantenha `{{MessageText}}` dentro do `<pre>` com `white-space: pre-wrap`, sem espaços ou quebras entre a tag e a variável, para preservar as quebras de linha. Não há imagens no e-mail; o envio de imagens depende de anexo no Hub (`docs/Features/done/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md`).
 
 ## Rodapé
 

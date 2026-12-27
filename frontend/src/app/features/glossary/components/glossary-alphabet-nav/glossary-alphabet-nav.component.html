@@ -1,0 +1,33 @@
+<nav
+  class="glossary-alphabet"
+  [attr.aria-label]="'glossaryAlphabetAriaLabel' | schemaTranslate: 'ui'"
+>
+  <button
+    type="button"
+    class="glossary-alphabet__btn glossary-alphabet__btn--all"
+    [class.glossary-alphabet__btn--active]="selectedLetter() === null"
+    [attr.aria-pressed]="selectedLetter() === null"
+    [attr.title]="'glossaryAllLetters' | schemaTranslate: 'ui'"
+    data-testid="glossary-letter-all"
+    (click)="onSelect(null)"
+  >
+    {{ 'glossaryAllLetters' | schemaTranslate: 'ui' }}
+  </button>
+
+  @for (letter of letters(); track letter) {
+    <button
+      type="button"
+      class="glossary-alphabet__btn"
+      [class.glossary-alphabet__btn--active]="selectedLetter() === letter"
+      [disabled]="!isAvailable(letter)"
+      [attr.aria-disabled]="!isAvailable(letter)"
+      [attr.aria-pressed]="selectedLetter() === letter"
+      [attr.aria-label]="'glossaryLetterAriaLabel' | schemaTranslate: 'ui' : { letter }"
+      [attr.title]="'glossaryLetterAriaLabel' | schemaTranslate: 'ui' : { letter }"
+      [attr.data-testid]="'glossary-letter-' + letter"
+      (click)="onSelect(letter)"
+    >
+      {{ letter }}
+    </button>
+  }
+</nav>

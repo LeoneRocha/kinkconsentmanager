@@ -1,5 +1,7 @@
 # Glossário KCM — Termos Extraídos, Traduções e Cruzamento com o Checklist
 
+> **Nota (26/12/2026):** o catálogo vigente é [`glossary-v1.json`](../../../frontend/src/assets/schemas/glossary-v1.json). Este documento é o levantamento original e ainda traz os 3 termos retirados (`attraction-body-types`, `attraction-body-features`, `attraction-hair`); textos, aliases e selos podem divergir do catálogo.
+
 > **Fonte de referência extraída:** `https://kinkchecklist.com/glossary` (extração completa em 26/12/2026)
 > **Catálogo KCM analisado:** `checklist-v1.json` (9 grupos / 51 itens) e `checklist-v1-complete.json` (14 grupos / 185 itens) + arquivos i18n em `pt-BR`, `en-US` e `es-ES`
 > **Idiomas suportados no KCM:** `pt-BR`, `en-US` e `es-ES`

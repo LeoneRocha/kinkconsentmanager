@@ -1,0 +1,82 @@
+<article
+  class="glossary-card"
+  [class.glossary-card--highlighted]="highlighted()"
+  [id]="'term-' + term().slug"
+  [attr.data-term-slug]="term().slug"
+>
+  <header class="glossary-card__header">
+    <div class="glossary-card__title-group">
+      <h3 class="glossary-card__title">{{ term().name }}</h3>
+      <div class="glossary-card__meta">
+        <button
+          type="button"
+          class="glossary-card__category"
+          data-testid="glossary-card-category"
+          [attr.title]="
+            'glossaryFilterByCategoryTitle' | schemaTranslate: 'ui' : { category: categoryName() }
+          "
+          (click)="onCategoryClick()"
+        >
+          {{ categoryName() }}
+        </button>
+
+        @if (term().riskLevel === 'high') {
+          <span
+            class="glossary-card__risk glossary-card__risk--high"
+            data-testid="glossary-card-risk"
+            [attr.title]="'glossaryRiskHigh' | schemaTranslate: 'ui'"
+          >
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>{{ 'glossaryRiskHigh' | schemaTranslate: 'ui' }}</span>
+          </span>
+        } @else if (term().riskLevel === 'elevated') {
+          <span
+            class="glossary-card__risk glossary-card__risk--elevated"
+            data-testid="glossary-card-risk"
+            [attr.title]="'glossaryRiskElevated' | schemaTranslate: 'ui'"
+          >
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span>{{ 'glossaryRiskElevated' | schemaTranslate: 'ui' }}</span>
+          </span>
+        }
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="glossary-card__copy"
+      [class.glossary-card__copy--copied]="copied()"
+      data-testid="glossary-card-copy"
+      [attr.aria-label]="
+        (copied() ? 'glossaryLinkCopied' : 'glossaryCopyLink') | schemaTranslate: 'ui'
+      "
+      [attr.title]="(copied() ? 'glossaryLinkCopied' : 'glossaryCopyLink') | schemaTranslate: 'ui'"
+      (click)="onCopyLink()"
+    >
+      <i
+        class="fa-solid"
+        [class.fa-link]="!copied()"
+        [class.fa-check]="copied()"
+        aria-hidden="true"
+      ></i>
+      <span class="glossary-card__copy-label">
+        {{ (copied() ? 'glossaryLinkCopied' : 'glossaryCopyLink') | schemaTranslate: 'ui' }}
+      </span>
+    </button>
+  </header>
+
+  <p class="glossary-card__description">{{ term().description }}</p>
+
+  @if (term().aliases.length > 0) {
+    <footer class="glossary-card__aliases" data-testid="glossary-card-aliases">
+      <span class="glossary-card__aliases-label">
+        {{ 'glossaryAliasesLabel' | schemaTranslate: 'ui' }}:
+      </span>
+      <ul class="glossary-card__alias-list">
+        @for (alias of term().aliases; track alias) {
+          <li class="glossary-card__alias">{{ alias }}</li>
+        }
+      </ul>
+    </footer>
+  }
+</article>

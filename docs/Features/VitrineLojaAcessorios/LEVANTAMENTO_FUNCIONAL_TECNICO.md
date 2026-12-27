@@ -344,6 +344,6 @@ Cache: chave por versão do catálogo/idioma, invalidada em qualquer escrita do 
 ## 8. Próximos Passos Sugeridos
 
 1. PO responde D1 a D6 (D7 pode ficar para a Fase 2).
-2. Gerar `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` e `PLANO_IMPLEMENTACAO_FRONTEND.md` da Fase 1, seguindo o padrão de `docs/Features/FormularioContato/`.
+2. Gerar `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` e `PLANO_IMPLEMENTACAO_FRONTEND.md` da Fase 1, seguindo o padrão de `docs/Features/done/FormularioContato/`.
 3. Opcional: protótipo visual da vitrine (cards, busca, filtros, aviso legal) nos 3 idiomas e 4 temas.
 4. Definir o catálogo inicial (produtos, categorias, links e parceiros) com o PO.

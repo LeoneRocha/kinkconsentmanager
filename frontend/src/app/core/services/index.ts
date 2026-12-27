@@ -59,3 +59,6 @@ export * from './seo-title.strategy';
 export * from './resilience.service';
 export * from './network-status.service';
 export * from './api-warmup.service';
+export * from './glossary-catalog.provider';
+export * from './static-json-glossary.provider';
+export * from './glossary.service';

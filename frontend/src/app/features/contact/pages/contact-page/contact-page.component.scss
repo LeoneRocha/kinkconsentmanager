@@ -65,12 +65,17 @@
     gap: 0.5rem;
   }
 
-  &__label-row {
+  // O botão fica ao lado do campo e só desce quando não cabe, sem empurrar o campo.
+  &__input-row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
     flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .contact-page__input {
+      flex: 1 1 10rem;
+      width: auto;
+      min-width: 0;
+    }
   }
 
   &__label {
@@ -85,7 +90,7 @@
     gap: 0.375rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.875rem;
-    border-radius: 9999px;
+    border-radius: 0.5rem;
     border: 1px solid var(--kcm-border-strong);
     background-color: var(--kcm-surface-subtle);
     color: var(--kcm-text-primary);

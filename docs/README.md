@@ -108,7 +108,13 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 ### 6. Formulário Público de Contato (`/contact`, alias `/contato`)
 
-Canal público e nativo (sem formulários de terceiros) para envio de mensagens estruturadas à equipe de suporte via SmartCoreHub Notification Dispatch, com 10 categorias tipadas (escolhidas numa lista suspensa com busca), editor Markdown acessível (sem Toast UI nesta entrega por causa da decisão **D13** — vulnerabilidade do `DOMPurify 2.3.3` embutido), prova de trabalho `SHA-256` em Web Worker, bloqueio atômico de repetição (`3` envios iguais por origem em `60 s`) e teto padrão de `10` envios por hora por origem. A mensagem chega ao suporte como **texto simples** (a formatação Markdown aparece como foi digitada) e a descrição aceita de `20` a `10.000` caracteres, contados do mesmo jeito na tela e na API. **Imagens são funcionalidade futura**: ficam desativadas (`contactForm.images.enabled` e `ContactSupport__Images__Enabled` em `false`) até o SmartCoreHub aceitar anexo ([melhoria](./Features/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md)). Ver [Levantamento](./Features/FormularioContato/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+Canal público e nativo (sem formulários de terceiros) para envio de mensagens estruturadas à equipe de suporte via SmartCoreHub Notification Dispatch, com 10 categorias tipadas (escolhidas numa lista suspensa com busca), editor Markdown acessível (sem Toast UI nesta entrega por causa da decisão **D13** — vulnerabilidade do `DOMPurify 2.3.3` embutido), prova de trabalho `SHA-256` em Web Worker, bloqueio atômico de repetição (`3` envios iguais por origem em `60 s`) e teto padrão de `10` envios por hora por origem. A mensagem chega ao suporte como **texto simples** (a formatação Markdown aparece como foi digitada) e a descrição aceita de `20` a `10.000` caracteres, contados do mesmo jeito na tela e na API. **Imagens são funcionalidade futura**: ficam desativadas (`contactForm.images.enabled` e `ContactSupport__Images__Enabled` em `false`) até o SmartCoreHub aceitar anexo ([melhoria](./Features/done/FormularioContato/MELHORIA_SMARTCOREHUB_ANEXOS.md)). Ver [Levantamento](./Features/done/FormularioContato/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+
+### 7. Glossário Público (`/glossary`, aliases `/glossario` e `/glosario`)
+
+Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
+
+> **Aviso:** o conteúdo do glossário foi **gerado por IA e ainda não foi revisado**; pode conter erros. A data de revisão está **em branco**, e a própria página informa as duas coisas. Ver [Progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) e [Levantamento](./Features/Glossario/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 
 ---
 
@@ -126,6 +132,8 @@ Canal público e nativo (sem formulários de terceiros) para envio de mensagens 
 10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist, inclusive as pré-preenchidas, aparecem no link; só `origin` e `reviewStatus` ficam de fora.
 11. **As perguntas aparecem em ordem alfabética dentro de cada grupo.** Na Edição Mínima e na Completa vale o rótulo no idioma de quem está vendo (inclusive no link compartilhado), em todas as telas e exportações, sem exceção para nenhum grupo. Os grupos de escolha e texto vêm antes dos de escala (campo `orderGroup`) e, dentro de cada parte, mantêm a ordem própria. Checklists personalizados e modelos prontos seguem a ordem definida em `order` ([OrdenacaoAlfabeticaPerguntas](./Features/done/OrdenacaoAlfabeticaPerguntas/README.md)).
 12. **A edição sobe, mas não desce.** Migrar da Mínima para a Completa mantém as respostas, pede confirmação e não tem volta. Iniciar um novo preenchimento em outra edição substitui o atual e pede confirmação. Não há descida: para voltar à Mínima é preciso começar um novo preenchimento.
+13. **A busca no glossário não sai do navegador.** O texto digitado fica só em memória: não vai para a URL, para o servidor nem para telemetria; só a âncora do termo aparece no endereço.
+14. **Conteúdo não revisado é anunciado.** Enquanto o glossário não passar por revisão humana, a página mostra o aviso de conteúdo gerado por IA e a data de revisão em branco.
 
 ---
 
@@ -145,6 +153,7 @@ Canal público e nativo (sem formulários de terceiros) para envio de mensagens 
 | `/auth/forgot-password`, `/auth/reset-password` | Solicitar senha temporária e definir uma nova senha |
 | `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |
 | `/contact` (alias `/contato`) | Enviar uma mensagem em texto simples ao suporte, sem precisar de conta |
+| `/glossary` (aliases `/glossario`, `/glosario`) | Consultar termos, filtrar por categoria ou letra e copiar o link de um termo, sem precisar de conta |
 | `/forbidden`, `/error`, qualquer rota inexistente | Páginas de status: acesso negado (403), erro grave com código de suporte e 404 no mesmo endereço, com o diabinho como mascote |
 
 ### O que o navegador lembra (entregue)
@@ -207,6 +216,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/done/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente);
 - Endurecimento de segurança da API (Onda 7): rate limiting dedicado por IP (`auth` e `shared-public` com `Retry-After`), cabeçalhos de proteção (`Permissions-Policy`, CSP restritiva e `Cache-Control: no-store`/`Referrer-Policy: no-referrer`/`X-Robots-Tag: noindex, nofollow` na rota pública), Swagger bloqueado em `Production` e redação de dados sensíveis/tokens nos logs;
 - Formulário público de contato em `/contact` ([seção 6](#6-formulário-público-de-contato-contact-alias-contato)): mensagem em texto simples, proteção contra abuso e sem formulários de terceiros. Anexo de imagem fica para o futuro.
+- Glossário público em `/glossary` ([seção 7](#7-glossário-público-glossary-aliases-glossario-e-glosario)), com conteúdo gerado por IA ainda não revisado.
 
 ### Adoção na Política de Privacidade — Categorias de Provedores (LGPD / GDPR)
 

@@ -245,6 +245,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
   - Repositórios com cache/invalidação devem estender `BaseCrudRepository<T, TId, TCreate, TUpdate>` e expor tokens tipados com `createCrudRepositoryToken`.
 - **Chave com escopo:** toda chave nova ligada a um usuário é montada com `resolveScopedStorageKey` (nunca concatenar `_user_` ou `_anonymous`), com a identidade do `StorageScopeService` (`userId` para dado sensível, `preferenceUserId` para preferência). Só chaves de infraestrutura ou boot ficam globais (`ARCHITECTURE.md` §5.9).
 - **Estado Reativo:** novos containers de estado em Signals devem estender `BaseStateService<T>`, expondo somente `Signal` readonly para componentes.
+  - **Exceção registrada:** `GlossaryService` não estende `BaseStateService`; mantém signals independentes (catálogo, carga e filtros) com listas derivadas em `computed()` e expõe só leitura.
 - **Armazenamento Local e Sessão:** `accessToken` permanece apenas em memória (`AuthService` + restauração silenciosa via cookie `HttpOnly` no `provideAppInitializer`); todo acesso a `localStorage`, `sessionStorage` ou `IndexedDB` deve ser encapsulado em adapters dedicados em `core/storage/` (`LocalStorageAdapter`, `SessionStorageAdapter`, `IndexedDbAdapter` via Structured Clone e `MemoryStorageAdapter`, registrados via token multi-provider `STORAGE_ADAPTERS`) e orquestrado pelo `StorageService` (Facade pura sem acesso direto às APIs nativas do navegador) ou `LocalStoragePersistenceService`; a chave AES-GCM do rascunho de visitante é não extraível em IndexedDB (`IndexedDbCryptoKeyStore` / `CryptoService`).
 
 ### 4.2 Arquitetura Schema-Driven e Internacionalização (i18n)
@@ -411,7 +412,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**269/269 suítes · 2588/2588 testes** · **932** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**299/299 suítes · 3096/3096 testes** · **1110** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

@@ -1,0 +1,104 @@
+<section class="glossary-page" [attr.aria-label]="'glossaryPageTitle' | schemaTranslate: 'ui'">
+  <header class="glossary-page__header">
+    <span class="glossary-page__badge">
+      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+      <span>{{ 'glossaryPageBadge' | schemaTranslate: 'ui' }}</span>
+    </span>
+    <h1 class="glossary-page__title" [attr.title]="'glossaryPageTitle' | schemaTranslate: 'ui'">
+      {{ 'glossaryPageTitle' | schemaTranslate: 'ui' }}
+    </h1>
+    <p
+      class="glossary-page__subtitle"
+      [attr.title]="'glossaryPageSubtitle' | schemaTranslate: 'ui'"
+    >
+      {{ 'glossaryPageSubtitle' | schemaTranslate: 'ui' }}
+    </p>
+    @if (loaded()) {
+      <p class="glossary-page__meta" data-testid="glossary-total-count">
+        {{ 'glossaryTermsCountLabel' | schemaTranslate: 'ui' : { count: allTerms().length } }}
+      </p>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="glossary-page__loading" data-testid="glossary-loading">
+      <app-loading variant="spinner" size="md" [showLabel]="false" />
+      <p class="glossary-page__loading-text">
+        {{ 'glossaryLoadingLabel' | schemaTranslate: 'ui' }}
+      </p>
+    </div>
+  } @else if (error()) {
+    <section class="glossary-page__error" role="alert" data-testid="glossary-error">
+      <i class="fa-solid fa-circle-exclamation glossary-page__error-icon" aria-hidden="true"></i>
+      <h2 class="glossary-page__error-title">
+        {{ 'glossaryErrorTitle' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="glossary-page__error-description">
+        {{ 'glossaryErrorDescription' | schemaTranslate: 'ui' }}
+      </p>
+      <button
+        type="button"
+        class="glossary-page__retry"
+        data-testid="glossary-retry-btn"
+        [attr.title]="'glossaryErrorRetry' | schemaTranslate: 'ui'"
+        (click)="onRetry()"
+      >
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>{{ 'glossaryErrorRetry' | schemaTranslate: 'ui' }}</span>
+      </button>
+    </section>
+  } @else if (loaded()) {
+    <div class="glossary-page__controls">
+      <app-glossary-search-bar
+        [query]="searchQuery()"
+        [resultCount]="filteredTerms().length"
+        [totalCount]="allTerms().length"
+        (queryChange)="onSearchChange($event)"
+        (clear)="onClearSearch()"
+      />
+
+      <app-glossary-category-filter
+        [categories]="categories()"
+        [selectedCategoryId]="selectedCategoryId()"
+        [counts]="categoryCounts()"
+        [totalCount]="allTerms().length"
+        (categorySelect)="onCategorySelect($event)"
+      />
+
+      <app-glossary-alphabet-nav
+        [availableLetters]="availableLetters()"
+        [selectedLetter]="selectedLetter()"
+        (letterSelect)="onLetterSelect($event)"
+      />
+    </div>
+
+    @if (filteredTerms().length === 0) {
+      <app-glossary-empty-state
+        [hasActiveFilters]="hasActiveFilters()"
+        [query]="searchQuery()"
+        (resetFilters)="onResetFilters()"
+      />
+    } @else {
+      <h2 class="sr-only">{{ 'glossaryTermsHeading' | schemaTranslate: 'ui' }}</h2>
+      <div class="glossary-page__grid" data-testid="glossary-terms-grid">
+        @for (term of filteredTerms(); track term.termId) {
+          <app-glossary-term-card
+            [term]="term"
+            [categoryName]="categoryNameFor(term.categoryId)"
+            [highlighted]="highlightedSlug() === term.slug"
+            [copied]="copiedSlug() === term.slug"
+            (categoryClick)="onCategorySelect($event)"
+            (copyLink)="onCopyTermLink($event)"
+          />
+        }
+      </div>
+    }
+
+    <div class="glossary-page__review-notice" data-testid="glossary-review-notice">
+      <p>{{ 'glossaryReviewDate' | schemaTranslate: 'ui' }}</p>
+      <p>{{ 'glossaryAiNotice' | schemaTranslate: 'ui' }}</p>
+    </div>
+  }
+
+  <app-back-to-top [reducedMotion]="reducedMotion()" />
+</section>

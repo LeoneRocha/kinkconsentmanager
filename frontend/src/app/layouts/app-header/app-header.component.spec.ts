@@ -80,6 +80,7 @@ describe('AppHeaderComponent', () => {
         navPanel: 'Painel',
         navChecklist: 'Checklist',
         navDownload: 'Download',
+        navGlossary: 'Glossário',
         navHelp: 'Ajuda',
         navSignIn: 'Entrar',
         navSignUp: 'Criar conta',

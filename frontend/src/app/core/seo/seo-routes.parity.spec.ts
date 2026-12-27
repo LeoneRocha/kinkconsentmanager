@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ABOUT_PAGE_ROUTES } from '../../features/info/pages/about-page/about-page.routes';
 import { HELP_PAGE_ROUTES } from '../../features/info/pages/help-page/help-page.routes';
+import { GLOSSARY_ROUTES } from '../../features/glossary/glossary.routes';
 import { CONTACT_ROUTES } from '../../features/contact/contact.routes';
 import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page/privacy-page.routes';
 import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page/terms-page.routes';
@@ -18,6 +19,7 @@ const LEAF_ROUTES: Readonly<Record<string, Routes>> = {
   '/checklist': CHECKLIST_START_PAGE_ROUTES,
   '/about': ABOUT_PAGE_ROUTES,
   '/help': HELP_PAGE_ROUTES,
+  '/glossary': GLOSSARY_ROUTES,
   '/contact': CONTACT_ROUTES,
   '/download': DOWNLOAD_ROUTES,
   '/privacy': PRIVACY_PAGE_ROUTES,

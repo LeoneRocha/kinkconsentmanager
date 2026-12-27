@@ -6,6 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Glossário público, Fase 1 (`2026-12-26`)
+
+- **Página `/glossary`** (aliases `/glossario` e `/glosario`), no menu e no rodapé: busca sem acentos e por sinônimos, categorias, índice alfabético, link por termo e selos de atenção. A busca não sai do navegador.
+- **Catálogo:** `glossary-v1.json` com 242 termos em 23 categorias, nos 3 idiomas, atrás do provider `GLOSSARY_CATALOG_PROVIDER`.
+- **Aviso:** conteúdo gerado por IA, **não revisado**, com data de revisão em branco.
+- **Correções antes da entrega:** link copiado mantém `/glossary#slug`, letra sem resultados deixa de esvaziar a lista, foco volta à busca e contraste ajustado.
+- **Checklist:** o texto de armas cenográficas passa a admitir só réplicas.
+- **Integridade:** `glossary-integrity.spec.ts` e `npm.cmd run check:glossary`.
+- **Situação:** em validação; faltam revisão, suíte completa e conferência no navegador ([progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
+
+---
+
 ## Conclusão do Preenchimento Rápido e "mesma resposta nos dois" (`2026-12-26`)
 
 - **Conclusão:** a resposta que completa o checklist abre "Checklist concluído!", em qualquer pergunta, desde que nenhuma outra esteja com um lado vazio. Antes, ela só abria ao responder a última, e quem chegava à última navegando ficava sem caminho.

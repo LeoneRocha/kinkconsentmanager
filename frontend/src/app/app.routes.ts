@@ -75,6 +75,21 @@ export const routes: Routes = [
     loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.glossary,
+    loadChildren: () =>
+      import('./features/glossary/glossary.routes').then((m) => m.GLOSSARY_ROUTES),
+  },
+  {
+    path: 'glossario',
+    redirectTo: APP_ROUTE_SEGMENTS.glossary,
+    pathMatch: 'full',
+  },
+  {
+    path: 'glosario',
+    redirectTo: APP_ROUTE_SEGMENTS.glossary,
+    pathMatch: 'full',
+  },
+  {
     path: APP_ROUTE_SEGMENTS.contact,
     loadChildren: () => import('./features/contact/contact.routes').then((m) => m.CONTACT_ROUTES),
   },

@@ -33,6 +33,14 @@
       "descriptionKey": "seoHelpDescription"
     },
     {
+      "path": "/glossary",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.7,
+      "titleKey": "seoGlossaryTitle",
+      "descriptionKey": "seoGlossaryDescription"
+    },
+    {
       "path": "/contact",
       "indexable": true,
       "changefreq": "monthly",

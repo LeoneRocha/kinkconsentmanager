@@ -73,6 +73,12 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         testId: 'footer-help-link',
       },
       {
+        id: 'glossary',
+        labelKey: 'footerGlossaryLink',
+        route: APP_ROUTE_COMMANDS.glossary,
+        testId: 'footer-glossary-link',
+      },
+      {
         id: 'contact',
         labelKey: 'footerContactLink',
         route: APP_ROUTE_COMMANDS.contact,

@@ -31,6 +31,7 @@ export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSourc
   { prefix: './assets/i18n/pages/info/terms/', suffix: '.json' },
   { prefix: './assets/i18n/pages/contact/', suffix: '.json' },
   { prefix: './assets/i18n/pages/support/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/glossary/', suffix: '.json' },
   { prefix: './assets/i18n/pages/status/', suffix: '.json' },
   { prefix: './assets/i18n/pages/seo/', suffix: '.json' },
 ];
