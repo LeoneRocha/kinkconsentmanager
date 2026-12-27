@@ -65,7 +65,7 @@ export class DashboardPageComponent implements OnInit {
   /** Título da página. */
   protected readonly pageTitle = computed<string>(() => {
     this.i18n.currentLang();
-    return this.translateWithFallback('dashboardTitle', 'Painel Inicial');
+    return this.translateWithFallback('dashboardTitle', 'Explore');
   });
 
   /** Subtítulo da página. */

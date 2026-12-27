@@ -33,7 +33,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   5. **Gosto** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Top* vs. *Bottom*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral. Em todos os modos de preenchimento, o nome do papel tem um botão (ícone de informação ou o ícone do papel) com tooltip e, ao clicar ou tocar, a explicação do papel; *Top* e *Bottom* descrevem quem faz e quem recebe a ação, sem implicar *Dom* ou *Sub*.
-- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (185 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
+- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (185 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Explore e escolha da edição](#explore-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática. Nas perguntas sem escala, a pessoa também pode marcar "Não se aplica" ou "Prefiro não responder" ([OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md)).
 
 #### Grupos temáticos por edição
@@ -58,7 +58,7 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 | Vestimenta, Fetiche e Brinquedos | 6 | 21 |
 | **Total de perguntas** | **51** | **185** |
 
-#### Painel e escolha da edição
+#### Explore e escolha da edição
 
 No Preenchimento Rápido, cada papel tem um ícone na cor do tema. O ícone vem do grupo de perguntas, e uma pergunta pode ter o seu próprio. Algumas perguntas de escolha e texto, como safeword, cuidados posteriores e alergias, também mostram um ícone ao lado do título.
 
@@ -66,7 +66,7 @@ A barra de progresso mostra onde a pessoa está: recua ao voltar, enquanto o nú
 
 Com conta, o modo de preenchimento é salvo junto das respostas: o escolhido mais recentemente vale nos outros aparelhos. Nas perguntas de escolha única, clicar de novo na opção marcada desmarca (no Preenchimento Rápido, também). O sistema de safeword e a proteção e saúde sexual aceitam mais de uma opção, por exemplo uma palavra e um sinal não verbal.
 
-O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" e um botão direto, "Começar no Preenchimento Rápido" ou, com preenchimento em andamento, "Continuar" no modo que a pessoa usava. Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
+A tela **Explore** (`/explore`; o endereço antigo `/dashboard` redireciona para ela) tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" e um botão direto, "Começar no Preenchimento Rápido" ou, com preenchimento em andamento, "Continuar" no modo que a pessoa usava. Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
 
 | Situação | O que o passo 2 oferece |
 | -------- | ----------------------- |
@@ -112,7 +112,7 @@ Canal público e nativo (sem formulários de terceiros) para envio de mensagens 
 
 ### 7. Glossário Público (`/glossary`, aliases `/glossario` e `/glosario`)
 
-Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
+Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. A lista é uma coluna única agrupada por categoria: cada seção traz o nome e a descrição dela, com os termos em ordem alfabética e, em cada cartão, o nome, os sinônimos, a descrição e o botão de copiar o link. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
 
 > **Aviso:** o conteúdo do glossário foi **gerado por IA e ainda não foi revisado**; pode conter erros. A data de revisão está **em branco**, e a própria página informa as duas coisas. Ver [Progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) e [Levantamento](./Features/Glossario/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 
@@ -120,7 +120,7 @@ Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e seguran
 
 ## Regras de Negócio que o Produto Garante
 
-1. **O checklist existe sem conta.** Painel, escolha de modo, preenchimento, prévia e exportação funcionam integralmente no navegador.
+1. **O checklist existe sem conta.** Explore, escolha de modo, preenchimento, prévia e exportação funcionam integralmente no navegador.
 2. **A resposta pertence a quem preencheu.** No aparelho ela é cifrada localmente; nenhum arquivo exportado (JSON, PNG, PDF, XLSX, CSV ou impressão) é gerado sem ação explícita da pessoa.
 3. **Trocar idioma ou tema não apaga respostas.** O schema guarda identificadores estáveis; apenas a camada de apresentação textual muda conforme o idioma escolhido.
 4. **Preencher exige um modo escolhido.** Sem confirmar o modo em `/checklist`, a tela `/checklist/fill` não é aberta diretamente.
@@ -143,7 +143,7 @@ Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e seguran
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/dashboard` | Painel inicial com a seção Ferramentas (cartão Checklist) e o progresso já salvo |
+| `/explore` (alias `/dashboard`) | Explore: seção Ferramentas (cartão Checklist) e o progresso já salvo |
 | `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON no passo 0: sempre sem conta e, com conta, só enquanto ela não tiver respostas (a restauração fica só aqui) |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e baixar o backup (JSON) |
@@ -250,7 +250,7 @@ Por decisão de produto e governança adotada em `25/12/2026`, a Política de Pr
 4. **Novidades de Ecossistema, Compatibilidade e Segurança Avançada**
    - **Gestão de Play Partners e Comparação de Compatibilidade:** cruzamento visual entre checklists de parceiros para destacar interesses em comum, curiosidades compartilhadas e alertar sobre limites rígidos sem expor itens desnecessários.
    - **Criptografia Zero-Knowledge de Ponta a Ponta (E2E) na Nuvem:** evolução do armazenamento e do compartilhamento para que apenas quem detém a chave ou link completo consiga decifrar os dados.
-   - **Novos Templates e Ferramentas no Painel:** expansão da área de ferramentas em `/dashboard` com modelos temáticos prontos, guias interativos de negociação de cena e histórico versionado de acordos.
+   - **Novos Templates e Ferramentas no Explore:** expansão da área de ferramentas em `/explore` com modelos temáticos prontos, guias interativos de negociação de cena e histórico versionado de acordos.
 
 ---
 
@@ -262,7 +262,7 @@ Por decisão de produto e governança adotada em `25/12/2026`, a Política de Pr
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Páginas de status (404, 403, erro grave, banner de rede e sessão expirada) | [Progresso](./Features/done/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/done/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
-| Edições do checklist (Mínima e Completa), painel e escolha da edição | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
+| Edições do checklist (Mínima e Completa), Explore e escolha da edição | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/done/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/done/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/done/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/done/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/done/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/done/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |

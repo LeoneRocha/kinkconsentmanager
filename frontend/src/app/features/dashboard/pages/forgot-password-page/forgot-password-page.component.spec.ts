@@ -121,7 +121,7 @@ describe('ForgotPasswordPageComponent', () => {
   });
 
   // Cenário: Cliques em login e voltar na página de recuperação.
-  // Objetivo: Garantir navegação para /signin e /dashboard.
+  // Objetivo: Garantir navegação para /signin e /explore.
   it('should navigate to signin and dashboard from shortcuts', () => {
     // Arrange
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -132,7 +132,7 @@ describe('ForgotPasswordPageComponent', () => {
 
     // Assert
     expect(navigateSpy).toHaveBeenCalledWith(['/signin']);
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/explore']);
   });
 
   // Cenário: GA-F2 — contas criadas via provedor externo não têm e-mail nem senha.

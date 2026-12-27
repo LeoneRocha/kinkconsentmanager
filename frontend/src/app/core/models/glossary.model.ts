@@ -68,3 +68,9 @@ export interface LocalizedGlossaryTerm {
   readonly initialLetter: string;
   readonly normalizedSearchText: string;
 }
+
+/** Seção da lista: categoria e os termos visíveis dela. */
+export interface GlossaryTermGroup {
+  readonly category: LocalizedGlossaryCategory;
+  readonly terms: readonly LocalizedGlossaryTerm[];
+}

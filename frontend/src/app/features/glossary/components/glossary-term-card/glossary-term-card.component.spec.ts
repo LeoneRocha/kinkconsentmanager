@@ -29,71 +29,78 @@ describe('GlossaryTermCardComponent', () => {
         glossaryAliasesLabel: 'Também conhecido como',
         glossaryCopyLink: 'Copiar link',
         glossaryLinkCopied: 'Link copiado',
-        glossaryFilterByCategoryTitle: 'Filtrar por {{category}}',
         glossaryRiskElevated: 'Atenção redobrada',
         glossaryRiskHigh: 'Alto risco (RACK)',
       },
     });
   });
 
-  // Cenário: termo completo com risco alto, aliases e interação nos botões.
-  // Objetivo: renderizar interpolação segura, âncora #term-slug e emitir categoryClick e copyLink.
-  it('should render term details, aliases, risk badge and emit actions', async () => {
-    // Arrange
+  async function renderCard(
+    term: LocalizedGlossaryTerm,
+    inputs: { highlighted?: boolean; copied?: boolean } = {},
+  ) {
     const fixture = TestBed.createComponent(GlossaryTermCardComponent);
-    fixture.componentRef.setInput('term', MOCK_TERM);
-    fixture.componentRef.setInput('categoryName', 'Impact Play');
-    fixture.componentRef.setInput('highlighted', true);
-    fixture.componentRef.setInput('copied', false);
-    const categories: string[] = [];
+    fixture.componentRef.setInput('term', term);
+    fixture.componentRef.setInput('highlighted', inputs.highlighted ?? false);
+    fixture.componentRef.setInput('copied', inputs.copied ?? false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return { fixture, root: fixture.nativeElement as HTMLElement };
+  }
+
+  // Cenário: termo completo com risco alto, aliases e clique no copiar link.
+  // Objetivo: renderizar nome, aliases em linha, descrição, âncora #term-slug e emitir copyLink.
+  it('should render term details, inline aliases, risk badge and emit copy', async () => {
+    // Arrange
+    const { fixture, root } = await renderCard(MOCK_TERM, { highlighted: true });
     const copiedSlugs: string[] = [];
-    fixture.componentInstance.categoryClick.subscribe((id) => categories.push(id));
     fixture.componentInstance.copyLink.subscribe((slug) => copiedSlugs.push(slug));
 
     // Act
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    const article = root.querySelector('article');
-    root.querySelector<HTMLButtonElement>('[data-testid="glossary-card-category"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-testid="glossary-card-copy"]')?.click();
 
     // Assert
+    const article = root.querySelector('article');
+    const aliases = root.querySelector('[data-testid="glossary-card-aliases"]');
     expect(article?.id).toBe('term-cane');
     expect(article?.classList.contains('glossary-card--highlighted')).toBe(true);
+    expect(root.querySelector('h3')?.textContent).toContain('Vara (Cane)');
+    expect(aliases?.tagName).toBe('P');
+    expect(aliases?.textContent?.trim()).toBe('Também conhecido como: Caning, Vara de rattan');
+    expect(root.querySelector('h3')?.nextElementSibling).toBe(aliases);
     expect(root.querySelector('[data-testid="glossary-card-risk"]')?.textContent).toContain(
       'Alto risco (RACK)',
     );
-    expect(root.querySelector('[data-testid="glossary-card-aliases"]')?.textContent).toContain(
-      'Caning',
-    );
-    expect(categories).toEqual(['cat-impact']);
+    expect(root.querySelectorAll('button')).toHaveLength(1);
     expect(copiedSlugs).toEqual(['cane']);
   });
 
   // Cenário: termo sem risco nem aliases e com link já copiado.
-  // Objetivo: omitir os blocos opcionais e anunciar a cópia no aria-label.
-  it('should reflect copied feedback and hide aliases/risk when absent', async () => {
-    // Arrange
-    const fixture = TestBed.createComponent(GlossaryTermCardComponent);
-    fixture.componentRef.setInput('term', {
-      ...MOCK_TERM,
-      riskLevel: undefined,
-      aliases: [],
-    });
-    fixture.componentRef.setInput('categoryName', 'Impact Play');
-    fixture.componentRef.setInput('copied', true);
-
-    // Act
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
+  // Objetivo: omitir os blocos opcionais e anunciar a cópia no botão e na região de status.
+  it('should announce copied feedback and hide aliases/risk when absent', async () => {
+    // Arrange & Act
+    const { root } = await renderCard(
+      { ...MOCK_TERM, riskLevel: undefined, aliases: [] },
+      { copied: true },
+    );
 
     // Assert
+    const button = root.querySelector('[data-testid="glossary-card-copy"]');
     expect(root.querySelector('[data-testid="glossary-card-risk"]')).toBeNull();
     expect(root.querySelector('[data-testid="glossary-card-aliases"]')).toBeNull();
-    expect(
-      root.querySelector('[data-testid="glossary-card-copy"]')?.getAttribute('aria-label'),
-    ).toBe('Link copiado');
+    expect(button?.getAttribute('aria-label')).toBe('Link copiado');
+    expect(button?.getAttribute('title')).toBe('Link copiado');
+    expect(button?.textContent?.trim()).toBe('');
+    expect(root.querySelector('[role="status"]')?.textContent?.trim()).toBe('Link copiado');
+  });
+
+  // Cenário: link ainda não copiado.
+  // Objetivo: manter a região de status presente e vazia para o anúncio posterior.
+  it('should keep an empty status region before copying', async () => {
+    // Arrange & Act
+    const { root } = await renderCard(MOCK_TERM);
+
+    // Assert
+    expect(root.querySelector('[role="status"]')?.textContent?.trim()).toBe('');
   });
 });

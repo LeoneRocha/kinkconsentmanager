@@ -81,7 +81,7 @@ describe('PrivacyPageComponent', () => {
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="privacy-back-dashboard"]')
         ?.getAttribute('href'),
-    ).toBe('/dashboard');
+    ).toBe('/explore');
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="privacy-to-terms"]')

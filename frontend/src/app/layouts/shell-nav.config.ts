@@ -36,6 +36,12 @@ export const SHELL_PRIMARY_NAV: readonly ShellNavItem[] = [
     testId: 'header-nav-dashboard',
   },
   {
+    id: 'glossary',
+    labelKey: 'navGlossary',
+    route: APP_ROUTE_COMMANDS.glossary,
+    testId: 'header-nav-glossary',
+  },
+  {
     id: 'checklist',
     labelKey: 'navChecklist',
     route: APP_ROUTE_COMMANDS.checklist,
@@ -46,12 +52,6 @@ export const SHELL_PRIMARY_NAV: readonly ShellNavItem[] = [
     labelKey: 'navDownload',
     route: APP_ROUTE_COMMANDS.download,
     testId: 'header-nav-download',
-  },
-  {
-    id: 'glossary',
-    labelKey: 'navGlossary',
-    route: APP_ROUTE_COMMANDS.glossary,
-    testId: 'header-nav-glossary',
   },
   {
     id: 'help',

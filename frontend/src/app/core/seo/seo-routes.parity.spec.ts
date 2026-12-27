@@ -53,7 +53,7 @@ describe('SEO route data parity', () => {
   // Objetivo: marcadas como noindex no pai; nenhuma rota de nível raiz fica sem decisão de SEO.
   it('should mark private top-level routes as noindex', () => {
     const noindexPaths = [
-      'dashboard',
+      'explore',
       'signin',
       'sign_up',
       'auth/forgot-password',

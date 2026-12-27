@@ -1,6 +1,6 @@
 # Landing (`/`)
 
-Public presentation page at the app root. It does **not** auto-redirect signed-in users; `/dashboard` remains the panel.
+Public presentation page at the app root. It does **not** auto-redirect signed-in users; `/explore` remains the Explore screen.
 
 ## Structure
 

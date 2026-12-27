@@ -3,6 +3,7 @@ import { finalize, take } from 'rxjs';
 import {
   GlossaryCatalogSchema,
   GlossaryLocalizedText,
+  GlossaryTermGroup,
   LocalizedGlossaryCategory,
   LocalizedGlossaryTerm,
   SupportedGlossaryLanguage,
@@ -86,14 +87,6 @@ export class GlossaryService {
       });
   });
 
-  readonly categoryNameMap = computed<Readonly<Record<string, string>>>(() => {
-    const map: Record<string, string> = {};
-    for (const category of this.categories()) {
-      map[category.categoryId] = category.name;
-    }
-    return map;
-  });
-
   readonly allTerms = computed<readonly LocalizedGlossaryTerm[]>(() => {
     const catalog = this.catalogSignal();
     if (!catalog) {
@@ -173,6 +166,17 @@ export class GlossaryService {
       return terms;
     }
     return terms.filter((term) => term.initialLetter === letter);
+  });
+
+  /** Termos filtrados em seções por categoria (ordem de `sortOrder`), sem categorias vazias. */
+  readonly groupedTerms = computed<readonly GlossaryTermGroup[]>(() => {
+    const terms = this.filteredTerms();
+    return this.categories()
+      .map((category) => ({
+        category,
+        terms: terms.filter((term) => term.categoryId === category.categoryId),
+      }))
+      .filter((group) => group.terms.length > 0);
   });
 
   readonly categoryCounts = computed<Readonly<Record<string, number>>>(() => {

@@ -164,7 +164,7 @@ describe('SigninPageComponent', () => {
       ),
     ).toEqual(expect.objectContaining({ __kcmEncryptedEnvelope: true }));
     expect(feedbackMock.success).toHaveBeenCalledWith('Login realizado com sucesso!');
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/explore']);
   });
 
   // Cenário: Clique no link de esqueci a senha no formulário de login.
@@ -324,7 +324,7 @@ describe('SigninPageComponent', () => {
       .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
 
     expect(feedbackMock.info).toHaveBeenCalledWith('Conta criada com o login velvet_fox_4821.');
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/explore']);
     redirectFixture.destroy();
   });
 
@@ -385,7 +385,7 @@ describe('SigninPageComponent', () => {
     );
 
     expect(postLoginSpy).toHaveBeenCalledWith(false, expect.any(Function), undefined);
-    expect(navigateSpy).not.toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).not.toHaveBeenCalledWith(['/explore']);
     expect(prefetchSpy).not.toHaveBeenCalled();
     httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
     redirectFixture.destroy();
@@ -501,7 +501,7 @@ describe('SigninPageComponent with session expiry context', () => {
       }
     ).handleLogin({ loginOrEmail: 'user.kink', password: 'x' });
 
-    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigate).toHaveBeenCalledWith(['/explore']);
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 });

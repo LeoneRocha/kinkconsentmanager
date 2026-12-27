@@ -67,7 +67,7 @@ describe('termsAcceptanceGuard', () => {
   });
 
   it('should identify terms-protected route prefixes cleanly', () => {
-    expect(isTermsRequiredUrl('/dashboard')).toBe(true);
+    expect(isTermsRequiredUrl('/explore')).toBe(true);
     expect(isTermsRequiredUrl('/checklist')).toBe(true);
     expect(isTermsRequiredUrl('/checklist/fill?mode=quick')).toBe(true);
     expect(isTermsRequiredUrl('/profile')).toBe(true);
@@ -94,7 +94,7 @@ describe('termsAcceptanceGuard', () => {
     });
 
     const result = await TestBed.runInInjectionContext(() =>
-      termsAcceptanceGuard({} as never, { url: '/dashboard' } as never),
+      termsAcceptanceGuard({} as never, { url: '/explore' } as never),
     );
 
     expect(result).toBe(true);

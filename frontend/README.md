@@ -6,8 +6,8 @@
 
 ## Principais Capacidades Implementadas
 
-- **Painel Inicial & Rotas Modulares (`core/routes/app-routes.config.ts`):**
-  - `/dashboard` (padrão): visão geral com seção **Checklists** e progresso local salvo; retorno rápido ao clicar no título `.app-shell__brand-title` no topo.
+- **Explore & Rotas Modulares (`core/routes/app-routes.config.ts`):**
+  - `/explore` (antiga `/dashboard`, que redireciona): visão geral com seção **Checklists** e progresso local salvo; retorno rápido ao clicar no título `.app-shell__brand-title` no topo.
   - `/checklist`: escolha do modo inicial de preenchimento e importação de rascunho JSON em background.
   - `/checklist/fill`: preenchimento completo protegido por `checklistFillGuard` (exige modo selecionado ou progresso/rascunho carregado).
   - `/checklist/export`: prévia em 2 etapas (_Visualização Moderna_ ou _Visualização Clássica_) com exportação e impressão.
@@ -31,7 +31,7 @@
 
 | Tarefa                      | Comando (Windows PowerShell) | Observação                                                          |
 | --------------------------- | ---------------------------- | ------------------------------------------------------------------- |
-| Servidor de desenvolvimento | `npm.cmd start`              | `http://localhost:4200` (redireciona para `/dashboard`)             |
+| Servidor de desenvolvimento | `npm.cmd start`              | `http://localhost:4200` (abre a página de apresentação)            |
 | Build padrão                | `npm.cmd run build`          | Executa orquestrador de ambiente + `ng build`                       |
 | Build de produção           | `npm.cmd run build:prod`     | Gera `dist/kinkconsentmanager` otimizado com _lazy chunks_          |
 | Paridade i18n               | `npm.cmd run check:i18n`     | Garante 100% de sincronia entre `pt-BR.json` e `en-US.json`         |

@@ -23,6 +23,12 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         testId: 'footer-nav-dashboard',
       },
       {
+        id: 'glossary',
+        labelKey: 'footerGlossaryLink',
+        route: APP_ROUTE_COMMANDS.glossary,
+        testId: 'footer-glossary-link',
+      },
+      {
         id: 'checklist',
         labelKey: 'navChecklist',
         route: APP_ROUTE_COMMANDS.checklist,
@@ -71,12 +77,6 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         labelKey: 'footerHelpLink',
         route: APP_ROUTE_COMMANDS.help,
         testId: 'footer-help-link',
-      },
-      {
-        id: 'glossary',
-        labelKey: 'footerGlossaryLink',
-        route: APP_ROUTE_COMMANDS.glossary,
-        testId: 'footer-glossary-link',
       },
       {
         id: 'contact',

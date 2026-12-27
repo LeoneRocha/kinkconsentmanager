@@ -15,6 +15,11 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
   },
   {
+    path: 'dashboard',
+    redirectTo: APP_ROUTE_SEGMENTS.dashboard,
+    pathMatch: 'full',
+  },
+  {
     path: APP_ROUTE_SEGMENTS.signin,
     data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>

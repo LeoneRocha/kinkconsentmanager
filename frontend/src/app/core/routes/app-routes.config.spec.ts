@@ -33,7 +33,7 @@ describe('app-routes.config', () => {
   // Objetivo: Garantir que cada página possua seu arquivo de rotas próprio composto nas features e com exportação sob `/checklist/export`.
   it('should align global route segments, URLs, navigation commands, and nested checklist/export routes', () => {
     expect(APP_ROUTE_URLS.landing).toBe('/');
-    expect(APP_ROUTE_URLS.dashboard).toBe('/dashboard');
+    expect(APP_ROUTE_URLS.dashboard).toBe('/explore');
     expect(APP_ROUTE_URLS.signin).toBe('/signin');
     expect(APP_ROUTE_URLS.signUp).toBe('/sign_up');
     expect(APP_ROUTE_URLS.checklist).toBe('/checklist');
@@ -42,7 +42,7 @@ describe('app-routes.config', () => {
     expect(APP_ROUTE_URLS.export).toBe('/checklist/export');
 
     expect(APP_ROUTE_COMMANDS.landing).toEqual(['/']);
-    expect(APP_ROUTE_COMMANDS.dashboard).toEqual(['/dashboard']);
+    expect(APP_ROUTE_COMMANDS.dashboard).toEqual(['/explore']);
     expect(APP_ROUTE_COMMANDS.signin).toEqual(['/signin']);
     expect(APP_ROUTE_COMMANDS.signUp).toEqual(['/sign_up']);
     expect(APP_ROUTE_COMMANDS.checklist).toEqual(['/checklist']);
@@ -53,6 +53,7 @@ describe('app-routes.config', () => {
     expect(routes.map((route) => route.path)).toEqual([
       '',
       APP_ROUTE_SEGMENTS.dashboard,
+      'dashboard',
       APP_ROUTE_SEGMENTS.signin,
       APP_ROUTE_SEGMENTS.signUp,
       APP_ROUTE_SEGMENTS.authForgotPassword,

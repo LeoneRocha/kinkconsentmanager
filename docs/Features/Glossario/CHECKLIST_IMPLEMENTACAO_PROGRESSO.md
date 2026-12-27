@@ -20,6 +20,7 @@
 | B | Conteúdo do catálogo e proteção no CI | ✅ | 26/12/2026 |
 | C | Documentação | ✅ | 26/12/2026 |
 | Fechamento | Revisão, suíte completa e conferência no navegador | ✅ | 26/12/2026 |
+| D | Lista em coluna única, agrupada por categoria | ✅ | 26/12/2026 |
 
 ---
 
@@ -43,6 +44,14 @@
 ### C: Documentação
 
 - ✅ README, arquitetura, README técnico, diretrizes, changelog e documentos da feature.
+
+### D: Lista em coluna única por categoria
+
+- ✅ `GlossaryService.groupedTerms`: uma seção por categoria com resultado, na ordem de `sortOrder`, termos em ordem alfabética do idioma ativo.
+- ✅ Seções com `h2`, descrição e `aria-labelledby`; uma coluna em todas as larguras.
+- ✅ Cartão: sinônimos em linha, copiar link só com ícone (44px) e anúncio por região de status; etiqueta de categoria e duas chaves i18n retiradas.
+- ✅ Validação do bloco: `tsc`, Prettier, `check:i18n` (1108 chaves), `check:glossary`, suíte completa (301 suítes e 3109 testes) e `build:prod`.
+- ⬜ Conferência no navegador (temas, 320 px, deep link e leitor de tela).
 
 ### Fechamento
 

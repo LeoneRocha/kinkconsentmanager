@@ -209,6 +209,7 @@ describe('App', () => {
   it('should configure lazy routes for dashboard and checklist with fallback redirect', () => {
     expect(routes.map((route) => route.path)).toEqual([
       '',
+      'explore',
       'dashboard',
       'signin',
       'sign_up',
@@ -465,7 +466,7 @@ describe('App', () => {
     const focus = jest.spyOn(main, 'focus');
 
     // Act
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     events.next(new NavigationEnd(2, '/about', '/about'));
     events.next(new NavigationEnd(3, '/about?x=1', '/about?x=1'));
     events.next(new NavigationEnd(4, '/help#topic', '/help#topic'));
@@ -489,7 +490,7 @@ describe('App', () => {
     expect(el.querySelector('main')?.getAttribute('aria-busy')).toBe('true');
 
     jest.advanceTimersByTime(300);
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(TEST_INITIAL_MIN_DISPLAY_MS - 300 - 1);
     fixture.detectChanges();
     expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
@@ -518,7 +519,7 @@ describe('App', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
 
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(INITIAL_FADE_MS);
     fixture.detectChanges();
 
@@ -643,7 +644,7 @@ describe('App', () => {
     expect(el.querySelector(`${INITIAL_LOADING_SELECTOR} .app-loading__tagline`)).toBeNull();
     expect(el.querySelector('.app-shell__initial-loading--themed')).not.toBeNull();
 
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(INITIAL_FADE_MS);
     fixture.detectChanges();
 
@@ -662,7 +663,7 @@ describe('App', () => {
     jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(INITIAL_FADE_MS);
     fixture.detectChanges();
 
@@ -688,7 +689,7 @@ describe('App', () => {
     jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(INITIAL_FADE_MS);
     fixture.detectChanges();
 
@@ -712,7 +713,7 @@ describe('App', () => {
     jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(1, '/explore', '/explore'));
     jest.advanceTimersByTime(INITIAL_FADE_MS);
     fixture.detectChanges();
 
@@ -774,7 +775,7 @@ describe('App', () => {
     ['/checklist/fill', 'stepper', true],
     ['/checklist/fill', 'classic', true],
     ['/checklist/fill', 'full', true],
-    ['/dashboard', 'quick_fill', false],
+    ['/explore', 'quick_fill', false],
   ])('should hide back to top on handset for %s in %s mode: %s', (url, mode, hidden) => {
     // Arrange
     const events = new Subject<RouterEvent>();

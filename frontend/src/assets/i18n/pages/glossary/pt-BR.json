@@ -18,7 +18,6 @@
     "glossaryAliasesLabel": "Também conhecido como",
     "glossaryCopyLink": "Copiar link",
     "glossaryLinkCopied": "Link copiado",
-    "glossaryFilterByCategoryTitle": "Filtrar por {{category}}",
     "glossaryRiskElevated": "Atenção redobrada",
     "glossaryRiskHigh": "Alto risco (RACK)",
     "glossaryEmptyTitle": "Nenhum termo encontrado",
@@ -30,6 +29,6 @@
     "glossaryLoadingLabel": "Carregando glossário...",
     "glossaryReviewDate": "Data da revisão: —",
     "glossaryAiNotice": "O glossário e seus termos podem conter erros, pois foram gerados por IA e ainda não foram revisados.",
-    "glossaryTermsHeading": "Termos do glossário"
+    "glossaryAiNoticeLabel": "Aviso sobre o conteúdo"
   }
 }

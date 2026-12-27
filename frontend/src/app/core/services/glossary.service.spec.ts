@@ -377,4 +377,66 @@ describe('GlossaryService', () => {
     expect(service.loading()).toBe(false);
     expect(service.loaded()).toBe(true);
   });
+
+  const groupedSlugs = () =>
+    service.groupedTerms().map((g) => [g.category.name, g.terms.map((t) => t.slug)]);
+
+  // Cenário: lista completa agrupada por categoria.
+  // Objetivo: seguir o sortOrder das categorias e a ordem alfabética dos termos, com descrição.
+  it('should group terms by category in sortOrder with alphabetical terms', () => {
+    // Arrange
+    service.loadCatalog();
+
+    // Act
+    const groups = service.groupedTerms();
+
+    // Assert
+    expect(groupedSlugs()).toEqual([
+      ['Limites', ['safeword', 'gag']],
+      ['Dinâmicas', ['twenty-four-seven']],
+    ]);
+    expect(groups[0].category.description).toBe('Acordos prévios.');
+  });
+
+  // Cenário: busca e letra deixam uma categoria sem resultados.
+  // Objetivo: omitir a seção vazia e refletir os filtros nos grupos.
+  it('should omit empty categories and reflect search and letter in the groups', () => {
+    // Arrange
+    service.loadCatalog();
+
+    // Act
+    service.setSearchQuery('poder');
+
+    // Assert
+    expect(groupedSlugs()).toEqual([['Dinâmicas', ['twenty-four-seven']]]);
+
+    // Act
+    service.resetFilters();
+    service.selectLetter('M');
+
+    // Assert
+    expect(groupedSlugs()).toEqual([['Limites', ['gag']]]);
+
+    // Act
+    service.setSearchQuery('termo-inexistente');
+
+    // Assert
+    expect(service.groupedTerms()).toEqual([]);
+  });
+
+  // Cenário: troca de idioma.
+  // Objetivo: traduzir os grupos e reordenar os termos pelo idioma ativo.
+  it('should rebuild the groups on language change', () => {
+    // Arrange
+    service.loadCatalog();
+
+    // Act
+    langSignal.set('en-US');
+
+    // Assert
+    expect(groupedSlugs()).toEqual([
+      ['Limits', ['gag', 'safeword']],
+      ['Dynamics', ['twenty-four-seven']],
+    ]);
+  });
 });

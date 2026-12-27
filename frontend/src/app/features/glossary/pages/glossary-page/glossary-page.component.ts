@@ -61,9 +61,9 @@ export class GlossaryPageComponent implements OnInit {
   protected readonly error = this.glossary.error;
   protected readonly loaded = this.glossary.loaded;
   protected readonly categories = this.glossary.categories;
-  protected readonly categoryNameMap = this.glossary.categoryNameMap;
   protected readonly allTerms = this.glossary.allTerms;
   protected readonly filteredTerms = this.glossary.filteredTerms;
+  protected readonly groupedTerms = this.glossary.groupedTerms;
   protected readonly availableLetters = this.glossary.availableLetters;
   protected readonly categoryCounts = this.glossary.categoryCounts;
   protected readonly searchQuery = this.glossary.searchQuery;
@@ -130,10 +130,6 @@ export class GlossaryPageComponent implements OnInit {
 
   protected onRetry(): void {
     this.glossary.loadCatalog(true);
-  }
-
-  protected categoryNameFor(categoryId: string): string {
-    return this.categoryNameMap()[categoryId] ?? '';
   }
 
   protected async onCopyTermLink(slug: string): Promise<void> {

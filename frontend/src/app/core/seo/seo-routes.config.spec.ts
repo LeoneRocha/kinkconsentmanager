@@ -11,6 +11,7 @@ import {
 
 /** Rotas privadas ou sem valor de indexação que jamais podem entrar na lista pública. */
 const DENIED_PATH_PREFIXES = [
+  '/explore',
   '/dashboard',
   '/profile',
   '/signin',
@@ -59,7 +60,7 @@ describe('seo-routes.config', () => {
   it('should report indexability from the public list', () => {
     expect(isIndexable('/about')).toBe(true);
     expect(isIndexable('/')).toBe(true);
-    expect(isIndexable('/dashboard')).toBe(false);
+    expect(isIndexable('/explore')).toBe(false);
     expect(isIndexable('/privacidade')).toBe(false);
   });
 

@@ -66,14 +66,63 @@
   box-shadow: var(--kcm-shadow-sm);
 }
 
-.glossary-page__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
+.glossary-page__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2.75rem;
+  margin-top: 0.5rem;
+}
 
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.15rem;
+.glossary-page__group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.glossary-page__group-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--kcm-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.glossary-page__group-description {
+  margin: 0.4rem 0 1.1rem;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--kcm-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.glossary-page__group-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.glossary-page__ai-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--kcm-border-color);
+  border-radius: 0.75rem;
+  background-color: var(--kcm-surface-subtle);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--kcm-text-primary);
+
+  i {
+    flex-shrink: 0;
+    color: var(--kcm-accent-text);
+    font-size: 1.15rem;
+    line-height: 1.38rem;
+  }
+
+  p {
+    margin: 0;
   }
 }
 

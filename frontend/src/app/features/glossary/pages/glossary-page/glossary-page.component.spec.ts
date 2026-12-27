@@ -53,6 +53,41 @@ const MOCK_CATALOG: GlossaryCatalogSchema = {
   ],
 };
 
+const GROUPED_CATALOG: GlossaryCatalogSchema = {
+  ...MOCK_CATALOG,
+  categories: [
+    { ...MOCK_CATALOG.categories[0], sortOrder: 2 },
+    {
+      categoryId: 'cat-empty',
+      categoryName: 'bondage',
+      sortOrder: 0,
+      languages: [{ languageCode: 'pt-BR', name: 'Bondage', description: 'Amarrações.' }],
+    },
+    {
+      categoryId: 'cat-limits',
+      categoryName: 'limits',
+      sortOrder: 1,
+      languages: [
+        { languageCode: 'pt-BR', name: 'Limites', description: 'Acordos prévios.' },
+        { languageCode: 'en-US', name: 'Limits', description: 'Agreements.' },
+      ],
+    },
+  ],
+  terms: [
+    ...MOCK_CATALOG.terms,
+    {
+      termId: 'term-3',
+      slug: 'safeword',
+      categoryId: 'cat-limits',
+      categoryName: 'limits',
+      languages: [
+        { languageCode: 'pt-BR', name: 'Safeword', description: 'Palavra que interrompe.' },
+        { languageCode: 'en-US', name: 'Safeword', description: 'Stop word.' },
+      ],
+    },
+  ],
+};
+
 describe('GlossaryPageComponent', () => {
   let fragment$: BehaviorSubject<string | null>;
   let providerMock: jest.Mocked<GlossaryCatalogProvider>;
@@ -95,7 +130,6 @@ describe('GlossaryPageComponent', () => {
         glossaryAliasesLabel: 'Aliases',
         glossaryCopyLink: 'Copiar link',
         glossaryLinkCopied: 'Link copiado',
-        glossaryFilterByCategoryTitle: 'Filtrar por {{category}}',
         glossaryEmptyTitle: 'Nenhum termo encontrado',
         glossaryEmptyDescription: 'Limpe os filtros.',
         glossaryEmptyReset: 'Limpar filtros',
@@ -105,6 +139,7 @@ describe('GlossaryPageComponent', () => {
         glossaryLoadingLabel: 'Carregando...',
         glossaryReviewDate: 'Data da revisão: —',
         glossaryAiNotice: 'Conteúdo gerado por IA e ainda não revisado.',
+        glossaryAiNoticeLabel: 'Aviso sobre o conteúdo',
       },
     });
   });
@@ -271,18 +306,94 @@ describe('GlossaryPageComponent', () => {
     root.remove();
   });
 
-  // Cenário: lista de termos visível.
-  // Objetivo: manter a hierarquia h1, h2 e h3.
-  it('should render a hidden h2 before the terms grid', async () => {
-    // Arrange & Act
+  // Cenário: lista agrupada com três categorias, uma delas sem termos.
+  // Objetivo: uma seção por categoria com resultado, com h2, descrição, aria-labelledby e h3.
+  it('should render one labelled section per category with terms', async () => {
+    // Arrange
+    providerMock.loadCatalog.mockReturnValueOnce(of(GROUPED_CATALOG));
+
+    // Act
     const { root } = await renderPage();
 
     // Assert
-    const heading = root.querySelector(
-      '[data-testid="glossary-terms-grid"]',
-    )?.previousElementSibling;
-    expect(heading?.tagName).toBe('H2');
-    expect(heading?.classList.contains('sr-only')).toBe(true);
+    const sections = Array.from(root.querySelectorAll('[data-testid="glossary-category-section"]'));
+    expect(sections.map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual([
+      'Limites',
+      'Impact Play',
+    ]);
+    expect(sections.map((s) => s.querySelector('h2 + p')?.textContent?.trim())).toEqual([
+      'Acordos prévios.',
+      'Práticas de impacto.',
+    ]);
+    for (const section of sections) {
+      expect(section.tagName).toBe('SECTION');
+      expect(section.getAttribute('aria-labelledby')).toBe(section.querySelector('h2')?.id);
+    }
+    expect(Array.from(sections[1].querySelectorAll('h3')).map((h) => h.textContent)).toEqual([
+      'Palmatória (Paddle)',
+      'Vara (Cane)',
+    ]);
+  });
+
+  // Cenário: busca e troca de idioma com a lista agrupada.
+  // Objetivo: refletir resultados e traduções nas seções.
+  it('should reflect search and language in the sections', async () => {
+    // Arrange
+    providerMock.loadCatalog.mockReturnValueOnce(of(GROUPED_CATALOG));
+    const { fixture, root } = await renderPage();
+    const headings = () =>
+      Array.from(root.querySelectorAll('[data-testid="glossary-category-section"] h2')).map((h) =>
+        h.textContent?.trim(),
+      );
+
+    // Act
+    typeSearch(root, 'palavra');
+    fixture.detectChanges();
+
+    // Assert
+    expect(headings()).toEqual(['Limites']);
+
+    // Act
+    typeSearch(root, '');
+    TestBed.inject(TranslateService).use('en-US');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert
+    expect(headings()).toEqual(['Limits', 'Impact Play']);
+  });
+
+  // Cenário: deep link para um termo de uma seção do meio.
+  // Objetivo: rolar e destacar o card correto.
+  it('should scroll to a deep-linked term in a middle section', async () => {
+    // Arrange
+    const scrollIntoView = stubScrollIntoView();
+    providerMock.loadCatalog.mockReturnValueOnce(
+      of({
+        ...GROUPED_CATALOG,
+        categories: GROUPED_CATALOG.categories.map((category) =>
+          category.categoryId === 'cat-empty' ? { ...category, sortOrder: 3 } : category,
+        ),
+        terms: [
+          ...GROUPED_CATALOG.terms,
+          { ...GROUPED_CATALOG.terms[0], termId: 'term-4', slug: 'rope', categoryId: 'cat-empty' },
+        ],
+      }),
+    );
+    fragment$.next('paddle');
+
+    // Act
+    const { fixture, root } = await renderPage();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    fixture.detectChanges();
+
+    // Assert
+    const sections = root.querySelectorAll('[data-testid="glossary-category-section"]');
+    const target = root.querySelector('#term-paddle');
+    expect(sections).toHaveLength(3);
+    expect(sections[1].contains(target)).toBe(true);
+    expect(scrollIntoView.mock.contexts[0]).toBe(target);
+    expect(target?.classList.contains('glossary-card--highlighted')).toBe(true);
   });
 
   // Cenário: catálogo pendente.
@@ -420,6 +531,25 @@ describe('GlossaryPageComponent', () => {
     expect(notice?.nextElementSibling?.tagName).toBe('APP-BACK-TO-TOP');
   });
 
+  // Cenário: glossário carregado.
+  // Objetivo: exibir o aviso de IA com triângulo de alerta antes da busca e dos termos.
+  it('should display the AI notice at the top of the loaded page', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(GlossaryPageComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Act
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Assert
+    const notice = root.querySelector('[data-testid="glossary-ai-notice"]');
+    expect(notice?.textContent).toContain('Conteúdo gerado por IA e ainda não revisado.');
+    expect(notice?.getAttribute('aria-label')).toBe('Aviso sobre o conteúdo');
+    expect(notice?.querySelector('.fa-triangle-exclamation')).not.toBeNull();
+    expect(notice?.nextElementSibling?.classList).toContain('glossary-page__controls');
+  });
+
   // Cenário: busca sem resultados exibe o estado vazio.
   // Objetivo: manter o aviso visível junto do estado vazio.
   it('should keep the review notice on the empty state', async () => {
@@ -457,6 +587,7 @@ describe('GlossaryPageComponent', () => {
 
     // Assert
     expect(root.querySelector('[data-testid="glossary-error"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="glossary-ai-notice"]')).toBeNull();
     expect(root.querySelector('[data-testid="glossary-review-notice"]')).toBeNull();
   });
 

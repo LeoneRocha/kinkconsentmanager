@@ -110,7 +110,7 @@ describe('HelpPageComponent', () => {
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-back-dashboard"]')
         ?.getAttribute('href'),
-    ).toBe('/dashboard');
+    ).toBe('/explore');
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-to-terms"]')

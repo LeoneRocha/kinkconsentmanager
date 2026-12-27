@@ -6,9 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Tela "Painel" passa a ser "Explore" (`2026-12-26`)
+
+- **Rota:** `/dashboard` passa a ser `/explore`. O endereço antigo continua funcionando e redireciona, preservando query string e fragmento.
+- **Textos:** menu, rodapé, título da tela, botão da landing e "Voltar ao Explore" nos 3 idiomas (em espanhol, "Explora").
+- **Sem mudança:** o conteúdo da tela. A rota segue fora do índice de busca.
+
+---
+
 ## Glossário público, Fase 1 (`2026-12-26`)
 
 - **Página `/glossary`** (aliases `/glossario` e `/glosario`), no menu e no rodapé: busca sem acentos e por sinônimos, categorias, índice alfabético, link por termo e selos de atenção. A busca não sai do navegador.
+- **Lista:** coluna única agrupada por categoria, com nome e descrição de cada uma; o cartão do termo mostra os sinônimos em uma linha e o copiar link só com ícone, sem a etiqueta de categoria.
 - **Catálogo:** `glossary-v1.json` com 242 termos em 23 categorias, nos 3 idiomas, atrás do provider `GLOSSARY_CATALOG_PROVIDER`.
 - **Aviso:** conteúdo gerado por IA, **não revisado**, com data de revisão em branco.
 - **Correções antes da entrega:** link copiado mantém `/glossary#slug`, letra sem resultados deixa de esvaziar a lista, foco volta à busca e contraste ajustado.

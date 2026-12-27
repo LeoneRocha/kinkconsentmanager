@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="velvet">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Protótipo — tema editorial do Kink Consent Manager</title>
+  <style>
+    /* Protótipo offline. Sem CDN, sem Google Fonts. Pilha serif/sans do sistema. */
+    :root {
+      --bg: #141013;
+      --card: #1e161b;
+      --elev: #26151d;
+      --subtle: #2a1c22;
+      --border: rgba(232, 198, 165, 0.16);
+      --border-strong: rgba(232, 195, 158, 0.55);
+      --text: #f6efea;
+      --text-2: #c6b7af;
+      --muted: #a89890;
+      --blush: #e8c39e;
+      --lav: #f2d7ba;
+      --btn-a: #7c1d3a;
+      --btn-b: #a8294f;
+      --topbar: rgba(20, 16, 19, 0.82);
+      --glow-a: rgba(124, 29, 58, 0.46);
+      --glow-b: rgba(217, 167, 139, 0.28);
+      --glow-c: rgba(232, 195, 158, 0.16);
+      --focus: #f2d7ba;
+      --on-btn: #ffffff;
+      --radius-card: 16px;
+      --display: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --shadow: 0 25px 50px -12px rgba(168, 41, 79, 0.28);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --elev: #ffffff;
+      --subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --blush: #b91c1c;
+      --lav: #dc2626;
+      --btn-a: #dc2626;
+      --btn-b: #b91c1c;
+      --topbar: rgba(255, 255, 255, 0.88);
+      --glow-a: rgba(220, 38, 38, 0.08);
+      --glow-b: rgba(185, 28, 28, 0.06);
+      --glow-c: transparent;
+      --focus: #0f172a;
+      --display: "Segoe UI", system-ui, sans-serif;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark-red"] {
+      --bg: #0b0f16;
+      --card: #121826;
+      --elev: #182033;
+      --subtle: #1c2536;
+      --border: rgba(220, 38, 38, 0.32);
+      --border-strong: rgba(220, 38, 38, 0.55);
+      --text: #f8fafc;
+      --text-2: #cbd5e1;
+      --muted: #94a3b8;
+      --blush: #f87171;
+      --lav: #f87171;
+      --btn-a: #dc2626;
+      --btn-b: #7f1d1d;
+      --topbar: rgba(12, 16, 24, 0.92);
+      --glow-a: rgba(220, 38, 38, 0.18);
+      --glow-b: rgba(127, 29, 29, 0.14);
+      --glow-c: transparent;
+      --focus: #f8fafc;
+      --display: "Segoe UI", system-ui, sans-serif;
+      --shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    html[data-theme="sober"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --elev: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #090d16;
+      --text-2: #1f2937;
+      --muted: #4b5563;
+      --blush: #0f172a;
+      --lav: #0f172a;
+      --btn-a: #0f172a;
+      --btn-b: #334155;
+      --topbar: rgba(255, 255, 255, 0.92);
+      --glow-a: rgba(15, 23, 42, 0.06);
+      --glow-b: rgba(15, 23, 42, 0.05);
+      --glow-c: transparent;
+      --focus: #090d16;
+      --display: "Segoe UI", system-ui, sans-serif;
+      --shadow: 0 8px 24px rgba(9, 13, 22, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient span {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+    }
+    .ambient .a { width: 28rem; height: 28rem; left: -8rem; top: 12%; background: var(--glow-a); }
+    .ambient .b { width: 22rem; height: 22rem; right: -6rem; top: 42%; background: var(--glow-b); }
+    .ambient .c { width: 16rem; height: 16rem; left: 42%; top: 28%; background: var(--glow-c); }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    html[data-theme="velvet"] .grain { opacity: 0.03; }
+
+    .switcher {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.7rem 1rem;
+      background: var(--topbar);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .switcher p { margin: 0 0.5rem 0 0; font-size: 0.85rem; color: var(--text-2); }
+    .switcher button {
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text);
+      border-radius: 9999px;
+      min-height: 44px;
+      padding: 0.4rem 0.9rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    .switcher button[aria-pressed="true"] {
+      background: linear-gradient(90deg, var(--btn-a), var(--btn-b));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .nav, main, footer { position: relative; z-index: 2; }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      max-width: 72rem;
+      margin: 0 auto;
+    }
+    .brand {
+      font-family: var(--display);
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-links { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+    .nav-links a { color: var(--text-2); text-decoration: none; font-size: 0.9rem; letter-spacing: 0.025em; }
+    .nav-links a:hover { color: var(--text); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.75rem 1.6rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    html:not([data-theme="velvet"]) .btn { border-radius: 8px; }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--btn-a), var(--btn-b));
+      color: var(--on-btn);
+      border-color: #e8c39e;
+    }
+    html:not([data-theme="velvet"]) .btn-primary { border-color: transparent; }
+    .btn-primary:hover { box-shadow: 0 10px 40px rgba(168, 41, 79, 0.42); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .hero {
+      text-align: center;
+      padding: 4.5rem 1.25rem 4rem;
+      max-width: 52rem;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      border-radius: 9999px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 0.875rem;
+      letter-spacing: 0.025em;
+      margin-bottom: 1.5rem;
+    }
+    .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--blush); }
+    h1 {
+      font-family: var(--display);
+      font-weight: 600;
+      font-size: clamp(2.6rem, 7vw, 5.4rem);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      margin: 0 0 1.25rem;
+    }
+    h1 em {
+      display: block;
+      font-style: italic;
+      font-weight: 500;
+      background: linear-gradient(135deg, #f2d7ba 0%, #e8c39e 52%, #d9a78b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    html:not([data-theme="velvet"]) h1 em {
+      background: none;
+      color: var(--blush);
+      -webkit-text-fill-color: currentColor;
+    }
+    .lead { font-size: clamp(1.05rem, 2.2vw, 1.35rem); color: var(--text-2); max-width: 38rem; margin: 0 auto 0.8rem; line-height: 1.6; }
+    .privacy { color: var(--muted); max-width: 36rem; margin: 0 auto 1.8rem; }
+    .ctas { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+
+    .section { max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem 4rem; }
+    .section h2 {
+      font-family: var(--display);
+      font-weight: 600;
+      font-size: clamp(1.7rem, 3vw, 2.4rem);
+      margin: 0 0 0.4rem;
+    }
+    .section h2 em { font-style: italic; color: var(--blush); }
+    .hint { color: var(--muted); margin: 0 0 1.4rem; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .chip, .scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 9999px;
+      min-height: 36px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid rgba(232, 213, 213, 0.45);
+    }
+    .s0 { background: #546e7a; color: #fff; }
+    .s1 { background: #d32f2f; color: #fff; }
+    .s2 { background: #f57c00; color: #111827; }
+    .s3 { background: #fbc02d; color: #111827; }
+    .s4 { background: #388e3c; color: #fff; }
+    .s5 { background: #7b1fa2; color: #fff; box-shadow: 0 0 0 1px #f6efea; }
+
+    .cards { display: grid; gap: 0.9rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 0.8rem; font-family: var(--display); font-size: 1.25rem; font-weight: 600; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.8rem;
+      align-items: center;
+      padding: 0.7rem 0;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .item:first-of-type { border-top: 0; }
+    .roles { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+    footer {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+    @media print {
+      body, html { background: #fff !important; color: #0f172a !important; }
+      .switcher, .ambient, .grain { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="switcher" role="group" aria-label="Comparar temas">
+    <p>Comparar ao vivo:</p>
+    <button type="button" data-set="velvet" aria-pressed="true">Novo tema Borgonha & Champanhe (proposto)</button>
+    <button type="button" data-set="light" aria-pressed="false">Claro (Vermelho)</button>
+    <button type="button" data-set="dark-red" aria-pressed="false">Escuro (Vermelho)</button>
+    <button type="button" data-set="sober" aria-pressed="false">Claro (Preto &amp; Branco)</button>
+  </div>
+
+  <header class="nav">
+    <div class="brand">Kink Consent Manager</div>
+    <nav class="nav-links" aria-label="Principal">
+      <a href="#checklist">Checklist</a>
+      <a href="#checklist">Glossário</a>
+      <a class="btn btn-primary" href="#checklist">Iniciar checklist</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge"><span class="dot" aria-hidden="true"></span> Privado · sem conta · fica no seu aparelho</div>
+      <h1>Seu checklist <em>de consentimento</em></h1>
+      <p class="lead">Crie seu checklist para sua negociação. Checklist privado de práticas e fetiches BDSM, com limites e acordos consentidos.</p>
+      <p class="privacy">Você pode usar sem cadastro e sem plano pago. Suas respostas ficam só no aparelho.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#checklist">Iniciar checklist</a>
+        <a class="btn btn-ghost" href="#checklist">Ir para o painel</a>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2>Amostra do checklist, <em>escalas preservadas</em></h2>
+      <p class="hint">As cores das respostas são as do schema atual e não mudam com o tema. O nível Favorito usa anel marfim de 1px para se separar do fundo escuro. Como o tema não usa roxo nem lavanda, esse roxo não compete com a cor da marca.</p>
+      <div class="legend" aria-label="Legenda das escalas">
+        <span class="chip s0">0 · Não se aplica</span>
+        <span class="chip s1">1 · Limite Rígido</span>
+        <span class="chip s2">2 · Limite Flexível</span>
+        <span class="chip s3">3 · Interesse / Curiosidade</span>
+        <span class="chip s4">4 · Gosto</span>
+        <span class="chip s5">5 · Favorito</span>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <h3>Segurança, Saúde e Aftercare</h3>
+          <div class="item">
+            <span>Sistema de Safeword (Palavra de Segurança)</span>
+            <span class="roles"><span class="scale s5">Favorito</span><span class="scale s4">Gosto</span></span>
+          </div>
+          <div class="item">
+            <span>Preferências de Aftercare (Pós-cena)</span>
+            <span class="roles"><span class="scale s4">Gosto</span><span class="scale s3">Curiosidade</span></span>
+          </div>
+          <div class="item">
+            <span>Restrições médicas, alergias e condições físicas</span>
+            <span class="roles"><span class="scale s1">Limite Rígido</span><span class="scale s0">Não se aplica</span></span>
+          </div>
+          <div class="item">
+            <span>Gatilhos psicológicos e limites emocionais</span>
+            <span class="roles"><span class="scale s2">Limite Flexível</span><span class="scale s1">Limite Rígido</span></span>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Práticas</h3>
+          <div class="item">
+            <span>Carinho, abraços e afeto físico</span>
+            <span class="roles"><span class="scale s5">Favorito</span></span>
+          </div>
+          <div class="item">
+            <span>Venda nos olhos (Blindfold)</span>
+            <span class="roles"><span class="scale s3">Curiosidade</span></span>
+          </div>
+          <div class="item">
+            <span>Algemas e contenção leve</span>
+            <span class="roles"><span class="scale s2">Limite Flexível</span></span>
+          </div>
+          <div class="item">
+            <span>Bondage com cordas, Shibari / Kinbaku</span>
+            <span class="roles"><span class="scale s4">Gosto</span></span>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Protótipo visual offline. Não altera o aplicativo. Tipografia de sistema, sem fonte externa. As simulações de light, dark-red e sober usam os tokens atuais do KCM.
+  </footer>
+
+  <script>
+    const buttons = document.querySelectorAll("[data-set]");
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const theme = btn.getAttribute("data-set");
+        document.documentElement.setAttribute("data-theme", theme);
+        buttons.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+      });
+    });
+  </script>
+</body>
+</html>

@@ -95,7 +95,7 @@ describe('TermsPageComponent', () => {
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="terms-back-dashboard"]')
         ?.getAttribute('href'),
-    ).toBe('/dashboard');
+    ).toBe('/explore');
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="terms-to-help"]')

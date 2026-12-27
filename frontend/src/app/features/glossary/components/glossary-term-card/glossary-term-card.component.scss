@@ -1,8 +1,8 @@
 .glossary-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  height: 100%;
+  gap: 0.6rem;
+  min-width: 0;
   padding: 1.15rem 1.25rem;
   border: 1px solid var(--kcm-border-color);
   border-radius: 1rem;
@@ -27,16 +27,26 @@
 }
 
 .glossary-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'heading copy'
+    'risk risk';
+  align-items: start;
+  column-gap: 0.75rem;
+  row-gap: 0.45rem;
+
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'heading risk copy';
+  }
 }
 
-.glossary-card__title-group {
+.glossary-card__heading {
+  grid-area: heading;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.2rem;
   min-width: 0;
 }
 
@@ -49,43 +59,17 @@
   overflow-wrap: anywhere;
 }
 
-.glossary-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.glossary-card__category {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.65rem;
-  border: 1px solid var(--kcm-border-color);
-  border-radius: 999px;
-  background-color: var(--kcm-surface-subtle);
+.glossary-card__aliases {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
   color: var(--kcm-text-secondary);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    color 0.15s ease,
-    background-color 0.15s ease;
-
-  &:hover {
-    border-color: var(--kcm-accent-primary);
-    background-color: var(--kcm-accent-soft);
-    color: var(--kcm-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--kcm-accent-primary);
-    outline-offset: 2px;
-  }
+  overflow-wrap: anywhere;
 }
 
 .glossary-card__risk {
+  grid-area: risk;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -105,18 +89,20 @@
 }
 
 .glossary-card__copy {
-  flex: 0 0 auto;
+  grid-area: copy;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--kcm-border-color);
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* Encosta no canto do cartão sem reduzir a área de toque. */
+  margin: -0.5rem -0.6rem 0 0;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 0.55rem;
   background-color: transparent;
   color: var(--kcm-text-secondary);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -141,50 +127,10 @@
   }
 }
 
-.glossary-card__copy-label {
-  display: none;
-
-  @media (min-width: 640px) {
-    display: inline;
-  }
-}
-
 .glossary-card__description {
   margin: 0;
   font-size: 0.94rem;
   line-height: 1.55;
   color: var(--kcm-text-secondary);
-}
-
-.glossary-card__aliases {
-  margin-top: auto;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--kcm-border-color);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-}
-
-.glossary-card__aliases-label {
-  font-weight: 700;
-  color: var(--kcm-text-muted);
-}
-
-.glossary-card__alias-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.glossary-card__alias {
-  padding: 0.12rem 0.45rem;
-  border-radius: 0.4rem;
-  background-color: var(--kcm-surface-subtle);
-  color: var(--kcm-text-secondary);
-  font-size: 0.76rem;
+  overflow-wrap: anywhere;
 }

@@ -133,9 +133,9 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 
 O conteúdo do catálogo foi gerado por IA, não foi revisado e tem a data de revisão em branco.
 
-#### Edições oferecidas no painel
+#### Edições oferecidas no Explore
 
-`checklistVersions.offered`, em `frontend/src/app/core/config/ui-behavior.json`, define quais edições têm cartão no painel. O padrão é `[0, 1]` (0 = Mínima, 1 = Completa). O prebuild (`scripts/environment-build-orchestrator.js`, com a regra em `scripts/ui-behavior-config-updater.js`) falha se a lista estiver vazia, repetida ou tiver outro valor. Não há variável de ambiente que a substitua.
+`checklistVersions.offered`, em `frontend/src/app/core/config/ui-behavior.json`, define quais edições têm cartão no Explore. O padrão é `[0, 1]` (0 = Mínima, 1 = Completa). O prebuild (`scripts/environment-build-orchestrator.js`, com a regra em `scripts/ui-behavior-config-updater.js`) falha se a lista estiver vazia, repetida ou tiver outro valor. Não há variável de ambiente que a substitua.
 
 #### Formato de respostas e flags
 
@@ -196,7 +196,7 @@ Páginas abertas direto pela URL:
 | `/error?code=KCM-TEST-1234` | Erro grave com o código copiável e botão de volta ao início (sem "Tentar novamente") |
 | `/error` ou `/error?code=<script>` | Erro grave sem código (o `code` só aparece se casar com `^KCM-[A-Z0-9-]{4,40}$`) |
 | `/signin?reason=expired&returnUrl=%2Fprofile` | Signin com o diabinho dormindo e o aviso de sessão expirada; depois do login volta a `/profile` |
-| `/signin?reason=expired&returnUrl=%2F%2Fevil.com` | Mesmo aviso, mas o `returnUrl` externo é descartado e o login segue ao dashboard |
+| `/signin?reason=expired&returnUrl=%2F%2Fevil.com` | Mesmo aviso, mas o `returnUrl` externo é descartado e o login segue ao Explore (`/explore`) |
 
 Avisos do banner no topo (não têm rota; dependem do estado da rede ou da API):
 

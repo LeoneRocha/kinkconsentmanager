@@ -21,6 +21,7 @@ const generator = require('../../../../scripts/seo-files-generator.js') as {
 
 const SITE = 'https://kinkconsentmanager.com';
 const PRIVATE_SEGMENTS = [
+  'explore',
   'dashboard',
   'profile',
   'signin',

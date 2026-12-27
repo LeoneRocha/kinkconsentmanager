@@ -4,7 +4,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 /**
  * Cartão individual de termo do Glossário (componente puro, sem serviços injetados).
- * Renderiza nome, categoria, badge opcional de risco, descrição em interpolação segura e aliases.
+ * Renderiza nome, aliases, descrição em interpolação segura, badge opcional de risco e copiar link.
  */
 @Component({
   selector: 'app-glossary-term-card',
@@ -15,16 +15,10 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 })
 export class GlossaryTermCardComponent {
   readonly term = input.required<LocalizedGlossaryTerm>();
-  readonly categoryName = input<string>('');
   readonly highlighted = input<boolean>(false);
   readonly copied = input<boolean>(false);
 
-  readonly categoryClick = output<string>();
   readonly copyLink = output<string>();
-
-  protected onCategoryClick(): void {
-    this.categoryClick.emit(this.term().categoryId);
-  }
 
   protected onCopyLink(): void {
     this.copyLink.emit(this.term().slug);

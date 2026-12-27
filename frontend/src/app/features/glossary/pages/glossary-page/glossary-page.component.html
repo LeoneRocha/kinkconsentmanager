@@ -48,6 +48,15 @@
       </button>
     </section>
   } @else if (loaded()) {
+    <aside
+      class="glossary-page__ai-notice"
+      data-testid="glossary-ai-notice"
+      [attr.aria-label]="'glossaryAiNoticeLabel' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <p>{{ 'glossaryAiNotice' | schemaTranslate: 'ui' }}</p>
+    </aside>
+
     <div class="glossary-page__controls">
       <app-glossary-search-bar
         [query]="searchQuery()"
@@ -79,17 +88,32 @@
         (resetFilters)="onResetFilters()"
       />
     } @else {
-      <h2 class="sr-only">{{ 'glossaryTermsHeading' | schemaTranslate: 'ui' }}</h2>
-      <div class="glossary-page__grid" data-testid="glossary-terms-grid">
-        @for (term of filteredTerms(); track term.termId) {
-          <app-glossary-term-card
-            [term]="term"
-            [categoryName]="categoryNameFor(term.categoryId)"
-            [highlighted]="highlightedSlug() === term.slug"
-            [copied]="copiedSlug() === term.slug"
-            (categoryClick)="onCategorySelect($event)"
-            (copyLink)="onCopyTermLink($event)"
-          />
+      <div class="glossary-page__groups" data-testid="glossary-terms-grid">
+        @for (group of groupedTerms(); track group.category.categoryId) {
+          <section
+            class="glossary-page__group"
+            data-testid="glossary-category-section"
+            [attr.aria-labelledby]="'glossary-category-' + group.category.categoryId"
+          >
+            <h2
+              class="glossary-page__group-title"
+              [id]="'glossary-category-' + group.category.categoryId"
+            >
+              {{ group.category.name }}
+            </h2>
+            <p class="glossary-page__group-description">{{ group.category.description }}</p>
+
+            <div class="glossary-page__group-terms">
+              @for (term of group.terms; track term.termId) {
+                <app-glossary-term-card
+                  [term]="term"
+                  [highlighted]="highlightedSlug() === term.slug"
+                  [copied]="copiedSlug() === term.slug"
+                  (copyLink)="onCopyTermLink($event)"
+                />
+              }
+            </div>
+          </section>
         }
       </div>
     }

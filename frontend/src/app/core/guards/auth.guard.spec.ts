@@ -97,7 +97,7 @@ describe('isAuthRequiredUrl', () => {
   it('should detect profile routes and ignore public paths', () => {
     expect(isAuthRequiredUrl(APP_ROUTE_URLS.profile)).toBe(true);
     expect(isAuthRequiredUrl(`${APP_ROUTE_URLS.profile}?tab=security`)).toBe(true);
-    expect(isAuthRequiredUrl('/dashboard')).toBe(false);
+    expect(isAuthRequiredUrl('/explore')).toBe(false);
     expect(isAuthRequiredUrl('/')).toBe(false);
   });
 });

@@ -60,7 +60,7 @@ describe('AppHeaderComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
-          { path: 'dashboard', component: DummyRouteComponent },
+          { path: 'explore', component: DummyRouteComponent },
           { path: 'checklist', component: DummyRouteComponent },
           { path: 'help', component: DummyRouteComponent },
           { path: 'signin', component: DummyRouteComponent },

@@ -175,10 +175,10 @@ describe('TermsAcceptancePageComponent', () => {
     expect(warningMock).toHaveBeenCalledWith('Aceite os termos para acessar sua conta.');
     expect(navigateSpy).toHaveBeenCalledWith(['/']);
 
-    // Quando usuário já aceitou anteriormente, redireciona direto para fallback seguro /dashboard.
+    // Quando usuário já aceitou anteriormente, redireciona direto para fallback seguro /explore.
     needsTermsSignal.set(false);
     await createFixture('//evil.example');
-    expect(navigateByUrlSpy).toHaveBeenCalledWith('/dashboard', { replaceUrl: true });
+    expect(navigateByUrlSpy).toHaveBeenCalledWith('/explore', { replaceUrl: true });
   });
 
   // Cenário: Usuário lê os termos rolando o container até o final.
@@ -186,7 +186,7 @@ describe('TermsAcceptancePageComponent', () => {
   it('should enable the checkbox at the end of the scroll without checking it', async () => {
     jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600);
     jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
-    await createFixture('/dashboard');
+    await createFixture('/explore');
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const scrollBox = hostEl.querySelector<HTMLElement>(
@@ -228,7 +228,7 @@ describe('TermsAcceptancePageComponent', () => {
   // Cenário: Termos cabem na tela sem rolagem.
   // Objetivo: Garantir que a caixa de aceite nasce habilitada quando não há o que rolar.
   it('should enable the checkbox from the start when the content does not overflow', async () => {
-    await createFixture('/dashboard');
+    await createFixture('/explore');
 
     const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       '[data-testid="terms-acceptance-page-checkbox"]',
@@ -243,7 +243,7 @@ describe('TermsAcceptancePageComponent', () => {
   it('should show the scroll hint with aria-describedby until the end is reached', async () => {
     jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600);
     jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
-    await createFixture('/dashboard');
+    await createFixture('/explore');
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const scrollBox = hostEl.querySelector<HTMLElement>(
@@ -289,7 +289,7 @@ describe('TermsAcceptancePageComponent', () => {
     jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
 
     try {
-      await createFixture('/dashboard');
+      await createFixture('/explore');
       const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
         '[data-testid="terms-acceptance-page-checkbox"]',
       )!;
@@ -327,7 +327,7 @@ describe('TermsAcceptancePageComponent', () => {
     jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
 
     try {
-      await createFixture('/dashboard');
+      await createFixture('/explore');
       expect(disconnectMock).not.toHaveBeenCalled();
 
       fixture.destroy();

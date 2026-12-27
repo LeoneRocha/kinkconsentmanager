@@ -4,7 +4,7 @@
  */
 export const APP_ROUTE_SEGMENTS = {
   landing: '',
-  dashboard: 'dashboard',
+  dashboard: 'explore',
   signin: 'signin',
   signUp: 'sign_up',
   authForgotPassword: 'auth/forgot-password',
@@ -96,7 +96,7 @@ export const APP_ROUTE_COMMANDS = {
 
 export const APP_ROUTE_TITLES = {
   landing: 'Kink Consent Manager — Apresentação',
-  dashboard: 'Kink Consent Manager — Painel Inicial',
+  dashboard: 'Kink Consent Manager — Explore',
   signin: 'Entrar — Kink Consent Manager',
   signUp: 'Criar conta — Kink Consent Manager',
   authForgotPassword: 'Recuperar senha — Kink Consent Manager',
