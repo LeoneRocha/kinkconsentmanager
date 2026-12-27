@@ -1,228 +1,125 @@
-# Levantamento funcional e técnico — Modo Sim / Talvez / Não (Edição Simplificada)
+# Levantamento funcional e técnico: Edição Simplificada (Sim / Talvez / Não)
 
-> Kink Consent Manager (KCM) · Levantamento de 27/12/2026 (horário de Brasília).  
-> Somente documentação. `frontend/` e `backend/` foram analisados **somente em leitura**; nada foi alterado e não houve commit.  
-> Idiomas do KCM: `pt-BR`, `en-US` e `es-ES`.
+> Kink Consent Manager (KCM) · 27/12/2026 · **Status:** decisões do PO aplicadas; plano aguardando aprovação. Nenhum código foi alterado.
+> **Documentos:** [Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Termos](./TERMOS_FALTANTES_EDICAO_COMPLETA.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ## 1. Objetivo
 
-Criar uma nova **Edição Simplificada** com respostas rápidas **Não / Talvez / Sim** (`No / Maybe / Yes`), inspirada no fluxo de cards do "Try the checklist" de `https://app.kinkchecklist.com/try`, **reutilizando as perguntas da Edição Completa**.
+São duas entregas ligadas:
 
-Requisito complementar do usuário: a Edição Simplificada usa **somente as questões de escala** (`scale_matrix`) da Edição Completa. Ficam de fora perguntas de texto livre (`restricted_text`), escolha única (`single_choice`), escolha múltipla (`multiple_choice`) e materiais, para que **100% das telas** tenham o mesmo fluxo ágil de 3 botões **Não / Talvez / Sim**, mais **Pular** (`Skip`) e **Mais opções** (`More options`).
+1. **Edição Simplificada:** terceira edição do checklist, só com as perguntas de escala da Completa. Cada papel mostra três respostas, **Não / Talvez / Sim**, e a pergunta tem um link **Pular**.
+2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa.
 
-## 2. Diagnóstico do estado atual
+| Edição | Perguntas hoje | Depois | Respostas de escala |
+|---|---:|---:|---|
+| Mínima (0) | 51 | 51 | seis níveis, sem mudança |
+| Completa (1) | 185 | 242 | seis níveis, sem mudança |
+| **Simplificada (4)** | — | **223** (166 com o catálogo atual) | Não, Talvez, Sim e link Pular |
 
-### 2.1 Edições e catálogo
+## 2. Decisões do PO
 
-| Item | Estado atual (código real) |
-|---|---|
-| Edições | `ChecklistVersionType`: `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3` (valores congelados; espelhado entre TS e C#). |
-| Catálogos | `checklist-v1.json` (Mínima, 51 perguntas) e `checklist-v1-complete.json` (Completa, 185 perguntas). Registro em `frontend/src/app/core/utils/checklist-version.helper.ts` (`CHECKLIST_CATALOG_BY_VERSION`, `FILLABLE_CHECKLIST_VERSIONS = [Minimal, Complete]`) e no backend em `EmbeddedChecklistCatalogProvider`. |
-| Schema | `schemaVersion` `3.1`. O catálogo do backend é idêntico ao do frontend. |
-| Seletor de edição | `checklist-start-page` + `checklist-edition-picker`, com textos em `checklist-edition-options.ts` (`CHECKLIST_EDITION_TEXTS`). Cartões "Edição Mínima" e "Edição Completa", com contagem de perguntas carregada do catálogo de cada edição. As edições oferecidas vêm de `UI_BEHAVIOR_CONFIG.checklistVersions.offered`. |
-| Modos de preenchimento | `ChecklistViewModeType`: `Classic = 0`, `QuickFill = 1`, `Stepper = 2`, `Full = 3`. É o **modo de visualização**, independente da edição, gravado no `answersJson` (`viewMode` + `viewModeUpdatedAt`). |
-| Tipos de pergunta | `ChecklistQuestionType`: `SingleChoice = 0`, `MultipleChoice = 1`, `RestrictedText = 2`, `ScaleMatrix = 3`. |
+| ID | Tema | Decisão |
+|---|---|---|
+| D1 | Identidade | `ChecklistVersionType.Simplified = 4`, em C# e TypeScript. Sem `answerMode`. |
+| D2 | Escala | Usa os níveis que já existem: Não = `hard_limit` (1), Talvez = `curious` (3), Sim = `enjoy` (4). Sem `scaleSet` novo. |
+| D3 | Papel duplo | **Interpretação a confirmar:** um trio por papel, como hoje. Ver nota abaixo. |
+| D4 | Nome do cartão | "Edição Simplificada", com o subtítulo "Sim / Talvez / Não". |
+| D5 | "Mais opções" e notas | **Descartadas.** |
+| D6 | Termos novos | Entram todos, menos o que fuja de consentimento, envolva menor de idade ou animais. Fezes e urina podem ficar. |
+| D7 | Pular | É um link. Marca `not_applicable` (0) em todos os papéis da pergunta e **não avança** para a próxima. |
+| D8 | Modos de preenchimento | Rápido, Guiado, Clássico e Página Única ficam como estão. Nenhum modo ou tela nova. |
+| D9 | Quem já preencheu a Completa | As perguntas novas ficam faltando e a pessoa completa depois. |
+| D10 | Link compartilhado | Continua abrindo. As perguntas novas aparecem como "não respondido" até o dono responder. |
 
-Composição por tipo:
+> **Nota sobre D3.** A proposta antiga era um trio único para os dois papéis, com a separação em "Mais opções". Sem "Mais opções", o trio único impediria responder "Sim para dar, Não para receber". Como os modos não mudam e Pular marca "Dar e Receber", o plano mantém um trio por papel.
 
-| Tipo | Edição Mínima | Edição Completa |
-|---|---:|---:|
-| `scale_matrix` | 45 | **166** |
-| `multiple_choice` | 4 | 8 |
-| `single_choice` | 0 | 9 |
-| `restricted_text` | 2 | 2 |
-| **Total** | **51** | **185** |
+**Fora do escopo:** notas por pergunta, visão nova em cards ou lista, comparação automática entre parceiros e termos novos no Glossário.
 
-Das 166 perguntas de escala da Completa, **158** têm papel duplo (Dar/Receber, Dominante/Submisso, Em mim/Na parceria, conforme `rolePairId` do grupo) e **8** são de papel único (grupo `grp_group_exhibition`).
+## 3. Regras de negócio
 
-### 2.2 Escala atual
+### 3.1 Perguntas e respostas
 
-| Valor | Chave | pt-BR | en-US | es-ES |
-|---:|---|---|---|---|
-| 0 | `not_applicable` | Não se aplica / Não responder | N/A / Prefer not to answer | No aplica / No responder |
-| 1 | `hard_limit` | Limite Rígido (Não) | Hard Limit (No) | Límite Rígido (No) |
-| 2 | `soft_limit` | Limite Flexível (Ressalvas) | Soft Limit (With caveats) | Límite Flexible (Con reservas) |
-| 3 | `curious` | Interesse / Curiosidade | Interested / Curious | Interés / Curiosidad |
-| 4 | `enjoy` | Gosto | Enjoy | Me gusta |
-| 5 | `favorite` | Favorito | Favorite | Favorito |
+- **RN-01.** A Simplificada é uma **projeção** da Completa: só `ScaleMatrix`, sem grupos vazios. Não há terceiro arquivo de catálogo. Pergunta de escala nova na Completa aparece nela sozinha.
+- **RN-02.** Os `questionUid`, papéis, ícones e textos das perguntas são os mesmos da Completa.
+- **RN-03.** Na Simplificada só se gravam os níveis 0, 1, 3 e 4. A API recusa 2 e 5.
+- **RN-04.** Em cada papel aparecem três botões, na ordem Não, Talvez, Sim. O nível 0 **nunca** vira um quarto botão.
+- **RN-05. Pular** grava 0 em todos os papéis da pergunta, substitui o que estava marcado e mantém a pergunta na tela.
+- **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica".
+- **RN-07.** Com a pergunta pulada, clicar em Pular de novo limpa todos os papéis. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
+- **RN-08.** Escolher Não, Talvez ou Sim mantém o comportamento atual de cada modo, inclusive o avanço automático do Rápido quando todos os papéis têm resposta.
+- **RN-09.** Na Simplificada, legenda, prévia, exportações, link e leitura em voz alta dizem "Não", "Talvez", "Sim" e "Não se aplica". Nas outras edições os rótulos não mudam.
 
-Cada resposta de escala guarda `primaryScale` e, quando há papel duplo, `secondaryScale` (`ItemResponseValue`). Não existe campo de nota/comentário por pergunta no modelo atual.
+### 3.2 Crescimento da Completa e link
 
-### 2.3 Backend
+- **RN-10.** Respostas existentes não são alteradas. O checklist volta a "Em andamento" no próximo salvamento, até as novas serem respondidas.
+- **RN-11.** Link **já publicado** continua abrindo com o checklist incompleto, enquanto não for revogado, não expirar e o checklist tiver alguma resposta.
+- **RN-12.** Com link ativo, o dono pode mudar as opções, copiar, regenerar e revogar mesmo com perguntas faltando.
+- **RN-13.** O **primeiro** link continua exigindo o checklist completo.
 
-- .NET 10 (`net10.0`), API V1: `GET/PUT/DELETE /api/v1/checklists/current`, `POST/PATCH/DELETE /api/v1/checklists/current/share`, `GET /api/v1/shared-checklists/{token}`.
-- `UserKinkCheclist.VersionType` é coluna `smallint` (conversão `HasConversion<short>()`), sem `CHECK constraint`.
-- O `answersJson` é validado por `UpsertUserKinkChecklistRequestValidator` contra o catálogo da edição (`schemaCatalog.HasCatalog(versionType)`). Escala fora do mapa (diferente de 0..5) é rejeitada nos formatos chaveados v2/v3.
-- O documento é reescrito em v3 determinístico: só são preservados `formatVersion`, `answers`, `viewMode` e `viewModeUpdatedAt`. Propriedades desconhecidas na raiz **não** são preservadas; perguntas fora do catálogo da edição são descartadas.
-- `PUT` sem `versionType` (app antigo) preserva respostas fora da Mínima quando o salvo é de edição maior. A descida `Complete -> Minimal` é recusada (`ChecklistVersionTypeDowngrade`).
+> **Efeito de RN-11.** A regra vale para todo link ativo, não só para as 57 perguntas. Se o dono apagar uma resposta, o link também segue aberto e mostra "não respondido". Hoje ele sairia do ar.
 
-### 2.4 Referência: "Try the checklist" (app.kinkchecklist.com/try)
+### 3.3 Troca de edição
 
-- **518 atividades** em 15 categorias (extração real do catálogo público, conferida com os contadores renderizados no Chrome headless).
-- Card simplificado (`SimplifiedActivityCard`): título, badge da categoria, descrição (2 linhas), três botões **No / Maybe / Yes**, link **Skip** e **More options**.
-- Na referência, No/Maybe/Yes gravam os níveis **2, 3 e 4** da escala interna deles; **More options** abre um controle deslizante com a escala completa (incluindo "Never (Hard Limit)" = 1 e "Love it" = 5), preferência de papel e notas. **Skip** marca "Skipped, not counted".
-- A referência **não** separa papel duplo nos três botões; o papel aparece só em "More options".
+| De \ Para | Mínima (0) | Completa (1) | Simplificada (4) |
+|---|---|---|---|
+| **Mínima (0)** | mantém | **migra**, com respostas | só começando de novo |
+| **Completa (1)** | só começando de novo | mantém | só começando de novo |
+| **Simplificada (4)** | só começando de novo | **migra**, com respostas | mantém |
 
-## 3. Proposta da Edição Simplificada
+- **RN-14.** Só existem duas migrações: 0→1 e 4→1. As demais trocas exigem novo preenchimento, com a confirmação de perda que já existe.
+- **RN-15.** A regra vem de uma **matriz explícita**. O número da edição não é ordem: `4 > 1` não significa "edição maior".
+- **RN-16.** Ao migrar 4→1, tudo o que foi respondido é mantido, inclusive "Não se aplica". Ficam faltando as 19 perguntas que não são de escala, menos as preenchidas pelo perfil.
+- **RN-17.** Importar um JSON segue a mesma matriz. Sem respostas em andamento, o arquivo abre na edição dele.
+- **RN-18.** Rascunho do aparelho e conta em edições incompatíveis (0 e 4) nunca se misturam: a pessoa escolhe qual manter.
 
-### 3.1 Onde entra
+## 4. Como fica a pergunta
 
-A Edição Simplificada aparece como **terceiro cartão** no passo de escolha da edição, ao lado de **Edição Mínima** e **Edição Completa**:
+```text
+Bondage com fita (Tape bondage)                    (i)  (som)
 
-| Cartão | Perguntas | Resposta |
-|---|---:|---|
-| Edição Mínima | 51 | escala completa 0..5 e demais tipos |
-| **Edição Simplificada (Sim / Talvez / Não)** | **166 hoje** (só `scale_matrix` da Completa) | 3 botões + Pular + Mais opções |
-| Edição Completa | 185 | escala completa 0..5 e demais tipos |
+Dar        [ Não ]  [ Talvez ]  [ Sim ]
+Receber    [ Não ]  [ Talvez ]  [ Sim ]
 
-Depois de escolher a edição, a pessoa continua escolhendo o modo de preenchimento (Rápido, Guiado, Clássico, Página única) quando fizer sentido; para a Simplificada, o padrão recomendado é um fluxo de cards em sequência (um card por vez, avançando ao responder), com opção de ver em lista.
-
-### 3.2 Projeção dinâmica sobre o catálogo da Edição Completa
-
-Não se cria um JSON novo com as perguntas. A Simplificada é uma **projeção em tempo de execução** do catálogo da Completa:
-
-```ts
-// Pseudocódigo
-function projectSimplified(complete: ChecklistSchema): ChecklistSchema {
-  const groups = complete.groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.type === ChecklistQuestionType.ScaleMatrix) }))
-    .filter((g) => g.items.length > 0);
-  return { ...complete, versionType: ChecklistVersionType.Simplified, groups };
-}
+Pular
 ```
 
-- Hoje: **166** perguntas de escala dentre as **185**.
-- Quando os termos faltantes (ver `TERMOS_FALTANTES_EDICAO_COMPLETA.md`) forem incorporados à Edição Completa como `scale_matrix`, eles aparecem **automaticamente** na Simplificada, sem manutenção duplicada.
-- Os mesmos `questionUid`, textos (`languageStringKey`), ícones, `rolePairId` e papel duplo são reaproveitados.
-- Grupos sem nenhuma pergunta de escala não aparecem: hoje são `grp_safety_health` (9 perguntas), `grp_preferred_materials_tools` (2) e `grp_attraction_fantasy` (8). Sobram **11 grupos** com perguntas de escala.
+- É o desenho atual de cada modo, com três botões no lugar de seis e o link abaixo.
+- Pulada: nenhum botão marcado; o link mostra "Pulada: não se aplica".
+- O link é um `<button type="button">` com aparência de link, `aria-pressed`, foco visível e área de toque de 44 px.
+- No Rápido: `1` a `3` respondem o primeiro papel, `Q` `W` `E` o segundo e `S` pula. `0` continua limpando.
 
-### 3.3 Identidade persistida: `ChecklistVersionType.Simplified = 4` (decisão do PO)
+## 5. O que o código atual exige mudar
 
-> **Decisão definida pelo PO:** a Edição Simplificada terá um **novo id próprio em `ChecklistVersionType`** (`Simplified = 4`), espelhado entre TS e C#.
-
-- **Semelhante à Edição Completa (`Complete = 1`):** compartilha a mesma base de perguntas (projeção dinâmica das questões `scale_matrix` da Completa — hoje **166** itens em **11** grupos), mesmos `questionUid`, `languageStringKey`, `rolePairId`, ícones e escala `0..5`.
-- **Regra de migração:** quem começar com a Edição Simplificada (`Simplified = 4`) pode **migrar apenas para a Edição Completa (`Complete = 1`)**. A migração para a Edição Mínima (`Minimal = 0`) não é permitida (bloqueada no backend e não oferecida no frontend).
-- **Alternativa desconsiderada (`Complete` + `answerMode`):** a abordagem de gravar a Simplificada como `versionType = Complete` com campo auxiliar `answerMode` foi substituída pela decisão acima. **Não implementar `answerMode` e não voltar a perguntar ao PO sobre essa escolha.**
-
-| Regra de transição | Permitida? | Comportamento |
-|---|:---:|---|
-| `Minimal (0) -> Complete (1)` | Sim | Comportamento atual (preserva respostas compatíveis). |
-| `Simplified (4) -> Complete (1)` | **Sim** | Única migração permitida para quem começa na Simplificada; preserva todas as respostas (mesmos `questionUid` e escala `0..5`). |
-| `Simplified (4) -> Minimal (0)` | **Não** | Recusada (`ChecklistVersionTypeDowngrade` / regra de transição). |
-| `Complete (1) -> Minimal (0)` | Não | Comportamento atual (recusada). |
-
-> **Ponto de atenção (compatibilidade):** clientes antigos que ainda não conhecem `versionType = 4` podem falhar em `isChecklistVersionType` ao abrir um checklist ou link compartilhado criado na Simplificada. Backend e frontend devem ser atualizados em conjunto.
-
-## 4. Modelo de dados e mapeamento de escala
-
-### 4.1 Opção 1 — `scaleSet` dedicado `yes_maybe_no` (DESCONSIDERADA)
-
-> **DESCONSIDERADA:** esta opção foi **expressamente descartada pelo PO**. O agente **não deve implementar** um `scaleSet` dedicado `yes_maybe_no` nem voltar a perguntar ao PO sobre esta opção. Utilize exclusivamente a **Opção 2** (seção 4.2).
-
-### 4.2 Opção 2 — mapeamento compatível sobre a escala 0..5 (APROVADA — única opção válida)
-
-| Botão | Valor gravado | Rótulo detalhado correspondente |
-|---|---:|---|
-| **Não** | `1` | Limite Rígido (Não) |
-| **Talvez** | `3` | Interesse / Curiosidade |
-| **Sim** | `4` | Gosto |
-| **Pular** | nenhum | fica "não respondido" (a resposta não é criada ou é removida) |
-| **Mais opções** | `0..5` | escala completa, papéis e "Não se aplica" |
-
-Leitura de respostas já existentes quando a pessoa abre a Simplificada:
-
-| Valor salvo | Exibição na Simplificada |
-|---:|---|
-| 1 | Não |
-| 2 | Talvez (com indicação discreta "Limite flexível") |
-| 3 | Talvez |
-| 4 | Sim |
-| 5 | Sim (com indicação discreta "Favorito") |
-| 0 | Não se aplica (respondido em modo detalhado) |
-| ausente | Não respondido |
-
-Regra importante: **abrir** a Simplificada nunca reescreve valores detalhados (0, 2, 5). Só um novo clique em Não/Talvez/Sim substitui o valor daquele papel.
-
-| Prós | Contras |
-|---|---|
-| Zero mudança de contrato de escala no backend (continua 0..5). | Perde nuance: "Limite flexível" aparece como Talvez e "Favorito" como Sim (mitigado pela indicação discreta). |
-| Exportação, impressão, link compartilhado e comparação funcionam sem adaptação. | O mapeamento precisa ser documentado para quem compara respostas. |
-| "Mais opções" e a troca para a Completa são imediatas: o valor já é da escala detalhada. | |
-| A referência também usa níveis intermediários da própria escala para No/Maybe/Yes. | |
-
-**Recomendação:** Opção 2.
-
-### 4.3 Papéis duplos
-
-- Em perguntas com papel duplo (158 das 166), o card simplificado mostra **um único trio de botões** aplicado aos dois papéis (`primaryScale` e `secondaryScale` recebem o mesmo valor), mantendo o fluxo de 3 botões.
-- **Mais opções** abre os dois papéis separadamente com a escala completa, como no preenchimento detalhado.
-- Se os dois papéis já tiverem valores diferentes (respondidos no modo detalhado), o card mostra os dois valores por papel em vez de um trio único, para não sobrescrever sem querer.
-- Perguntas de papel único (8) usam só `primaryScale`.
-
-### 4.4 Pular e Mais opções
-
-- **Pular:** avança para o próximo card sem gravar resposta; a pergunta continua "não respondida" e pode ser respondida depois (filtro "Não respondidas").
-- **Mais opções:** expande no próprio card a escala completa de 6 níveis por papel e o "Não se aplica". Como o modelo atual não tem nota por pergunta, notas ficam fora do escopo inicial (decisão D5).
-
-## 5. UX do card
-
-```
-┌──────────────────────────────────────────┐
-│ 24/7                          [D/s · Poder]│  <- título + badge da categoria
-│                                          │
-│ Descrição curta da prática, com opção    │
-│ de expandir o texto completo.            │
-│                                          │
-│  [ Não ]   [ Talvez ]   [ Sim ]          │  <- 3 botões grandes
-│                                          │
-│  Pular                    Mais opções ▾  │
-└──────────────────────────────────────────┘
-```
-
-- Botões com área de toque mínima de 44 px, estado selecionado com cor + ícone + `aria-pressed`.
-- Cores reaproveitadas da escala: Não = cor do nível 1, Talvez = cor do nível 3, Sim = cor do nível 4, respeitando os temas atuais.
-- Progresso "X de 166 respondidas"; puladas contam como não respondidas.
-- Navegação por teclado (setas, 1/2/3 para Não/Talvez/Sim, S para pular) e leitura por leitor de tela.
+| Ponto | Hoje | Consequência sem ajuste |
+|---|---|---|
+| Leitura do link: `UserKinkChecklistService.GetSharedByTokenAsync` e dois repositórios | Exige `Status == Completed` | O link da Completa cairia com 404 no primeiro salvamento após as perguntas novas. |
+| `GenerateShareAsync` | Verifica a completude antes de olhar o link ativo | O dono receberia 422 ao tentar mudar uma opção do link. |
+| `checklist-cloud-autosave.service.ts:637` e `:702` | Comparam edições com `>` | Conta na Simplificada rebaixaria um rascunho da Completa. |
+| `ApplyUpgradePrefillAsync` | Desconta os UIDs da Mínima | Na migração 4→1, perguntas do perfil que também são da Mínima não seriam preenchidas. |
+| `revertToMinimal` | Sempre volta à Mínima | Falha na migração 4→1 deixaria o app na edição errada. |
+| `editionNameKey` | Tudo que não é Completa vira "Mínima" | A Simplificada teria o nome errado. |
+| Schema sem o nível 0 | Resposta fora de `schema.scales` é descartada | Pular não seria gravado. Por isso a projeção mantém 0, 1, 3 e 4. |
+| Validador da API | Aceita qualquer nível de 0 a 5 | 2 e 5 entrariam na Simplificada. |
 
 ## 6. Compatibilidade
 
-| Área | Comportamento esperado |
+| Área | Comportamento |
 |---|---|
-| Exportação PDF/PNG/CSV/XLSX e impressão | Sem mudança: os valores são da escala 0..5 e os rótulos detalhados continuam valendo. Opcionalmente, indicar "Respondido no modo Sim / Talvez / Não". |
-| Link compartilhado | Abre com `versionType = 4` (`Simplified`) exibindo o modo simplificado (somente perguntas `scale_matrix`). Requer clientes atualizados para reconhecer o novo id do enum. |
-| Comparação entre parceiros | Sem mudança: compara níveis 0..5. |
-| Temas | Usa tokens existentes; funciona nos temas atuais. |
-| Privacidade | Respostas continuam locais/criptografadas como hoje; nenhuma telemetria nova com conteúdo de respostas. |
-| Idiomas | Todos os textos novos em `pt-BR`, `en-US` e `es-ES`. |
-| Armazenamento local | Rascunho local guarda `versionType = 4` (`Simplified`), sem necessidade de `answerMode`. |
+| Banco | Sem migration: `VersionType` é `smallint`, sem `CHECK`. |
+| Links antigos | Mesmo token e mesmo conteúdo. Na Completa, as perguntas novas aparecem como "não respondido". |
+| App antigo e edição 4 | Não reconhece a edição. Por isso a **API sobe primeiro** e o cartão só é oferecido no fim. |
+| `PUT` sem `versionType` sobre a edição 4 | Recusado com 400, sem tocar no que está salvo. |
+| Privacidade | Nenhum dado novo. A telemetria leva só o número da edição, nunca respostas. |
 
-### 6.1 Textos sugeridos
+## 7. Critérios de aceite
 
-| Chave | pt-BR | en-US | es-ES |
-|---|---|---|---|
-| `modePickerEditionSimplifiedTitle` | Edição Simplificada | Simplified Edition | Edición Simplificada |
-| `modePickerEditionSimplifiedHint` | {{count}} práticas para responder rápido: Não, Talvez ou Sim. | {{count}} practices to answer quickly: No, Maybe or Yes. | {{count}} prácticas para responder rápido: No, Tal vez o Sí. |
-| `simplifiedAnswerNo` | Não | No | No |
-| `simplifiedAnswerMaybe` | Talvez | Maybe | Tal vez |
-| `simplifiedAnswerYes` | Sim | Yes | Sí |
-| `simplifiedSkip` | Pular | Skip | Saltar |
-| `simplifiedMoreOptions` | Mais opções | More options | Más opciones |
-| `simplifiedSkippedNotCounted` | Pulada, ainda não respondida | Skipped, not answered yet | Saltada, aún sin responder |
-| `simplifiedDetailedSoftLimit` | Limite flexível | Soft limit | Límite flexible |
-| `simplifiedDetailedFavorite` | Favorito | Favorite | Favorito |
-| `simplifiedProgress` | {{answered}} de {{total}} respondidas | {{answered}} of {{total}} answered | {{answered}} de {{total}} respondidas |
-
-## 7. Termos faltantes
-
-A varredura de `app.kinkchecklist.com/try` encontrou **518** atividades: **452** já existem no KCM e **66** faltam (59 conceitos distintos após juntar duplicatas). Detalhes, originais e traduções em `TERMOS_FALTANTES_EDICAO_COMPLETA.md`. Os termos adicionados à Completa como `scale_matrix` entram automaticamente na Simplificada.
-
-## 8. Decisões (definidas e em aberto)
-
-| ID | Decisão | Status / Definição |
-|---|---|---|
-| D1 | Identidade persistida da Edição Simplificada | **DEFINIDA:** novo id em `ChecklistVersionType` (`Simplified = 4`), semelhante à Completa (`Complete = 1`). Quem começar com ela pode **migrar apenas para a Completa**. Não usar `answerMode`. |
-| D2 | Escala da Edição Simplificada | **DEFINIDA:** **Opção 2** — mapeamento compatível sobre a escala `0..5` (Não = `1`, Talvez = `3`, Sim = `4`, Pular = não respondido, Mais opções = `0..5`). Opção 1 (`scaleSet` dedicado `yes_maybe_no`) **DESCONSIDERADA** — não implementar e não perguntar novamente. |
-| D3 | Papel duplo: um trio para os dois papéis ou dois trios. | Um trio aplicado aos dois papéis; separar em "Mais opções". |
-| D4 | Nome do cartão. | "Edição Simplificada" com subtítulo "Sim / Talvez / Não". |
-| D5 | Notas por pergunta em "Mais opções". | Fora do escopo inicial (não há campo de nota no modelo). |
-| D6 | Quais termos faltantes entram e em que tipo. | Incluir os conceitos distintos como `scale_matrix`, exceto bestialidade e itens genéricos. |
+1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 223 e 242).
+2. Nos quatro modos, cada papel da Simplificada mostra só Não, Talvez e Sim, e a pergunta tem um único link Pular.
+3. Pular grava 0 nos dois papéis (ou no único) e a tela não avança em nenhum modo.
+4. Mínima e Completa mantêm seis níveis, rótulos e atalhos atuais.
+5. Migrar da Simplificada para a Completa mantém todas as respostas. Se o salvamento falhar, o app volta à Simplificada.
+6. A API recusa as trocas não permitidas e os níveis 2 e 5 na Simplificada.
+7. Um link da Completa publicado antes das perguntas novas continua abrindo depois que o dono salva, com "não respondido" nas novas.
+8. Com esse link ativo, o dono consegue alterar as opções e revogar.
+9. PDF, CSV, XLSX, impressão, imagem e link da Simplificada mostram Não, Talvez, Sim e Não se aplica.
+10. Textos nos três idiomas, `check:i18n` verde e navegação completa por teclado.

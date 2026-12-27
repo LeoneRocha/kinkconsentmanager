@@ -1,72 +1,113 @@
-# Checklist de implementação e progresso — Modo Sim / Talvez / Não (Edição Simplificada)
+# Progresso: Edição Simplificada e novas perguntas da Completa
 
-> Kink Consent Manager (KCM) · 27/12/2026 (horário de Brasília). Somente documentação.  
-> Requisito: a **Edição Simplificada (Sim / Talvez / Não — No / Maybe / Yes)** reutiliza **somente as questões de escala (`scale_matrix`)** da Edição Completa (hoje **166** de 185), excluindo texto livre, escolha única/múltipla e materiais, para que 100% das telas tenham o fluxo de 3 botões **Não / Talvez / Sim** + **Pular** / **Mais opções**. A projeção é dinâmica e cresce automaticamente quando termos faltantes forem incorporados à Edição Completa. O seletor passa a mostrar a Simplificada ao lado de Edição Mínima e Edição Completa.
+> **Referências:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Termos](./TERMOS_FALTANTES_EDICAO_COMPLETA.md)
+> **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado
+> **Atualizado em:** 27/12/2026 (documentos revisados; código não iniciado)
 
-Legenda: `[ ]` pendente · `[x]` concluído.
+**Regras de execução**
 
-## Fase 0 — Decisões
+- Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com a data em Obs.
+- Um subagente por vez: `implementador` → `auxiliar` → `revisor`. `ux` só com aprovação do PO.
+- Testes entram no mesmo bloco do código. Commit é manual, feito pelo PO.
 
-- [x] D1 — Identidade persistida: **novo id `ChecklistVersionType.Simplified = 4`**, semelhante à Completa (`Complete = 1`). Quem começar com ela pode **migrar apenas para a Completa (`1`)**. (Alternativa `answerMode` desconsiderada.)
-- [x] D2 — Escala: **Opção 2 aprovada** — mapeamento compatível sobre `0..5` (Não = `1`, Talvez = `3`, Sim = `4`, Pular = não respondido, Mais opções = `0..5`). Opção 1 (`scaleSet` dedicado `yes_maybe_no`) **DESCONSIDERADA** — não implementar e não perguntar novamente.
-- [ ] D3 — Papel duplo: um trio para os dois papéis (recomendado) ou dois trios.
-- [ ] D4 — Nome do cartão: "Edição Simplificada".
-- [ ] D5 — Notas por pergunta em "Mais opções": fora do escopo inicial.
-- [ ] D6 — Termos faltantes a incluir.
+## 1. Dependências
 
-## Fase 1 — Backend
+```mermaid
+flowchart LR
+    P0["P0: aprovação do PO"] --> B1["B1: edição 4 e catálogo"]
+    B1 --> B2["B2: matriz de troca"] --> B3["B3: níveis aceitos"] --> B4["B4: pré-preenchimento"] --> B5["B5: link incompleto"] --> B6["B6: integração"]
+    B5 --> C1["C1: 57 perguntas"]
+    B6 --> F1["F1: enum e regra"]
+    F1 --> F2["F2: projeção"] --> F3["F3: rótulos"] --> F4["F4: troca e sincronização"] --> F5["F5: cartão"] --> F6["F6: respostas e Pular"] --> F7["F7: link e exportação"] --> F8["F8: textos e ativação"]
+    C1 --> Q1["Q1: validação final"]
+    F8 --> Q1
+```
 
-- [ ] BE-1 — Adicionar `Simplified = 4` em `ChecklistVersionType` (C#), sem criar `ChecklistAnswerModeType` / `answerMode`.
-- [ ] BE-2 — Registrar `Simplified (4)` no catálogo como projeção dinâmica da Completa (`type == ScaleMatrix`, 166 hoje, 11 grupos).
-- [ ] BE-3 — Confirmar que a escala continua `0..5` (sem `scaleSet` dedicado).
-- [ ] BE-3 — Regras de migração: permitir `Simplified (4) -> Complete (1)` e recusar `Simplified (4) -> Minimal (0)`.
-- [ ] BE-3 — Preservar `Simplified (4)` e respostas fora da Mínima no merge de PUT legado sem `versionType`.
-- [ ] BE-3 — Completude de `Simplified (4)` usando o catálogo projetado (só `ScaleMatrix`).
-- [ ] BE-4 — Link compartilhado devolve `versionType = 4` (`Simplified`).
-- [ ] BE-5 — Confirmar que não há migração de banco (`smallint` sem `CHECK constraint`).
-- [ ] BE-6 — Testes xUnit de catálogo projetado, upsert, migração (`-> Complete` permitida / `-> Minimal` recusada), legado, compartilhamento e completude.
+## 2. Visão geral
 
-## Fase 2 — Frontend
+| Bloco | Tema | Depende de | Status | Obs. |
+|---|---|---|---|---|
+| P0 | Decisões e documentos | — | 🟨 | Falta a aprovação do plano |
+| B1 | Edição 4 e catálogo projetado | P0 | ⬜ | |
+| B2 | Matriz de troca de edição | B1 | ⬜ | |
+| B3 | Níveis aceitos na Simplificada | B2 | ⬜ | |
+| B4 | Pré-preenchimento ao migrar | B3 | ⬜ | |
+| B5 | Link com checklist incompleto | B4 | ⬜ | |
+| B6 | Integração do backend | B5 | ⬜ | |
+| C1 | 57 perguntas novas | B5 | ⬜ | |
+| F1 | Enum e regra de troca | B6 | ⬜ | |
+| F2 | Projeção do catálogo | F1 | ⬜ | |
+| F3 | Rótulos | F2 | ⬜ | |
+| F4 | Troca, importação e sincronização | F3 | ⬜ | |
+| F5 | Cartão da edição | F4 | ⬜ | |
+| F6 | Três respostas e link Pular | F5 | ⬜ | |
+| F7 | Link, prévia e exportação | F6 | ⬜ | |
+| F8 | Textos e ativação | F7 | ⬜ | |
+| Q1 | Validação final e documentação | C1, F8 | ⬜ | |
 
-- [ ] FE-1 — Adicionar `Simplified = 4` em `ChecklistVersionType` (TS) e incluir em `FILLABLE_CHECKLIST_VERSIONS`.
-- [ ] FE-1 — `projectSimplifiedCatalog` filtrando `type === ScaleMatrix` (166 hoje, 11 grupos, `versionType: Simplified`).
-- [ ] FE-2 — Cartão **Edição Simplificada** no seletor, ao lado de Mínima e Completa.
-- [ ] FE-2 — Contagem dinâmica de perguntas no cartão.
-- [ ] FE-2 — Permitir migração de `Simplified (4)` **apenas para `Complete (1)`** (sem opção para `Minimal`).
-- [ ] FE-3 — Componente `simplified-answer-card` com Não / Talvez / Sim.
-- [ ] FE-3 — **Pular** avança sem gravar.
-- [ ] FE-3 — **Mais opções** com escala 0..5 por papel e "Não se aplica".
-- [ ] FE-3 — Papel duplo: um trio para os dois papéis; valores diferentes exibidos por papel.
-- [ ] FE-3 — Leitura de valores detalhados (2 e 5) sem reescrever.
-- [ ] FE-3 — Fluxo em sequência e visão em lista; progresso.
-- [ ] FE-4 — Persistir `versionType = 4` localmente, no rascunho e no `PUT current` (sem `answerMode`).
-- [ ] FE-4 — `shared-checklist-page` em modo simplificado quando `versionType = 4`.
-- [ ] FE-4 — Exportações e impressão sem regressão.
+## 3. Itens
 
-## Fase 3 — Catálogo e termos faltantes
+### P0: Decisões
 
-- [ ] Revisar `TERMOS_FALTANTES_EDICAO_COMPLETA.md` (518 na fonte, 452 existentes, 66 faltantes, 59 conceitos distintos).
-- [ ] Decidir duplicatas (7 pares/grupos) e itens genéricos.
-- [ ] Não incluir bestialidade (sinalizada pela própria fonte).
-- [ ] Decidir sobre "Guns" (o KCM só aceita armas cenográficas).
-- [ ] Incluir os termos aprovados na Edição Completa como `scale_matrix`, com `questionUid` novo e traduções.
-- [ ] Confirmar que a Simplificada passa a exibir os novos termos automaticamente.
+- [x] P0.1 D1, D2 e D4 a D10 definidas pelo PO
+- [x] P0.2 Termos mapeados: 57 perguntas novas, com textos nos três idiomas
+- [ ] P0.3 PO confirma D3 (um trio por papel)
+- [ ] P0.4 PO aprova o plano
 
-## Fase 4 — i18n (3 idiomas)
+### Backend
 
-- [ ] `pt-BR`: cartão, botões, Pular, Mais opções, progresso, indicações de limite flexível/favorito.
-- [ ] `en-US`: idem.
-- [ ] `es-ES`: idem.
-- [ ] Traduções dos termos faltantes aprovados nos 3 idiomas.
+- [ ] B1.1 `Simplified = 4` no fim do enum
+- [ ] B1.2 `SimplifiedCatalogProjection` e registro no provider
+- [ ] B1.3 Projeção aplicada em `BuildSet` antes do índice
+- [ ] B2.1 `ChecklistVersionTransitions` com teste das nove combinações
+- [ ] B2.2 Recusa em `UpsertCurrentAsync` antes do validador
+- [ ] B2.3 `PUT` sem `versionType` recusado sobre a Simplificada
+- [ ] B2.4 Mensagem generalizada nos três idiomas
+- [ ] B3.1 Níveis 2 e 5 recusados na Simplificada, nos dois papéis
+- [ ] B3.2 Checklist todo pulado conta como completo
+- [ ] B4.1 Pré-preenchimento usa os UIDs da edição de origem
+- [ ] B5.1 Leitura do link sem exigir `Completed`, nos três pontos
+- [ ] B5.2 Checklist sem respostas continua em 404
+- [ ] B5.3 Opções e regeneração liberadas com link ativo
+- [ ] B5.4 Primeiro link continua exigindo completude
+- [ ] B5.5 Testes antigos ajustados
+- [ ] B6.1 Quatro fluxos de integração
+- [ ] B6.2 Build e testes em Release verdes
 
-## Fase 5 — Testes e QA
+### Catálogo
 
-- [ ] Jest: projeção, mapeamento, papel duplo, Pular, Mais opções.
-- [ ] Jest: seletor com 3 cartões.
-- [ ] Jest: compartilhamento simplificado e detalhado.
-- [ ] Jest: exportações PDF/PNG/CSV/XLSX e impressão com rótulos 0..5.
-- [ ] xUnit: backend conforme BE-6.
-- [ ] QA manual: migrar de Simplificada (`4`) para Completa (`1`) sem perder respostas e validar bloqueio para Mínima (`0`).
-- [ ] QA manual: validar compatibilidade de clientes antigos com `versionType = 4`.
-- [ ] QA manual: temas, teclado, leitor de tela e celular.
-- [ ] QA manual: privacidade (sem telemetria de conteúdo de respostas).
+- [ ] C1.1 57 perguntas no catálogo da Completa
+- [ ] C1.2 Títulos e dicas nos três idiomas
+- [ ] C1.3 `catalog:uids` executado, sem mudança em UID existente
+- [ ] C1.4 `SPH` em `ACRONYMS` e contagens de teste revistas
+
+### Frontend
+
+- [ ] F1.1 Enum, helpers e `isEditionUpgrade`
+- [ ] F2.1 `projectSimplifiedCatalog` aplicado em `load`
+- [ ] F2.2 Nível 0 mantido no schema e preservado nas respostas
+- [ ] F3.1 `scalesSimplified` em prévia, legenda e leitura em voz alta
+- [ ] F4.1 Migração 4→1 com retorno à edição de origem em falha
+- [ ] F4.2 Importação de JSON conforme a tabela
+- [ ] F4.3 Comparações com `>` removidas da sincronização
+- [ ] F4.4 Conflito entre as edições 0 e 4
+- [ ] F5.1 Cartão e notas de edição
+- [ ] F5.2 Configuração e script aceitam a edição 4
+- [ ] F6.1 `ScalePresentation` e `skip-question-link`
+- [ ] F6.2 Guiado e Página Única
+- [ ] F6.3 Clássico
+- [ ] F6.4 Rápido, sem avançar ao pular, com atalhos
+- [ ] F7.1 Link compartilhado e filtros
+- [ ] F7.2 Painel de link com checklist incompleto
+- [ ] F7.3 Exportações com os rótulos da Simplificada
+- [ ] F8.1 Chaves novas e textos generalizados
+- [ ] F8.2 `offered: [0, 4, 1]`
+
+### Q1: Validação final
+
+- [ ] Q1.1 Suíte completa de backend e frontend
+- [ ] Q1.2 Os dez critérios de aceite conferidos no app
+- [ ] Q1.3 Link criado antes das perguntas novas continua abrindo
+- [ ] Q1.4 Teclado, leitor de tela, celular e temas
+- [ ] Q1.5 Documentação viva atualizada
+- [ ] Q1.6 Publicação na ordem API, depois frontend

@@ -1,7 +1,7 @@
 # Termos faltantes para complementar a Edição Completa
 
 > Feature: **Modo Sim / Talvez / Não (Edição Simplificada)** · Kink Consent Manager (KCM)  
-> Levantamento de 27/12/2026 (horário de Brasília). Somente documentação: nenhum arquivo de `frontend/` ou `backend/` foi alterado.
+> Levantamento de 27/12/2026 (horário de Brasília), com o mapeamento final decidido pelo PO na mesma data. Somente documentação: nenhum arquivo de `frontend/` ou `backend/` foi alterado.
 
 ## 1. Como a varredura foi feita
 
@@ -10,7 +10,7 @@
 - **Conferência visual:** a mesma página foi renderizada com Chrome headless (`--dump-dom`). Os contadores por categoria exibidos na tela batem exatamente com a extração (ex.: "Dominance and Submission · All (127)", "Sexual Practices · All (75)", "Bondage · All (91)"). O card mostra título, badge da categoria, descrição, botões **No / Maybe / Yes**, **Skip** e **More options**.
 - **Complemento:** `https://kinkchecklist.com/yes-no-maybe-list` e `https://kinkchecklist.com/public-activities` (títulos "510+ Activities" / "510+ Kinks") repetem o mesmo catálogo: 508 dos 518 nomes aparecem literalmente no HTML e os outros 10 são variações de grafia ou o item sinalizado "Bestiality (sex with animals)"; `/list-of-kinks` responde 404. O site público não acrescenta termos relevantes.
 - **KCM:** `frontend/src/assets/schemas/checklist-v1-complete.json` (idêntico ao catálogo embutido do backend) e `frontend/src/assets/i18n/questions/en-US.json` / `pt-BR.json`.
-- **Critério de cruzamento:** título exato, sinônimos e equivalência semântica (incluindo variantes de material, tamanho ou intensidade da mesma prática, ex.: "Gags - Ball", "Gags - Tape" → `item_gag`). Quando a descrição do KCM já cita a variante (ex.: "penis rings" em `item_gear_toys_vibrators`), o termo foi considerado existente. Os casos limítrofes estão anotados na coluna "Tipo de correspondência" e na seção 6.
+- **Critério de cruzamento:** título exato, sinônimos e equivalência semântica (incluindo variantes de material, tamanho ou intensidade da mesma prática, ex.: "Gags - Ball", "Gags - Tape" → `item_gag`). Quando a descrição do KCM já cita a variante (ex.: "penis rings" em `item_gear_toys_vibrators`), o termo foi considerado existente. Os casos limítrofes estão anotados na coluna "Correspondência" e na seção 7.
 
 ## 2. Resumo numérico
 
@@ -26,7 +26,9 @@
 | Perguntas distintas do KCM alcançadas pelo cruzamento | 143 de 185 |
 | **Faltam no KCM** (itens da fonte) | **66** |
 | — conceitos distintos depois de juntar duplicatas da fonte | 59 |
-| — recomendados para **não** incluir (bestialidade, sinalizada pela própria fonte) | 1 |
+| — excluídos (animais) | 1 |
+| — já cobertos por pergunta existente | 1 |
+| **Perguntas novas a criar** | **57** |
 
 Distribuição por categoria da fonte:
 
@@ -522,7 +524,7 @@ A Edição Simplificada proposta usa **somente as 166 perguntas `scale_matrix`**
 
 ## 5. Termos e perguntas faltantes no KCM
 
-São **66** itens da fonte sem equivalente no KCM. Cada item traz o texto original em inglês (título, grupo e descrição exatamente como publicados) e as traduções sugeridas em `pt-BR`, `en-US` e `es-ES`. Nas traduções, pronomes de gênero ("she", "her") foram adaptados para linguagem neutra; o campo `description` mantém o original intacto. O `id` sugerido é apenas uma proposta.
+São **66** itens da fonte sem equivalente no KCM. Cada um traz o texto original em inglês, exatamente como publicado, e o **destino** decidido. O original serve só de rastreabilidade: **não copiar** para o aplicativo. Os textos que valem estão na seção 6.
 
 ### 5.1 Chamber pot use
 
@@ -532,12 +534,7 @@ grupo Bodily Fluids and Functions
 description Using a chamber pot as part of roleplay or humiliation scenarios. Short Explanation: For this activity, "Receiving" implies you are the one subjected to the humiliation involving a chamber pot, while "Giving" means you administer or enforce it. Choose based on your negotiated roles.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_chamber_pot`
-- **Observação do cruzamento:** Uso de penico em roleplay/humilhação; não coberto por watersports.
-- **pt-BR:** **Uso de penico** — Usar um penico como parte de roleplay ou de cenários de humilhação. "Receber" indica que você é a pessoa submetida à humilhação com o penico; "Dar" indica que você a conduz ou impõe.
-- **en-US:** **Chamber pot use** — Using a chamber pot as part of roleplay or humiliation scenarios. "Receiving" means you are the one subjected to the humiliation involving a chamber pot; "Giving" means you direct or enforce it.
-- **es-ES:** **Uso de orinal** — Usar un orinal como parte de juegos de rol o de escenas de humillación. "Recibir" indica que eres la persona sometida a la humillación con el orinal; "Dar" indica que la diriges o la impones.
+- **Destino:** `item_chamber_pot` em `grp_body_fluids` (textos na seção 6).
 
 ### 5.2 Human Toilet
 
@@ -547,12 +544,7 @@ grupo Bodily Fluids and Functions
 description She accepts what others would never imagine — and in doing so, proves her submission knows no limits. Human toilet play is extreme degradation that obliterates boundaries, reserved only for dynamics built on absolute trust.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_human_toilet`
-- **Observação do cruzamento:** "Human toilet": degradação extrema; sem pergunta equivalente.
-- **pt-BR:** **Vaso sanitário humano** — Aceitar o que outras pessoas jamais imaginariam e, com isso, mostrar uma submissão sem limites. O uso como vaso sanitário humano é uma degradação extrema que rompe barreiras, reservada apenas a dinâmicas construídas sobre confiança absoluta.
-- **en-US:** **Human toilet** — Accepting what others would never imagine and, in doing so, showing that submission knows no limits. Human toilet play is extreme degradation that breaks down boundaries, reserved only for dynamics built on absolute trust.
-- **es-ES:** **Inodoro humano** — Aceptar lo que otras personas jamás imaginarían y, con ello, mostrar una sumisión sin límites. El uso como inodoro humano es una degradación extrema que rompe barreras, reservada solo a dinámicas construidas sobre confianza absoluta.
+- **Destino:** `item_human_toilet` em `grp_body_fluids`, unificado com 5.28 (textos na seção 6).
 
 ### 5.3 Swallowing urine
 
@@ -562,12 +554,7 @@ grupo Bodily Fluids and Functions
 description Drinking urine as part of water sports play. Short Explanation: In a D/s dynamic, if you select "Receiving," you will be the partner who drinks urine, while "Giving" means you provide it. Typically, dominants receive and submissives give, but choose according to your negotiated roles.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_urine_drinking`
-- **Observação do cruzamento:** Beber urina; o KCM descreve watersports como urinar sobre a pessoa, não ingestão.
-- **pt-BR:** **Beber urina** — Beber urina como parte de práticas de chuva dourada. "Receber" indica que você é a pessoa que bebe a urina; "Dar" indica que você a fornece. Em geral quem domina recebe e quem se submete oferece, mas escolha conforme os papéis combinados.
-- **en-US:** **Swallowing urine** — Drinking urine as part of water sports play. "Receiving" means you are the partner who drinks urine; "Giving" means you provide it. Typically, dominants receive and submissives give, but choose according to your negotiated roles.
-- **es-ES:** **Beber orina** — Beber orina como parte de prácticas de lluvia dorada. "Recibir" indica que eres la persona que bebe la orina; "Dar" indica que la proporcionas. Por lo general, quien domina recibe y quien se somete la ofrece, pero elige según los roles acordados.
+- **Destino:** `item_urine_drinking` em `grp_body_fluids` (textos na seção 6).
 
 ### 5.4 Chains
 
@@ -577,12 +564,7 @@ grupo Bondage
 description Metal restraints used for weight, restriction, and sound effects. Short Explanation: "Receiving" means you are restrained with chains, while "Giving" means you use chains to restrain your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_chains`
-- **Observação do cruzamento:** Correntes como material de contenção; não citadas no KCM.
-- **pt-BR:** **Correntes** — Contenções de metal usadas pelo peso, pela restrição e pelo som que produzem. "Receber" indica que você é contido com correntes; "Dar" indica que você usa correntes para conter a parceria.
-- **en-US:** **Chains** — Metal restraints used for weight, restriction, and sound effects. "Receiving" means you are restrained with chains; "Giving" means you use chains to restrain your partner.
-- **es-ES:** **Cadenas** — Sujeciones de metal usadas por su peso, por la restricción y por el sonido que producen. "Recibir" indica que te sujetan con cadenas; "Dar" indica que usas cadenas para sujetar a tu pareja.
+- **Destino:** `item_chains` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.5 Hair
 
@@ -592,12 +574,7 @@ grupo Bondage
 description Using the hair as a point of bondage, such as tying it to restraints or pulling it for control. Short Explanation: "Receiving" means you experience hair being used in restraint, while "Giving" means you use hair as part of your bondage technique.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_hair_bondage`
-- **Observação do cruzamento:** Bondage pelo cabelo; distinto de puxar cabelo.
-- **pt-BR:** **Bondage pelo cabelo** — Usar o cabelo como ponto de bondage, por exemplo prendendo-o a contenções ou puxando-o para controlar. "Receber" indica que seu cabelo é usado na contenção; "Dar" indica que você usa o cabelo como parte da técnica de bondage.
-- **en-US:** **Hair bondage** — Using the hair as a point of bondage, such as tying it to restraints or pulling it for control. "Receiving" means you experience your hair being used in restraint; "Giving" means you use hair as part of your bondage technique.
-- **es-ES:** **Bondage por el cabello** — Usar el cabello como punto de bondage, por ejemplo atándolo a sujeciones o tirando de él para controlar. "Recibir" indica que tu cabello se usa en la sujeción; "Dar" indica que usas el cabello como parte de tu técnica de bondage.
+- **Destino:** `item_hair_bondage` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.6 Predicament
 
@@ -607,12 +584,7 @@ grupo Bondage
 description She can ease the strain on her wrists — but only by tightening the rope around her thighs. Every position is a choice, every moment a trade-off. That's predicament bondage: where you control which discomfort she embraces.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_predicament_bondage`
-- **Observação do cruzamento:** Bondage de dilema (predicament).
-- **pt-BR:** **Bondage de dilema (predicament)** — Dá para aliviar a tensão nos pulsos, mas só apertando a corda nas coxas. Cada posição é uma escolha, cada momento uma troca. É o bondage de dilema: você controla qual desconforto a outra pessoa aceita.
-- **en-US:** **Predicament bondage** — The strain on the wrists can be eased, but only by tightening the rope around the thighs. Every position is a choice, every moment a trade-off. That is predicament bondage: where you control which discomfort your partner embraces.
-- **es-ES:** **Bondage de dilema (predicament)** — Se puede aliviar la tensión en las muñecas, pero solo apretando la cuerda en los muslos. Cada posición es una elección, cada momento un intercambio. Es el bondage de dilema: tú controlas qué incomodidad acepta la otra persona.
+- **Destino:** `item_predicament_bondage` em `grp_bondage_restraint`, unificado com 5.7 (textos na seção 6).
 
 ### 5.7 Predicament Bondage
 
@@ -622,12 +594,7 @@ grupo Bondage
 description What if the ropes weren't just holding her still — but forcing her to make an impossible choice? That's predicament bondage: where every position is a trade-off, and you control which discomfort she embraces.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_predicament_bondage`
-- **Observação do cruzamento:** Bondage de dilema (predicament), duplicata de "Predicament".
-- **pt-BR:** **Bondage de dilema (predicament)** — E se as cordas não estivessem apenas mantendo a pessoa imóvel, mas obrigando-a a fazer uma escolha impossível? É o bondage de dilema: cada posição é uma troca, e você controla qual desconforto a outra pessoa aceita.
-- **en-US:** **Predicament bondage** — What if the ropes were not just holding someone still, but forcing them to make an impossible choice? That is predicament bondage: where every position is a trade-off, and you control which discomfort your partner embraces.
-- **es-ES:** **Bondage de dilema (predicament)** — ¿Y si las cuerdas no solo mantuvieran a la persona inmóvil, sino que la obligaran a tomar una decisión imposible? Es el bondage de dilema: cada posición es un intercambio, y tú controlas qué incomodidad acepta la otra persona.
+- **Destino:** `item_predicament_bondage` em `grp_bondage_restraint`, unificado com 5.6 (textos na seção 6).
 
 ### 5.8 Public bondage, visible
 
@@ -637,12 +604,7 @@ grupo Bondage
 description Bondage that is visible to others in a public or semi-public setting. Short Explanation: "Receiving" means you are visibly restrained, while "Giving" means you impose visible bondage on your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_public_visible_bondage`
-- **Observação do cruzamento:** Bondage visível em público; o KCM só tem prática pública discreta.
-- **pt-BR:** **Bondage visível em público** — Bondage visível para outras pessoas em um ambiente público ou semipúblico. "Receber" indica que você fica contido de forma visível; "Dar" indica que você impõe contenção visível à parceria.
-- **en-US:** **Public bondage, visible** — Bondage that is visible to others in a public or semi-public setting. "Receiving" means you are visibly restrained; "Giving" means you impose visible bondage on your partner.
-- **es-ES:** **Bondage visible en público** — Bondage visible para otras personas en un entorno público o semipúblico. "Recibir" indica que quedas sujetado de forma visible; "Dar" indica que impones una sujeción visible a tu pareja.
+- **Destino:** `item_public_visible_bondage` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.9 Tape Bondage
 
@@ -652,12 +614,7 @@ grupo Bondage
 description Using tape for restraint or to create sensations on the skin. Short Explanation: "Receiving" means you experience restraint with tape, while "Giving" means you use tape to bind your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_tape_bondage`
-- **Observação do cruzamento:** Bondage com fita adesiva como contenção (mummification cobre envolver o corpo).
-- **pt-BR:** **Bondage com fita** — Usar fita adesiva para conter ou para criar sensações na pele. "Receber" indica que você é contido com fita; "Dar" indica que você usa fita para amarrar a parceria.
-- **en-US:** **Tape bondage** — Using tape for restraint or to create sensations on the skin. "Receiving" means you experience restraint with tape; "Giving" means you use tape to bind your partner.
-- **es-ES:** **Bondage con cinta** — Usar cinta adhesiva para sujetar o para crear sensaciones en la piel. "Recibir" indica que te sujetan con cinta; "Dar" indica que usas cinta para atar a tu pareja.
+- **Destino:** `item_tape_bondage` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.10 Zip ties
 
@@ -667,12 +624,7 @@ grupo Bondage
 description Plastic cable ties used for quick and secure restraint. Short Explanation: "Receiving" means you are bound with zip ties, while "Giving" means you apply them to restrain your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_zip_ties`
-- **Observação do cruzamento:** Abraçadeiras plásticas como contenção.
-- **pt-BR:** **Abraçadeiras plásticas** — Abraçadeiras plásticas usadas para uma contenção rápida e firme. "Receber" indica que você é contido com abraçadeiras; "Dar" indica que você as aplica para conter a parceria.
-- **en-US:** **Zip ties** — Plastic cable ties used for quick and secure restraint. "Receiving" means you are bound with zip ties; "Giving" means you apply them to restrain your partner.
-- **es-ES:** **Bridas de plástico** — Bridas de plástico usadas para una sujeción rápida y firme. "Recibir" indica que te atan con bridas; "Dar" indica que las aplicas para sujetar a tu pareja.
+- **Destino:** `item_zip_ties` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.11 Being used/treated as a sex toy
 
@@ -682,12 +634,7 @@ grupo Dominance and Submission
 description Being treated as a sex toy or object for a partner's pleasure. Short Explanation: "Receiving" means you are the object of pleasure; "Giving" means you treat your partner as such.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_sex_toy_objectification`
-- **Observação do cruzamento:** Ser usado como objeto/brinquedo sexual; objetificação sem pergunta própria.
-- **pt-BR:** **Ser usado/tratado como brinquedo sexual** — Ser tratado como brinquedo sexual ou objeto para o prazer da parceria. "Receber" indica que você é o objeto de prazer; "Dar" indica que você trata a parceria dessa forma.
-- **en-US:** **Being used/treated as a sex toy** — Being treated as a sex toy or object for a partner's pleasure. "Receiving" means you are the object of pleasure; "Giving" means you treat your partner as such.
-- **es-ES:** **Ser usado/tratado como juguete sexual** — Ser tratado como juguete sexual u objeto para el placer de la pareja. "Recibir" indica que eres el objeto de placer; "Dar" indica que tratas así a tu pareja.
+- **Destino:** `item_sex_toy_objectification` em `grp_domination_power` (textos na seção 6).
 
 ### 5.12 Bimbofication
 
@@ -697,12 +644,7 @@ grupo Dominance and Submission
 description Transforming a partner into a "bimbo" stereotype, often involving changes to their appearance, behavior, and intelligence. Short Explanation: "Receiving" means you are transformed through bimbofication; "Giving" means you orchestrate the transformation.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_gear`
-- **`id` sugerido:** `item_bimbofication`
-- **Observação do cruzamento:** Bimboficação; distinta de feminização.
-- **pt-BR:** **Bimboficação** — Transformar a parceria em um estereótipo "bimbo", muitas vezes com mudanças de aparência, comportamento e postura intelectual. "Receber" indica que você passa pela transformação; "Dar" indica que você conduz a transformação.
-- **en-US:** **Bimbofication** — Transforming a partner into a "bimbo" stereotype, often involving changes to their appearance, behavior, and intelligence. "Receiving" means you are transformed through bimbofication; "Giving" means you orchestrate the transformation.
-- **es-ES:** **Bimboficación** — Transformar a la pareja en un estereotipo "bimbo", a menudo con cambios de apariencia, comportamiento y actitud intelectual. "Recibir" indica que pasas por la transformación; "Dar" indica que diriges la transformación.
+- **Destino:** `item_bimbofication` em `grp_roleplay_gear` (textos na seção 6).
 
 ### 5.13 Burping
 
@@ -712,12 +654,7 @@ grupo Dominance and Submission
 description Controlling or shaming a partner for burping, often as a way to enforce etiquette or control bodily functions. Short Explanation: "Receiving" means you are shamed for burping; "Giving" means you enforce proper behavior.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_burping_control`
-- **Observação do cruzamento:** Controle/vergonha por arrotar (etiqueta corporal).
-- **pt-BR:** **Controle sobre arrotos** — Controlar ou envergonhar a parceria por arrotar, muitas vezes para impor etiqueta ou controlar funções do corpo. "Receber" indica que você é envergonhado por arrotar; "Dar" indica que você impõe o comportamento adequado.
-- **en-US:** **Burping** — Controlling or shaming a partner for burping, often as a way to enforce etiquette or control bodily functions. "Receiving" means you are shamed for burping; "Giving" means you enforce proper behavior.
-- **es-ES:** **Control sobre los eructos** — Controlar o avergonzar a la pareja por eructar, a menudo para imponer etiqueta o controlar funciones corporales. "Recibir" indica que te avergüenzan por eructar; "Dar" indica que impones el comportamiento adecuado.
+- **Destino:** `item_burping_control` em `grp_domination_power` (textos na seção 6).
 
 ### 5.14 Emasculation
 
@@ -727,12 +664,7 @@ grupo Dominance and Submission
 description Humiliating a male partner by attacking their masculinity or sexual prowess. Short Explanation: "Receiving" means you are humiliated regarding your masculinity; "Giving" means you enact the humiliation.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_emasculation`
-- **Observação do cruzamento:** Emasculação/humilhação da masculinidade; sem pergunta própria.
-- **pt-BR:** **Emasculação** — Humilhar a parceria atacando sua masculinidade ou seu desempenho sexual. "Receber" indica que você é humilhado em relação à sua masculinidade; "Dar" indica que você conduz a humilhação.
-- **en-US:** **Emasculation** — Humiliating a partner by attacking their masculinity or sexual prowess. "Receiving" means you are humiliated regarding your masculinity; "Giving" means you enact the humiliation.
-- **es-ES:** **Emasculación** — Humillar a la pareja atacando su masculinidad o su desempeño sexual. "Recibir" indica que te humillan respecto a tu masculinidad; "Dar" indica que llevas a cabo la humillación.
+- **Destino:** `item_emasculation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.15 Escaping Bondage
 
@@ -742,12 +674,7 @@ grupo Dominance and Submission
 description Attempting to escape from bondage, either as a challenge or as part of a pre-negotiated scenario. Short Explanation: "Receiving" means you are bound and attempting escape; "Giving" means you set up the challenge.
 ```
 
-- **Grupo sugerido no KCM:** `grp_bondage_restraint`
-- **`id` sugerido:** `item_bondage_escape`
-- **Observação do cruzamento:** Tentar escapar do bondage como desafio/cenário.
-- **pt-BR:** **Escapar do bondage** — Tentar escapar do bondage, seja como desafio ou como parte de um cenário combinado antes. "Receber" indica que você está contido e tenta escapar; "Dar" indica que você prepara o desafio.
-- **en-US:** **Escaping bondage** — Attempting to escape from bondage, either as a challenge or as part of a pre-negotiated scenario. "Receiving" means you are bound and attempting escape; "Giving" means you set up the challenge.
-- **es-ES:** **Escapar del bondage** — Intentar escapar del bondage, ya sea como desafío o como parte de una escena acordada de antemano. "Recibir" indica que estás sujetado e intentas escapar; "Dar" indica que preparas el desafío.
+- **Destino:** `item_bondage_escape` em `grp_bondage_restraint` (textos na seção 6).
 
 ### 5.16 Forced Bedwetting
 
@@ -757,12 +684,7 @@ grupo Dominance and Submission
 description Forcing or encouraging a partner to wet the bed, often as a form of regression or humiliation. Short Explanation: "Receiving" means you are induced to bedwet; "Giving" means you impose the act.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_forced_bedwetting`
-- **Observação do cruzamento:** Fazer/induzir a pessoa a urinar na cama (regressão/humilhação).
-- **pt-BR:** **Urinar na cama (induzido)** — Induzir ou incentivar a parceria a urinar na cama, muitas vezes como forma de regressão ou humilhação. "Receber" indica que você é levado a urinar na cama; "Dar" indica que você impõe o ato.
-- **en-US:** **Forced bedwetting** — Inducing or encouraging a partner to wet the bed, often as a form of regression or humiliation. "Receiving" means you are induced to wet the bed; "Giving" means you impose the act.
-- **es-ES:** **Orinarse en la cama (inducido)** — Inducir o animar a la pareja a orinarse en la cama, a menudo como forma de regresión o humillación. "Recibir" indica que te llevan a orinarte en la cama; "Dar" indica que impones el acto.
+- **Destino:** `item_forced_bedwetting` em `grp_body_fluids` (textos na seção 6).
 
 ### 5.17 Forced Pants Wetting
 
@@ -772,12 +694,7 @@ grupo Dominance and Submission
 description Forcing or encouraging a partner to wet their pants, often as a form of humiliation or regression. Short Explanation: "Receiving" means you are compelled to wet your pants; "Giving" means you enforce the humiliation.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_forced_pants_wetting`
-- **Observação do cruzamento:** Fazer a pessoa urinar nas calças (humilhação/regressão).
-- **pt-BR:** **Urinar nas calças (induzido)** — Induzir ou incentivar a parceria a urinar nas calças, muitas vezes como forma de humilhação ou regressão. "Receber" indica que você é levado a urinar nas calças; "Dar" indica que você impõe a humilhação.
-- **en-US:** **Forced pants wetting** — Inducing or encouraging a partner to wet their pants, often as a form of humiliation or regression. "Receiving" means you are compelled to wet your pants; "Giving" means you enforce the humiliation.
-- **es-ES:** **Orinarse en los pantalones (inducido)** — Inducir o animar a la pareja a orinarse en los pantalones, a menudo como forma de humillación o regresión. "Recibir" indica que te llevan a orinarte en los pantalones; "Dar" indica que impones la humillación.
+- **Destino:** `item_forced_pants_wetting` em `grp_body_fluids` (textos na seção 6).
 
 ### 5.18 Isolation
 
@@ -787,12 +704,7 @@ grupo Dominance and Submission
 description Controlled separation or confinement as part of power exchange dynamics.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_isolation`
-- **Observação do cruzamento:** Isolamento controlado; distinto de abandono temporário e confinamento.
-- **pt-BR:** **Isolamento** — Separação ou confinamento controlado como parte de dinâmicas de troca de poder.
-- **en-US:** **Isolation** — Controlled separation or confinement as part of power exchange dynamics.
-- **es-ES:** **Aislamiento** — Separación o confinamiento controlado como parte de dinámicas de intercambio de poder.
+- **Destino:** `item_isolation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.19 Manicures
 
@@ -802,12 +714,7 @@ grupo Dominance and Submission
 description Performing manicures on a partner as a form of service or pampering. Short Explanation: "Receiving" means you receive the service; "Giving" means you provide it.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_manicures`
-- **Observação do cruzamento:** Manicure como serviço/mimo.
-- **pt-BR:** **Manicure** — Fazer as unhas da parceria como forma de serviço ou mimo. "Receber" indica que você recebe o serviço; "Dar" indica que você o oferece.
-- **en-US:** **Manicures** — Performing manicures on a partner as a form of service or pampering. "Receiving" means you receive the service; "Giving" means you provide it.
-- **es-ES:** **Manicura** — Hacer la manicura a la pareja como forma de servicio o mimo. "Recibir" indica que recibes el servicio; "Dar" indica que lo ofreces.
+- **Destino:** `item_manicures` em `grp_affection_general` (textos na seção 6).
 
 ### 5.20 Mono/Poly Arrangement
 
@@ -817,12 +724,7 @@ grupo Dominance and Submission
 description Negotiating and establishing a relationship structure that allows for one or both partners to have other partners, often with specific rules and boundaries. Short Explanation: "Receiving" means you accept the arrangement; "Giving" means you set the rules and boundaries.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_mono_poly_arrangement`
-- **Observação do cruzamento:** Arranjo mono/poli; estrutura de relacionamento não monogâmico.
-- **pt-BR:** **Arranjo mono/poli** — Negociar e estabelecer uma estrutura de relacionamento que permite que uma ou ambas as pessoas tenham outras parcerias, muitas vezes com regras e limites específicos. "Receber" indica que você aceita o arranjo; "Dar" indica que você define as regras e os limites.
-- **en-US:** **Mono/poly arrangement** — Negotiating and establishing a relationship structure that allows one or both partners to have other partners, often with specific rules and boundaries. "Receiving" means you accept the arrangement; "Giving" means you set the rules and boundaries.
-- **es-ES:** **Acuerdo mono/poli** — Negociar y establecer una estructura de relación que permite que una o ambas personas tengan otras parejas, a menudo con reglas y límites específicos. "Recibir" indica que aceptas el acuerdo; "Dar" indica que defines las reglas y los límites.
+- **Destino:** `item_mono_poly_arrangement` em `grp_group_exhibition` (textos na seção 6).
 
 ### 5.21 Objectification
 
@@ -832,12 +734,7 @@ grupo Dominance and Submission
 description Treating a partner as an object, often for sexual gratification or to reinforce the power dynamic. Short Explanation: "Receiving" means you are objectified; "Giving" means you objectify your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_objectification`
-- **Observação do cruzamento:** Objetificação; sem pergunta própria.
-- **pt-BR:** **Objetificação** — Tratar a parceria como um objeto, muitas vezes para gratificação sexual ou para reforçar a dinâmica de poder. "Receber" indica que você é objetificado; "Dar" indica que você objetifica a parceria.
-- **en-US:** **Objectification** — Treating a partner as an object, often for sexual gratification or to reinforce the power dynamic. "Receiving" means you are objectified; "Giving" means you objectify your partner.
-- **es-ES:** **Cosificación** — Tratar a la pareja como un objeto, a menudo para gratificación sexual o para reforzar la dinámica de poder. "Recibir" indica que te cosifican; "Dar" indica que cosificas a tu pareja.
+- **Destino:** `item_objectification` em `grp_domination_power` (textos na seção 6).
 
 ### 5.22 Playing together with other subs
 
@@ -847,12 +744,7 @@ grupo Dominance and Submission
 description Engaging in BDSM activities with other submissive partners, often under the control of a single dominant partner. Short Explanation: "Receiving" means you are one of the submissives involved; "Giving" means you direct the play as the dominant.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_play_with_other_subs`
-- **Observação do cruzamento:** Brincar junto com outras pessoas submissas sob um dominante.
-- **pt-BR:** **Brincar junto com outras pessoas submissas** — Participar de atividades BDSM com outras pessoas submissas, muitas vezes sob o controle de um único dominante. "Receber" indica que você é uma das pessoas submissas envolvidas; "Dar" indica que você dirige a brincadeira como dominante.
-- **en-US:** **Playing together with other subs** — Engaging in BDSM activities with other submissive partners, often under the control of a single dominant partner. "Receiving" means you are one of the submissives involved; "Giving" means you direct the play as the dominant.
-- **es-ES:** **Jugar junto con otras personas sumisas** — Participar en actividades BDSM con otras personas sumisas, a menudo bajo el control de una sola persona dominante. "Recibir" indica que eres una de las personas sumisas implicadas; "Dar" indica que diriges el juego como dominante.
+- **Destino:** `item_play_with_other_subs` em `grp_group_exhibition` (textos na seção 6).
 
 ### 5.23 Poses (Exposure, Embarrassing, etc)
 
@@ -862,12 +754,7 @@ grupo Dominance and Submission
 description Requiring a partner to hold specific poses that are exposing, embarrassing, or uncomfortable. Short Explanation: "Receiving" means you are forced into such poses; "Giving" means you dictate them.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_exposure_poses`
-- **Observação do cruzamento:** Poses expositivas/constrangedoras impostas.
-- **pt-BR:** **Poses (exposição, constrangimento etc.)** — Exigir que a parceria mantenha poses específicas que sejam expositivas, constrangedoras ou desconfortáveis. "Receber" indica que você é colocado nessas poses; "Dar" indica que você as determina.
-- **en-US:** **Poses (exposure, embarrassing, etc.)** — Requiring a partner to hold specific poses that are exposing, embarrassing, or uncomfortable. "Receiving" means you are placed into such poses; "Giving" means you dictate them.
-- **es-ES:** **Poses (exposición, vergüenza, etc.)** — Exigir que la pareja mantenga poses específicas que sean exhibicionistas, vergonzosas o incómodas. "Recibir" indica que te colocan en esas poses; "Dar" indica que las dictas.
+- **Destino:** `item_exposure_poses` em `grp_domination_power` (textos na seção 6).
 
 ### 5.24 Public Humiliation
 
@@ -877,12 +764,7 @@ grupo Dominance and Submission
 description She feels their eyes on her as she follows your instructions — mortified, aroused, completely yours. Public humiliation takes your private dynamic into the world, turning everyday moments into tests of her devotion.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_public_humiliation`
-- **Observação do cruzamento:** Humilhação pública; o KCM só tem humilhação verbal e prática pública discreta.
-- **pt-BR:** **Humilhação pública** — Sentir os olhares enquanto segue suas instruções: mortificação, excitação, entrega total. A humilhação pública leva a dinâmica privada para o mundo, transformando momentos cotidianos em provas de devoção.
-- **en-US:** **Public humiliation** — Feeling eyes on you as you follow instructions: mortified, aroused, completely surrendered. Public humiliation takes a private dynamic into the world, turning everyday moments into tests of devotion.
-- **es-ES:** **Humillación pública** — Sentir las miradas mientras sigues las instrucciones: mortificación, excitación, entrega total. La humillación pública lleva la dinámica privada al mundo, convirtiendo momentos cotidianos en pruebas de devoción.
+- **Destino:** `item_public_humiliation` em `grp_domination_power`, unificado com 5.40 (textos na seção 6).
 
 ### 5.25 Put on Display
 
@@ -892,12 +774,7 @@ grupo Dominance and Submission
 description Putting a partner on display, either for private viewing or for an audience, often to show off their beauty or submission. Short Explanation: "Receiving" means you are displayed; "Giving" means you showcase your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_put_on_display`
-- **Observação do cruzamento:** Exibir a pessoa (para a parceria ou plateia).
-- **pt-BR:** **Ser colocado em exibição** — Colocar a parceria em exibição, para apreciação privada ou para uma plateia, muitas vezes para mostrar sua beleza ou submissão. "Receber" indica que você é exibido; "Dar" indica que você exibe a parceria.
-- **en-US:** **Put on display** — Putting a partner on display, either for private viewing or for an audience, often to show off their beauty or submission. "Receiving" means you are displayed; "Giving" means you showcase your partner.
-- **es-ES:** **Poner en exhibición** — Poner a la pareja en exhibición, para contemplación privada o ante un público, a menudo para mostrar su belleza o sumisión. "Recibir" indica que te exhiben; "Dar" indica que exhibes a tu pareja.
+- **Destino:** `item_put_on_display` em `grp_group_exhibition` (textos na seção 6).
 
 ### 5.26 Removal of Privacy
 
@@ -907,12 +784,7 @@ grupo Dominance and Submission
 description Removing a partner's privacy, such as by monitoring their phone, email, or social media, or by installing cameras in their home. Short Explanation: "Receiving" means you lose your privacy; "Giving" means you strip your partner of theirs.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_privacy_removal`
-- **Observação do cruzamento:** Remoção de privacidade (monitorar celular, e-mail, câmeras).
-- **pt-BR:** **Remoção de privacidade** — Retirar a privacidade da parceria, por exemplo monitorando celular, e-mail ou redes sociais, ou instalando câmeras em casa. "Receber" indica que você perde a privacidade; "Dar" indica que você a retira. Exige acordo explícito e reversível.
-- **en-US:** **Removal of privacy** — Removing a partner's privacy, such as by monitoring their phone, email, or social media, or by installing cameras in their home. "Receiving" means you lose your privacy; "Giving" means you take it away. Requires explicit, revocable agreement.
-- **es-ES:** **Eliminación de la privacidad** — Quitar la privacidad a la pareja, por ejemplo vigilando el móvil, el correo o las redes sociales, o instalando cámaras en casa. "Recibir" indica que pierdes tu privacidad; "Dar" indica que la retiras. Requiere un acuerdo explícito y revocable.
+- **Destino:** `item_privacy_removal` em `grp_domination_power` (textos na seção 6).
 
 ### 5.27 Ruined Orgasms
 
@@ -922,12 +794,7 @@ grupo Dominance and Submission
 description Intentionally interrupting or disrupting a partner's orgasm for power or control. Short Explanation: "Receiving" means your orgasm is interrupted; "Giving" means you control the interruption.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_ruined_orgasms`
-- **Observação do cruzamento:** Orgasmos arruinados; distinto de controle/negação e edging.
-- **pt-BR:** **Orgasmos arruinados** — Interromper ou atrapalhar de propósito o orgasmo da parceria por poder ou controle. "Receber" indica que seu orgasmo é interrompido; "Dar" indica que você controla a interrupção.
-- **en-US:** **Ruined orgasms** — Intentionally interrupting or disrupting a partner's orgasm for power or control. "Receiving" means your orgasm is interrupted; "Giving" means you control the interruption.
-- **es-ES:** **Orgasmos arruinados** — Interrumpir o alterar a propósito el orgasmo de la pareja por poder o control. "Recibir" indica que tu orgasmo es interrumpido; "Dar" indica que controlas la interrupción.
+- **Destino:** `item_ruined_orgasms` em `grp_domination_power` (textos na seção 6).
 
 ### 5.28 Serving as Toilet
 
@@ -937,12 +804,7 @@ grupo Dominance and Submission
 description Being used as a toilet by a partner, a highly taboo and extreme form of humiliation. Short Explanation: "Receiving" means you accept being used as a toilet; "Giving" means you assign that role to your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_human_toilet`
-- **Observação do cruzamento:** "Serving as Toilet": duplicata semântica de Human Toilet.
-- **pt-BR:** **Servir como vaso sanitário** — Uso da pessoa como vaso sanitário em dinâmicas de degradação extrema, baseado em confiança absoluta. "Receber" indica que você serve como vaso sanitário; "Dar" indica que você usa a parceria dessa forma.
-- **en-US:** **Serving as toilet** — Using a person as a toilet in extreme degradation dynamics, built on absolute trust. "Receiving" means you serve as the toilet; "Giving" means you use your partner that way.
-- **es-ES:** **Servir como inodoro** — Uso de la persona como inodoro en dinámicas de degradación extrema, basado en confianza absoluta. "Recibir" indica que sirves como inodoro; "Dar" indica que usas así a tu pareja.
+- **Destino:** `item_human_toilet` em `grp_body_fluids`, unificado com 5.2 (textos na seção 6).
 
 ### 5.29 Sexual Humiliation
 
@@ -952,12 +814,7 @@ grupo Dominance and Submission
 description You see the flush creeping up her neck as your words land exactly where she's most vulnerable. Sexual humiliation isn't about cruelty — it's about knowing her secret shame so intimately that you can use it to set her free.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_sexual_humiliation`
-- **Observação do cruzamento:** Humilhação sexual; distinta da humilhação verbal.
-- **pt-BR:** **Humilhação sexual** — Ver o rubor subir pelo pescoço quando as palavras acertam exatamente onde a pessoa é mais vulnerável. A humilhação sexual não é sobre crueldade: é sobre conhecer tão intimamente a vergonha secreta da outra pessoa que ela pode ser usada para libertá-la.
-- **en-US:** **Sexual humiliation** — Seeing the flush creep up someone's neck as the words land exactly where they are most vulnerable. Sexual humiliation is not about cruelty; it is about knowing someone's secret shame so intimately that it can be used to set them free.
-- **es-ES:** **Humillación sexual** — Ver cómo el rubor sube por el cuello cuando las palabras dan justo donde la persona es más vulnerable. La humillación sexual no trata de crueldad: trata de conocer tan íntimamente la vergüenza secreta de la otra persona que pueda usarse para liberarla.
+- **Destino:** `item_sexual_humiliation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.30 Sexual Inadequacy Humiliation
 
@@ -967,12 +824,7 @@ grupo Dominance and Submission
 description Humiliating a partner by criticizing their sexual performance or abilities. Short Explanation: "Receiving" means you are criticized for sexual inadequacy; "Giving" means you impose such criticism.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_sexual_inadequacy_humiliation`
-- **Observação do cruzamento:** Humilhação por suposta inadequação sexual.
-- **pt-BR:** **Humilhação por inadequação sexual** — Humilhar a parceria criticando seu desempenho ou suas habilidades sexuais. "Receber" indica que você é criticado por inadequação sexual; "Dar" indica que você faz essa crítica.
-- **en-US:** **Sexual inadequacy humiliation** — Humiliating a partner by criticizing their sexual performance or abilities. "Receiving" means you are criticized for sexual inadequacy; "Giving" means you impose such criticism.
-- **es-ES:** **Humillación por inadecuación sexual** — Humillar a la pareja criticando su desempeño o sus habilidades sexuales. "Recibir" indica que te critican por inadecuación sexual; "Dar" indica que haces esa crítica.
+- **Destino:** `item_sexual_inadequacy_humiliation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.31 Slut Training
 
@@ -982,12 +834,7 @@ grupo Dominance and Submission
 description She hesitates at first — but with each task you assign, each boundary you help her dissolve, she discovers a side of herself she didn't know existed. Slut training isn't about degradation. It's about unlocking desires she's been too ashamed to admit.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_slut_training`
-- **Observação do cruzamento:** "Slut training": treinamento para explorar desejos; sem equivalente direto.
-- **pt-BR:** **Treinamento de devassidão (slut training)** — No começo há hesitação, mas a cada tarefa proposta e a cada limite dissolvido junto, a pessoa descobre um lado de si que não sabia existir. O treinamento de devassidão não é sobre degradação: é sobre liberar desejos que a pessoa tinha vergonha de admitir.
-- **en-US:** **Slut training** — There is hesitation at first, but with each assigned task and each boundary dissolved together, the person discovers a side of themselves they did not know existed. Slut training is not about degradation; it is about unlocking desires they had been too ashamed to admit.
-- **es-ES:** **Entrenamiento de promiscuidad (slut training)** — Al principio hay dudas, pero con cada tarea asignada y cada límite disuelto en conjunto, la persona descubre una parte de sí que no sabía que existía. El entrenamiento de promiscuidad no trata de degradación: trata de liberar deseos que daba vergüenza admitir.
+- **Destino:** `item_slut_training` em `grp_domination_power` (textos na seção 6).
 
 ### 5.32 Slutty Clothing (Public)
 
@@ -997,12 +844,7 @@ grupo Dominance and Submission
 description Requiring a partner to wear revealing or provocative clothing in public spaces, adding an exhibitionist element to power exchange. Short Explanation: "Receiving" means you are exposed in public; "Giving" means you enforce public exposure.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_gear`
-- **`id` sugerido:** `item_revealing_clothing_public`
-- **Observação do cruzamento:** Roupa provocante usada em público (elemento exibicionista).
-- **pt-BR:** **Roupa provocante (em público)** — Fazer a parceria usar roupa reveladora ou provocante em espaços públicos, acrescentando um elemento exibicionista à troca de poder. "Receber" indica que você fica exposto em público; "Dar" indica que você impõe a exposição pública.
-- **en-US:** **Revealing clothing (public)** — Requiring a partner to wear revealing or provocative clothing in public spaces, adding an exhibitionist element to power exchange. "Receiving" means you are exposed in public; "Giving" means you enforce public exposure.
-- **es-ES:** **Ropa provocativa (en público)** — Hacer que la pareja use ropa reveladora o provocativa en espacios públicos, añadiendo un elemento exhibicionista al intercambio de poder. "Recibir" indica que quedas expuesto en público; "Dar" indica que impones la exposición pública.
+- **Destino:** `item_revealing_clothing_public` em `grp_roleplay_gear`, unificado com 5.41 (textos na seção 6).
 
 ### 5.33 Small Penis Humiliation
 
@@ -1012,12 +854,7 @@ grupo Dominance and Submission
 description He kneels before you, exposed and vulnerable. Your words cut to his deepest insecurity — and somehow, that's exactly what he craves. Small penis humiliation transforms shame into surrender, giving you both something unexpectedly powerful.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_small_penis_humiliation`
-- **Observação do cruzamento:** Humilhação sobre o tamanho do pênis.
-- **pt-BR:** **Humilhação sobre o tamanho do pênis** — A pessoa se ajoelha diante de você, exposta e vulnerável. Suas palavras atingem a insegurança mais profunda dela e, de algum modo, é exatamente isso que ela deseja. Essa humilhação transforma vergonha em entrega, dando a ambos algo inesperadamente poderoso.
-- **en-US:** **Small penis humiliation** — The person kneels before you, exposed and vulnerable. Your words cut to their deepest insecurity, and somehow that is exactly what they crave. Small penis humiliation transforms shame into surrender, giving you both something unexpectedly powerful.
-- **es-ES:** **Humillación sobre el tamaño del pene** — La persona se arrodilla ante ti, expuesta y vulnerable. Tus palabras llegan a su inseguridad más profunda y, de algún modo, es exactamente lo que desea. Esta humillación transforma la vergüenza en entrega, dando a ambos algo inesperadamente poderoso.
+- **Destino:** `item_small_penis_humiliation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.34 Subspace Exploration
 
@@ -1027,12 +864,7 @@ grupo Dominance and Submission
 description Achieving and navigating the euphoric mental state during intense scenes.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_subspace`
-- **Observação do cruzamento:** Exploração do subspace (estado mental eufórico).
-- **pt-BR:** **Exploração do subspace** — Alcançar e navegar o estado mental eufórico que surge durante cenas intensas.
-- **en-US:** **Subspace exploration** — Achieving and navigating the euphoric mental state during intense scenes.
-- **es-ES:** **Exploración del subspace** — Alcanzar y transitar el estado mental eufórico que surge durante escenas intensas.
+- **Destino:** `item_subspace` em `grp_domination_power` (textos na seção 6).
 
 ### 5.35 Trust Building Exercises
 
@@ -1042,12 +874,7 @@ grupo Dominance and Submission
 description Activities designed to deepen trust and connection between partners.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_trust_building`
-- **Observação do cruzamento:** Exercícios de construção de confiança.
-- **pt-BR:** **Exercícios de construção de confiança** — Atividades pensadas para aprofundar a confiança e a conexão entre as pessoas envolvidas.
-- **en-US:** **Trust building exercises** — Activities designed to deepen trust and connection between partners.
-- **es-ES:** **Ejercicios de construcción de confianza** — Actividades pensadas para profundizar la confianza y la conexión entre las personas implicadas.
+- **Destino:** `item_trust_building` em `grp_affection_general` (textos na seção 6).
 
 ### 5.36 Verbal Humiliation (Public)
 
@@ -1057,12 +884,7 @@ grupo Dominance and Submission
 description Public verbal humiliation combines degrading language with the exposure of being witnessed by others, intensifying the power dynamic. Short Explanation: "Receiving" means you are publicly humiliated; "Giving" means you publicly humiliate your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_public_verbal_humiliation`
-- **Observação do cruzamento:** Humilhação verbal em público.
-- **pt-BR:** **Humilhação verbal (em público)** — A humilhação verbal pública combina linguagem degradante com a exposição de ser visto por outras pessoas, intensificando a dinâmica de poder. "Receber" indica que você é humilhado em público; "Dar" indica que você humilha a parceria em público.
-- **en-US:** **Verbal humiliation (public)** — Public verbal humiliation combines degrading language with the exposure of being witnessed by others, intensifying the power dynamic. "Receiving" means you are publicly humiliated; "Giving" means you publicly humiliate your partner.
-- **es-ES:** **Humillación verbal (en público)** — La humillación verbal pública combina lenguaje degradante con la exposición de ser visto por otras personas, intensificando la dinámica de poder. "Recibir" indica que te humillan en público; "Dar" indica que humillas a tu pareja en público.
+- **Destino:** `item_public_verbal_humiliation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.37 Watching Bathroom Activities
 
@@ -1072,12 +894,7 @@ grupo Dominance and Submission
 description Watching a partner use the bathroom, either secretly or with their knowledge, often as a form of humiliation or control. Short Explanation: "Receiving" means you are watched during bathroom activities; "Giving" means you watch your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_body_fluids`
-- **`id` sugerido:** `item_watching_bathroom`
-- **Observação do cruzamento:** Observar a pessoa usando o banheiro.
-- **pt-BR:** **Observar atividades no banheiro** — Observar a parceria usando o banheiro, às escondidas ou com o conhecimento dela, muitas vezes como forma de humilhação ou controle. "Receber" indica que você é observado durante o uso do banheiro; "Dar" indica que você observa a parceria.
-- **en-US:** **Watching bathroom activities** — Watching a partner use the bathroom, either secretly or with their knowledge, often as a form of humiliation or control. "Receiving" means you are watched during bathroom activities; "Giving" means you watch your partner.
-- **es-ES:** **Observar actividades en el baño** — Observar a la pareja usando el baño, a escondidas o con su conocimiento, a menudo como forma de humillación o control. "Recibir" indica que te observan mientras usas el baño; "Dar" indica que observas a tu pareja.
+- **Destino:** `item_watching_bathroom` em `grp_body_fluids` (textos na seção 6).
 
 ### 5.38 Spandex clothing
 
@@ -1087,12 +904,7 @@ grupo Fetishes
 description Wearing spandex for its tight fit and smooth texture. Short Explanation: "Receiving" means you wear spandex; "Giving" means you favor spandex attire for your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_gear`
-- **`id` sugerido:** `item_spandex`
-- **Observação do cruzamento:** Roupa de spandex/lycra como fetiche.
-- **pt-BR:** **Roupa de spandex** — Usar spandex pelo caimento justo e pela textura lisa. "Receber" indica que você usa spandex; "Dar" indica que você prefere que a parceria use spandex.
-- **en-US:** **Spandex clothing** — Wearing spandex for its tight fit and smooth texture. "Receiving" means you wear spandex; "Giving" means you favor spandex attire for your partner.
-- **es-ES:** **Ropa de spandex** — Usar spandex por su ajuste ceñido y su textura lisa. "Recibir" indica que usas spandex; "Dar" indica que prefieres que tu pareja use spandex.
+- **Destino:** `item_spandex` em `grp_roleplay_gear` (textos na seção 6).
 
 ### 5.39 Underwear
 
@@ -1102,12 +914,7 @@ grupo Fetishes
 description Fetishizing underwear, including wearing, sniffing, or collecting it. Short Explanation: "Receiving" means you are involved with underwear fetish; "Giving" means you dictate underwear preferences.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_gear`
-- **`id` sugerido:** `item_underwear_fetish`
-- **Observação do cruzamento:** Fetiche por roupa íntima (usar, cheirar, colecionar).
-- **pt-BR:** **Roupa íntima** — Fetichizar roupa íntima, incluindo usá-la, cheirá-la ou colecioná-la. "Receber" indica que você participa do fetiche por roupa íntima; "Dar" indica que você define as preferências de roupa íntima.
-- **en-US:** **Underwear** — Fetishizing underwear, including wearing, sniffing, or collecting it. "Receiving" means you are involved with underwear fetish; "Giving" means you dictate underwear preferences.
-- **es-ES:** **Ropa interior** — Fetichizar la ropa interior, incluido usarla, olerla o coleccionarla. "Recibir" indica que participas del fetiche por la ropa interior; "Dar" indica que defines las preferencias de ropa interior.
+- **Destino:** `item_underwear_fetish` em `grp_roleplay_gear` (textos na seção 6).
 
 ### 5.40 Humiliation in public
 
@@ -1117,12 +924,7 @@ grupo Humiliation
 description Performing acts of embarrassment or degradation in a public or semi-public space. Short Explanation: "Receiving" means you are publicly humiliated; "Giving" means you publicly humiliate your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_public_humiliation`
-- **Observação do cruzamento:** Humilhação em público.
-- **pt-BR:** **Humilhação em público** — Realizar atos de constrangimento ou degradação em um espaço público ou semipúblico. "Receber" indica que você é humilhado em público; "Dar" indica que você humilha a parceria em público.
-- **en-US:** **Humiliation in public** — Performing acts of embarrassment or degradation in a public or semi-public space. "Receiving" means you are publicly humiliated; "Giving" means you publicly humiliate your partner.
-- **es-ES:** **Humillación en público** — Realizar actos de vergüenza o degradación en un espacio público o semipúblico. "Recibir" indica que te humillan en público; "Dar" indica que humillas a tu pareja en público.
+- **Destino:** `item_public_humiliation` em `grp_domination_power`, unificado com 5.24 (textos na seção 6).
 
 ### 5.41 Sexy clothing (public)
 
@@ -1132,12 +934,7 @@ grupo Humiliation
 description Wearing revealing or suggestive clothing in public. Short Explanation: "Receiving" means you display sexy clothing publicly; "Giving" means you dictate public attire.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_gear`
-- **`id` sugerido:** `item_revealing_clothing_public`
-- **Observação do cruzamento:** Roupa sensual em público.
-- **pt-BR:** **Roupa sensual (em público)** — Usar roupa reveladora ou sugestiva em público. "Receber" indica que você exibe roupa sensual em público; "Dar" indica que você determina a roupa usada em público.
-- **en-US:** **Sexy clothing (public)** — Wearing revealing or suggestive clothing in public. "Receiving" means you display sexy clothing publicly; "Giving" means you dictate public attire.
-- **es-ES:** **Ropa sensual (en público)** — Usar ropa reveladora o sugerente en público. "Recibir" indica que muestras ropa sensual en público; "Dar" indica que determinas la ropa usada en público.
+- **Destino:** `item_revealing_clothing_public` em `grp_roleplay_gear`, unificado com 5.32 (textos na seção 6).
 
 ### 5.42 Washing mouth out with soap
 
@@ -1147,12 +944,7 @@ grupo Humiliation
 description A discipline-based act mimicking childhood punishments. Short Explanation: "Receiving" means you are forced to wash your mouth; "Giving" means you impose the discipline.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_soap_mouth_washing`
-- **Observação do cruzamento:** Lavar a boca com sabão (punição disciplinar).
-- **pt-BR:** **Lavar a boca com sabão** — Ato disciplinar que imita castigos da infância. "Receber" indica que você é obrigado a lavar a boca; "Dar" indica que você impõe a disciplina.
-- **en-US:** **Washing mouth out with soap** — A discipline-based act mimicking childhood punishments. "Receiving" means you are forced to wash your mouth; "Giving" means you impose the discipline.
-- **es-ES:** **Lavar la boca con jabón** — Acto disciplinario que imita castigos de la infancia. "Recibir" indica que te obligan a lavarte la boca; "Dar" indica que impones la disciplina.
+- **Destino:** `item_soap_mouth_washing` em `grp_domination_power` (textos na seção 6).
 
 ### 5.43 Animal Tail Anal Plugs
 
@@ -1162,12 +954,7 @@ grupo Impact/Sensation Play
 description Anal plugs with an animal tail attached for aesthetic or role-play purposes. Short Explanation: "Receiving" means you wear the plug with tail; "Giving" means you provide it to your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_tail_plugs`
-- **Observação do cruzamento:** Plug anal com cauda de animal (pet play).
-- **pt-BR:** **Plugs anais com cauda de animal** — Plugs anais com uma cauda de animal presa, para fins estéticos ou de roleplay. "Receber" indica que você usa o plug com cauda; "Dar" indica que você o coloca na parceria.
-- **en-US:** **Animal tail anal plugs** — Anal plugs with an animal tail attached for aesthetic or role-play purposes. "Receiving" means you wear the plug with tail; "Giving" means you provide it to your partner.
-- **es-ES:** **Plugs anales con cola de animal** — Plugs anales con una cola de animal sujeta, con fines estéticos o de juego de rol. "Recibir" indica que usas el plug con cola; "Dar" indica que se lo pones a tu pareja.
+- **Destino:** `item_tail_plugs` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.44 Belts
 
@@ -1177,12 +964,7 @@ grupo Impact/Sensation Play
 description Using a belt for impact play, allowing for both broad and focused strikes. Short Explanation: "Receiving" means you are struck with a belt; "Giving" means you use the belt to strike your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_impact_play`
-- **`id` sugerido:** `item_belt_impact`
-- **Observação do cruzamento:** Cinto como instrumento de impacto.
-- **pt-BR:** **Cinto** — Usar um cinto em práticas de impacto, permitindo golpes amplos e também focados. "Receber" indica que você é golpeado com um cinto; "Dar" indica que você usa o cinto para golpear a parceria.
-- **en-US:** **Belts** — Using a belt for impact play, allowing for both broad and focused strikes. "Receiving" means you are struck with a belt; "Giving" means you use the belt to strike your partner.
-- **es-ES:** **Cinturón** — Usar un cinturón en prácticas de impacto, lo que permite golpes amplios y también focalizados. "Recibir" indica que te golpean con un cinturón; "Dar" indica que usas el cinturón para golpear a tu pareja.
+- **Destino:** `item_belt_impact` em `grp_impact_play`, unificado com 5.46 (textos na seção 6).
 
 ### 5.45 Guns
 
@@ -1192,12 +974,7 @@ grupo Impact/Sensation Play
 description Using firearms for intimidation or to create loud noises (requires extreme caution and safety measures). Short Explanation: "Receiving" means you are subject to intimidation; "Giving" means you use the firearm under strict safety protocols.
 ```
 
-- **Grupo sugerido no KCM:** `grp_breath_edge`
-- **`id` sugerido:** `item_firearms_intimidation`
-- **Observação do cruzamento:** Armas de fogo reais para intimidação; o KCM só aceita armas cenográficas (item_prop_weapons) — avaliar se deve entrar.
-- **pt-BR:** **Armas de fogo** — Usar armas de fogo para intimidar ou produzir ruídos altos (exige extremo cuidado e medidas de segurança). "Receber" indica que você é alvo da intimidação; "Dar" indica que você usa a arma seguindo protocolos rígidos de segurança.
-- **en-US:** **Guns** — Using firearms for intimidation or to create loud noises (requires extreme caution and safety measures). "Receiving" means you are subject to intimidation; "Giving" means you use the firearm under strict safety protocols.
-- **es-ES:** **Armas de fuego** — Usar armas de fuego para intimidar o producir ruidos fuertes (requiere extremo cuidado y medidas de seguridad). "Recibir" indica que eres objeto de la intimidación; "Dar" indica que usas el arma siguiendo protocolos estrictos de seguridad.
+- **Destino:** coberto por `item_prop_weapons`, que já existe e só admite réplica cenográfica. Arma de fogo real não entra: contraria a regra do catálogo ("nunca use arma real").
 
 ### 5.46 Whipping - Belt
 
@@ -1207,12 +984,7 @@ grupo Impact/Sensation Play
 description You slide the belt from your waist and her breath catches before leather even touches skin. Belt whipping carries psychological weight — the sound alone reminds her who's in charge.
 ```
 
-- **Grupo sugerido no KCM:** `grp_impact_play`
-- **`id` sugerido:** `item_belt_impact`
-- **Observação do cruzamento:** Chicotadas com cinto (duplicata semântica de "Belts").
-- **pt-BR:** **Chicotadas com cinto** — Você tira o cinto da cintura e a respiração da outra pessoa falha antes mesmo de o couro tocar a pele. As chicotadas com cinto têm peso psicológico: só o som já lembra quem está no comando.
-- **en-US:** **Belt whipping** — You slide the belt from your waist and your partner's breath catches before leather even touches skin. Belt whipping carries psychological weight: the sound alone is a reminder of who is in charge.
-- **es-ES:** **Latigazos con cinturón** — Sacas el cinturón de la cintura y a la otra persona se le corta la respiración antes de que el cuero toque la piel. Los latigazos con cinturón tienen peso psicológico: solo el sonido ya recuerda quién está al mando.
+- **Destino:** `item_belt_impact` em `grp_impact_play`, unificado com 5.44 (textos na seção 6).
 
 ### 5.47 Temporary (Pen or Lipstick)
 
@@ -1222,12 +994,7 @@ grupo Marking
 description Using temporary markers such as pens or lipstick to write, draw, or leave messages on the skin. These marks are non-permanent and often used for playful humiliation, ownership symbols, or artistic expression in BDSM scenes. Short Explanation: "Receiving" means you have temporary markings applied; "Giving" means you create the temporary marks on your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sensation_pain`
-- **`id` sugerido:** `item_temporary_marking`
-- **Observação do cruzamento:** Marcas temporárias com caneta ou batom (escrever no corpo).
-- **pt-BR:** **Marcas temporárias (caneta ou batom)** — Usar marcadores temporários, como canetas ou batom, para escrever, desenhar ou deixar mensagens na pele. Essas marcas não são permanentes e costumam ser usadas para humilhação lúdica, símbolos de posse ou expressão artística em cenas BDSM. "Receber" indica que você recebe as marcas temporárias; "Dar" indica que você as faz na parceria.
-- **en-US:** **Temporary marking (pen or lipstick)** — Using temporary markers such as pens or lipstick to write, draw, or leave messages on the skin. These marks are non-permanent and often used for playful humiliation, ownership symbols, or artistic expression in BDSM scenes. "Receiving" means you have temporary markings applied; "Giving" means you create the temporary marks on your partner.
-- **es-ES:** **Marcas temporales (bolígrafo o pintalabios)** — Usar marcadores temporales, como bolígrafos o pintalabios, para escribir, dibujar o dejar mensajes en la piel. Estas marcas no son permanentes y suelen usarse para humillación lúdica, símbolos de posesión o expresión artística en escenas BDSM. "Recibir" indica que recibes las marcas temporales; "Dar" indica que las haces en tu pareja.
+- **Destino:** `item_temporary_marking` em `grp_sensation_pain` (textos na seção 6).
 
 ### 5.48 Swapping (with one other couple)
 
@@ -1237,12 +1004,7 @@ grupo Non-monogamy
 description Couples exchanging partners for a mutual sexual experience. Short Explanation: "Receiving" means you experience partner swapping; "Giving" means you exchange partners in the swap.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_partner_swapping`
-- **Observação do cruzamento:** Troca de casais (um casal).
-- **pt-BR:** **Troca de casais (com outro casal)** — Casais que trocam de parceria para uma experiência sexual mútua. "Receber" indica que você vivencia a troca de parcerias; "Dar" indica que você troca de parceria na dinâmica.
-- **en-US:** **Swapping (with one other couple)** — Couples exchanging partners for a mutual sexual experience. "Receiving" means you experience partner swapping; "Giving" means you exchange partners in the swap.
-- **es-ES:** **Intercambio de parejas (con otra pareja)** — Parejas que intercambian a sus miembros para una experiencia sexual mutua. "Recibir" indica que vives el intercambio de parejas; "Dar" indica que intercambias de pareja en la dinámica.
+- **Destino:** `item_partner_swapping` em `grp_group_exhibition` (textos na seção 6).
 
 ### 5.49 Swinging (multiple couples)
 
@@ -1252,12 +1014,7 @@ grupo Non-monogamy
 description Multiple couples engaging in sexual activities with one another in a social and consensual setting. Short Explanation: "Receiving" means you participate as one of the couples; "Giving" means you engage in the swinging dynamic.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_swinging`
-- **Observação do cruzamento:** Swing (vários casais).
-- **pt-BR:** **Swing (vários casais)** — Vários casais praticando atividades sexuais entre si em um ambiente social e consensual. "Receber" indica que você participa como um dos casais; "Dar" indica que você participa da dinâmica de swing.
-- **en-US:** **Swinging (multiple couples)** — Multiple couples engaging in sexual activities with one another in a social and consensual setting. "Receiving" means you participate as one of the couples; "Giving" means you engage in the swinging dynamic.
-- **es-ES:** **Swinger (varias parejas)** — Varias parejas que mantienen actividades sexuales entre sí en un entorno social y consensuado. "Recibir" indica que participas como una de las parejas; "Dar" indica que participas en la dinámica swinger.
+- **Destino:** `item_swinging` em `grp_group_exhibition` (textos na seção 6).
 
 ### 5.50 Name change
 
@@ -1267,12 +1024,7 @@ grupo Role Play
 description Roleplay where a partner adopts a new name or persona, often used in power exchange dynamics. Short Explanation: "Receiving" means you accept a new identity; "Giving" means you assign the new name.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_name_change`
-- **Observação do cruzamento:** Troca de nome/persona no roleplay.
-- **pt-BR:** **Troca de nome** — Roleplay em que a parceria adota um novo nome ou uma nova persona, muitas vezes usado em dinâmicas de troca de poder. "Receber" indica que você aceita uma nova identidade; "Dar" indica que você atribui o novo nome.
-- **en-US:** **Name change** — Roleplay where a partner adopts a new name or persona, often used in power exchange dynamics. "Receiving" means you accept a new identity; "Giving" means you assign the new name.
-- **es-ES:** **Cambio de nombre** — Juego de rol en el que la pareja adopta un nuevo nombre o una nueva personalidad, a menudo usado en dinámicas de intercambio de poder. "Recibir" indica que aceptas una nueva identidad; "Dar" indica que asignas el nuevo nombre.
+- **Destino:** `item_name_change` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.51 Other roleplaying
 
@@ -1282,12 +1034,7 @@ grupo Role Play
 description Any other form of roleplaying that doesn't fit into a specific category, based on individual interests. Short Explanation: "Receiving" means you engage in diverse roleplay; "Giving" means you direct the scenario.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_other_roleplay`
-- **Observação do cruzamento:** "Outro roleplay" genérico — não recomendado como pergunta.
-- **pt-BR:** **Outros roleplays** — Qualquer outra forma de roleplay que não se encaixe em uma categoria específica, conforme os interesses individuais. "Receber" indica que você participa de roleplays diversos; "Dar" indica que você dirige o cenário.
-- **en-US:** **Other roleplaying** — Any other form of roleplaying that does not fit into a specific category, based on individual interests. "Receiving" means you engage in diverse roleplay; "Giving" means you direct the scenario.
-- **es-ES:** **Otros juegos de rol** — Cualquier otra forma de juego de rol que no encaje en una categoría específica, según los intereses individuales. "Recibir" indica que participas en juegos de rol diversos; "Dar" indica que diriges la escena.
+- **Destino:** `item_other_roleplay` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.52 Psych ward play
 
@@ -1297,12 +1044,7 @@ grupo Role Play
 description Roleplay that involves enacting scenes set in a psychiatric ward, focusing on control and psychological power dynamics. Short Explanation: "Receiving" means you experience the psych ward roleplay; "Giving" means you direct the scenario.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_psych_ward_play`
-- **Observação do cruzamento:** Roleplay de ala psiquiátrica.
-- **pt-BR:** **Roleplay de ala psiquiátrica** — Roleplay que encena cenas ambientadas em uma ala psiquiátrica, com foco em controle e dinâmicas de poder psicológico. "Receber" indica que você vivencia o roleplay de ala psiquiátrica; "Dar" indica que você dirige o cenário.
-- **en-US:** **Psych ward play** — Roleplay that involves enacting scenes set in a psychiatric ward, focusing on control and psychological power dynamics. "Receiving" means you experience the psych ward roleplay; "Giving" means you direct the scenario.
-- **es-ES:** **Juego de rol de pabellón psiquiátrico** — Juego de rol que representa escenas ambientadas en un pabellón psiquiátrico, centrado en el control y en dinámicas de poder psicológico. "Recibir" indica que vives el juego de rol de pabellón psiquiátrico; "Dar" indica que diriges la escena.
+- **Destino:** `item_psych_ward_play` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.53 Role Playing Light
 
@@ -1312,12 +1054,7 @@ grupo Role Play
 description Beginner-friendly role play scenarios for couples to explore together.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_light_roleplay`
-- **Observação do cruzamento:** "Roleplay leve" genérico — não recomendado como pergunta.
-- **pt-BR:** **Roleplay leve** — Cenários de roleplay para iniciantes que casais podem explorar juntos.
-- **en-US:** **Light roleplay** — Beginner-friendly role play scenarios for couples to explore together.
-- **es-ES:** **Juego de rol ligero** — Escenas de juego de rol para principiantes que las parejas pueden explorar juntas.
+- **Destino:** `item_light_roleplay` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.54 Switching roles (Top/bottom)
 
@@ -1327,12 +1064,7 @@ grupo Role Play
 description Partners exchanging roles, where the dominant partner becomes submissive and vice versa. Short Explanation: "Receiving" means you experience the opposite role temporarily; "Giving" means you alternate the dominant role.
 ```
 
-- **Grupo sugerido no KCM:** `grp_roleplay_scenes`
-- **`id` sugerido:** `item_switching_roles`
-- **Observação do cruzamento:** Troca de papéis (top/bottom) — característica de perfil, não prática.
-- **pt-BR:** **Troca de papéis (ativo/passivo)** — Pessoas trocando de papéis, em que quem domina passa a se submeter e vice-versa. "Receber" indica que você vivencia temporariamente o papel oposto; "Dar" indica que você alterna o papel dominante.
-- **en-US:** **Switching roles (top/bottom)** — Partners exchanging roles, where the dominant partner becomes submissive and vice versa. "Receiving" means you experience the opposite role temporarily; "Giving" means you alternate the dominant role.
-- **es-ES:** **Cambio de roles (activo/pasivo)** — Personas que intercambian roles, donde quien domina pasa a someterse y viceversa. "Recibir" indica que vives temporalmente el rol opuesto; "Dar" indica que alternas el rol dominante.
+- **Destino:** `item_switching_roles` em `grp_roleplay_scenes` (textos na seção 6).
 
 ### 5.55 Harems (serving with other subs)
 
@@ -1342,12 +1074,7 @@ grupo Service & Restricted/Controlled Behavior
 description Serving in a group of submissives for one or more dominants. Short Explanation: "Receiving" means you are one submissive in the group; "Giving" means you manage or select from the group.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_harem_service`
-- **Observação do cruzamento:** Harém: servir em grupo de pessoas submissas.
-- **pt-BR:** **Harém (servir com outras pessoas submissas)** — Servir em um grupo de pessoas submissas para um ou mais dominantes. "Receber" indica que você é uma das pessoas submissas do grupo; "Dar" indica que você gerencia ou escolhe dentro do grupo.
-- **en-US:** **Harem (serving with other subs)** — Serving in a group of submissives for one or more dominants. "Receiving" means you are one submissive in the group; "Giving" means you manage or select from the group.
-- **es-ES:** **Harén (servir con otras personas sumisas)** — Servir en un grupo de personas sumisas para una o más personas dominantes. "Recibir" indica que eres una de las personas sumisas del grupo; "Dar" indica que gestionas o eliges dentro del grupo.
+- **Destino:** `item_harem_service` em `grp_domination_power` (textos na seção 6).
 
 ### 5.56 Mantra and meditation
 
@@ -1357,12 +1084,7 @@ grupo Service & Restricted/Controlled Behavior
 description Using mantras and meditation for focus, submission, or discipline.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_mantra_meditation`
-- **Observação do cruzamento:** Mantras e meditação para foco/submissão.
-- **pt-BR:** **Mantras e meditação** — Usar mantras e meditação para foco, submissão ou disciplina.
-- **en-US:** **Mantra and meditation** — Using mantras and meditation for focus, submission, or discipline.
-- **es-ES:** **Mantras y meditación** — Usar mantras y meditación para la concentración, la sumisión o la disciplina.
+- **Destino:** `item_mantra_meditation` em `grp_domination_power` (textos na seção 6).
 
 ### 5.57 Personality modification
 
@@ -1372,12 +1094,7 @@ grupo Service & Restricted/Controlled Behavior
 description Being trained to change behaviors or personality traits. Short Explanation: "Receiving" means you undergo personality modification; "Giving" means you direct the modification.
 ```
 
-- **Grupo sugerido no KCM:** `grp_domination_power`
-- **`id` sugerido:** `item_personality_modification`
-- **Observação do cruzamento:** Modificação de personalidade/comportamento.
-- **pt-BR:** **Modificação de personalidade** — Ser treinado para mudar comportamentos ou traços de personalidade. "Receber" indica que você passa pela modificação de personalidade; "Dar" indica que você dirige a modificação.
-- **en-US:** **Personality modification** — Being trained to change behaviors or personality traits. "Receiving" means you undergo personality modification; "Giving" means you direct the modification.
-- **es-ES:** **Modificación de la personalidad** — Ser entrenado para cambiar comportamientos o rasgos de personalidad. "Recibir" indica que pasas por la modificación de personalidad; "Dar" indica que diriges la modificación.
+- **Destino:** `item_personality_modification` em `grp_domination_power` (textos na seção 6).
 
 ### 5.58 Catheterization
 
@@ -1387,12 +1104,7 @@ grupo Sexual Practices
 description Insertion of a catheter into the urethra, sometimes used in medical play. Short Explanation: "Receiving" means you undergo catheterization; "Giving" means you perform it on your partner.
 ```
 
-- **Grupo sugerido no KCM:** `grp_breath_edge`
-- **`id` sugerido:** `item_catheterization`
-- **Observação do cruzamento:** Cateterismo uretral; próximo de sounding, mas é procedimento distinto.
-- **pt-BR:** **Cateterismo** — Inserção de um cateter na uretra, às vezes usada em roleplay médico. "Receber" indica que você passa pelo cateterismo; "Dar" indica que você o realiza na parceria.
-- **en-US:** **Catheterization** — Insertion of a catheter into the urethra, sometimes used in medical play. "Receiving" means you undergo catheterization; "Giving" means you perform it on your partner.
-- **es-ES:** **Cateterismo** — Inserción de un catéter en la uretra, a veces usada en juegos de rol médicos. "Recibir" indica que pasas por el cateterismo; "Dar" indica que lo realizas en tu pareja.
+- **Destino:** `item_catheterization` em `grp_breath_edge` (textos na seção 6).
 
 ### 5.59 Outdoor sex
 
@@ -1402,12 +1114,7 @@ grupo Sexual Practices
 description The thrill of being caught, the rush of fresh air on bare skin — outdoor sex turns the whole world into your playground. There's something primal about taking what you want under open sky.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_outdoor_sex`
-- **Observação do cruzamento:** Sexo ao ar livre.
-- **pt-BR:** **Sexo ao ar livre** — A emoção de poder ser pego, o ar fresco na pele: o sexo ao ar livre transforma o mundo inteiro em playground. Há algo de primal em fazer o que se deseja sob o céu aberto.
-- **en-US:** **Outdoor sex** — The thrill of possibly being caught, the rush of fresh air on bare skin: outdoor sex turns the whole world into a playground. There is something primal about doing what you want under the open sky.
-- **es-ES:** **Sexo al aire libre** — La emoción de poder ser descubierto, el aire fresco sobre la piel: el sexo al aire libre convierte el mundo entero en un patio de juegos. Hay algo primitivo en hacer lo que se desea bajo el cielo abierto.
+- **Destino:** `item_outdoor_sex` em `grp_group_exhibition`, unificado com 5.66 (textos na seção 6).
 
 ### 5.60 Phone sex (with others)
 
@@ -1417,12 +1124,7 @@ grupo Sexual Practices
 description Engaging in explicit phone conversations with someone outside of a relationship. Short Explanation: "Receiving" means you listen to explicit phone sex; "Giving" means you engage in the conversation.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_phone_sex_others`
-- **Observação do cruzamento:** Sexo por telefone com outras pessoas.
-- **pt-BR:** **Sexo por telefone (com outras pessoas)** — Ter conversas telefônicas explícitas com alguém fora do relacionamento. "Receber" indica que você ouve o sexo por telefone; "Dar" indica que você conduz a conversa.
-- **en-US:** **Phone sex (with others)** — Engaging in explicit phone conversations with someone outside of a relationship. "Receiving" means you listen to explicit phone sex; "Giving" means you engage in the conversation.
-- **es-ES:** **Sexo telefónico (con otras personas)** — Mantener conversaciones telefónicas explícitas con alguien fuera de la relación. "Recibir" indica que escuchas el sexo telefónico; "Dar" indica que llevas la conversación.
+- **Destino:** `item_phone_sex_others` em `grp_sexual_acts` (textos na seção 6).
 
 ### 5.61 Phone sex (with partner)
 
@@ -1432,12 +1134,7 @@ grupo Sexual Practices
 description Engaging in explicit phone conversations with a partner. Short Explanation: "Receiving" means you participate in phone sex with your partner; "Giving" means you actively engage in the call.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_phone_sex_partner`
-- **Observação do cruzamento:** Sexo por telefone com a parceria.
-- **pt-BR:** **Sexo por telefone (com a parceria)** — Ter conversas telefônicas explícitas com a parceria. "Receber" indica que você participa do sexo por telefone com a parceria; "Dar" indica que você conduz a ligação.
-- **en-US:** **Phone sex (with partner)** — Engaging in explicit phone conversations with a partner. "Receiving" means you participate in phone sex with your partner; "Giving" means you actively engage in the call.
-- **es-ES:** **Sexo telefónico (con la pareja)** — Mantener conversaciones telefónicas explícitas con la pareja. "Recibir" indica que participas en el sexo telefónico con tu pareja; "Dar" indica que llevas la llamada.
+- **Destino:** `item_phone_sex_partner` em `grp_sexual_acts` (textos na seção 6).
 
 ### 5.62 Prostrate stimulation
 
@@ -1447,12 +1144,7 @@ grupo Sexual Practices
 description Stimulating the prostate gland in the male rectum for intense pleasure. Short Explanation: "Receiving" means you have your prostate stimulated; "Giving" means you stimulate your partner’s prostate.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_prostate_stimulation`
-- **Observação do cruzamento:** Estimulação da próstata.
-- **pt-BR:** **Estimulação da próstata** — Estimular a próstata, no reto, para um prazer intenso. "Receber" indica que sua próstata é estimulada; "Dar" indica que você estimula a próstata da parceria.
-- **en-US:** **Prostate stimulation** — Stimulating the prostate gland in the rectum for intense pleasure. "Receiving" means you have your prostate stimulated; "Giving" means you stimulate your partner's prostate.
-- **es-ES:** **Estimulación de la próstata** — Estimular la próstata, en el recto, para un placer intenso. "Recibir" indica que estimulan tu próstata; "Dar" indica que estimulas la próstata de tu pareja.
+- **Destino:** `item_prostate_stimulation` em `grp_sexual_acts` (textos na seção 6).
 
 ### 5.63 Triple Penetration – Toys
 
@@ -1462,12 +1154,7 @@ grupo Sexual Practices
 description Simultaneous penetration of three orifices using sex toys. Short Explanation: "Receiving" means you are penetrated by toys in three places; "Giving" means you use toys for triple penetration.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_triple_penetration`
-- **Observação do cruzamento:** Penetração tripla com brinquedos.
-- **pt-BR:** **Penetração tripla (com brinquedos)** — Penetração simultânea de três orifícios usando brinquedos sexuais. "Receber" indica que você é penetrado por brinquedos em três lugares; "Dar" indica que você usa brinquedos para a penetração tripla.
-- **en-US:** **Triple penetration (toys)** — Simultaneous penetration of three orifices using sex toys. "Receiving" means you are penetrated by toys in three places; "Giving" means you use toys for triple penetration.
-- **es-ES:** **Triple penetración (con juguetes)** — Penetración simultánea de tres orificios usando juguetes sexuales. "Recibir" indica que te penetran con juguetes en tres lugares; "Dar" indica que usas juguetes para la triple penetración.
+- **Destino:** `item_triple_penetration` em `grp_sexual_acts`, unificado com 5.64 (textos na seção 6).
 
 ### 5.64 Triple penetration
 
@@ -1477,12 +1164,7 @@ grupo Sexual Practices
 description Simultaneous penetration of the anus, vagina, and mouth. Short Explanation: "Receiving" means you experience triple penetration; "Giving" means you facilitate it.
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_triple_penetration`
-- **Observação do cruzamento:** Penetração tripla.
-- **pt-BR:** **Penetração tripla** — Penetração simultânea do ânus, da vagina e da boca. "Receber" indica que você vivencia a penetração tripla; "Dar" indica que você conduz a penetração tripla.
-- **en-US:** **Triple penetration** — Simultaneous penetration of the anus, vagina, and mouth. "Receiving" means you experience triple penetration; "Giving" means you facilitate it.
-- **es-ES:** **Triple penetración** — Penetración simultánea del ano, la vagina y la boca. "Recibir" indica que vives la triple penetración; "Dar" indica que facilitas la triple penetración.
+- **Destino:** `item_triple_penetration` em `grp_sexual_acts`, unificado com 5.63 (textos na seção 6).
 
 ### 5.65 Bestiality (sex with animals)
 
@@ -1492,12 +1174,7 @@ grupo Uncategorized
 description Engaging in sexual activity with animals. Short Explanation: Due to legal and ethical restrictions, this activity is not supported. (Content flagged)
 ```
 
-- **Grupo sugerido no KCM:** `grp_sexual_acts`
-- **`id` sugerido:** `item_bestiality_do_not_add`
-- **Observação do cruzamento:** Bestialidade — a própria fonte marca como não suportada ("not supported", conteúdo sinalizado); recomendação: NÃO incluir.
-- **pt-BR:** **Bestialidade (sexo com animais)** — Praticar atividade sexual com animais. A própria fonte informa que, por restrições legais e éticas, esta atividade não é suportada (conteúdo sinalizado). Recomendação: não incluir no KCM.
-- **en-US:** **Bestiality (sex with animals)** — Engaging in sexual activity with animals. The source itself states that, due to legal and ethical restrictions, this activity is not supported (content flagged). Recommendation: do not add it to KCM.
-- **es-ES:** **Bestialismo (sexo con animales)** — Mantener actividad sexual con animales. La propia fuente indica que, por restricciones legales y éticas, esta actividad no está admitida (contenido señalado). Recomendación: no incluirla en KCM.
+- **Destino:** **excluído** por decisão do PO: envolve animais, que não podem consentir.
 
 ### 5.66 Outdoor scenes
 
@@ -1507,30 +1184,532 @@ grupo Voyeurism/Exhibitionism
 description Performing sexual or roleplay activities outdoors. Short Explanation: "Receiving" means you engage in outdoor play; "Giving" means you set up outdoor scenes.
 ```
 
-- **Grupo sugerido no KCM:** `grp_group_exhibition`
-- **`id` sugerido:** `item_outdoor_sex`
-- **Observação do cruzamento:** Cenas/práticas ao ar livre; duplicata semântica de "Outdoor sex".
-- **pt-BR:** **Cenas ao ar livre** — Realizar atividades sexuais ou de roleplay ao ar livre. "Receber" indica que você participa da prática ao ar livre; "Dar" indica que você prepara as cenas ao ar livre.
-- **en-US:** **Outdoor scenes** — Performing sexual or roleplay activities outdoors. "Receiving" means you engage in outdoor play; "Giving" means you set up outdoor scenes.
-- **es-ES:** **Escenas al aire libre** — Realizar actividades sexuales o de juego de rol al aire libre. "Recibir" indica que participas en la práctica al aire libre; "Dar" indica que preparas las escenas al aire libre.
+- **Destino:** `item_outdoor_sex` em `grp_group_exhibition`, unificado com 5.59 (textos na seção 6).
 
-## 6. Duplicatas e itens que pedem decisão
+## 6. Mapeamento final: 57 perguntas novas
 
-| Situação | Itens da fonte | Sugestão |
+Todas são `scale_matrix` (tipo 3), só da Edição Completa, e entram **no fim** do grupo indicado. O papel vem do grupo; nenhuma precisa de `dualRole` ou `rolePairId` próprio. Os títulos seguem `scale-question-english-term.spec.ts`: em pt-BR e es-ES terminam com o termo em inglês entre parênteses.
+
+| Grupo | Perguntas hoje | Novas | Depois | Papéis |
+|---|---:|---:|---:|---|
+| `grp_body_fluids` | 9 | 6 | 15 | Dar / Receber |
+| `grp_bondage_restraint` | 17 | 7 | 24 | Dar / Receber |
+| `grp_domination_power` | 23 | 19 | 42 | Dominante / Submisso(a) |
+| `grp_affection_general` | 14 | 2 | 16 | Dar / Receber |
+| `grp_roleplay_gear` | 21 | 4 | 25 | Em mim / Na parceria |
+| `grp_roleplay_scenes` | 14 | 6 | 20 | Dominante / Submisso(a) |
+| `grp_group_exhibition` | 8 | 6 | 14 | papel único |
+| `grp_impact_play` | 13 | 1 | 14 | Dar / Receber |
+| `grp_sensation_pain` | 19 | 1 | 20 | Dar / Receber |
+| `grp_breath_edge` | 13 | 1 | 14 | Dar / Receber |
+| `grp_sexual_acts` | 15 | 4 | 19 | Dar / Receber |
+| **Total de escala** | **166** | **57** | **223** | |
+
+### 6.1 `grp_body_fluids`
+
+#### `item_chamber_pot` · fonte 5.1
+
+| Idioma | Título | Dica (`tooltip`) |
 |---|---|---|
-| Duplicata semântica | Human Toilet; Serving as Toilet | Criar uma única pergunta `item_human_toilet` |
-| Duplicata semântica | Predicament; Predicament Bondage | Criar uma única pergunta `item_predicament_bondage` |
-| Duplicata semântica | Public Humiliation; Humiliation in public | Criar uma única pergunta `item_public_humiliation` |
-| Duplicata semântica | Slutty Clothing (Public); Sexy clothing (public) | Criar uma única pergunta `item_revealing_clothing_public` |
-| Duplicata semântica | Belts; Whipping - Belt | Criar uma única pergunta `item_belt_impact` |
-| Duplicata semântica | Outdoor sex; Outdoor scenes | Criar uma única pergunta `item_outdoor_sex` |
-| Duplicata semântica | Triple Penetration – Toys; Triple penetration | Criar uma única pergunta `item_triple_penetration` |
-| Não incluir | Bestiality (sex with animals) | A própria fonte marca como não suportada por restrições legais e éticas |
-| Genérico / não é prática | Other roleplaying; Role Playing Light; Switching roles (Top/bottom) | Não criar pergunta; "Switching" é característica de perfil |
-| Sensível | Guns | O KCM só trata armas cenográficas (`item_prop_weapons`, "nunca use arma real"); decidir se entra com aviso de risco |
-| Já existe como pergunta sem escala | Duration e variantes de tempo de contenção → `item_bondage_duration`; Marking/Bruising → `item_visible_marks`; fotos/vídeos → `item_photos_videos` | Considerados existentes; se desejado, podem virar perguntas de escala |
+| pt-BR | Uso de penico (Chamber pot use) | Usar um penico em cena, com ou sem humilhação combinada. Lave bem o recipiente e as mãos. |
+| en-US | Chamber pot use | Using a chamber pot in a scene, with or without agreed humiliation. Clean the pot and your hands well. |
+| es-ES | Uso de orinal (Chamber pot use) | Usar un orinal en la escena, con o sin humillación acordada. Lava bien el recipiente y las manos. |
 
-## 7. Impacto na Edição Simplificada
+#### `item_human_toilet` · fonte 5.2, 5.28
 
-- Cada termo faltante incorporado à Edição Completa como pergunta `scale_matrix` passa a aparecer **automaticamente** na Edição Simplificada, porque ela é uma projeção dinâmica (`type === scale_matrix`) do catálogo da Completa.
-- Se todos os conceitos distintos recomendados forem adicionados como escala, a Edição Completa passaria de 185 para até 240 perguntas e a Simplificada de 166 para até 221 (descontando bestialidade e os 3 itens genéricos). O número final depende das decisões da seção 6.
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Banheiro humano (Human toilet) | ALERTA RACK (Alto Risco): ser usado como vaso sanitário, por prévio acordo. Combine o que pode ou não (urina, fezes); há risco de infecção. |
+| en-US | Human toilet | RACK WARNING (High Risk): being used as a toilet, by prior agreement. Agree on what is and isn't okay (urine, feces); there is a risk of infection. |
+| es-ES | Inodoro humano (Human toilet) | ALERTA RACK (Alto Riesgo): ser usado como inodoro, con acuerdo previo. Acuerden qué se permite y qué no (orina, heces); hay riesgo de infección. |
+
+#### `item_urine_drinking` · fonte 5.3
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Beber urina (Urine drinking) | Ingerir urina durante a cena. Há risco de infecção; combine testes de ISTs antes e evite se houver remédios ou doença renal. |
+| en-US | Urine drinking | Swallowing urine during the scene. There is a risk of infection; agree on STI testing beforehand and avoid it with medication or kidney disease. |
+| es-ES | Beber orina (Urine drinking) | Ingerir orina durante la escena. Hay riesgo de infección; acuerden pruebas de ITS antes y evítenlo con medicamentos o enfermedad renal. |
+
+#### `item_forced_bedwetting` · fonte 5.16
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Urinar na cama por ordem (Agreed bedwetting) | Urinar na cama a pedido, como cena combinada entre adultos, sem nenhuma referência a menores. Proteja o colchão. |
+| en-US | Agreed bedwetting | Wetting the bed on command, as an agreed scene between adults, with no reference whatsoever to minors. Protect the mattress. |
+| es-ES | Orinarse en la cama por orden (Agreed bedwetting) | Orinarse en la cama por orden, como escena acordada entre adultos, sin ninguna referencia a menores. Protejan el colchón. |
+
+#### `item_forced_pants_wetting` · fonte 5.17
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Urinar na roupa por ordem (Agreed pants wetting) | Urinar na roupa a pedido, como cena combinada entre adultos, em local privado. Não segure a urina até sentir dor. |
+| en-US | Agreed pants wetting | Wetting your clothes on command, as an agreed scene between adults, in a private place. Don't hold urine until it hurts. |
+| es-ES | Orinarse en la ropa por orden (Agreed pants wetting) | Orinarse en la ropa por orden, como escena acordada entre adultos, en un lugar privado. No aguanten la orina hasta sentir dolor. |
+
+#### `item_watching_bathroom` · fonte 5.37
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Observar o uso do banheiro (Watching bathroom use) | Ver ou ser visto(a) usando o banheiro, sempre com conhecimento e acordo de quem é observado. Nunca às escondidas. |
+| en-US | Watching bathroom use | Watching or being watched using the bathroom, always with the knowledge and agreement of the person observed. Never in secret. |
+| es-ES | Observar el uso del baño (Watching bathroom use) | Ver o ser visto(a) usando el baño, siempre con conocimiento y acuerdo de quien es observado. Nunca a escondidas. |
+
+### 6.2 `grp_bondage_restraint`
+
+#### `item_chains` · fonte 5.4
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Correntes (Chains) | Contenção com correntes, pelo peso, som e aparência. Proteja a pele e as articulações e tenha como soltar rápido. |
+| en-US | Chains | Restraint with chains, for their weight, sound and look. Protect skin and joints and have a way to release quickly. |
+| es-ES | Cadenas (Chains) | Contención con cadenas, por su peso, sonido y aspecto. Protejan la piel y las articulaciones y tengan cómo soltar rápido. |
+
+#### `item_hair_bondage` · fonte 5.5
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Bondage pelo cabelo (Hair bondage) | Prender o cabelo a uma corda ou ponto fixo para limitar a cabeça. Nunca sustente o peso do corpo nem dê trancos no pescoço. |
+| en-US | Hair bondage | Tying the hair to a rope or fixed point to limit head movement. Never support body weight or jerk the neck. |
+| es-ES | Bondage con el cabello (Hair bondage) | Atar el cabello a una cuerda o punto fijo para limitar la cabeza. Nunca sostengan el peso del cuerpo ni den tirones al cuello. |
+
+#### `item_predicament_bondage` · fonte 5.6, 5.7
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Bondage de dilema (Predicament bondage) | Amarração em que aliviar um desconforto aumenta outro. Combine tempo máximo, pausas e sinal de parada. |
+| en-US | Predicament bondage | A tie in which easing one discomfort increases another. Agree on a maximum time, breaks and a stop signal. |
+| es-ES | Bondage de dilema (Predicament bondage) | Atadura en la que aliviar una molestia aumenta otra. Acuerden tiempo máximo, pausas y una señal para parar. |
+
+#### `item_public_visible_bondage` · fonte 5.8
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Bondage visível para outras pessoas (Visible bondage in front of others) | Estar contido(a) à vista de outras pessoas em evento ou espaço onde todas concordam. Sem envolver quem não consentiu. |
+| en-US | Visible bondage in front of others | Being restrained in view of others at an event or space where everyone agrees. Never involve people who haven't consented. |
+| es-ES | Bondage visible ante otras personas (Visible bondage in front of others) | Estar contenido(a) a la vista de otras personas en un evento o espacio donde todas aceptan. Sin involucrar a quien no consintió. |
+
+#### `item_tape_bondage` · fonte 5.9
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Bondage com fita (Tape bondage) | Prender com fita própria para bondage. Não cubra nariz e boca, evite cabelo e pele sensível e tenha tesoura de ponta romba. |
+| en-US | Tape bondage | Restraining with bondage tape. Don't cover the nose and mouth, avoid hair and sensitive skin, and keep safety shears at hand. |
+| es-ES | Bondage con cinta (Tape bondage) | Sujetar con cinta para bondage. No cubran nariz ni boca, eviten cabello y piel sensible y tengan tijeras de punta roma. |
+
+#### `item_zip_ties` · fonte 5.10
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Abraçadeiras plásticas (Zip ties) | Contenção com abraçadeiras plásticas. Não afrouxam e podem cortar pele e circulação; tenha alicate de corte ao alcance. |
+| en-US | Zip ties | Restraint with plastic cable ties. They don't loosen and can cut skin and circulation; keep cutters within reach. |
+| es-ES | Bridas de plástico (Zip ties) | Contención con bridas de plástico. No se aflojan y pueden cortar la piel y la circulación; tengan un cortador al alcance. |
+
+#### `item_bondage_escape` · fonte 5.15
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Desafio de escapar (Escape challenge) | Tentar se soltar da contenção como jogo, com tempo combinado. Pare se houver dormência, dor aguda ou falta de ar. |
+| en-US | Escape challenge | Trying to get free from restraint as a game, with an agreed time. Stop if there is numbness, sharp pain or shortness of breath. |
+| es-ES | Desafío de escapar (Escape challenge) | Intentar soltarse de la contención como juego, con un tiempo acordado. Paren si hay adormecimiento, dolor agudo o falta de aire. |
+
+### 6.3 `grp_domination_power`
+
+#### `item_sex_toy_objectification` · fonte 5.11
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Ser usado(a) como brinquedo sexual (Being used as a sex toy) | Uma pessoa é tratada como brinquedo para o prazer da outra, dentro do combinado. O safeword continua valendo o tempo todo. |
+| en-US | Being used as a sex toy | One person is treated as a toy for the other's pleasure, within what was agreed. The safeword applies at all times. |
+| es-ES | Ser usado(a) como juguete sexual (Being used as a sex toy) | Una persona es tratada como juguete para el placer de la otra, dentro de lo acordado. La palabra de seguridad vale en todo momento. |
+
+#### `item_burping_control` · fonte 5.13
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Controle de arrotos (Burping control) | Regras de etiqueta sobre arrotar, com provocação ou correção combinada. |
+| en-US | Burping control | Etiquette rules about burping, with agreed teasing or correction. |
+| es-ES | Control de eructos (Burping control) | Reglas de etiqueta sobre eructar, con burla o corrección acordada. |
+
+#### `item_emasculation` · fonte 5.14
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Emasculação (Emasculation) | Humilhação combinada sobre a masculinidade, só com palavras e encenação. Evite os gatilhos informados. |
+| en-US | Emasculation | Agreed humiliation about masculinity, with words and roleplay only. Avoid the listed triggers. |
+| es-ES | Emasculación (Emasculation) | Humillación acordada sobre la masculinidad, solo con palabras y actuación. Eviten los detonantes indicados. |
+
+#### `item_isolation` · fonte 5.18
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Isolamento (Isolation) | Ficar separado(a) em um cômodo por tempo combinado. Defina o tempo máximo, um meio de pedir ajuda e a saída livre. |
+| en-US | Isolation | Staying apart in a room for an agreed time. Set a maximum time, a way to call for help and a free exit. |
+| es-ES | Aislamiento (Isolation) | Quedarse aparte en una habitación por un tiempo acordado. Definan tiempo máximo, un medio de pedir ayuda y la salida libre. |
+
+#### `item_objectification` · fonte 5.21
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Objetificação (Objectification) | Ser tratado(a) como objeto ou posse na cena, sem foco sexual obrigatório. Servir de móvel tem pergunta própria. |
+| en-US | Objectification | Being treated as an object or possession in the scene, not necessarily sexual. Serving as furniture has its own question. |
+| es-ES | Cosificación (Objectification) | Ser tratado(a) como objeto o posesión en la escena, sin foco sexual obligatorio. Servir de mueble tiene su propia pregunta. |
+
+#### `item_exposure_poses` · fonte 5.23
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Poses de exposição ou constrangimento (Exposing or embarrassing poses) | Manter poses reveladoras ou embaraçosas a pedido. Fotos e vídeos exigem acordo à parte. |
+| en-US | Exposing or embarrassing poses | Holding revealing or embarrassing poses on command. Photos and videos need a separate agreement. |
+| es-ES | Poses de exposición o vergüenza (Exposing or embarrassing poses) | Mantener poses reveladoras o vergonzosas por orden. Las fotos y los videos requieren un acuerdo aparte. |
+
+#### `item_public_humiliation` · fonte 5.24, 5.40
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Humilhação em público (Public humiliation) | Tarefas embaraçosas diante de outras pessoas, sem nudez nem ato sexual à vista de quem não consentiu. |
+| en-US | Public humiliation | Embarrassing tasks in front of others, with no nudity or sexual acts in view of people who haven't consented. |
+| es-ES | Humillación en público (Public humiliation) | Tareas vergonzosas ante otras personas, sin desnudez ni actos sexuales a la vista de quien no consintió. |
+
+#### `item_privacy_removal` · fonte 5.26
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Abrir mão da privacidade (Giving up privacy) | Permitir acesso combinado a celular, localização ou rotina. O acordo é revogável a qualquer momento e nunca inclui dados de terceiros. |
+| en-US | Giving up privacy | Allowing agreed access to your phone, location or routine. The agreement can be withdrawn at any time and never includes other people's data. |
+| es-ES | Renunciar a la privacidad (Giving up privacy) | Permitir acceso acordado al celular, la ubicación o la rutina. El acuerdo es revocable en cualquier momento y nunca incluye datos de terceros. |
+
+#### `item_ruined_orgasms` · fonte 5.27
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Orgasmo arruinado (Ruined orgasms) | Interromper o estímulo no momento do orgasmo, para reduzir o prazer. Combine antes e cheque como a pessoa fica depois. |
+| en-US | Ruined orgasms | Stopping stimulation at the moment of orgasm to lessen the pleasure. Agree beforehand and check in afterward. |
+| es-ES | Orgasmo arruinado (Ruined orgasms) | Interrumpir el estímulo en el momento del orgasmo para reducir el placer. Acuérdenlo antes y revisen cómo queda la persona. |
+
+#### `item_sexual_humiliation` · fonte 5.29
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Humilhação sexual (Sexual humiliation) | Humilhação combinada sobre desejos, corpo ou atos sexuais. Defina os temas proibidos e cuide do pós-cena. |
+| en-US | Sexual humiliation | Agreed humiliation about desires, body or sexual acts. Set off-limits topics and plan aftercare. |
+| es-ES | Humillación sexual (Sexual humiliation) | Humillación acordada sobre deseos, cuerpo o actos sexuales. Definan los temas prohibidos y cuiden el después de la escena. |
+
+#### `item_sexual_inadequacy_humiliation` · fonte 5.30
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Humilhação por desempenho sexual (Sexual inadequacy humiliation) | Provocações combinadas sobre desempenho ou habilidade sexual. Só na cena; não vale como opinião real. |
+| en-US | Sexual inadequacy humiliation | Agreed taunts about sexual performance or skill. Scene only; not a real opinion. |
+| es-ES | Humillación por desempeño sexual (Sexual inadequacy humiliation) | Burlas acordadas sobre el desempeño o la habilidad sexual. Solo en la escena; no es una opinión real. |
+
+#### `item_slut_training` · fonte 5.31
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Treino de ousadia sexual (Slut training) | Tarefas graduais, entre adultos, para explorar uma postura sexual mais ousada. Cada tarefa precisa de acordo e pode ser recusada. |
+| en-US | Slut training | Gradual tasks, between adults, to explore a bolder sexual attitude. Each task needs agreement and can be refused. |
+| es-ES | Entrenamiento de atrevimiento sexual (Slut training) | Tareas graduales, entre adultos, para explorar una actitud sexual más atrevida. Cada tarea requiere acuerdo y puede rechazarse. |
+
+#### `item_small_penis_humiliation` · fonte 5.33
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Humilhação sobre o tamanho do pênis (Small penis humiliation, SPH) | Provocações combinadas sobre o tamanho do pênis. Pode tocar inseguranças reais: combine palavras e limites antes. |
+| en-US | Small penis humiliation (SPH) | Agreed taunts about penis size. It can touch real insecurities: agree on words and limits beforehand. |
+| es-ES | Humillación sobre el tamaño del pene (Small penis humiliation, SPH) | Burlas acordadas sobre el tamaño del pene. Puede tocar inseguridades reales: acuerden palabras y límites antes. |
+
+#### `item_subspace` · fonte 5.34
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Exploração do subspace (Subspace exploration) | Buscar o estado alterado de entrega durante a cena. A pessoa pode não perceber dor ou limites: não negocie nada novo e faça checagens. |
+| en-US | Subspace exploration | Seeking the altered state of surrender during a scene. The person may not notice pain or limits: negotiate nothing new and check in often. |
+| es-ES | Exploración del subspace (Subspace exploration) | Buscar el estado alterado de entrega durante la escena. La persona puede no notar dolor ni límites: no negocien nada nuevo y revisen a menudo. |
+
+#### `item_public_verbal_humiliation` · fonte 5.36
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Humilhação verbal diante de outras pessoas (Verbal humiliation in front of others) | Palavras degradantes combinadas, ouvidas por pessoas que concordam em presenciar. |
+| en-US | Verbal humiliation in front of others | Agreed degrading words, heard by people who agree to witness it. |
+| es-ES | Humillación verbal ante otras personas (Verbal humiliation in front of others) | Palabras degradantes acordadas, oídas por personas que aceptan presenciarlo. |
+
+#### `item_soap_mouth_washing` · fonte 5.42
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Sabão na boca (Mouth soaping) | Punição combinada entre adultos com sabão na boca. Use pouca quantidade de sabão suave, não engula e enxágue logo. |
+| en-US | Mouth soaping | Agreed punishment between adults using soap in the mouth. Use a little mild soap, don't swallow and rinse right away. |
+| es-ES | Jabón en la boca (Mouth soaping) | Castigo acordado entre adultos con jabón en la boca. Usen poco jabón suave, no lo traguen y enjuaguen enseguida. |
+
+#### `item_harem_service` · fonte 5.55
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Servir em harém (Harem service) | Várias pessoas submissas servem a mesma pessoa dominante, com acordo de todas. |
+| en-US | Harem service | Several submissives serve the same dominant, with everyone's agreement. |
+| es-ES | Servir en un harén (Harem service) | Varias personas sumisas sirven a la misma persona dominante, con el acuerdo de todas. |
+
+#### `item_mantra_meditation` · fonte 5.56
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Mantras e meditação (Mantras and meditation) | Repetir frases ou meditar para foco, calma ou entrega na dinâmica. |
+| en-US | Mantras and meditation | Repeating phrases or meditating for focus, calm or surrender in the dynamic. |
+| es-ES | Mantras y meditación (Mantras and meditation) | Repetir frases o meditar para lograr foco, calma o entrega en la dinámica. |
+
+#### `item_personality_modification` · fonte 5.57
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Mudança de comportamento (Behavior shaping) | Treinar hábitos ou modos de agir escolhidos em comum. O acordo é revogável e não pode afastar a pessoa de amigos, família ou trabalho. |
+| en-US | Behavior shaping | Training habits or ways of acting chosen together. The agreement can be withdrawn and must not cut the person off from friends, family or work. |
+| es-ES | Cambio de comportamiento (Behavior shaping) | Entrenar hábitos o formas de actuar elegidos en común. El acuerdo es revocable y no puede alejar a la persona de amigos, familia o trabajo. |
+
+### 6.4 `grp_affection_general`
+
+#### `item_manicures` · fonte 5.19
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Manicure e cuidado das unhas (Manicure and nail care) | Cuidar das unhas da outra pessoa, como mimo ou serviço. Use instrumentos limpos. |
+| en-US | Manicure and nail care | Caring for the other person's nails, as pampering or service. Use clean tools. |
+| es-ES | Manicura y cuidado de las uñas (Manicure and nail care) | Cuidar las uñas de la otra persona, como mimo o servicio. Usen instrumentos limpios. |
+
+#### `item_trust_building` · fonte 5.35
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Exercícios de confiança (Trust-building exercises) | Atividades para fortalecer a confiança e a conexão, com ou sem conteúdo sexual. |
+| en-US | Trust-building exercises | Activities to strengthen trust and connection, with or without sexual content. |
+| es-ES | Ejercicios de confianza (Trust-building exercises) | Actividades para fortalecer la confianza y la conexión, con o sin contenido sexual. |
+
+### 6.5 `grp_roleplay_gear`
+
+#### `item_bimbofication` · fonte 5.12
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Bimboficação (Bimbofication) | Adotar visual e comportamento do estereótipo "bimbo", como fantasia entre adultos. Combine o que é só da cena. |
+| en-US | Bimbofication | Taking on the look and behavior of the "bimbo" stereotype, as a fantasy between adults. Agree on what stays in the scene. |
+| es-ES | Bimboficación (Bimbofication) | Adoptar el aspecto y el comportamiento del estereotipo "bimbo", como fantasía entre adultos. Acuerden qué es solo de la escena. |
+
+#### `item_revealing_clothing_public` · fonte 5.32, 5.41
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Roupa provocante em público (Revealing clothing in public) | Usar roupa sensual fora de casa, dentro do que o local permite e sem expor partes íntimas. |
+| en-US | Revealing clothing in public | Wearing sexy clothes outside the home, within what the place allows and without exposing private parts. |
+| es-ES | Ropa provocativa en público (Revealing clothing in public) | Usar ropa sensual fuera de casa, dentro de lo que el lugar permite y sin exponer partes íntimas. |
+
+#### `item_spandex` · fonte 5.38
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Roupas de lycra (Spandex) | Atração por roupas justas e lisas de elastano. O traje que cobre o rosto está em zentai. |
+| en-US | Spandex | Attraction to tight, smooth stretch clothing. The suit that covers the face is under zentai. |
+| es-ES | Ropa de licra (Spandex) | Atracción por la ropa ajustada y lisa de elastano. El traje que cubre el rostro está en zentai. |
+
+#### `item_underwear_fetish` · fonte 5.39
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Fetiche por roupa íntima (Underwear fetish) | Atração por usar, ver, tocar, cheirar ou guardar roupa íntima, sempre com acordo de quem a usou. |
+| en-US | Underwear fetish | Attraction to wearing, seeing, touching, smelling or keeping underwear, always with the agreement of whoever wore it. |
+| es-ES | Fetiche por la ropa interior (Underwear fetish) | Atracción por usar, ver, tocar, oler o guardar ropa interior, siempre con el acuerdo de quien la usó. |
+
+### 6.6 `grp_roleplay_scenes`
+
+#### `item_tail_plugs` · fonte 5.43
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Plug com cauda (Tail plugs) | Plug anal com cauda decorativa, comum no pet play entre pessoas. Só com base larga, lubrificante e pausas. |
+| en-US | Tail plugs | Anal plug with a decorative tail, common in pet play between people. Only with a wide base, lubricant and breaks. |
+| es-ES | Plug con cola (Tail plugs) | Plug anal con cola decorativa, común en el pet play entre personas. Solo con base ancha, lubricante y pausas. |
+
+#### `item_name_change` · fonte 5.50
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Nome ou persona de cena (Scene name or persona) | Receber ou dar outro nome ou persona durante a cena. O uso do nome real tem pergunta própria. |
+| en-US | Scene name or persona | Taking or giving another name or persona during the scene. Use of real names has its own question. |
+| es-ES | Nombre o personaje de escena (Scene name or persona) | Recibir o dar otro nombre o personaje durante la escena. El uso del nombre real tiene su propia pregunta. |
+
+#### `item_other_roleplay` · fonte 5.51
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Outras encenações (Other roleplay) | Abertura para cenas que não estão nesta lista. Marcar aqui não autoriza nenhuma: cada uma precisa de acordo próprio. |
+| en-US | Other roleplay | Openness to scenes not on this list. Marking it doesn't authorize any: each one needs its own agreement. |
+| es-ES | Otros juegos de rol (Other roleplay) | Apertura a escenas que no están en esta lista. Marcarla no autoriza ninguna: cada una necesita su propio acuerdo. |
+
+#### `item_psych_ward_play` · fonte 5.52
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Cena em ala psiquiátrica (Psychiatric ward scene) | Encenação de internação, com controle e jogo psicológico. Pode reviver experiências reais: confira os gatilhos antes. |
+| en-US | Psychiatric ward scene | Staged hospitalization, with control and mind games. It can bring back real experiences: check triggers beforehand. |
+| es-ES | Escena en un pabellón psiquiátrico (Psychiatric ward scene) | Internación escenificada, con control y juego psicológico. Puede revivir experiencias reales: revisen los detonantes antes. |
+
+#### `item_light_roleplay` · fonte 5.53
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Encenação leve (Light roleplay) | Personagens e situações simples, sem dor nem humilhação, bons para começar. |
+| en-US | Light roleplay | Simple characters and situations, with no pain or humiliation, good for beginners. |
+| es-ES | Juego de rol ligero (Light roleplay) | Personajes y situaciones simples, sin dolor ni humillación, buenos para empezar. |
+
+#### `item_switching_roles` · fonte 5.54
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Troca de papéis (Switching roles) | Inverter quem domina e quem se submete, na mesma cena ou em outra. Combine quando e como trocar. |
+| en-US | Switching roles | Swapping who dominates and who submits, in the same scene or another. Agree on when and how to switch. |
+| es-ES | Cambio de roles (Switching roles) | Invertir quién domina y quién se somete, en la misma escena o en otra. Acuerden cuándo y cómo cambiar. |
+
+### 6.7 `grp_group_exhibition`
+
+#### `item_mono_poly_arrangement` · fonte 5.20
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Acordo mono/poli (Mono/poly arrangement) | Relação em que uma ou mais pessoas podem ter outros vínculos, com regras claras e acordo de todas. |
+| en-US | Mono/poly arrangement | A relationship in which one or more people may have other partners, with clear rules and everyone's agreement. |
+| es-ES | Acuerdo mono/poli (Mono/poly arrangement) | Relación en la que una o más personas pueden tener otros vínculos, con reglas claras y el acuerdo de todas. |
+
+#### `item_play_with_other_subs` · fonte 5.22
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Cena com outras pessoas submissas (Playing with other submissives) | Participar de uma cena com mais de uma pessoa submissa. Combine contato, limites e proteção entre todas. |
+| en-US | Playing with other submissives | Taking part in a scene with more than one submissive. Agree on contact, limits and protection among everyone. |
+| es-ES | Escena con otras personas sumisas (Playing with other submissives) | Participar en una escena con más de una persona sumisa. Acuerden contacto, límites y protección entre todas. |
+
+#### `item_put_on_display` · fonte 5.25
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Ser colocado(a) em exibição (Being put on display) | Ser exibido(a) por outra pessoa, em particular ou para quem concorda em ver. Fotos exigem acordo à parte. |
+| en-US | Being put on display | Being shown off by someone else, in private or to people who agree to watch. Photos need a separate agreement. |
+| es-ES | Ser puesto(a) en exhibición (Being put on display) | Ser exhibido(a) por otra persona, en privado o ante quien acepta ver. Las fotos requieren un acuerdo aparte. |
+
+#### `item_partner_swapping` · fonte 5.48
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Troca de casais (Partner swapping) | Dois casais trocam de parceiros, com acordo das quatro pessoas. Combinem proteção e testes antes. |
+| en-US | Partner swapping | Two couples swap partners, with the agreement of all four people. Agree on protection and testing beforehand. |
+| es-ES | Intercambio de parejas (Partner swapping) | Dos parejas intercambian integrantes, con el acuerdo de las cuatro personas. Acuerden protección y pruebas antes. |
+
+#### `item_swinging` · fonte 5.49
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Swing com vários casais (Swinging) | Encontros sexuais entre vários casais, em festa ou clube. Combinem limites, proteção e testes antes. |
+| en-US | Swinging | Sexual encounters among several couples, at a party or club. Agree on limits, protection and testing beforehand. |
+| es-ES | Swinging con varias parejas (Swinging) | Encuentros sexuales entre varias parejas, en una fiesta o club. Acuerden límites, protección y pruebas antes. |
+
+#### `item_outdoor_sex` · fonte 5.59, 5.66
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Sexo e cenas ao ar livre (Outdoor sex and scenes) | Práticas ao ar livre em local privado ou permitido, sem ninguém que não tenha consentido por perto. |
+| en-US | Outdoor sex and scenes | Outdoor play in a private or permitted place, with no one nearby who hasn't consented. |
+| es-ES | Sexo y escenas al aire libre (Outdoor sex and scenes) | Prácticas al aire libre en un lugar privado o permitido, sin nadie cerca que no haya consentido. |
+
+### 6.8 `grp_impact_play`
+
+#### `item_belt_impact` · fonte 5.44, 5.46
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Cinto (Belt) | Golpes com cinto em áreas musculosas, como nádegas e coxas. Dobre o cinto, mantenha a fivela na mão e evite rins e coluna. |
+| en-US | Belt | Strikes with a belt on fleshy areas such as buttocks and thighs. Fold the belt, keep the buckle in your hand and avoid kidneys and spine. |
+| es-ES | Cinturón (Belt) | Golpes con cinturón en zonas musculosas, como nalgas y muslos. Doblen el cinturón, mantengan la hebilla en la mano y eviten riñones y columna. |
+
+### 6.9 `grp_sensation_pain`
+
+#### `item_temporary_marking` · fonte 5.47
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Marcas temporárias (Temporary marking) | Escrever ou desenhar na pele com batom ou caneta própria para a pele. Combine o que escrever e onde. |
+| en-US | Temporary marking | Writing or drawing on the skin with lipstick or a skin-safe pen. Agree on what to write and where. |
+| es-ES | Marcas temporales (Temporary marking) | Escribir o dibujar en la piel con labial o un rotulador apto para la piel. Acuerden qué escribir y dónde. |
+
+### 6.10 `grp_breath_edge`
+
+#### `item_catheterization` · fonte 5.58
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Cateterismo uretral (Catheterization) | ALERTA RACK (Alto Risco): inserir cateter na uretra. Procedimento médico com risco de infecção e lesão; exige treino e material estéril de uso único. |
+| en-US | Catheterization | RACK WARNING (High Risk): inserting a catheter into the urethra. A medical procedure with risk of infection and injury; requires training and sterile single-use supplies. |
+| es-ES | Cateterismo uretral (Catheterization) | ALERTA RACK (Alto Riesgo): insertar un catéter en la uretra. Procedimiento médico con riesgo de infección y lesión; exige formación y material estéril de un solo uso. |
+
+### 6.11 `grp_sexual_acts`
+
+#### `item_phone_sex_others` · fonte 5.60
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Sexo por telefone com outras pessoas (Phone sex with others) | Conversa erótica por telefone ou vídeo com pessoas adultas de fora da relação, com acordo de todas. Não grave sem permissão. |
+| en-US | Phone sex with others | Erotic phone or video talk with adults outside the relationship, with everyone's agreement. Don't record without permission. |
+| es-ES | Sexo telefónico con otras personas (Phone sex with others) | Conversación erótica por teléfono o video con personas adultas de fuera de la relación, con el acuerdo de todas. No graben sin permiso. |
+
+#### `item_phone_sex_partner` · fonte 5.61
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Sexo por telefone na parceria (Phone sex with your partner) | Conversa erótica por telefone ou vídeo com sua parceria. Não grave sem permissão. |
+| en-US | Phone sex with your partner | Erotic phone or video talk with your partner. Don't record without permission. |
+| es-ES | Sexo telefónico en pareja (Phone sex with your partner) | Conversación erótica por teléfono o video con tu pareja. No graben sin permiso. |
+
+#### `item_prostate_stimulation` · fonte 5.62
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Estimulação da próstata (Prostate stimulation) | Estimular a próstata com dedo ou brinquedo de base larga. Use lubrificante e vá devagar. |
+| en-US | Prostate stimulation | Stimulating the prostate with a finger or a wide-base toy. Use lubricant and go slowly. |
+| es-ES | Estimulación de la próstata (Prostate stimulation) | Estimular la próstata con un dedo o un juguete de base ancha. Usen lubricante y vayan despacio. |
+
+#### `item_triple_penetration` · fonte 5.63, 5.64
+
+| Idioma | Título | Dica (`tooltip`) |
+|---|---|---|
+| pt-BR | Tripla penetração (Triple penetration) | Três penetrações ao mesmo tempo, com pessoas ou brinquedos. Use lubrificante, vá devagar e combine sinal de parada sem fala. |
+| en-US | Triple penetration | Three penetrations at once, with people or toys. Use lubricant, go slowly and agree on a nonverbal stop signal. |
+| es-ES | Triple penetración (Triple penetration) | Tres penetraciones a la vez, con personas o juguetes. Usen lubricante, vayan despacio y acuerden una señal no verbal para parar. |
+
+## 7. Decisões aplicadas
+
+Regra do PO: entram todos os termos, menos o que fuja de consentimento, envolva menor de idade ou animais. Fezes e urina podem ficar.
+
+| Situação | Itens da fonte | Decisão |
+|---|---|---|
+| Excluído | 5.65 Bestiality | Envolve animais. Não entra em nenhuma edição. |
+| Já coberto | 5.45 Guns | Fica em `item_prop_weapons` (réplica cenográfica). Se o PO quiser pergunta própria, ela também só pode tratar de réplica, e os totais sobem 1. |
+| Duplicados unificados | 5.2 + 5.28; 5.6 + 5.7; 5.24 + 5.40; 5.32 + 5.41; 5.44 + 5.46; 5.59 + 5.66; 5.63 + 5.64 | Uma pergunta por par, 7 no total. |
+| Genéricos incluídos | 5.51 Other roleplaying; 5.53 Role Playing Light; 5.54 Switching roles | Entram, porque a regra do PO só abre três exceções. O texto de "Outras encenações" avisa que marcar não autoriza nenhuma cena. |
+| Reescritos por consentimento | 5.26, 5.37, 5.57 | Sem "às escondidas" nem vigilância imposta: acordo revogável e sem dados de terceiros. |
+| Reescritos para afastar menores | 5.16, 5.17, 5.42 | "Entre adultos"; sem regressão nem castigo da infância. |
+| Reescritos por terceiros | 5.8, 5.24, 5.32, 5.36, 5.40, 5.41, 5.59, 5.66 | Ninguém que não consentiu pode ser envolvido ou exposto. |
+| Alerta de alto risco | 5.2/5.28, 5.58 | Dica começa com "ALERTA RACK (Alto Risco)", como nas demais do catálogo. |
+| Mudança de grupo | 5.19 Manicures; 5.35 Trust Building | `grp_affection_general`: "Dar / Receber" descreve melhor que "Dominante / Submisso(a)". |
+
+Conta: 66 itens − 1 excluído − 1 já coberto = 64; menos 7 repetidos = **57 perguntas novas**.
+
+## 8. Impacto nas edições
+
+| Edição | Hoje | Depois |
+|---|---:|---:|
+| Mínima | 51 | 51 |
+| Completa | 185 | 242 |
+| Simplificada (só escala) | 166 | 223 |
+
+- A Completa segue com 14 grupos e a Simplificada com 11.
+- Na Simplificada, as perguntas novas aparecem sozinhas, porque ela é uma projeção da Completa.
+- Quem já concluiu a Completa fica com 57 perguntas a responder. O link compartilhado continua abrindo e mostra "não respondido" nelas (RN-10 e RN-11 do levantamento).
+- Implementação: bloco C1 do `PLANO_IMPLEMENTACAO_FRONTEND.md`.
