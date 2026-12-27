@@ -1,0 +1,121 @@
+<section class="shared-filters" [attr.aria-label]="'sharedFiltersTitle' | schemaTranslate: 'ui'">
+  <div class="shared-filters__header">
+    <h2
+      #panelTitle
+      class="shared-filters__title"
+      tabindex="-1"
+      [attr.title]="'sharedFiltersTitle' | schemaTranslate: 'ui'"
+    >
+      {{ 'sharedFiltersTitle' | schemaTranslate: 'ui' }}
+    </h2>
+
+    <div class="shared-filters__quick-actions">
+      <button
+        type="button"
+        class="shared-filters__shortcut"
+        data-testid="shared-filters-hard-limits-btn"
+        [class.shared-filters__shortcut--active]="onlyHardLimitsActive()"
+        [attr.aria-pressed]="onlyHardLimitsActive()"
+        [disabled]="hardLimitsCount() === 0 && !onlyHardLimitsActive()"
+        [attr.title]="'sharedFiltersOnlyHardLimits' | schemaTranslate: 'ui'"
+        (click)="onlyHardLimitsToggle.emit()"
+      >
+        <i class="fa-solid fa-ban shared-filters__shortcut-icon" aria-hidden="true"></i>
+        <span>{{ 'sharedFiltersOnlyHardLimits' | schemaTranslate: 'ui' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="shared-filters__clear-all"
+        data-testid="shared-filters-clear-all"
+        [disabled]="!isFiltered()"
+        [attr.title]="'sharedFiltersClearAll' | schemaTranslate: 'ui'"
+        (click)="onClearAllClick()"
+      >
+        {{ 'sharedFiltersClearAll' | schemaTranslate: 'ui' }}
+      </button>
+    </div>
+  </div>
+
+  <div
+    class="shared-filters__chips"
+    role="group"
+    [attr.aria-label]="'sharedFiltersScalesLabel' | schemaTranslate: 'ui'"
+  >
+    @for (chip of chips(); track chip.id) {
+      <button
+        type="button"
+        class="shared-filters__chip"
+        [class.shared-filters__chip--selected]="chip.selected"
+        [class.shared-filters__chip--not-answered]="chip.isNotAnswered"
+        [attr.aria-pressed]="chip.selected"
+        [disabled]="chip.count === 0 && !chip.selected"
+        [attr.title]="chip.label + ' (' + chip.count + ')'"
+        [attr.data-scale-id]="chip.id"
+        [style.--chip-color]="chip.color ?? null"
+        [style.--chip-contrast]="chip.contrastColor ?? null"
+        (click)="scaleToggle.emit(chip.id)"
+      >
+        @if (chip.isNotAnswered) {
+          @if (chip.selected) {
+            <i class="fa-solid fa-check shared-filters__chip-icon" aria-hidden="true"></i>
+          } @else {
+            <span class="shared-filters__empty-dot" aria-hidden="true"></span>
+          }
+        } @else {
+          <i
+            class="shared-filters__chip-icon"
+            [class]="chip.selected ? 'fa-solid fa-check' : chip.icon"
+            aria-hidden="true"
+          ></i>
+        }
+        <span class="shared-filters__chip-label">{{ chip.label }}</span>
+        <span class="shared-filters__chip-count">({{ chip.count }})</span>
+      </button>
+    }
+  </div>
+
+  <div class="shared-filters__footer">
+    <div class="shared-filters__search">
+      <label class="shared-filters__search-label" for="shared-checklist-search-input">
+        {{ 'sharedFiltersSearchLabel' | schemaTranslate: 'ui' }}
+      </label>
+      <div class="shared-filters__search-box">
+        <i class="fa-solid fa-magnifying-glass shared-filters__search-icon" aria-hidden="true"></i>
+        <input
+          #searchField
+          id="shared-checklist-search-input"
+          type="search"
+          class="shared-filters__search-input"
+          data-testid="shared-filters-search-input"
+          [value]="searchValue()"
+          [attr.placeholder]="'sharedFiltersSearchPlaceholder' | schemaTranslate: 'ui'"
+          [attr.aria-label]="'sharedFiltersSearchLabel' | schemaTranslate: 'ui'"
+          [attr.title]="'sharedFiltersSearchLabel' | schemaTranslate: 'ui'"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchValue().length > 0) {
+          <button
+            type="button"
+            class="shared-filters__clear-search"
+            data-testid="shared-filters-clear-search"
+            [attr.aria-label]="'sharedFiltersClearSearch' | schemaTranslate: 'ui'"
+            [attr.title]="'sharedFiltersClearSearch' | schemaTranslate: 'ui'"
+            (click)="onClearSearchClick()"
+          >
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <p
+      class="shared-filters__count"
+      aria-live="polite"
+      data-testid="shared-filters-count"
+      [attr.title]="showingCountText()"
+    >
+      {{ showingCountText() }}
+    </p>
+  </div>
+</section>

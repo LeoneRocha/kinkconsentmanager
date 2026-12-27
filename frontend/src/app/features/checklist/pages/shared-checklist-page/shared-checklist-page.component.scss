@@ -304,7 +304,24 @@
     display: none;
   }
 
-  &__offscreen-host {
+  &__empty-filter {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    @include m.card-surface;
+  }
+
+  &__empty-filter-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: v.$text-secondary;
+  }
+
+  &__offscreen-host,
+  &__print-filtered-host {
     position: absolute;
     left: -10000px;
     top: 0;
@@ -312,13 +329,35 @@
     overflow: hidden;
   }
 
-  &__capture-surface {
+  &__capture-surface,
+  &__print-filtered-surface {
     width: 1200px;
     background-color: #ffffff;
 
     &--classic {
       width: 1360px;
     }
+  }
+
+  &__print-filter-banner {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  &__print-empty-message {
+    margin: 0;
+    padding: 1rem 0;
+    color: #0f172a;
+    font-size: 0.95rem;
   }
 }
 
@@ -332,8 +371,10 @@
     &__step-section,
     &__status,
     &__export-blocked-notice,
+    &__empty-filter,
     &__preview,
-    &__preview-heading {
+    &__preview-heading,
+    app-shared-checklist-filters {
       display: none !important;
     }
 
@@ -357,6 +398,27 @@
     &__capture-surface--classic {
       width: 100% !important;
       background-color: #ffffff !important;
+    }
+
+    &--filtered-print {
+      .shared-page__offscreen-host {
+        display: none !important;
+      }
+
+      .shared-page__print-filtered-host {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        pointer-events: auto !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .shared-page__print-filtered-surface,
+      .shared-page__print-filtered-surface--classic {
+        width: 100% !important;
+        background-color: #ffffff !important;
+      }
     }
   }
 }

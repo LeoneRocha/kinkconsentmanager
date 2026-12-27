@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -25,9 +26,11 @@ import {
   ItemResponseValue,
   ResolvedPreviewTexts,
   ResolvedProfileExportSection,
+  resolveOrderedScales,
+  resolveScaleLabel,
   SharedChecklistPublicDto,
 } from '../../../../core/models';
-import { ChecklistVersionType } from '../../../../core/models/enums';
+import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
@@ -46,6 +49,14 @@ import {
   ProfileInterestsPreviewComponent,
 } from '../../../../shared/components';
 import { ContentProtectionDirective } from '../../../../shared/directives';
+import { SharedChecklistFiltersComponent } from '../../components/shared-checklist-filters';
+import {
+  countItemsByScale,
+  filterSharedChecklist,
+  SharedFilteredView,
+  SharedScaleFilterChip,
+  SharedScaleFilterId,
+} from './filters';
 import { ExportActionsToolbarComponent } from '../../../export/components/export-actions-toolbar';
 import {
   buildProfileExportSection,
@@ -75,6 +86,7 @@ const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
     ExportActionsToolbarComponent,
     FullGridPreviewComponent,
     ProfileInterestsPreviewComponent,
+    SharedChecklistFiltersComponent,
     ContentProtectionDirective,
   ],
   templateUrl: './shared-checklist-page.component.html',
@@ -93,6 +105,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   private readonly feedbackHost = inject(UiFeedbackHostService);
   private readonly telemetry = inject(TelemetryService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
   private readonly checklistFlatten = inject(ChecklistFlattenService);
   private readonly pngExport = inject(PngExportService);
@@ -102,6 +115,8 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Contêiner capturado na exportação em PNG. */
   private readonly pngCaptureContainer = viewChild<ElementRef<HTMLElement>>('pngCaptureContainer');
+  /** Painel de filtros, usado para reposicionar o foco. */
+  private readonly filtersPanel = viewChild(SharedChecklistFiltersComponent);
   /** Data de geração exibida na pré-visualização (conclusão do checklist, quando informada). */
   private readonly generatedAtDate = signal<Date>(new Date());
 
@@ -117,6 +132,14 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   protected readonly busyFormat = signal<ExportFormat | null>(null);
   /** Layout de pré-visualização e exportação selecionado. */
   protected readonly selectedLayout = signal<ExportPreviewLayout>('modern');
+  /** Escalas selecionadas no filtro (somente em memória). */
+  protected readonly selectedScaleIds = signal<ReadonlySet<SharedScaleFilterId>>(new Set());
+  /** Texto digitado no campo de busca (somente em memória). */
+  protected readonly searchInput = signal<string>('');
+  /** Texto de busca aplicado após debounce (somente em memória). */
+  protected readonly searchQuery = signal<string>('');
+  /** Temporizador do debounce da busca. */
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   /** Indica se a etapa de escolha de estilo está expandida. */
   protected readonly styleStepExpanded = signal(false);
   /** Indica se a etapa de exportação está expandida. */
@@ -231,6 +254,128 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return profileSection ? { ...baseTexts, profileSection } : baseTexts;
   });
 
+  /** Visão filtrada derivada do schema completo; não altera `schema()` nem `answers()`. */
+  protected readonly filteredView = computed<SharedFilteredView>(() =>
+    filterSharedChecklist({
+      schema: this.schema(),
+      answers: this.answers(),
+      texts: this.previewTexts(),
+      scaleIds: this.selectedScaleIds(),
+      query: this.searchQuery(),
+      roleScope: 'any',
+      matchCategory: true,
+    }),
+  );
+
+  /** Indica se há algum filtro (escala ou busca) ativo. */
+  protected readonly isFiltered = computed<boolean>(() => this.filteredView().isFiltered);
+
+  /** Schema visível na prévia da tela e na impressão filtrada. */
+  protected readonly visibleSchema = computed<ChecklistSchema | null>(
+    () => this.filteredView().schema,
+  );
+
+  /** Contagem de itens por escala respeitando a busca atual. */
+  protected readonly scaleCounts = computed<ReadonlyMap<SharedScaleFilterId, number>>(() =>
+    countItemsByScale(
+      this.schema(),
+      this.answers(),
+      this.previewTexts(),
+      this.searchQuery(),
+      'any',
+      true,
+    ),
+  );
+
+  /** Chips de escala (ordem do catálogo + "Não respondido") prontos para exibição. */
+  protected readonly filterChips = computed<readonly SharedScaleFilterChip[]>(() => {
+    const activeSchema = this.schema();
+    const texts = this.previewTexts();
+    if (!activeSchema || !texts) {
+      return [];
+    }
+
+    const selected = this.selectedScaleIds();
+    const counts = this.scaleCounts();
+    const chips: SharedScaleFilterChip[] = resolveOrderedScales(activeSchema.scales).map(
+      (scale) => ({
+        id: scale.id,
+        label: resolveScaleLabel(scale, texts.scales),
+        count: counts.get(scale.id) ?? 0,
+        selected: selected.has(scale.id),
+        color: scale.color,
+        contrastColor: scale.contrastColor,
+        icon: scale.icon,
+      }),
+    );
+
+    chips.push({
+      id: 'not_answered',
+      label: texts.notAnsweredLabel,
+      count: counts.get('not_answered') ?? 0,
+      selected: selected.has('not_answered'),
+      isNotAnswered: true,
+    });
+
+    return chips;
+  });
+
+  /** Indica se apenas o filtro de Limite Rígido está ativo. */
+  protected readonly onlyHardLimitsActive = computed<boolean>(() => {
+    const selected = this.selectedScaleIds();
+    return selected.size === 1 && selected.has(ChecklistScaleLevelType.HardLimit);
+  });
+
+  /** Contagem atual de itens com Limite Rígido considerando a busca. */
+  protected readonly hardLimitsCount = computed<number>(
+    () => this.scaleCounts().get(ChecklistScaleLevelType.HardLimit) ?? 0,
+  );
+
+  /** Texto do contador de itens exibidos. */
+  protected readonly showingCountText = computed<string>(() => {
+    const view = this.filteredView();
+    return this.i18n.translateUi('sharedFiltersShowingCount', {
+      shown: view.shownCount,
+      total: view.totalCount,
+    });
+  });
+
+  /** Rótulo do botão de impressão (muda quando há filtro ativo). */
+  protected readonly printButtonLabel = computed<string>(() =>
+    this.isFiltered() ? this.t('sharedPrintFilteredButton') : this.t('printSummary'),
+  );
+
+  /** Faixa de contexto exibida no topo da impressão filtrada. */
+  protected readonly printFilterBannerText = computed<string>(() => {
+    const parts: string[] = [this.t('sharedPrintFilteredBanner')];
+    const selected = this.selectedScaleIds();
+    if (selected.size > 0) {
+      const chips = this.filterChips();
+      const selectedLabels = chips
+        .filter((chip) => selected.has(chip.id))
+        .map((chip) => chip.label);
+      if (selectedLabels.length > 0) {
+        parts.push(
+          this.i18n.translateUi('sharedPrintFilteredScales', {
+            scales: selectedLabels.join(', '),
+          }),
+        );
+      }
+    }
+
+    const trimmedQuery = this.searchQuery().trim();
+    if (trimmedQuery.length > 0) {
+      parts.push(
+        this.i18n.translateUi('sharedPrintFilteredSearch', {
+          query: trimmedQuery,
+        }),
+      );
+    }
+
+    parts.push(this.showingCountText());
+    return parts.join(' · ');
+  });
+
   /** Token de compartilhamento da rota atual. */
   private currentToken = '';
   /** Conteúdo anterior da meta tag `robots`, restaurado ao sair da página. */
@@ -267,8 +412,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.loadSharedChecklist(this.currentToken);
   }
 
-  /** Restaura as metas de privacidade alteradas pela página. */
+  /** Restaura as metas de privacidade alteradas pela página e limpa o temporizador de busca. */
   ngOnDestroy(): void {
+    this.clearSearchDebounceTimer();
     this.restorePrivacyMetaTags();
   }
 
@@ -302,6 +448,59 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.exportStepExpanded.update((open) => !open);
   }
 
+  /** Alterna uma escala (ou "Não respondido") no filtro. */
+  protected onToggleScaleFilter(scaleId: SharedScaleFilterId): void {
+    this.selectedScaleIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(scaleId)) {
+        next.delete(scaleId);
+      } else {
+        next.add(scaleId);
+      }
+      return next;
+    });
+  }
+
+  /** Atalho para filtrar apenas Limite Rígido (desfaz no segundo clique). */
+  protected onToggleOnlyHardLimits(): void {
+    if (this.onlyHardLimitsActive()) {
+      this.selectedScaleIds.set(new Set());
+      return;
+    }
+    this.selectedScaleIds.set(new Set<SharedScaleFilterId>([ChecklistScaleLevelType.HardLimit]));
+  }
+
+  /** Atualiza o campo de busca e aplica o filtro com debounce leve. */
+  protected onSearchInputChange(value: string): void {
+    this.searchInput.set(value);
+    this.clearSearchDebounceTimer();
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.searchQuery.set(value);
+    }, 180);
+  }
+
+  /** Limpa apenas o termo de busca. */
+  protected onClearSearch(): void {
+    this.clearSearchDebounceTimer();
+    this.searchInput.set('');
+    this.searchQuery.set('');
+  }
+
+  /** Limpa todos os filtros (escalas e busca). */
+  protected onClearFilters(): void {
+    this.clearSearchDebounceTimer();
+    this.selectedScaleIds.set(new Set());
+    this.searchInput.set('');
+    this.searchQuery.set('');
+  }
+
+  /** Limpa os filtros pelo estado vazio e leva o foco ao painel, pois o botão deixa de existir. */
+  protected onClearFiltersFromEmptyState(): void {
+    this.onClearFilters();
+    this.filtersPanel()?.focusTitle();
+  }
+
   /**
    * Intercepta Ctrl+P / Cmd+P quando a exportação está bloqueada pelo dono do link. Shift e Alt entram de propósito:
    * Ctrl+Shift+P e Cmd+Option+P abrem a impressão do sistema em alguns navegadores.
@@ -315,6 +514,12 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     ) {
       event.preventDefault();
     }
+  }
+
+  /** Cobre a impressão iniciada pelo navegador (Ctrl+P ou menu) enquanto a busca ainda está no debounce. */
+  @HostListener('window:beforeprint')
+  protected onBeforePrint(): void {
+    this.flushPendingSearch();
   }
 
   /** Exporta a pré-visualização como PNG em tarefa de segundo plano. */
@@ -375,6 +580,16 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   /** Imprime a página usando o nome de exportação como título temporário. */
   protected onPrint(): void {
     if (this.partnerExportBlocked() || !this.hasSchema() || this.busyFormat() !== null) {
+      return;
+    }
+
+    this.flushPendingSearch();
+
+    if (this.isFiltered() && this.filteredView().shownCount === 0) {
+      this.feedbackHost.warning(this.t('sharedFiltersPrintEmpty'), {
+        actionLabel: this.t('notificationOkAction'),
+        duration: 4000,
+      });
       return;
     }
 
@@ -505,6 +720,24 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
           this.status.set('error');
         },
       });
+  }
+
+  /** Aplica de imediato a busca pendente e renderiza o DOM antes de a impressão continuar. */
+  private flushPendingSearch(): void {
+    if (this.searchDebounceTimer === null) {
+      return;
+    }
+    this.clearSearchDebounceTimer();
+    this.searchQuery.set(this.searchInput());
+    this.changeDetector.detectChanges();
+  }
+
+  /** Cancela o temporizador de debounce da busca, se existir. */
+  private clearSearchDebounceTimer(): void {
+    if (this.searchDebounceTimer !== null) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
   }
 
   /** Impede indexação e envio de referrer enquanto a página está aberta. */

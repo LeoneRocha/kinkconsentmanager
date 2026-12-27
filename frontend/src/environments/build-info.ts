@@ -7,6 +7,6 @@ export interface BuildInfo {
 
 export const BUILD_INFO: BuildInfo = {
   version: '0.1.2',
-  buildDate: '2026.12.26',
+  buildDate: '2026.12.27',
   buildId: 'local',
 };

@@ -16,6 +16,7 @@ import {
 } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
+  ChecklistRolePairType,
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../../../../core/models/enums';
@@ -26,6 +27,7 @@ import {
   BackgroundTaskWorkerService,
   ChecklistCatalogService,
   I18nService,
+  TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
 import {
@@ -671,4 +673,515 @@ describe('SharedChecklistPageComponent', () => {
       expect(errorSpy).toHaveBeenCalledTimes(errorCalls);
     },
   );
+
+  // Cenário: filtros de escala e busca na página compartilhada.
+  // Objetivo: filtrar a prévia e a superfície de impressão sem alterar PNG, PDF, CSV, XLSX, schema, answers, URL, localStorage ou telemetria.
+  describe('filters and filtered print', () => {
+    const FILTER_SCHEMA = buildSchema({
+      scales: [
+        {
+          id: ChecklistScaleLevelType.HardLimit,
+          value: ChecklistScaleLevelType.HardLimit,
+          order: 1,
+          color: '#D32F2F',
+          contrastColor: '#FFFFFF',
+          icon: 'fa-solid fa-ban',
+        },
+        {
+          id: ChecklistScaleLevelType.SoftLimit,
+          value: ChecklistScaleLevelType.SoftLimit,
+          order: 2,
+          color: '#F57C00',
+          contrastColor: '#111827',
+          icon: 'fa-solid fa-triangle-exclamation',
+        },
+        {
+          id: ChecklistScaleLevelType.Enjoy,
+          value: ChecklistScaleLevelType.Enjoy,
+          order: 3,
+          color: '#388E3C',
+          contrastColor: '#FFFFFF',
+          icon: 'fa-solid fa-circle-check',
+        },
+        {
+          id: ChecklistScaleLevelType.Favorite,
+          value: ChecklistScaleLevelType.Favorite,
+          order: 4,
+          color: '#7B1FA2',
+          contrastColor: '#FFFFFF',
+          icon: 'fa-solid fa-heart',
+        },
+      ],
+      groups: [
+        buildGroup({
+          id: 'group_bondage',
+          defaultDualRole: true,
+          rolePairId: ChecklistRolePairType.GivingReceiving,
+          items: [
+            { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+            { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix },
+          ],
+        }),
+        buildGroup({
+          id: 'group_sensory',
+          items: [{ id: 'item_blindfold', type: ChecklistQuestionType.ScaleMatrix }],
+        }),
+      ],
+    });
+
+    const typeSearch = (value: string) => {
+      const input = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="shared-filters-search-input"]',
+      ) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    const captureFilteredPrintText = () => {
+      const printedTexts: string[] = [];
+      const printSpy = jest.spyOn(window, 'print').mockImplementation(() => {
+        printedTexts.push(
+          (fixture.nativeElement as HTMLElement).querySelector('#printFilteredContainer')
+            ?.textContent ?? '',
+        );
+      });
+      return { printSpy, printedTexts };
+    };
+
+    const loadSharedWithFilters = (allowPartnerExport = true, profile: object | null = null) => {
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('pt-BR', loadLocaleBundle('pt-BR').mergedUi as never, true);
+      translate.use('pt-BR');
+      loadMock.mockReturnValue(of(FILTER_SCHEMA));
+
+      fixture.detectChanges();
+      const req = httpMock.expectOne(
+        '/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+      );
+      req.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          schemaVersion: '3.1',
+          language: 'pt-BR',
+          answersJson: JSON.stringify({
+            item_rope: {
+              primaryScale: ChecklistScaleLevelType.Enjoy,
+              secondaryScale: ChecklistScaleLevelType.HardLimit,
+            },
+            item_cuffs: {
+              primaryScale: ChecklistScaleLevelType.SoftLimit,
+            },
+            item_blindfold: {
+              primaryScale: ChecklistScaleLevelType.Favorite,
+            },
+          }),
+          completedAtUtc: '2026-12-26T12:00:00.000Z',
+          updatedAt: '2026-12-26T12:00:00.000Z',
+          owner: 'Luna',
+          allowPartnerExport,
+          profile,
+        },
+      });
+      fixture.detectChanges();
+    };
+
+    const host = () => fixture.nativeElement as HTMLElement;
+
+    const clickElement = (selector: string) => {
+      (host().querySelector(selector) as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+
+    const clickChip = (id: ChecklistScaleLevelType) => clickElement(`[data-scale-id="${id}"]`);
+
+    const clickHardLimitsShortcut = () =>
+      clickElement('[data-testid="shared-filters-hard-limits-btn"]');
+
+    const searchAndWait = (value: string) => {
+      jest.useFakeTimers();
+      typeSearch(value);
+      jest.advanceTimersByTime(200);
+      jest.useRealTimers();
+      fixture.detectChanges();
+    };
+
+    const previewText = () =>
+      host().querySelector('.shared-page__preview-scroll')?.textContent ?? '';
+
+    const isPressed = (id: ChecklistScaleLevelType) =>
+      host().querySelector(`[data-scale-id="${id}"]`)?.getAttribute('aria-pressed');
+
+    // Cenário: filtro ativo pelo atalho de limites rígidos.
+    // Objetivo: prévia e contêiner de impressão filtrados, com faixa de contexto e dados originais intactos.
+    it('should filter the visible preview and render the filtered print container', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const originalSchema = fixture.componentInstance['schema']();
+      const originalAnswers = fixture.componentInstance['answers']();
+      expect(host().querySelector('#printFilteredContainer')).toBeNull();
+
+      // Act
+      clickHardLimitsShortcut();
+
+      // Assert
+      expect(
+        host().querySelector('.shared-page')?.classList.contains('shared-page--filtered-print'),
+      ).toBe(true);
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).not.toContain('item_cuffs');
+      expect(host().querySelector('#printFilteredContainer')).not.toBeNull();
+      const bannerText =
+        host().querySelector('[data-testid="shared-print-filter-banner"]')?.textContent ?? '';
+      expect(bannerText).toContain('Visualização filtrada');
+      expect(bannerText).toContain('Limite Rígido (Não)');
+      expect(bannerText).toContain('Exibindo 1 de 3 itens');
+      expect(fixture.componentInstance['schema']()).toBe(originalSchema);
+      expect(fixture.componentInstance['answers']()).toBe(originalAnswers);
+    });
+
+    // Cenário: botão de impressão da barra de exportação com e sem filtro.
+    // Objetivo: o rótulo indica que a impressão será filtrada.
+    it('should label the print button as filtered print while a filter is active', () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickElement('[data-testid="shared-export-step-toggle"]');
+      const printLabel = () =>
+        host().querySelector('[data-action="print"]')?.getAttribute('aria-label');
+      expect(printLabel()).not.toBe('Imprimir filtrado');
+
+      // Act
+      clickHardLimitsShortcut();
+
+      // Assert
+      expect(printLabel()).toBe('Imprimir filtrado');
+    });
+
+    // Cenário: exportação em PNG com filtro ativo.
+    // Objetivo: a captura continua com o checklist completo.
+    it('should export the complete checklist as PNG while filtered', async () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickHardLimitsShortcut();
+      const pngSpy = jest
+        .spyOn(TestBed.inject(PngExportService), 'exportElementAsPng')
+        .mockResolvedValue({ format: 'png', filename: 'shared.png', success: true });
+      jest
+        .spyOn(TestBed.inject(BackgroundTaskWorkerService), 'runTrackedTask')
+        .mockImplementation(async ({ run }) => (await run(() => undefined)) as never);
+
+      // Act
+      await fixture.componentInstance['onExportPng']();
+
+      // Assert
+      const pngContainer = host().querySelector('#pngCaptureContainer') as HTMLElement;
+      expect(pngSpy).toHaveBeenCalledWith(pngContainer, expect.any(String));
+      expect(pngContainer.textContent).toContain('item_cuffs');
+    });
+
+    // Cenário: exportações em PDF, CSV e XLSX com filtro ativo.
+    // Objetivo: os serviços recebem o schema completo.
+    it('should send the complete schema to PDF, CSV and XLSX exports while filtered', async () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickHardLimitsShortcut();
+      const originalSchema = fixture.componentInstance['schema']();
+      const pdfSpy = jest
+        .spyOn(TestBed.inject(PdfExportService), 'exportPdf')
+        .mockResolvedValue({ format: 'pdf', filename: 'shared.pdf', success: true });
+      const csvSpy = jest
+        .spyOn(TestBed.inject(CsvExportService), 'exportCsvInBackground')
+        .mockResolvedValue({ format: 'csv', filename: 'shared.csv', success: true });
+      const xlsxSpy = jest
+        .spyOn(TestBed.inject(XlsxExportService), 'exportXlsx')
+        .mockResolvedValue({ format: 'xlsx', filename: 'shared.xlsx', success: true });
+
+      // Act
+      await fixture.componentInstance['onExportPdf']();
+      await fixture.componentInstance['onExportCsv']();
+      await fixture.componentInstance['onExportXlsx']();
+
+      // Assert
+      expect(pdfSpy.mock.calls[0][0]).toBe(originalSchema);
+      expect(pdfSpy.mock.calls[0][1]).toHaveLength(3);
+      expect(csvSpy.mock.calls[0][0]).toHaveLength(3);
+      expect(csvSpy.mock.calls[0][2]?.schema).toBe(originalSchema);
+      expect(xlsxSpy.mock.calls[0][0]).toBe(originalSchema);
+      expect(xlsxSpy.mock.calls[0][1]).toHaveLength(3);
+    });
+
+    // Cenário: filtrar por busca e escala e exportar.
+    // Objetivo: nada é persistido, a URL não muda e a telemetria não leva termo nem escalas.
+    it('should keep filters private with no persistence, URL change or filter telemetry', async () => {
+      // Arrange
+      loadSharedWithFilters();
+      const trackSpy = jest
+        .spyOn(TestBed.inject(TelemetryService), 'trackEvent')
+        .mockImplementation(() => undefined);
+      const setItemSpy = jest.spyOn(Storage.prototype, 'setItem');
+      jest
+        .spyOn(TestBed.inject(PdfExportService), 'exportPdf')
+        .mockResolvedValue({ format: 'pdf', filename: 'shared.pdf', success: true });
+      const initialHref = window.location.href;
+
+      // Act
+      searchAndWait('rope');
+      clickHardLimitsShortcut();
+      await fixture.componentInstance['onExportPdf']();
+
+      // Assert
+      expect(window.location.href).toBe(initialHref);
+      expect(setItemSpy).not.toHaveBeenCalled();
+      expect(trackSpy.mock.calls).toEqual([
+        [
+          'export_completed',
+          { format: 'pdf', layout: 'classic', status: 'success', source: 'shared_page' },
+        ],
+      ]);
+    });
+
+    // Cenário: marcar dois chips de escala e desmarcar um deles.
+    // Objetivo: a prévia mostra a união das escalas marcadas.
+    it('should show the union of selected chips and narrow it when one is unselected', () => {
+      // Arrange
+      loadSharedWithFilters();
+
+      // Act
+      clickChip(ChecklistScaleLevelType.HardLimit);
+      clickChip(ChecklistScaleLevelType.SoftLimit);
+
+      // Assert
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).toContain('item_cuffs');
+      expect(previewText()).not.toContain('item_blindfold');
+
+      // Act
+      clickChip(ChecklistScaleLevelType.SoftLimit);
+
+      // Assert
+      expect(isPressed(ChecklistScaleLevelType.SoftLimit)).toBe('false');
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).not.toContain('item_cuffs');
+    });
+
+    // Cenário: acionar o atalho de limites rígidos duas vezes.
+    // Objetivo: o segundo clique desfaz o filtro.
+    it('should toggle the hard limits shortcut off on the second click', () => {
+      // Arrange
+      loadSharedWithFilters();
+
+      // Act
+      clickHardLimitsShortcut();
+
+      // Assert
+      expect(isPressed(ChecklistScaleLevelType.HardLimit)).toBe('true');
+      expect(previewText()).not.toContain('item_cuffs');
+
+      // Act
+      clickHardLimitsShortcut();
+
+      // Assert
+      expect(isPressed(ChecklistScaleLevelType.HardLimit)).toBe('false');
+      expect(previewText()).toContain('item_cuffs');
+      expect(previewText()).toContain('item_blindfold');
+    });
+
+    // Cenário: limpar a busca com uma escala marcada.
+    // Objetivo: a escala continua aplicada.
+    it('should keep the selected scales when the search is cleared', () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickChip(ChecklistScaleLevelType.HardLimit);
+      searchAndWait('cuffs');
+      expect(previewText()).toBe('');
+
+      // Act
+      clickElement('[data-testid="shared-filters-clear-search"]');
+
+      // Assert
+      expect(isPressed(ChecklistScaleLevelType.HardLimit)).toBe('true');
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).not.toContain('item_cuffs');
+    });
+
+    // Cenário: limpar todos os filtros pelo painel.
+    // Objetivo: prévia completa e foco no título do painel.
+    it('should reset scales and search from the panel and focus the panel title', () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickChip(ChecklistScaleLevelType.HardLimit);
+      searchAndWait('rope');
+
+      // Act
+      clickElement('[data-testid="shared-filters-clear-all"]');
+
+      // Assert
+      expect(isPressed(ChecklistScaleLevelType.HardLimit)).toBe('false');
+      expect(previewText()).toContain('item_cuffs');
+      expect(
+        (host().querySelector('[data-testid="shared-filters-search-input"]') as HTMLInputElement)
+          .value,
+      ).toBe('');
+      expect(document.activeElement).toBe(host().querySelector('.shared-filters__title'));
+    });
+
+    // Cenário: limpar os filtros pelo botão do estado vazio.
+    // Objetivo: prévia completa e foco no título do painel, já que o botão deixa de existir.
+    it('should reset filters from the empty state and focus the panel title', () => {
+      // Arrange
+      loadSharedWithFilters();
+      clickChip(ChecklistScaleLevelType.HardLimit);
+      searchAndWait('cuffs');
+
+      // Act
+      clickElement('[data-testid="shared-filters-empty-clear"]');
+
+      // Assert
+      expect(host().querySelector('[data-testid="shared-filters-empty"]')).toBeNull();
+      expect(isPressed(ChecklistScaleLevelType.HardLimit)).toBe('false');
+      expect(previewText()).toContain('item_cuffs');
+      expect(document.activeElement).toBe(host().querySelector('.shared-filters__title'));
+    });
+
+    it('should block window.print and show warning when filtered result is empty', () => {
+      // Arrange
+      loadSharedWithFilters(true);
+      const feedback = TestBed.inject(UiFeedbackHostService);
+      const warningSpy = jest.spyOn(feedback, 'warning').mockImplementation(() => undefined);
+      const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+
+      // Act — busca sem correspondência
+      jest.useFakeTimers();
+      fixture.componentInstance['onSearchInputChange']('termo-inexistente-xyz');
+      jest.advanceTimersByTime(200);
+      jest.useRealTimers();
+      fixture.detectChanges();
+
+      // Assert — estado vazio exibido e impressão bloqueada
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('[data-testid="shared-filters-empty"]')).not.toBeNull();
+      fixture.componentInstance['onPrint']();
+      expect(printSpy).not.toHaveBeenCalled();
+      expect(warningSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should allow on-screen filtering when allowPartnerExport is false without rendering print container', () => {
+      // Arrange
+      loadSharedWithFilters(false);
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+
+      // Act
+      fixture.componentInstance['onToggleOnlyHardLimits']();
+      fixture.detectChanges();
+
+      // Assert
+      expect(hostEl.querySelector('app-shared-checklist-filters')).not.toBeNull();
+      expect(fixture.componentInstance['visibleSchema']()?.groups).toHaveLength(1);
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).not.toContain('item_cuffs');
+      expect(hostEl.querySelector('#pngCaptureContainer')).toBeNull();
+      expect(hostEl.querySelector('#printFilteredContainer')).toBeNull();
+
+      fixture.componentInstance['onPrint']();
+      expect(printSpy).not.toHaveBeenCalled();
+    });
+
+    // Cenário: impressão pelo botão logo após digitar, antes do fim do debounce.
+    // Objetivo: o contêiner impresso já reflete a busca.
+    it('should apply the pending search to the DOM before printing from the button', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const { printSpy, printedTexts } = captureFilteredPrintText();
+      typeSearch('cuffs');
+
+      // Act
+      fixture.componentInstance['onPrint']();
+
+      // Assert
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      expect(printedTexts[0]).toContain('item_cuffs');
+      expect(printedTexts[0]).not.toContain('item_rope');
+    });
+
+    // Cenário: impressão pelo navegador (Ctrl+P) com a busca ainda no debounce.
+    // Objetivo: o evento beforeprint renderiza o contêiner filtrado de forma síncrona.
+    it('should apply the pending search to the DOM on beforeprint', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      typeSearch('cuffs');
+
+      // Act
+      window.dispatchEvent(new Event('beforeprint'));
+
+      // Assert
+      const printText = hostEl.querySelector('#printFilteredContainer')?.textContent ?? '';
+      expect(printText).toContain('item_cuffs');
+      expect(printText).not.toContain('item_rope');
+    });
+
+    // Cenário: busca pendente que não encontra nenhuma prática.
+    // Objetivo: avisar o visitante sem abrir a impressão.
+    it('should not print when the pending search has no result', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const feedback = TestBed.inject(UiFeedbackHostService);
+      const warningSpy = jest.spyOn(feedback, 'warning').mockImplementation(() => undefined);
+      const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+      typeSearch('termo-inexistente-xyz');
+
+      // Act
+      fixture.componentInstance['onPrint']();
+
+      // Assert
+      expect(printSpy).not.toHaveBeenCalled();
+      expect(warningSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Cenário: chip de itens sem resposta.
+    // Objetivo: reaproveitar o rótulo da pré-visualização.
+    it('should label the not answered chip with the preview text', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      // Act
+      const label = hostEl
+        .querySelector('[data-scale-id="not_answered"] .shared-filters__chip-label')
+        ?.textContent?.trim();
+
+      // Assert
+      expect(label).toBe('Não respondido');
+      expect(label).toBe(fixture.componentInstance['previewTexts']()?.notAnsweredLabel);
+    });
+
+    // Cenário: link com perfil e filtro ativo.
+    // Objetivo: ocultar o perfil na tela sem removê-lo da captura em PNG.
+    it('should hide the profile section on screen while filtered and keep it in the PNG capture', () => {
+      // Arrange
+      loadSharedWithFilters(true, {
+        displayName: 'Luna',
+        painTolerance: 'medium',
+        relationshipTypes: [{ kind: 'monogamy', customText: null }],
+        locations: [{ kind: 'private', customText: null }],
+        interestCategories: [{ kind: 'bondage', customText: null }],
+        capturedAtUtc: '2026-12-05T12:00:00.000Z',
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const screenSelector =
+        '.shared-page__preview-scroll [data-testid="profile-interests-preview"]';
+      expect(hostEl.querySelector(screenSelector)).not.toBeNull();
+
+      // Act
+      fixture.componentInstance['onToggleOnlyHardLimits']();
+      fixture.detectChanges();
+
+      // Assert
+      expect(hostEl.querySelector(screenSelector)).toBeNull();
+      expect(
+        hostEl.querySelector('#pngCaptureContainer [data-testid="profile-interests-preview"]'),
+      ).not.toBeNull();
+    });
+  });
 });

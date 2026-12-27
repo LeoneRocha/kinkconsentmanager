@@ -1,4 +1,4 @@
-<div class="shared-page">
+<div class="shared-page" [class.shared-page--filtered-print]="isFiltered()">
   <header class="shared-page__header">
     <div class="shared-page__heading-group">
       <p class="shared-page__badge" [attr.title]="t('sharedPageReadOnlyBadge')" role="status">
@@ -223,7 +223,7 @@
               [backLabel]="t('backToChecklist')"
               [pngLabel]="t('downloadPng')"
               [pdfLabel]="t('downloadPdf')"
-              [printLabel]="t('printSummary')"
+              [printLabel]="printButtonLabel()"
               [csvLabel]="t('exportCsv')"
               [xlsxLabel]="t('exportXlsx')"
               (exportPng)="onExportPng()"
@@ -256,28 +256,68 @@
 
     @if (schema(); as activeSchema) {
       @if (previewTexts(); as texts) {
+        <app-shared-checklist-filters
+          [chips]="filterChips()"
+          [searchValue]="searchInput()"
+          [showingCountText]="showingCountText()"
+          [isFiltered]="isFiltered()"
+          [onlyHardLimitsActive]="onlyHardLimitsActive()"
+          [hardLimitsCount]="hardLimitsCount()"
+          (scaleToggle)="onToggleScaleFilter($event)"
+          (onlyHardLimitsToggle)="onToggleOnlyHardLimits()"
+          (searchChange)="onSearchInputChange($event)"
+          (clearSearch)="onClearSearch()"
+          (clearAll)="onClearFilters()"
+        />
+
         <section class="shared-page__preview" [attr.aria-label]="t('previewHeading')">
           <h2 class="shared-page__preview-heading" [attr.title]="t('previewHeading')">
             {{ t('previewHeading') }}
           </h2>
-          <div
-            class="shared-page__preview-scroll"
-            [class.shared-page__preview-scroll--protected]="partnerExportBlocked()"
-            [appContentProtection]="partnerExportBlocked()"
-          >
-            <app-full-grid-preview
-              [schema]="activeSchema"
-              [answers]="answers()"
-              [texts]="texts"
-              [layout]="selectedLayout()"
-              [printMode]="false"
-              [expiresAtLabel]="t('sharedExpiresAtLabel')"
-              [expiresAtValue]="expiresAtDisplay()"
-            />
-            @if (sharedProfileSection(); as profileSection) {
-              <app-profile-interests-preview [section]="profileSection" [printMode]="false" />
-            }
-          </div>
+          @if (isFiltered() && filteredView().shownCount === 0) {
+            <div
+              class="shared-page__empty-filter"
+              aria-live="polite"
+              data-testid="shared-filters-empty"
+            >
+              <p
+                class="shared-page__empty-filter-title"
+                [attr.title]="t('sharedFiltersEmptyTitle')"
+              >
+                {{ t('sharedFiltersEmptyTitle') }}
+              </p>
+              <button
+                mat-stroked-button
+                type="button"
+                data-testid="shared-filters-empty-clear"
+                [attr.title]="t('sharedFiltersClearAll')"
+                (click)="onClearFiltersFromEmptyState()"
+              >
+                {{ t('sharedFiltersClearAll') }}
+              </button>
+            </div>
+          } @else {
+            <div
+              class="shared-page__preview-scroll"
+              [class.shared-page__preview-scroll--protected]="partnerExportBlocked()"
+              [appContentProtection]="partnerExportBlocked()"
+            >
+              <app-full-grid-preview
+                [schema]="visibleSchema() ?? activeSchema"
+                [answers]="answers()"
+                [texts]="texts"
+                [layout]="selectedLayout()"
+                [printMode]="false"
+                [expiresAtLabel]="t('sharedExpiresAtLabel')"
+                [expiresAtValue]="expiresAtDisplay()"
+              />
+              @if (!isFiltered()) {
+                @if (sharedProfileSection(); as profileSection) {
+                  <app-profile-interests-preview [section]="profileSection" [printMode]="false" />
+                }
+              }
+            </div>
+          }
         </section>
 
         @if (!partnerExportBlocked()) {
@@ -300,6 +340,40 @@
               }
             </div>
           </div>
+
+          @if (isFiltered()) {
+            <div class="shared-page__print-filtered-host" aria-hidden="true">
+              <div
+                id="printFilteredContainer"
+                class="shared-page__print-filtered-surface"
+                [class.shared-page__print-filtered-surface--classic]="
+                  selectedLayout() === 'classic'
+                "
+              >
+                <div
+                  class="shared-page__print-filter-banner"
+                  data-testid="shared-print-filter-banner"
+                >
+                  {{ printFilterBannerText() }}
+                </div>
+                @if (filteredView().shownCount > 0) {
+                  <app-full-grid-preview
+                    [schema]="visibleSchema() ?? activeSchema"
+                    [answers]="answers()"
+                    [texts]="texts"
+                    [layout]="selectedLayout()"
+                    [printMode]="true"
+                    [expiresAtLabel]="t('sharedExpiresAtLabel')"
+                    [expiresAtValue]="expiresAtDisplay()"
+                  />
+                } @else {
+                  <p class="shared-page__print-empty-message">
+                    {{ t('sharedFiltersEmptyTitle') }}
+                  </p>
+                }
+              </div>
+            </div>
+          }
         }
       }
     }

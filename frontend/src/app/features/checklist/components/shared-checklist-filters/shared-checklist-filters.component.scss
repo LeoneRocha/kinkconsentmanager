@@ -1,0 +1,311 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.shared-filters {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+
+  @include m.respond-md {
+    padding: 1.25rem;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: v.$text-primary;
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+  }
+
+  &__quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__shortcut,
+  &__clear-all {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      opacity 0.15s ease;
+
+    @include m.respond-md {
+      min-height: 36px;
+      padding: 0.35rem 0.85rem;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  &__shortcut {
+    border: 1.5px solid #d32f2f;
+    background-color: transparent;
+    color: v.$text-primary;
+
+    &:hover:not(:disabled) {
+      background-color: rgba(211, 47, 47, 0.1);
+    }
+
+    &--active {
+      background-color: #d32f2f;
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background-color: #b71c1c;
+      }
+    }
+  }
+
+  &__shortcut-icon {
+    font-size: 0.85rem;
+    line-height: 1;
+    color: #d32f2f;
+
+    .shared-filters__shortcut--active & {
+      color: #ffffff;
+    }
+  }
+
+  &__clear-all {
+    border: 1px solid v.$border-strong;
+    background-color: transparent;
+    color: v.$text-primary;
+
+    &:hover:not(:disabled) {
+      background-color: v.$surface-subtle;
+    }
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--chip-color, v.$border-strong);
+    background-color: v.$surface-subtle;
+    color: v.$text-primary;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      opacity 0.15s ease;
+
+    @include m.respond-md {
+      min-height: 36px;
+      padding: 0.35rem 0.75rem;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: v.$surface-card;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &--selected {
+      background-color: var(--chip-color, v.$accent-primary);
+      border-color: var(--chip-color, v.$accent-primary);
+      color: var(--chip-contrast, #ffffff);
+
+      &:hover:not(:disabled) {
+        background-color: var(--chip-color, v.$accent-primary);
+        filter: brightness(0.95);
+      }
+    }
+
+    &--not-answered.shared-filters__chip--selected {
+      background-color: v.$text-primary;
+      border-color: v.$text-primary;
+      color: v.$surface-card;
+
+      &:hover:not(:disabled) {
+        background-color: v.$text-primary;
+      }
+    }
+  }
+
+  &__chip-icon {
+    font-size: 0.85rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  &__empty-dot {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    background-color: transparent;
+    flex-shrink: 0;
+  }
+
+  &__chip-label {
+    white-space: nowrap;
+  }
+
+  &__chip-count {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    @include m.respond-md {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+  }
+
+  &__search {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 1 1 auto;
+    max-width: 100%;
+
+    @include m.respond-md {
+      max-width: 28rem;
+    }
+  }
+
+  &__search-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: v.$text-secondary;
+  }
+
+  &__search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  &__search-icon {
+    position: absolute;
+    left: 0.8rem;
+    font-size: 0.875rem;
+    color: v.$text-muted;
+    pointer-events: none;
+  }
+
+  &__search-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 2.75rem 0.5rem 2.3rem;
+    border: 1px solid v.$border-strong;
+    border-radius: v.$radius-md;
+    background-color: v.$surface-card;
+    color: v.$text-primary;
+    font-size: 1rem;
+
+    &::placeholder {
+      color: v.$text-muted;
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+
+    @include m.respond-md {
+      min-height: 38px;
+    }
+  }
+
+  &__clear-search {
+    position: absolute;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: v.$radius-md;
+    background: transparent;
+    color: v.$text-secondary;
+    cursor: pointer;
+
+    @include m.respond-md {
+      min-width: 38px;
+      min-height: 38px;
+    }
+
+    &:hover {
+      color: v.$text-primary;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+  }
+
+  &__count {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: v.$text-secondary;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

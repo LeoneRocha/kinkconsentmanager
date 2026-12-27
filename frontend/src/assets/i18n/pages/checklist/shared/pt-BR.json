@@ -16,6 +16,20 @@
     "sharedExportBlockedNotice": "Quem compartilhou este checklist escolheu não permitir exportar, imprimir ou copiar.",
     "sharedPrintBlockedNotice": "A impressão deste checklist foi desligada por quem o compartilhou.",
     "sharedPageSubtitleReadOnly": "Escolha entre Visualização Moderna ou Clássica para ler as preferências compartilhadas.",
-    "sharedStyleStepTitleReadOnly": "Escolha o estilo de leitura"
+    "sharedStyleStepTitleReadOnly": "Escolha o estilo de leitura",
+    "sharedFiltersTitle": "Filtrar práticas",
+    "sharedFiltersScalesLabel": "Filtrar por escala",
+    "sharedFiltersOnlyHardLimits": "Só limites rígidos",
+    "sharedFiltersSearchLabel": "Buscar prática",
+    "sharedFiltersSearchPlaceholder": "Digite o nome da prática",
+    "sharedFiltersClearSearch": "Limpar busca",
+    "sharedFiltersClearAll": "Limpar filtros",
+    "sharedFiltersShowingCount": "Exibindo {{shown}} de {{total}} itens",
+    "sharedFiltersEmptyTitle": "Nenhuma prática corresponde aos filtros.",
+    "sharedFiltersPrintEmpty": "Não há itens filtrados para imprimir.",
+    "sharedPrintFilteredBanner": "Visualização filtrada",
+    "sharedPrintFilteredScales": "Escalas: {{scales}}",
+    "sharedPrintFilteredSearch": "Busca: \"{{query}}\"",
+    "sharedPrintFilteredButton": "Imprimir filtrado"
   }
 }
