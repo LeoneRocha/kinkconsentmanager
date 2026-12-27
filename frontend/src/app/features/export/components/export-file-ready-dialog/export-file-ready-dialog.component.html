@@ -1,0 +1,36 @@
+<h2 mat-dialog-title class="file-ready-dialog__title" [attr.title]="t('exportFileReadyTitle')">
+  {{ t('exportFileReadyTitle') }}
+</h2>
+
+<mat-dialog-content class="file-ready-dialog__content">
+  <p class="file-ready-dialog__message" [attr.title]="t('exportFileReadyMessage')">
+    {{ t('exportFileReadyMessage') }}
+  </p>
+  <p class="file-ready-dialog__filename" [attr.title]="filename">{{ filename }}</p>
+  @if (shareFailed()) {
+    <p class="file-ready-dialog__error" role="alert" [attr.title]="t('exportFileReadyError')">
+      {{ t('exportFileReadyError') }}
+    </p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="file-ready-dialog__actions">
+  <button
+    mat-stroked-button
+    type="button"
+    class="file-ready-dialog__button file-ready-dialog__cancel-btn"
+    [attr.title]="t('dialogCancelAction')"
+    (click)="onCancel()"
+  >
+    {{ t('dialogCancelAction') }}
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    class="file-ready-dialog__button file-ready-dialog__share-btn"
+    [attr.title]="t('exportFileReadyShareAction')"
+    (click)="onShare()"
+  >
+    {{ t('exportFileReadyShareAction') }}
+  </button>
+</mat-dialog-actions>

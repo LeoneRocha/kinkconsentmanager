@@ -76,12 +76,13 @@ export class XlsxExportService {
       const bufferCopy = new ArrayBuffer(outcome.bytes.byteLength);
       new Uint8Array(bufferCopy).set(outcome.bytes);
       const blob = new Blob([bufferCopy], { type: XLSX_MIME_TYPE });
-      this.fileDownload.downloadBlob(blob, resolvedFilename);
+      const delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
 
       return {
         format: 'xlsx',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =

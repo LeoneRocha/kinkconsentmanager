@@ -802,4 +802,41 @@ describe('ExportPageComponent', () => {
 
     expect(errorSpy).toHaveBeenCalledWith(expect.any(String), expect.anything());
   });
+
+  // Cenário: imagem gerada no iPhone, com a entrega resolvida depois (diálogo ou folha do sistema).
+  // Objetivo: liberar o indicador de ocupado na hora e só avisar conforme o desfecho real.
+  it.each([
+    ['delivered', 1, 0],
+    ['cancelled', 0, 0],
+    ['failed', 0, 1],
+    ['unsupported', 0, 1],
+  ] as const)(
+    'should settle a pending PNG delivery reported as %s',
+    async (status, successCalls, errorCalls) => {
+      // Arrange
+      let settle: (value: string) => void = () => undefined;
+      fileDownloadMock.downloadDataUrl.mockReturnValue(
+        new Promise<string>((resolve) => (settle = resolve)),
+      );
+      await createPage();
+      fixture.componentInstance['previewLayout'].set('modern');
+      await fixture.whenStable();
+      const successSpy = jest.spyOn(feedbackHost, 'success');
+      const errorSpy = jest.spyOn(feedbackHost, 'error');
+
+      // Act
+      await fixture.componentInstance['onExportPng']();
+
+      // Assert
+      expect(fixture.componentInstance['busyFormat']()).toBeNull();
+      expect(successSpy).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      settle(status);
+      await fixture.whenStable();
+
+      expect(successSpy).toHaveBeenCalledTimes(successCalls);
+      expect(errorSpy).toHaveBeenCalledTimes(errorCalls);
+    },
+  );
 });

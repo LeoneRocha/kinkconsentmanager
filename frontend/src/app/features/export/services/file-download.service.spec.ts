@@ -1,13 +1,46 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Observable, of, Subject } from 'rxjs';
+import { ExportDeliveryStatus } from '../../../core/models';
+import { UiFeedbackHostService } from '../../../core/services';
 import { FileDownloadService } from './file-download.service';
 
 describe('FileDownloadService', () => {
   let service: FileDownloadService;
   let doc: Document;
 
+  let openModalMock: jest.Mock<{ afterClosed: () => Observable<unknown> }, [unknown]>;
+  let dialogClosed: Subject<ExportDeliveryStatus | undefined>;
+
+  const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15';
+
+  const useIosWindow = (navigatorOverrides: Record<string, unknown> = {}) => {
+    const shareMock = jest.fn().mockResolvedValue(undefined);
+    const openMock = jest.fn();
+    const fakeWindow = {
+      navigator: {
+        userAgent: IPHONE_UA,
+        maxTouchPoints: 5,
+        share: shareMock,
+        canShare: jest.fn().mockReturnValue(true),
+        ...navigatorOverrides,
+      },
+      open: openMock,
+    } as unknown as Window & typeof globalThis;
+    jest.spyOn(doc, 'defaultView', 'get').mockReturnValue(fakeWindow);
+    return { shareMock, openMock };
+  };
+
+  const notAllowed = () => Object.assign(new Error('Not allowed'), { name: 'NotAllowedError' });
+
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    dialogClosed = new Subject<ExportDeliveryStatus | undefined>();
+    openModalMock = jest.fn((_request: unknown) => ({
+      afterClosed: () => dialogClosed.asObservable(),
+    }));
+    TestBed.configureTestingModule({
+      providers: [{ provide: UiFeedbackHostService, useValue: { openCustomModal: openModalMock } }],
+    });
     service = TestBed.inject(FileDownloadService);
     doc = TestBed.inject(DOCUMENT);
   });
@@ -30,8 +63,9 @@ describe('FileDownloadService', () => {
     const appendSpy = jest.spyOn(doc.body, 'appendChild');
 
     const blob = new Blob(['{"ok":true}'], { type: 'application/json' });
-    service.downloadBlob(blob, 'draft.json');
+    const delivery = service.downloadBlob(blob, 'draft.json');
 
+    expect(delivery).toBeNull();
     expect(createObjectUrlSpy).toHaveBeenCalledWith(blob);
     expect(createElementSpy).toHaveBeenCalledWith('a');
     expect(anchor.href).toBe(mockUrl);
@@ -80,86 +114,123 @@ describe('FileDownloadService', () => {
     expect(removeSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should use Web Share API on iPhone when file sharing is supported', () => {
-    const mockUrl = 'blob:http://localhost/ios-share';
-    jest.spyOn(URL, 'createObjectURL').mockReturnValue(mockUrl);
-    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  // Cenário: PDF rápido no iPhone, com a ativação do toque ainda válida.
+  // Objetivo: compartilhar direto só o arquivo, sem título, URL, texto, object URL ou diálogo.
+  it('should share only the file directly on iPhone without creating an object URL', async () => {
+    // Arrange
+    const createObjectUrlSpy = jest.spyOn(URL, 'createObjectURL');
+    const { shareMock } = useIosWindow();
 
-    const shareMock = jest.fn().mockResolvedValue(undefined);
-    const canShareMock = jest.fn().mockReturnValue(true);
-    const fakeWindow = {
-      navigator: {
-        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15',
-        maxTouchPoints: 5,
-        share: shareMock,
-        canShare: canShareMock,
-      },
-      open: jest.fn(),
-    } as unknown as Window & typeof globalThis;
-    jest.spyOn(doc, 'defaultView', 'get').mockReturnValue(fakeWindow);
+    // Act
+    const delivery = service.downloadBlob(
+      new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+      'checklist.pdf',
+    );
 
-    const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
-    service.downloadBlob(blob, 'checklist.pdf');
-
-    expect(canShareMock).toHaveBeenCalledTimes(1);
+    // Assert
     expect(shareMock).toHaveBeenCalledTimes(1);
-    const shareArg = shareMock.mock.calls[0][0] as { files: File[]; title: string };
-    expect(shareArg.title).toBe('checklist.pdf');
+    const shareArg = shareMock.mock.calls[0][0] as { files: File[] };
+    expect(Object.keys(shareArg)).toEqual(['files']);
     expect(shareArg.files[0].name).toBe('checklist.pdf');
     expect(shareArg.files[0].type).toBe('application/pdf');
+    await expect(delivery).resolves.toBe('delivered');
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+    expect(openModalMock).not.toHaveBeenCalled();
   });
 
-  it('should fall back to opening blob in new tab on iOS when Web Share rejects with non-AbortError', async () => {
-    const mockUrl = 'blob:http://localhost/ios-fallback';
-    jest.spyOn(URL, 'createObjectURL').mockReturnValue(mockUrl);
-    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  // Cenário: o WebKit recusa o compartilhamento porque a geração demorou.
+  // Objetivo: abrir o diálogo com o arquivo pronto, sem nunca abrir ou navegar para um blob.
+  it('should open the file ready dialog on NotAllowedError and never open a tab or anchor', async () => {
+    // Arrange
+    const createElementSpy = jest.spyOn(doc, 'createElement');
+    const { shareMock, openMock } = useIosWindow();
+    shareMock.mockRejectedValue(notAllowed());
 
-    const openMock = jest.fn().mockReturnValue({} as Window);
-    const shareMock = jest
-      .fn()
-      .mockRejectedValue(Object.assign(new Error('Not allowed'), { name: 'NotAllowedError' }));
-    const fakeWindow = {
-      navigator: {
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',
-        maxTouchPoints: 5,
-        share: shareMock,
-        canShare: jest.fn().mockReturnValue(true),
-      },
-      open: openMock,
-    } as unknown as Window & typeof globalThis;
-    jest.spyOn(doc, 'defaultView', 'get').mockReturnValue(fakeWindow);
-
-    service.downloadBlob(new Blob(['png'], { type: 'image/png' }), 'preview.png');
+    // Act
+    const delivery = service.downloadBlob(new Blob(['png'], { type: 'image/png' }), 'preview.png');
     await Promise.resolve();
     await Promise.resolve();
+    dialogClosed.next('delivered');
 
-    expect(openMock).toHaveBeenCalledWith(mockUrl, '_blank', 'noopener');
+    // Assert
+    await expect(delivery).resolves.toBe('delivered');
+    const request = openModalMock.mock.calls[0][0] as { config: { data: { file: File } } };
+    expect(request.config.data.file.name).toBe('preview.png');
+    expect(openMock).not.toHaveBeenCalled();
+    expect(createElementSpy).not.toHaveBeenCalledWith('a');
   });
 
-  it('should convert Data URL to Blob on iPhone when calling downloadDataUrl', () => {
-    const mockUrl = 'blob:http://localhost/ios-png';
-    const createObjectUrlSpy = jest.spyOn(URL, 'createObjectURL').mockReturnValue(mockUrl);
-    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  // Cenário: a ativação do toque já expirou quando o arquivo fica pronto.
+  // Objetivo: não chamar share antes do novo toque; fechar o diálogo vale como cancelamento.
+  it('should not call share before a new tap when the user activation has expired', async () => {
+    // Arrange
+    const { shareMock } = useIosWindow({ userActivation: { isActive: false } });
 
-    const shareMock = jest.fn().mockResolvedValue(undefined);
-    const fakeWindow = {
-      navigator: {
-        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15',
-        maxTouchPoints: 5,
-        share: shareMock,
-        canShare: jest.fn().mockReturnValue(true),
-      },
-      open: jest.fn(),
-    } as unknown as Window & typeof globalThis;
-    jest.spyOn(doc, 'defaultView', 'get').mockReturnValue(fakeWindow);
+    // Act
+    const delivery = service.downloadBlob(new Blob(['png'], { type: 'image/png' }), 'preview.png');
+    dialogClosed.next(undefined);
 
-    service.downloadDataUrl('data:image/png;base64,iVBORw0KGgo=', 'checklist.png');
+    // Assert
+    await expect(delivery).resolves.toBe('cancelled');
+    expect(shareMock).not.toHaveBeenCalled();
+    expect(openModalMock).toHaveBeenCalledTimes(1);
+  });
 
-    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    const createdBlob = createObjectUrlSpy.mock.calls[0][0] as Blob;
-    expect(createdBlob).toBeInstanceOf(Blob);
-    expect(createdBlob.type).toBe('image/png');
-    expect(shareMock).toHaveBeenCalledTimes(1);
+  // Cenário: a pessoa fecha a folha de compartilhamento, ou o share falha por outro motivo.
+  // Objetivo: distinguir cancelamento de falha, sem diálogo.
+  it.each([
+    ['AbortError', 'cancelled'],
+    ['DataError', 'failed'],
+  ])('should report %s as %s without opening the dialog', async (name, expected) => {
+    // Arrange
+    const { shareMock } = useIosWindow();
+    shareMock.mockRejectedValue(Object.assign(new Error(name), { name }));
+
+    // Act
+    const delivery = service.downloadBlob(new Blob(['a'], { type: 'text/csv' }), 'report.csv');
+
+    // Assert
+    await expect(delivery).resolves.toBe(expected);
+    expect(openModalMock).not.toHaveBeenCalled();
+  });
+
+  // Cenário: navegador interno de aplicativo, sem compartilhamento de arquivos.
+  // Objetivo: devolver "unsupported" sem criar URL, âncora ou aba.
+  it.each([
+    ['share is missing', { share: undefined }],
+    ['canShare is missing', { canShare: undefined }],
+    ['canShare refuses the file', { canShare: jest.fn().mockReturnValue(false) }],
+  ])('should report unsupported on iOS when %s', async (_case, overrides) => {
+    // Arrange
+    const createObjectUrlSpy = jest.spyOn(URL, 'createObjectURL');
+    const createElementSpy = jest.spyOn(doc, 'createElement');
+    const { openMock } = useIosWindow(overrides);
+
+    // Act
+    const delivery = service.downloadDataUrl('data:image/png;base64,iVBORw0KGgo=', 'a.png');
+
+    // Assert
+    await expect(delivery).resolves.toBe('unsupported');
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+    expect(createElementSpy).not.toHaveBeenCalledWith('a');
+    expect(openMock).not.toHaveBeenCalled();
+  });
+
+  // Cenário: PNG gerado como Data URL no iPadOS, que se apresenta como Macintosh.
+  // Objetivo: converter para arquivo e compartilhar.
+  it('should convert a Data URL into a shared file on iPadOS', async () => {
+    // Arrange
+    const { shareMock } = useIosWindow({
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',
+    });
+
+    // Act
+    await service.downloadDataUrl('data:image/png;base64,iVBORw0KGgo=', 'checklist.png');
+
+    // Assert
+    const shareArg = shareMock.mock.calls[0][0] as { files: File[] };
+    expect(shareArg.files[0]).toBeInstanceOf(File);
+    expect(shareArg.files[0].type).toBe('image/png');
   });
 
   it('should normalize charset MIME parameters for XLSX, CSV, and JSON when sharing on iOS', () => {

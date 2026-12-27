@@ -33,12 +33,13 @@ export class JsonDraftService {
     try {
       const json = JSON.stringify(this.toPortableDraft(draft), null, 2);
       const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-      this.fileDownload.downloadBlob(blob, resolvedFilename);
+      const delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
 
       return {
         format: 'json',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =

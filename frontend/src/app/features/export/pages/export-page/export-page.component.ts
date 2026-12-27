@@ -59,7 +59,7 @@ import {
   PngExportService,
   XlsxExportService,
 } from '../../services';
-import { buildProfileExportSection } from '../../utils';
+import { buildProfileExportSection, onExportSettled, resolveExportErrorText } from '../../utils';
 
 /** Página inteligente para revisar o checklist concluído, exportá-lo em vários formatos, restaurar rascunhos e gerenciar o compartilhamento. */
 @Component({
@@ -611,7 +611,8 @@ export class ExportPageComponent implements OnInit {
         fileName: `${baseFilename}.png`,
         initialStage: 'preparing',
         options: { progressMode: 'virtual' },
-        shouldShowCompletion: (exportResult) => exportResult.success,
+        // Sem entrega imediata não há conclusão a confirmar, e o overlay não pode cobrir o diálogo.
+        shouldShowCompletion: (exportResult) => exportResult.success && !exportResult.delivery,
         run: () => this.pngExport.exportElementAsPng(captureElement, baseFilename),
       });
       this.notifyExportResult(result, Date.now() - startedAt);
@@ -892,29 +893,35 @@ export class ExportPageComponent implements OnInit {
 
   /** Registra a telemetria da exportação e exibe o feedback de sucesso ou erro. */
   private notifyExportResult(result: ExportResult, durationMs: number): void {
-    this.trackExportTelemetry(result.format, result.success ? 'success' : 'error', durationMs);
+    // A duração chega calculada: a espera pelo compartilhamento ou pelo diálogo não entra na métrica.
+    onExportSettled(result, (status) => {
+      if (status === 'cancelled') {
+        this.trackExportTelemetry(result.format, 'cancelled', durationMs);
+        return;
+      }
+      const delivered = status === 'delivered';
+      this.trackExportTelemetry(result.format, delivered ? 'success' : 'error', durationMs);
 
-    if (result.success) {
-      this.feedbackHost.success(`${result.filename} — ${this.t('exportSuccess')}`, {
+      if (delivered) {
+        this.feedbackHost.success(`${result.filename} — ${this.t('exportSuccess')}`, {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+        return;
+      }
+
+      const errorText = resolveExportErrorText(result, status, (key) => this.t(key));
+      this.feedbackHost.error(`${result.filename} — ${errorText}`, {
         actionLabel: this.t('notificationOkAction'),
-        duration: 4000,
+        duration: status === 'unsupported' ? 9000 : 5000,
       });
-      return;
-    }
-
-    this.feedbackHost.error(
-      `${result.filename} — ${result.errorMessage || this.t('exportError')}`,
-      {
-        actionLabel: this.t('notificationOkAction'),
-        duration: 5000,
-      },
-    );
+    });
   }
 
   /** Registra o evento de exportação e as métricas de duração e de conclusão. */
   private trackExportTelemetry(
     format: ExportFormat,
-    status: 'success' | 'error',
+    status: 'success' | 'error' | 'cancelled',
     durationMs: number,
   ): void {
     const layout = this.previewLayout() ?? 'modern';

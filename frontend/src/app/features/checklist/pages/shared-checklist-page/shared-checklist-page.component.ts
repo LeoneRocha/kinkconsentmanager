@@ -47,7 +47,11 @@ import {
 } from '../../../../shared/components';
 import { ContentProtectionDirective } from '../../../../shared/directives';
 import { ExportActionsToolbarComponent } from '../../../export/components/export-actions-toolbar';
-import { buildProfileExportSection } from '../../../export/utils';
+import {
+  buildProfileExportSection,
+  onExportSettled,
+  resolveExportErrorText,
+} from '../../../export/utils';
 import {
   ChecklistFlattenService,
   CsvExportService,
@@ -331,7 +335,8 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
         fileName: `${baseFilename}.png`,
         initialStage: 'preparing',
         options: { progressMode: 'virtual' },
-        shouldShowCompletion: (exportResult) => exportResult.success,
+        // Sem entrega imediata não há conclusão a confirmar, e o overlay não pode cobrir o diálogo.
+        shouldShowCompletion: (exportResult) => exportResult.success && !exportResult.delivery,
         run: () => this.pngExport.exportElementAsPng(captureElement, baseFilename),
       });
       this.notifyExportResult(result);
@@ -550,27 +555,34 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Registra a telemetria da exportação e exibe o feedback de sucesso ou erro. */
   private notifyExportResult(result: ExportResult): void {
-    this.telemetry.trackEvent('export_completed', {
-      format: result.format,
-      layout: this.selectedLayout(),
-      status: result.success ? 'success' : 'error',
-      source: 'shared_page',
-    });
-
-    if (result.success) {
-      this.feedbackHost.success(`${result.filename} — ${this.t('exportSuccess')}`, {
-        actionLabel: this.t('notificationOkAction'),
-        duration: 4000,
+    const layout = this.selectedLayout();
+    onExportSettled(result, (status) => {
+      const delivered = status === 'delivered';
+      const failureStatus = status === 'cancelled' ? 'cancelled' : 'error';
+      this.telemetry.trackEvent('export_completed', {
+        format: result.format,
+        layout,
+        status: delivered ? 'success' : failureStatus,
+        source: 'shared_page',
       });
-      return;
-    }
 
-    this.feedbackHost.error(
-      `${result.filename} — ${result.errorMessage || this.t('exportError')}`,
-      {
+      if (status === 'cancelled') {
+        return;
+      }
+
+      if (delivered) {
+        this.feedbackHost.success(`${result.filename} — ${this.t('exportSuccess')}`, {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+        return;
+      }
+
+      const errorText = resolveExportErrorText(result, status, (key) => this.t(key));
+      this.feedbackHost.error(`${result.filename} — ${errorText}`, {
         actionLabel: this.t('notificationOkAction'),
-        duration: 5000,
-      },
-    );
+        duration: status === 'unsupported' ? 9000 : 5000,
+      });
+    });
   }
 }

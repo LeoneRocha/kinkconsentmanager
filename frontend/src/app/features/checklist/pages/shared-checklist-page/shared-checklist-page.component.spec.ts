@@ -26,6 +26,7 @@ import {
   BackgroundTaskWorkerService,
   ChecklistCatalogService,
   I18nService,
+  UiFeedbackHostService,
 } from '../../../../core/services';
 import {
   CsvExportService,
@@ -639,4 +640,35 @@ describe('SharedChecklistPageComponent', () => {
     document.dispatchEvent(afterDestroyCtrlP);
     expect(afterDestroyCtrlP.defaultPrevented).toBe(false);
   });
+
+  // Cenário: exportação na página compartilhada com entrega pendente no iOS.
+  // Objetivo: só avisar sucesso quando o arquivo for entregue; cancelar não gera aviso.
+  it.each([
+    ['delivered', 1, 0],
+    ['cancelled', 0, 0],
+    ['failed', 0, 1],
+    ['unsupported', 0, 1],
+  ] as const)(
+    'should notify a pending delivery reported as %s',
+    async (status, successCalls, errorCalls) => {
+      // Arrange
+      const feedback = TestBed.inject(UiFeedbackHostService);
+      const successSpy = jest.spyOn(feedback, 'success').mockImplementation(() => undefined);
+      const errorSpy = jest.spyOn(feedback, 'error').mockImplementation(() => undefined);
+      const delivery = Promise.resolve(status);
+
+      // Act
+      fixture.componentInstance['notifyExportResult']({
+        format: 'pdf',
+        filename: 'a.pdf',
+        success: true,
+        delivery,
+      });
+      await delivery;
+
+      // Assert
+      expect(successSpy).toHaveBeenCalledTimes(successCalls);
+      expect(errorSpy).toHaveBeenCalledTimes(errorCalls);
+    },
+  );
 });

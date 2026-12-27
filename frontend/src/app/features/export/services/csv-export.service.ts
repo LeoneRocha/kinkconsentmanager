@@ -35,12 +35,13 @@ export class CsvExportService {
     try {
       const csvContent = this.buildCsvContent(rows, context);
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-      this.fileDownload.downloadBlob(blob, resolvedFilename);
+      const delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
 
       return {
         format: 'csv',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =
@@ -72,12 +73,13 @@ export class CsvExportService {
         context,
       );
       const blob = new Blob([outcome.textContent], { type: 'text/csv;charset=utf-8' });
-      this.fileDownload.downloadBlob(blob, resolvedFilename);
+      const delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
 
       return {
         format: 'csv',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =

@@ -95,13 +95,48 @@ describe('PngExportService', () => {
     expect(resolvePngPixelRatio(1200, 8000)).toBe(2);
 
     uaSpy.mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)');
-    expect(resolvePngPixelRatio(1200, 1200)).toBe(1.5);
+    expect(resolvePngPixelRatio(1200, 1200)).toBe(2);
 
-    const tallIosRatio = resolvePngPixelRatio(1200, 8000);
-    expect(tallIosRatio).toBeLessThan(1.5);
-    expect(1200 * tallIosRatio * (8000 * tallIosRatio)).toBeLessThanOrEqual(12_000_000);
-    expect(8000 * tallIosRatio).toBeLessThanOrEqual(4096);
+    // Checklist longo continua legível e dentro dos limites; altura extrema não usa piso.
+    for (const height of [8000, 30_000, 200_000]) {
+      const ratio = resolvePngPixelRatio(1200, height);
+      expect(1200 * ratio * (height * ratio)).toBeLessThanOrEqual(15_000_001);
+      expect(height * ratio).toBeLessThanOrEqual(16_384.001);
+    }
+    expect(1200 * resolvePngPixelRatio(1200, 8000)).toBeGreaterThan(1200);
 
     uaSpy.mockRestore();
+  });
+
+  // Cenário: o canvas estoura o limite do navegador e o renderizador devolve uma imagem vazia.
+  // Objetivo: falhar com mensagem traduzível em vez de anunciar sucesso.
+  it.each(['data:,', 'data:image/png;base64,'])(
+    'should fail when the renderer returns the empty output %s',
+    async (dataUrl) => {
+      // Arrange
+      rendererMock.mockResolvedValue(dataUrl);
+
+      // Act
+      const result = await service.exportElementAsPng(document.createElement('div'), 'a.png');
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.errorKey).toBe('exportEmptyImageError');
+      expect(fileDownloadMock.downloadDataUrl).not.toHaveBeenCalled();
+    },
+  );
+
+  // Cenário: entrega pendente no iOS.
+  // Objetivo: repassar a promessa do desfecho no resultado.
+  it('should expose the pending delivery in the result', async () => {
+    // Arrange
+    const delivery = Promise.resolve('cancelled');
+    fileDownloadMock.downloadDataUrl.mockReturnValue(delivery);
+
+    // Act
+    const result = await service.exportElementAsPng(document.createElement('div'), 'a.png');
+
+    // Assert
+    expect(result.delivery).toBe(delivery);
   });
 });

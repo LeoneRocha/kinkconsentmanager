@@ -4,8 +4,11 @@ import { FileDownloadService } from './file-download.service';
 
 export type PngRendererFn = (element: HTMLElement) => Promise<string>;
 
-const MAX_IOS_CANVAS_PIXELS = 12_000_000;
-const MAX_IOS_CANVAS_DIMENSION = 4096;
+// O WebKit no iOS limita a área do canvas a cerca de 16,7 MP (4096 x 4096); cada lado pode passar de 4096.
+// A dimensão segue o teto aplicado pelo próprio `html-to-image`.
+const MAX_IOS_CANVAS_PIXELS = 15_000_000;
+const MAX_IOS_CANVAS_DIMENSION = 16_384;
+const MAX_PIXEL_RATIO = 2;
 
 function isIosBrowser(): boolean {
   if (typeof navigator === 'undefined') {
@@ -19,14 +22,18 @@ function isIosBrowser(): boolean {
 
 export function resolvePngPixelRatio(width: number, height: number): number {
   if (!isIosBrowser()) {
-    return 2;
+    return MAX_PIXEL_RATIO;
   }
   const areaScale = Math.sqrt(MAX_IOS_CANVAS_PIXELS / Math.max(width * height, 1));
-  const dimScale = Math.min(
-    MAX_IOS_CANVAS_DIMENSION / Math.max(width, 1),
-    MAX_IOS_CANVAS_DIMENSION / Math.max(height, 1),
-  );
-  return Math.max(0.5, Math.min(1.5, areaScale, dimScale));
+  const dimScale = MAX_IOS_CANVAS_DIMENSION / Math.max(width, height, 1);
+  // Sem piso: em alturas extremas, um mínimo estouraria o limite e o canvas sairia vazio.
+  return Math.min(MAX_PIXEL_RATIO, areaScale, dimScale);
+}
+
+/** Um canvas acima do limite do navegador produz `data:,`, sem conteúdo. */
+function isEmptyDataUrl(dataUrl: string): boolean {
+  const trimmed = dataUrl.trim();
+  return trimmed.length === 0 || (trimmed.startsWith('data:') && /^[^,]*,$/.test(trimmed));
 }
 
 /**
@@ -104,20 +111,22 @@ export class PngExportService {
 
     try {
       const dataUrl = await this.renderElementToPng(element);
-      if (!dataUrl || dataUrl.trim().length === 0) {
+      if (!dataUrl || isEmptyDataUrl(dataUrl)) {
         return {
           format: 'png',
           filename: resolvedFilename,
           success: false,
           errorMessage: 'Generated PNG data URL is empty.',
+          errorKey: 'exportEmptyImageError',
         };
       }
 
-      this.fileDownload.downloadDataUrl(dataUrl, resolvedFilename);
+      const delivery = this.fileDownload.downloadDataUrl(dataUrl, resolvedFilename);
       return {
         format: 'png',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =

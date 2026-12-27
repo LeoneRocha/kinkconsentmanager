@@ -2,11 +2,18 @@ export type ExportFormat = 'png' | 'pdf' | 'print' | 'json' | 'csv' | 'xlsx';
 
 export type ExportSummaryLayout = 'modern' | 'classic';
 
+/** Desfecho da entrega do arquivo quando ela não é imediata (compartilhamento no iOS/iPadOS). */
+export type ExportDeliveryStatus = 'delivered' | 'cancelled' | 'failed' | 'unsupported';
+
 export interface ExportResult {
   readonly format: ExportFormat;
   readonly filename: string;
   readonly success: boolean;
   readonly errorMessage?: string;
+  /** Chave de i18n do erro; tem prioridade sobre `errorMessage`. */
+  readonly errorKey?: string;
+  /** Presente apenas quando a entrega ainda depende do sistema ou da pessoa; `success` indica só a geração. */
+  readonly delivery?: Promise<ExportDeliveryStatus>;
 }
 
 export interface FlattenedChecklistRow {

@@ -1,98 +1,115 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
+import { firstValueFrom, map } from 'rxjs';
+import { ExportDeliveryStatus } from '../../../core/models';
+import { UiFeedbackHostService } from '../../../core/services';
+import {
+  ExportFileReadyDialogComponent,
+  ExportFileReadyDialogData,
+} from '../components/export-file-ready-dialog';
 
 const OBJECT_URL_REVOKE_DELAY_MS = 60_000;
 
 /**
  * Browser-safe helper for triggering client-side file downloads from Blobs or Data URLs.
- * Includes iOS/iPadOS Safari/WebKit compatibility: delayed object URL revocation,
- * Data URL to Blob conversion, and Web Share / new-tab fallback.
+ * No iOS/iPadOS o arquivo é entregue somente pela Web Share API: o app nunca abre nem navega para
+ * um `blob:`, que não funciona fora do aparelho. Sem a ativação do toque, um diálogo pede um novo toque.
  */
 @Injectable({ providedIn: 'root' })
 export class FileDownloadService {
   private readonly document = inject(DOCUMENT);
+  private readonly feedbackHost = inject(UiFeedbackHostService);
 
   /**
    * Triggers a download for a binary/text Blob and schedules object URL revocation
-   * after a grace period so mobile browsers (especially iOS Safari) can read it.
+   * after a grace period so mobile browsers can read it.
+   *
+   * @returns `null` quando o download já foi disparado; no iOS/iPadOS, a promessa do desfecho.
    */
-  downloadBlob(blob: Blob, filename: string): void {
+  downloadBlob(blob: Blob, filename: string): Promise<ExportDeliveryStatus> | null {
+    if (this.isIosDevice()) {
+      return this.deliverOnIos(blob, filename);
+    }
+
     if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
       throw new TypeError('URL.createObjectURL is not available in this environment.');
     }
 
     const objectUrl = URL.createObjectURL(blob);
     try {
-      if (this.isIosDevice()) {
-        this.deliverOnIos(blob, objectUrl, filename);
-      } else {
-        this.triggerAnchorDownload(objectUrl, filename);
-      }
+      this.triggerAnchorDownload(objectUrl, filename);
       this.scheduleObjectUrlRevocation(objectUrl);
     } catch (error: unknown) {
       this.revokeObjectUrlNow(objectUrl);
       throw error;
     }
+    return null;
   }
 
   /**
    * Triggers a download from an encoded Data URL (e.g. PNG output).
-   * On iOS/iPadOS, converts the Data URL to a Blob first to avoid WebKit Data URL limits.
+   * On iOS/iPadOS, converts the Data URL to a Blob first so it can be shared as a file.
+   *
+   * @returns Mesmo contrato de {@link downloadBlob}.
    */
-  downloadDataUrl(dataUrl: string, filename: string): void {
-    if (this.isIosDevice() && dataUrl.startsWith('data:')) {
-      this.downloadBlob(this.dataUrlToBlob(dataUrl), filename);
-      return;
+  downloadDataUrl(dataUrl: string, filename: string): Promise<ExportDeliveryStatus> | null {
+    if (this.isIosDevice()) {
+      return this.deliverOnIos(this.dataUrlToBlob(dataUrl), filename);
     }
     this.triggerAnchorDownload(dataUrl, filename);
+    return null;
   }
 
-  private deliverOnIos(blob: Blob, objectUrl: string, filename: string): void {
-    const win = this.document.defaultView;
-    const nav = win?.navigator;
-
+  private deliverOnIos(blob: Blob, filename: string): Promise<ExportDeliveryStatus> {
+    const nav = this.document.defaultView?.navigator;
     if (
-      nav &&
-      typeof File !== 'undefined' &&
-      typeof nav.share === 'function' &&
-      typeof nav.canShare === 'function'
+      !nav ||
+      typeof File === 'undefined' ||
+      typeof nav.share !== 'function' ||
+      typeof nav.canShare !== 'function'
     ) {
-      const shareMimeType = this.normalizeShareMimeType(blob.type);
-      const file = new File([blob], filename, {
-        type: shareMimeType,
-      });
-      if (nav.canShare({ files: [file] })) {
-        void nav.share({ files: [file], title: filename }).catch((error: unknown) => {
-          if (this.isAbortError(error)) {
-            return;
-          }
-          this.triggerIosFallback(objectUrl, filename, true);
-        });
-        return;
-      }
+      return Promise.resolve('unsupported');
     }
 
-    this.triggerIosFallback(objectUrl, filename, false);
+    const file = new File([blob], filename, { type: this.normalizeShareMimeType(blob.type) });
+    if (!nav.canShare({ files: [file] })) {
+      return Promise.resolve('unsupported');
+    }
+
+    // A geração pode durar mais que a ativação do toque: sem ela o WebKit recusa o compartilhamento.
+    if (nav.userActivation?.isActive === false) {
+      return this.offerReadyFile(file);
+    }
+
+    return nav.share({ files: [file] }).then(
+      (): ExportDeliveryStatus => 'delivered',
+      (error: unknown) => this.resolveShareFailure(error, file),
+    );
   }
 
-  private triggerIosFallback(objectUrl: string, filename: string, preferNewTab: boolean): void {
-    const win = this.document.defaultView;
-    if (preferNewTab && win && typeof win.open === 'function') {
-      const opened = win.open(objectUrl, '_blank', 'noopener');
-      if (opened) {
-        return;
-      }
+  private resolveShareFailure(
+    error: unknown,
+    file: File,
+  ): ExportDeliveryStatus | Promise<ExportDeliveryStatus> {
+    const name = (error as { readonly name?: string } | null)?.name;
+    if (name === 'AbortError') {
+      return 'cancelled';
     }
+    return name === 'NotAllowedError' || name === 'InvalidStateError'
+      ? this.offerReadyFile(file)
+      : 'failed';
+  }
 
-    const anchorSupportsDownload =
-      typeof HTMLAnchorElement !== 'undefined' && 'download' in HTMLAnchorElement.prototype;
-    if (anchorSupportsDownload) {
-      this.triggerAnchorDownload(objectUrl, filename);
-      return;
-    }
-
-    if (win && typeof win.open === 'function') {
-      win.open(objectUrl, '_blank', 'noopener');
-    }
+  /** Mantém o arquivo gerado apenas enquanto o diálogo que pede o novo toque está aberto. */
+  private offerReadyFile(file: File): Promise<ExportDeliveryStatus> {
+    const dialogRef = this.feedbackHost.openCustomModal<
+      ExportFileReadyDialogComponent,
+      ExportFileReadyDialogData,
+      ExportDeliveryStatus
+    >({
+      component: ExportFileReadyDialogComponent,
+      config: { width: 'min(92vw, 28rem)', data: { file } },
+    });
+    return firstValueFrom(dialogRef.afterClosed().pipe(map((status) => status ?? 'cancelled')));
   }
 
   private triggerAnchorDownload(href: string, filename: string): void {
@@ -143,10 +160,6 @@ export class FileDownloadService {
   private normalizeShareMimeType(mimeType: string): string {
     const baseMime = mimeType.split(';', 1)[0]?.trim();
     return baseMime && baseMime.length > 0 ? baseMime : 'application/octet-stream';
-  }
-
-  private isAbortError(error: unknown): boolean {
-    return error instanceof Error && error.name === 'AbortError';
   }
 
   private dataUrlToBlob(dataUrl: string): Blob {

@@ -103,21 +103,23 @@ export class PdfExportService {
         const bufferCopy = new ArrayBuffer(workerOutcome.bytes.byteLength);
         new Uint8Array(bufferCopy).set(workerOutcome.bytes);
         const blob = new Blob([bufferCopy], { type: 'application/pdf' });
-        this.fileDownload.downloadBlob(blob, resolvedFilename);
+        const delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
 
         return {
           format: 'pdf',
           filename: resolvedFilename,
           success: true,
+          ...(delivery && { delivery }),
         };
       }
 
       const docDef = this.buildDocumentDefinition(schema, rows, texts, layout);
       const pdfMake = await this.pdfMakerLoader();
       const created = pdfMake.createPdf(docDef);
+      let delivery: ExportResult['delivery'] | null = null;
       if (typeof created.getBlob === 'function') {
         const blob = await this.readPdfBlob(created);
-        this.fileDownload.downloadBlob(blob, resolvedFilename);
+        delivery = this.fileDownload.downloadBlob(blob, resolvedFilename);
       } else {
         await created.download(resolvedFilename);
       }
@@ -126,6 +128,7 @@ export class PdfExportService {
         format: 'pdf',
         filename: resolvedFilename,
         success: true,
+        ...(delivery && { delivery }),
       };
     } catch (error: unknown) {
       const errorMessage =

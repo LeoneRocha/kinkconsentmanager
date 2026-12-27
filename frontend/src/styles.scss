@@ -634,7 +634,8 @@ select {
 .mat-mdc-outlined-button.checklist-page__nav-btn:not(:disabled),
 .mat-mdc-outlined-button.export-toolbar__btn--back:not(:disabled),
 .mat-mdc-outlined-button.mode-selector__import-btn:not(:disabled),
-.mat-mdc-outlined-button.confirm-dialog__reject-btn:not(:disabled) {
+.mat-mdc-outlined-button.confirm-dialog__reject-btn:not(:disabled),
+.mat-mdc-outlined-button.file-ready-dialog__cancel-btn:not(:disabled) {
   --mat-button-outlined-label-text-color: var(--kcm-text-primary);
   --mat-button-outlined-outline-color: var(--kcm-border-strong);
   --mat-button-outlined-state-layer-color: var(--kcm-accent-primary);
