@@ -3,7 +3,7 @@
 > **Feature:** Página pública de Glossário educativo de termos de BDSM, kink, consentimento e dinâmicas de poder, com busca instantânea, filtro por categoria e navegação alfabética. Fase 1 opera com catálogo estático em JSON + i18n (padrão análogo ao Checklist do KCM); Fase 2 evolui para cadastro/CRUD no backend sem quebrar o contrato do frontend.
 > **Status:** Fase 1 implementada e validada ([progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md))
 > **Conteúdo:** gerado por IA, não revisado; data de revisão em branco
-> **Atualização (26/12/2026):** o texto abaixo é o levantamento original. O catálogo previsto com 245 termos foi entregue com **241** (ver seção 7.1)
+> **Atualização (26/12/2026):** o texto abaixo é o levantamento original. O catálogo previsto com 245 termos foi entregue com **242** (ver seção 7.1)
 > **Data:** 26/12/2026
 > **Pasta da Feature:** `docs/Features/Glossario/`
 > **Referência analisada:** `https://kinkchecklist.com/glossary` (79 termos em 9 categorias) + cruzamento integral com o checklist do KCM (`checklist-v1.json` e `checklist-v1-complete.json` — 185 itens em 14 grupos)
@@ -338,7 +338,7 @@ Quando o PO desejar cadastrar, editar ou publicar termos sem novo deploy do fron
 
 | ID | Situação | Origem |
 |---|---|---|
-| **D1** | Retiradas 4 perguntas de preferência (`attraction-body-types`, `attraction-body-features`, `attraction-hair`, `attraction-older-partners`): de 245 para **241** termos | Confirmado pelo PO em 26/12/2026 |
+| **D1** | Retiradas 4 perguntas de preferência (`attraction-body-types`, `attraction-body-features`, `attraction-hair`, `attraction-older-partners`): de 245 para 241 termos. Depois, incluído `aibunawa`: **242** | Confirmado pelo PO em 26/12/2026 |
 | **D2** | Mantidas as 23 categorias por ora; `cane`, `flogger` e `paddle` em `impact-play` | Confirmado pelo PO em 26/12/2026 |
 | **D3** | Opção (A): publicado direto em `/glossary`, sem feature flag | Confirmado pelo PO em 26/12/2026 |
 | **D4** | Opção (A): link no menu do topo e no rodapé | Confirmado pelo PO em 26/12/2026 |

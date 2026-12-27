@@ -112,7 +112,7 @@ Canal público e nativo (sem formulários de terceiros) para envio de mensagens 
 
 ### 7. Glossário Público (`/glossary`, aliases `/glossario` e `/glosario`)
 
-Página aberta, sem conta, com 241 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. A lista é uma coluna única agrupada por categoria: cada seção traz o nome e a descrição dela, com os termos em ordem alfabética e, em cada cartão, o nome, os sinônimos, a descrição e o botão de copiar o link. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria, índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
+Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e segurança em 23 categorias, nos 3 idiomas. A lista é uma coluna única agrupada por categoria: cada seção traz o nome e a descrição dela, com os termos em ordem alfabética e, em cada cartão, o nome, os sinônimos, a descrição e o botão de copiar o link. Tem busca sem diferenciar acentos (nome, descrição e sinônimos), filtro por categoria (a lista pode ser recolhida e, no celular, começa assim), índice alfabético, link direto para um termo (`/glossary#cane`) e selos de atenção em práticas de risco. O acesso fica no menu do topo e no rodapé.
 
 > **Aviso:** o conteúdo do glossário foi **gerado por IA e ainda não foi revisado**; pode conter erros. A data de revisão está **em branco**, e a própria página informa as duas coisas. Ver [Progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) e [Levantamento](./Features/Glossario/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 
@@ -143,7 +143,7 @@ Página aberta, sem conta, com 241 termos de BDSM, kink, consentimento e seguran
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/explore` (alias `/dashboard`) | Explore: seção Ferramentas (cartão Checklist) e o progresso já salvo |
+| `/explore` (alias `/dashboard`) | Explore: seção Ferramentas (cartões Checklist e Glossário) e o progresso já salvo |
 | `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON no passo 0: sempre sem conta e, com conta, só enquanto ela não tiver respostas (a restauração fica só aqui) |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e baixar o backup (JSON) |

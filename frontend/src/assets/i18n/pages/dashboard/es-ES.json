@@ -27,6 +27,10 @@
     "dashboardChecklistCardChooseCta": "Elegir edición",
     "dashboardChecklistCardStartQuickCta": "Empezar en Llenado Rápido",
     "dashboardChecklistCardLegend": "El Llenado Rápido muestra las preguntas de una en una y va bien en el móvil. Si ya has empezado, el botón continúa en el modo que estabas usando.",
-    "dashboardChecklistCardLoadError": "No se pudo cargar tu checklist. Recarga la página."
+    "dashboardChecklistCardLoadError": "No se pudo cargar tu checklist. Recarga la página.",
+    "dashboardGlossaryCardTitle": "Glosario",
+    "dashboardGlossaryCardDesc": "Entiende los términos de BDSM, kink y consentimiento usados en el checklist, con búsqueda y categorías.",
+    "dashboardGlossaryCardOpenCta": "Abrir glosario",
+    "dashboardGlossaryCardLegend": "No necesitas una cuenta. Lo que buscas se queda solo en tu navegador."
   }
 }

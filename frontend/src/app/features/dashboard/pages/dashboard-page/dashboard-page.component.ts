@@ -6,7 +6,7 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { take } from 'rxjs';
 import { ChecklistVersionType } from '../../../../core/models/enums';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
@@ -35,13 +35,21 @@ interface DashboardChecklistCard extends ChecklistCardProgress {
   readonly loadError: string | null;
 }
 
+/** Textos do cartão "Glossário". */
+interface DashboardGlossaryCard {
+  readonly title: string;
+  readonly description: string;
+  readonly openLabel: string;
+  readonly legend: string;
+}
+
 /**
- * Página inicial (Dashboard) com benefícios/status on-line e, em "Ferramentas", o cartão do checklist.
+ * Página inicial (Dashboard) com benefícios/status on-line e, em "Ferramentas", os cartões do checklist e do glossário.
  * Login e cadastro ficam em rotas dedicadas (`/signin` e `/sign_up`).
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [CloudBenefitsBannerComponent, ReadAloudButtonComponent],
+  imports: [CloudBenefitsBannerComponent, ReadAloudButtonComponent, RouterLink],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,6 +125,20 @@ export class DashboardPageComponent implements OnInit {
     };
   });
 
+  /** Rota do glossário. */
+  protected readonly glossaryRoute = APP_ROUTE_COMMANDS.glossary;
+
+  /** Cartão do glossário: só textos e link, sem carregar o catálogo aqui. */
+  protected readonly glossaryCard = computed<DashboardGlossaryCard>(() => {
+    this.i18n.currentLang();
+    return {
+      title: this.i18n.translateUi('dashboardGlossaryCardTitle'),
+      description: this.i18n.translateUi('dashboardGlossaryCardDesc'),
+      openLabel: this.i18n.translateUi('dashboardGlossaryCardOpenCta'),
+      legend: this.i18n.translateUi('dashboardGlossaryCardLegend'),
+    };
+  });
+
   /** Restaura o autosave e carrega o schema da edição salva, para o progresso do cartão. */
   ngOnInit(): void {
     void this.flow.prepare();
@@ -147,8 +169,15 @@ export class DashboardPageComponent implements OnInit {
 
   /** Texto de leitura em voz alta da seção de ferramentas. */
   protected speechForToolsSection(): string {
-    const card = this.checklistCard();
-    return joinSpeechParts(this.sectionTitle(), card.title, card.description);
+    const checklist = this.checklistCard();
+    const glossary = this.glossaryCard();
+    return joinSpeechParts(
+      this.sectionTitle(),
+      checklist.title,
+      checklist.description,
+      glossary.title,
+      glossary.description,
+    );
   }
 
   /** Texto de leitura em voz alta do cartão: textos, progresso, botões e legenda. */
@@ -163,6 +192,12 @@ export class DashboardPageComponent implements OnInit {
       card.quickLabel,
       card.legend,
     );
+  }
+
+  /** Texto de leitura em voz alta do cartão do glossário. */
+  protected speechForGlossaryCard(): string {
+    const card = this.glossaryCard();
+    return joinSpeechParts(card.title, card.description, card.openLabel, card.legend);
   }
 
   /** Abre a tela de início do checklist, onde se escolhe a edição e o modo. */

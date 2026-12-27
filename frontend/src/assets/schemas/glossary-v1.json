@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-27T02:04:34Z",
+  "updatedAt": "2026-12-27T02:24:46Z",
   "defaultLanguage": "pt-BR",
   "supportedLanguages": ["pt-BR", "en-US", "es-ES"],
   "categories": [
@@ -2100,6 +2100,29 @@
       ]
     },
     {
+      "termId": "536d36f1-9e43-471a-995d-37bb8e52c1c2",
+      "slug": "aibunawa",
+      "categoryId": "aac24ddf-ea60-468c-960d-bd3f9006aef6",
+      "categoryName": "activities-and-techniques",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Aibunawa",
+          "description": "Aibunawa é um estilo de bondage japonês com cordas voltado ao prazer, descrito como \"carícias com cordas\". A amarração é mais solta e deixa algum movimento, em um jogo de provocar e ceder entre quem amarra e quem é amarrado(a). A mesma amarração pode virar semenawa: o que muda é a intenção."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Aibunawa",
+          "description": "Aibunawa is a style of Japanese rope bondage focused on pleasure, described as \"caressing with rope\". The tie is looser and allows some movement, in a give-and-take between the person tying and the person being tied. The same tie can become semenawa: what changes is the intention."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Aibunawa",
+          "description": "Aibunawa es un estilo de bondage japonés con cuerdas centrado en el placer, descrito como \"caricias con cuerdas\". La atadura es más suelta y deja cierto movimiento, en un juego de provocar y ceder entre quien ata y quien es atado(a). La misma atadura puede convertirse en semenawa: lo que cambia es la intención."
+        }
+      ]
+    },
+    {
       "termId": "999dd7cd-8c81-4083-930b-b78b821549e3",
       "slug": "semenawa",
       "categoryId": "aac24ddf-ea60-468c-960d-bd3f9006aef6",
@@ -2109,18 +2132,18 @@
         {
           "languageCode": "pt-BR",
           "name": "Semenawa",
-          "description": "Semenawa é uma vertente do bondage japonês com cordas voltada ao sofrimento controlado — amarrações, posturas e contenções projetadas para serem fisicamente exigentes, dolorosas ou psicologicamente intensas."
+          "description": "Semenawa é uma vertente do bondage japonês com cordas voltada à resistência e à entrega: posturas e contenções exigentes, que criam a sensação de não ter saída. A dor pode acontecer, mas não é obrigatória. Contrasta com o aibunawa, voltado ao prazer."
         },
         {
           "languageCode": "en-US",
           "name": "Semenawa",
-          "description": "Semenawa is a subset of Japanese rope bondage focused on controlled suffering — ties, positions, and holds designed to be physically demanding, painful, or psychologically intense for the person being bound.",
+          "description": "Semenawa is a style of Japanese rope bondage focused on endurance and surrender: demanding positions and holds that create a sense of having no way out. Pain may happen, but it is not required. It contrasts with aibunawa, which focuses on pleasure.",
           "aliases": ["torture rope"]
         },
         {
           "languageCode": "es-ES",
           "name": "Semenawa",
-          "description": "Semenawa es una rama del bondage japonés con cuerdas centrada en el sufrimiento controlado: ataduras, posturas y sujeciones diseñadas para ser físicamente exigentes, dolorosas o psicológicamente intensas."
+          "description": "Semenawa es una rama del bondage japonés con cuerdas centrada en la resistencia y la entrega: posturas y sujeciones exigentes que crean la sensación de no tener salida. El dolor puede aparecer, pero no es obligatorio. Contrasta con el aibunawa, centrado en el placer."
         }
       ],
       "riskLevel": "elevated"

@@ -129,6 +129,53 @@
           </p>
         </article>
       }
+
+      @let glossary = glossaryCard();
+      <article
+        class="dashboard__card"
+        aria-labelledby="dashboard-glossary-title"
+        data-testid="dashboard-glossary-card"
+      >
+        <div class="dashboard__card-top">
+          <span class="dashboard__icon" aria-hidden="true">
+            <i class="fa-solid fa-book-open"></i>
+          </span>
+          <app-read-aloud-button
+            [text]="speechForGlossaryCard()"
+            testId="dashboard-read-glossary"
+          />
+        </div>
+
+        <div class="dashboard__card-body">
+          <h3
+            id="dashboard-glossary-title"
+            class="dashboard__card-title"
+            [attr.title]="glossary.title"
+          >
+            {{ glossary.title }}
+          </h3>
+          <p class="dashboard__card-desc" [attr.title]="glossary.description">
+            {{ glossary.description }}
+          </p>
+        </div>
+
+        <div class="dashboard__actions">
+          <a
+            class="dashboard__cta"
+            data-testid="dashboard-glossary-link"
+            aria-describedby="dashboard-glossary-legend"
+            [routerLink]="glossaryRoute"
+            [attr.title]="glossary.openLabel"
+          >
+            <span>{{ glossary.openLabel }}</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+
+        <p id="dashboard-glossary-legend" class="dashboard__legend" [attr.title]="glossary.legend">
+          {{ glossary.legend }}
+        </p>
+      </article>
     </div>
   </section>
 </section>

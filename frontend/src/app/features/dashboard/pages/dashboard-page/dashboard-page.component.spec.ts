@@ -131,12 +131,12 @@ describe('DashboardPageComponent', () => {
   });
 
   // Cenário: painel inicial sem respostas.
-  // Objetivo: seção "Ferramentas" com um só cartão, dois botões, legenda e nenhum cartão de edição.
-  it('should render the Tools section with a single checklist card', () => {
+  // Objetivo: seção "Ferramentas" com o cartão do checklist primeiro, dois botões, legenda e nenhum cartão de edição.
+  it('should render the Tools section with the checklist card first', () => {
     // Assert
     expect(host().textContent).toContain('Ferramentas');
     expect(host().textContent).toContain('Escolha uma ferramenta abaixo para utilizar.');
-    expect(host().querySelectorAll('.dashboard__card')).toHaveLength(1);
+    expect(host().querySelectorAll('.dashboard__card')).toHaveLength(2);
     expect(host().querySelector('[data-edition]')).toBeNull();
     expect(card().querySelector('h3')?.textContent?.trim()).toBe('Checklist');
     expect(card().textContent).toContain(
@@ -149,6 +149,26 @@ describe('DashboardPageComponent', () => {
     );
     expect(card().textContent).not.toContain('Em uso');
     expect(host().querySelector('[role="link"]')).toBeNull();
+  });
+
+  // Cenário: cartão do glossário na seção "Ferramentas".
+  // Objetivo: mostrar título, descrição e um link real para /glossary, incluídos na leitura em voz alta da seção.
+  it('should render the glossary card linking to the glossary', () => {
+    // Arrange
+    const glossary = host().querySelector<HTMLElement>('[data-testid="dashboard-glossary-card"]')!;
+
+    // Act
+    const link = glossary.querySelector<HTMLAnchorElement>(
+      '[data-testid="dashboard-glossary-link"]',
+    );
+    const sectionSpeech = fixture.componentInstance['speechForToolsSection']();
+
+    // Assert
+    expect(glossary.querySelector('h3')?.textContent?.trim()).toBe('Glossário');
+    expect(glossary.textContent).toContain('Entenda os termos de BDSM, kink e consentimento');
+    expect(link?.textContent?.trim()).toBe('Abrir glossário');
+    expect(link?.getAttribute('href')).toBe('/glossary');
+    expect(sectionSpeech).toContain('Glossário');
   });
 
   // Cenário: botão "Escolher edição".

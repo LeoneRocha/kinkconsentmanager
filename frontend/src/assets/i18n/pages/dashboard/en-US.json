@@ -27,6 +27,10 @@
     "dashboardChecklistCardChooseCta": "Choose edition",
     "dashboardChecklistCardStartQuickCta": "Start in Quick Fill",
     "dashboardChecklistCardLegend": "Quick Fill shows one question at a time and works well on phones. If you've already started, the button continues in the mode you were using.",
-    "dashboardChecklistCardLoadError": "We couldn't load your checklist. Reload the page."
+    "dashboardChecklistCardLoadError": "We couldn't load your checklist. Reload the page.",
+    "dashboardGlossaryCardTitle": "Glossary",
+    "dashboardGlossaryCardDesc": "Understand the BDSM, kink and consent terms used in the checklist, with search and categories.",
+    "dashboardGlossaryCardOpenCta": "Open glossary",
+    "dashboardGlossaryCardLegend": "No account needed. What you search for stays in your browser."
   }
 }

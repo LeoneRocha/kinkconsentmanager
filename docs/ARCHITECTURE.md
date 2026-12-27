@@ -90,7 +90,7 @@ frontend/src/app/
 │   └── pipes/                             # SchemaTranslatePipe (resolução reativa de chaves do schema)
 └── features/
     ├── auth/                              # rotas de conta (/signin, /sign_up, ativação e recuperação)
-    ├── dashboard/                         # dashboard.routes.ts e DashboardPageComponent (seção Ferramentas com o cartão Checklist)
+    ├── dashboard/                         # dashboard.routes.ts e DashboardPageComponent (seção Ferramentas com os cartões Checklist e Glossário)
     ├── checklist/                         # checklist.routes.ts, guards (checklistFillGuard), ChecklistStartPageComponent (/checklist), ChecklistPageComponent (/checklist/fill), ChecklistModeSelector, ChecklistHeader, ChecklistStepRail, ChecklistStepper, ClassicKinkSheet, FullViewContainer, QuickFillWizardModal, CategoryAccordion
     ├── export/                            # export.routes.ts (/checklist/export), ExportPageComponent, ExportActionsToolbar (PNG, PDF, XLSX, Imprimir, CSV), ExportBackup (JSON) e serviços
     ├── profile/                           # profile.routes.ts (/profile + authGuard), ProfilePageComponent, ProfileApiService
@@ -239,7 +239,7 @@ flowchart TD
 
 ### 5.3 Features V1 (`src/app/features/`)
 
-- **Feature `dashboard/`:** rota `/explore` (antiga `/dashboard`, que redireciona) com `DashboardPageComponent` exibindo a seção **Ferramentas** com o cartão **Checklist** (escolher edição, começar no Preenchimento Rápido ou continuar no modo em uso), selo "Em uso" e progresso salvo.
+- **Feature `dashboard/`:** rota `/explore` (antiga `/dashboard`, que redireciona) com `DashboardPageComponent` exibindo a seção **Ferramentas** com o cartão **Checklist** (escolher edição, começar no Preenchimento Rápido ou continuar no modo em uso), selo "Em uso" e progresso salvo, e o cartão **Glossário**, com link para `/glossary`.
 - **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistEditionPickerComponent` e `ChecklistModeSelectorComponent`: edição, modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
 - **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), painel `ExportSharePanelComponent` (link, toggle `includeProfile` e opção por link `allowPartnerExport` para permitir/bloquear exportação, impressão e cópia por quem abrir o link), toggle local de perfil nos exports autenticados, seção dedicada `ExportBackupComponent` (**Backup**: só baixar o JSON; a importação fica em `ChecklistStartPageComponent`) e serviços/workers com bloco opcional de perfil após o checklist.
 - **Entrega do arquivo (`FileDownloadService`):** Android e desktop baixam por âncora. No iOS/iPadOS o arquivo sai só pela Web Share API (`files`), sem abrir nem navegar para `blob:`; sem a ativação do toque (ou com `NotAllowedError`), `ExportFileReadyDialogComponent` pede um novo toque, e sem suporte a arquivos a tela orienta abrir no Safari. `ExportResult.delivery` leva o desfecho (entregue, cancelado, falha ou sem suporte) às duas telas de exportação. No iOS o PNG respeita 15 MP e 16384 px por lado.

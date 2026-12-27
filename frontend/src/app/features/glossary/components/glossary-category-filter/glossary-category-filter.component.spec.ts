@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { LocalizedGlossaryCategory } from '../../../../core/models/glossary.model';
@@ -32,8 +33,62 @@ describe('GlossaryCategoryFilterComponent', () => {
       ui: {
         glossaryCategoriesAriaLabel: 'Filtrar termos por categoria',
         glossaryAllCategories: 'Todas',
+        glossaryCategoriesTitle: 'Categorias',
+        glossaryCategoriesShow: 'Mostrar',
+        glossaryCategoriesHide: 'Recolher',
       },
     });
+  });
+
+  // Cenário: recolher e reabrir a lista com uma categoria ativa.
+  // Objetivo: esconder os chips sem perder de vista a categoria escolhida.
+  it('should collapse and expand the list keeping the active category visible', () => {
+    // Arrange
+    const fixture = TestBed.createComponent(GlossaryCategoryFilterComponent);
+    fixture.componentRef.setInput('categories', MOCK_CATEGORIES);
+    fixture.componentRef.setInput('selectedCategoryId', 'cat-2');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const toggle = root.querySelector<HTMLButtonElement>(
+      '[data-testid="glossary-categories-toggle"]',
+    )!;
+    const list = root.querySelector<HTMLElement>('#glossary-categories-list')!;
+    const read = () => [toggle.getAttribute('aria-expanded'), list.hidden];
+    const initial = read();
+
+    // Act
+    toggle.click();
+    fixture.detectChanges();
+    const collapsed = read();
+    const collapsedText = toggle.textContent;
+    toggle.click();
+    fixture.detectChanges();
+
+    // Assert
+    expect(initial).toEqual(['true', false]);
+    expect(collapsed).toEqual(['false', true]);
+    expect(collapsedText).toContain('Papéis');
+    expect(collapsedText).toContain('Mostrar');
+    expect(read()).toEqual(['true', false]);
+  });
+
+  // Cenário: tela pequena.
+  // Objetivo: começar com a lista recolhida.
+  it('should start collapsed on small screens', () => {
+    // Arrange
+    jest.spyOn(TestBed.inject(BreakpointObserver), 'isMatched').mockReturnValue(true);
+    const fixture = TestBed.createComponent(GlossaryCategoryFilterComponent);
+    fixture.componentRef.setInput('categories', MOCK_CATEGORIES);
+
+    // Act
+    fixture.detectChanges();
+
+    // Assert
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector<HTMLElement>('#glossary-categories-list')?.hidden).toBe(true);
+    expect(
+      root.querySelector('[data-testid="glossary-categories-current"]')?.textContent,
+    ).toContain('Todas');
   });
 
   // Cenário: seleção de categoria e alternância ao clicar na categoria já ativa.

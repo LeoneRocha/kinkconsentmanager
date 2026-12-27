@@ -10,7 +10,8 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 - **Rota:** `/dashboard` passa a ser `/explore`. O endereço antigo continua funcionando e redireciona, preservando query string e fragmento.
 - **Textos:** menu, rodapé, título da tela, botão da landing e "Voltar ao Explore" nos 3 idiomas (em espanhol, "Explora").
-- **Sem mudança:** o conteúdo da tela. A rota segue fora do índice de busca.
+- **Ferramentas:** novo cartão **Glossário**, ao lado do Checklist, com link para `/glossary`.
+- **Sem mudança:** o restante da tela. A rota segue fora do índice de busca.
 
 ---
 
@@ -18,7 +19,8 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 - **Página `/glossary`** (aliases `/glossario` e `/glosario`), no menu e no rodapé: busca sem acentos e por sinônimos, categorias, índice alfabético, link por termo e selos de atenção. A busca não sai do navegador e é limpa ao sair da página.
 - **Lista:** coluna única agrupada por categoria, com nome e descrição de cada uma; o cartão do termo mostra os sinônimos em uma linha e o copiar link só com ícone, sem a etiqueta de categoria.
-- **Catálogo:** `glossary-v1.json` com 241 termos em 23 categorias, nos 3 idiomas, atrás do provider `GLOSSARY_CATALOG_PROVIDER`.
+- **Categorias:** filtro em colunas alinhadas, que a pessoa pode recolher; no celular começa recolhido e mostra a categoria ativa.
+- **Catálogo:** `glossary-v1.json` com 242 termos em 23 categorias, nos 3 idiomas, atrás do provider `GLOSSARY_CATALOG_PROVIDER`.
 - **Aviso:** conteúdo gerado por IA, **não revisado**, com data de revisão em branco.
 - **Correções antes da entrega:** link copiado mantém `/glossary#slug`, letra sem resultados deixa de esvaziar a lista, foco volta à busca e contraste ajustado.
 - **Checklist:** o texto de armas cenográficas passa a admitir só réplicas.

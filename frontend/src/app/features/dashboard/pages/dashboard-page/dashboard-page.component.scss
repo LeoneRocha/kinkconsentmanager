@@ -207,6 +207,7 @@
 
   &__cta {
     @include m.pill-button;
+    text-decoration: none; // o cartão do glossário usa link com aparência de botão
 
     // No celular, folga lateral menor para o rótulo caber em uma linha.
     @media (max-width: #{v.$bp-sm - 0.02px}) {

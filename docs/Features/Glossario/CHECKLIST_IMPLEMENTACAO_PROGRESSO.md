@@ -59,6 +59,8 @@
 
 - ✅ Busca e filtros são limpos ao sair da página.
 - ✅ `attraction-older-partners` retirado (241 termos); `edge` com selo `elevated`.
+- ✅ `aibunawa` incluído (242 termos) e `semenawa` complementado, com base em [Akira Nawa](https://akiranawa.com/aibunawa_semenawa/).
+- ✅ Filtro de categorias em colunas e recolhível (celular começa recolhido).
 - ✅ Validação do bloco: 301 suítes e 3111 testes, `build:prod` e conferência no navegador.
 
 ### Fechamento
