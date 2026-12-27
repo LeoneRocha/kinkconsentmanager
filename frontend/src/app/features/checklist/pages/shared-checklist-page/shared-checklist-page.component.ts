@@ -115,6 +115,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Contêiner capturado na exportação em PNG. */
   private readonly pngCaptureContainer = viewChild<ElementRef<HTMLElement>>('pngCaptureContainer');
+  /** Botão que expande ou recolhe a etapa de filtros, usado como destino de foco quando recolhida. */
+  private readonly filtersStepToggleButton =
+    viewChild<ElementRef<HTMLButtonElement>>('filtersStepToggleButton');
   /** Painel de filtros, usado para reposicionar o foco. */
   private readonly filtersPanel = viewChild(SharedChecklistFiltersComponent);
   /** Data de geração exibida na pré-visualização (conclusão do checklist, quando informada). */
@@ -144,6 +147,8 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   protected readonly styleStepExpanded = signal(false);
   /** Indica se a etapa de exportação está expandida. */
   protected readonly exportStepExpanded = signal(false);
+  /** Indica se a etapa de filtros está expandida (recolhida por padrão como as etapas 1 e 2). */
+  protected readonly filtersStepExpanded = signal(false);
 
   /** Indica se o schema já foi carregado. */
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
@@ -193,6 +198,16 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   /** Rótulo do botão que expande ou oculta a etapa de exportação. */
   protected readonly exportStepToggleLabel = computed<string>(() =>
     this.exportStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
+  );
+
+  /** Título exibido na etapa de filtros (sem numeração quando só leitura, igual à etapa 1). */
+  protected readonly filtersStepTitle = computed<string>(() =>
+    this.partnerExportBlocked() ? this.t('sharedFiltersTitle') : this.t('sharedFiltersStepTitle'),
+  );
+
+  /** Rótulo do botão que expande ou oculta a etapa de filtros. */
+  protected readonly filtersStepToggleLabel = computed<string>(() =>
+    this.filtersStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
   );
 
   /** Data de geração formatada no idioma atual. */
@@ -448,6 +463,11 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.exportStepExpanded.update((open) => !open);
   }
 
+  /** Alterna a etapa de filtros. */
+  protected toggleFiltersStep(): void {
+    this.filtersStepExpanded.update((open) => !open);
+  }
+
   /** Alterna uma escala (ou "Não respondido") no filtro. */
   protected onToggleScaleFilter(scaleId: SharedScaleFilterId): void {
     this.selectedScaleIds.update((current) => {
@@ -495,10 +515,15 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
   }
 
-  /** Limpa os filtros pelo estado vazio e leva o foco ao painel, pois o botão deixa de existir. */
+  /** Limpa os filtros pelo estado vazio e leva o foco ao painel, ou ao toggle quando a etapa está recolhida. */
   protected onClearFiltersFromEmptyState(): void {
     this.onClearFilters();
-    this.filtersPanel()?.focusTitle();
+    const panel = this.filtersPanel();
+    if (panel) {
+      panel.focusTitle();
+    } else {
+      this.filtersStepToggleButton()?.nativeElement.focus();
+    }
   }
 
   /**

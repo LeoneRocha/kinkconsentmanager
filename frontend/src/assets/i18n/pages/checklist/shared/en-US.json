@@ -18,6 +18,7 @@
     "sharedPageSubtitleReadOnly": "Switch between Modern or Classic view to read the shared preferences.",
     "sharedStyleStepTitleReadOnly": "Choose a reading style",
     "sharedFiltersTitle": "Filter practices",
+    "sharedFiltersStepTitle": "3. Filter practices",
     "sharedFiltersScalesLabel": "Filter by scale",
     "sharedFiltersOnlyHardLimits": "Only hard limits",
     "sharedFiltersSearchLabel": "Search practice",

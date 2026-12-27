@@ -256,19 +256,66 @@
 
     @if (schema(); as activeSchema) {
       @if (previewTexts(); as texts) {
-        <app-shared-checklist-filters
-          [chips]="filterChips()"
-          [searchValue]="searchInput()"
-          [showingCountText]="showingCountText()"
-          [isFiltered]="isFiltered()"
-          [onlyHardLimitsActive]="onlyHardLimitsActive()"
-          [hardLimitsCount]="hardLimitsCount()"
-          (scaleToggle)="onToggleScaleFilter($event)"
-          (onlyHardLimitsToggle)="onToggleOnlyHardLimits()"
-          (searchChange)="onSearchInputChange($event)"
-          (clearSearch)="onClearSearch()"
-          (clearAll)="onClearFilters()"
-        />
+        <section
+          class="shared-page__step-section"
+          [class.shared-page__step-section--collapsed]="!filtersStepExpanded()"
+          [attr.aria-label]="filtersStepTitle()"
+        >
+          <button
+            #filtersStepToggleButton
+            type="button"
+            class="shared-page__step-toggle"
+            data-testid="shared-filters-step-toggle"
+            [attr.aria-expanded]="filtersStepExpanded()"
+            aria-controls="shared-filters-step-panel"
+            [attr.aria-label]="filtersStepTitle() + ' — ' + filtersStepToggleLabel()"
+            [attr.title]="filtersStepTitle() + ' — ' + filtersStepToggleLabel()"
+            (click)="toggleFiltersStep()"
+          >
+            <span class="shared-page__step-header">
+              @if (!partnerExportBlocked()) {
+                <span
+                  class="shared-page__step-badge"
+                  [class.shared-page__step-badge--done]="filtersStepExpanded() || isFiltered()"
+                  [attr.title]="filtersStepTitle()"
+                  aria-hidden="true"
+                >
+                  3
+                </span>
+              }
+              <span class="shared-page__step-title" [attr.title]="filtersStepTitle()">
+                {{ filtersStepTitle() }}
+              </span>
+            </span>
+            <span class="shared-page__expand-hint">
+              <span>{{ filtersStepToggleLabel() }}</span>
+              <i
+                class="fa-solid shared-page__toggle-icon"
+                [class.fa-angles-up]="filtersStepExpanded()"
+                [class.fa-angles-down]="!filtersStepExpanded()"
+                aria-hidden="true"
+              ></i>
+            </span>
+          </button>
+
+          @if (filtersStepExpanded()) {
+            <div id="shared-filters-step-panel">
+              <app-shared-checklist-filters
+                [chips]="filterChips()"
+                [searchValue]="searchInput()"
+                [showingCountText]="showingCountText()"
+                [isFiltered]="isFiltered()"
+                [onlyHardLimitsActive]="onlyHardLimitsActive()"
+                [hardLimitsCount]="hardLimitsCount()"
+                (scaleToggle)="onToggleScaleFilter($event)"
+                (onlyHardLimitsToggle)="onToggleOnlyHardLimits()"
+                (searchChange)="onSearchInputChange($event)"
+                (clearSearch)="onClearSearch()"
+                (clearAll)="onClearFilters()"
+              />
+            </div>
+          }
+        </section>
 
         <section class="shared-page__preview" [attr.aria-label]="t('previewHeading')">
           <h2 class="shared-page__preview-heading" [attr.title]="t('previewHeading')">

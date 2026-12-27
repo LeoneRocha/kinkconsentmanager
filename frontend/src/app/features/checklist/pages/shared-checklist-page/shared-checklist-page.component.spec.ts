@@ -793,6 +793,8 @@ describe('SharedChecklistPageComponent', () => {
       fixture.detectChanges();
     };
 
+    const expandFiltersStep = () => clickElement('[data-testid="shared-filters-step-toggle"]');
+
     const clickChip = (id: ChecklistScaleLevelType) => clickElement(`[data-scale-id="${id}"]`);
 
     const clickHardLimitsShortcut = () =>
@@ -812,11 +814,48 @@ describe('SharedChecklistPageComponent', () => {
     const isPressed = (id: ChecklistScaleLevelType) =>
       host().querySelector(`[data-scale-id="${id}"]`)?.getAttribute('aria-pressed');
 
+    // Cenário: etapa 3 (filtros) no carregamento inicial.
+    // Objetivo: iniciar recolhida por padrão com badge 3, e preservar filtros/badge ao recolher.
+    it('should start the filters step collapsed and preserve active filters when toggled', () => {
+      // Arrange
+      loadSharedWithFilters();
+      const toggle = host().querySelector(
+        '[data-testid="shared-filters-step-toggle"]',
+      ) as HTMLButtonElement;
+      const badge = toggle.querySelector('.shared-page__step-badge') as HTMLElement;
+
+      // Assert — recolhida por padrão
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.querySelector('.shared-page__step-title')?.textContent?.trim()).toBe(
+        '3. Filtrar práticas',
+      );
+      expect(badge.textContent?.trim()).toBe('3');
+      expect(badge.classList.contains('shared-page__step-badge--done')).toBe(false);
+      expect(host().querySelector('app-shared-checklist-filters')).toBeNull();
+
+      // Act — expande e aplica filtro
+      expandFiltersStep();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(host().querySelector('app-shared-checklist-filters')).not.toBeNull();
+      clickHardLimitsShortcut();
+
+      // Act — recolhe com filtro ativo
+      expandFiltersStep();
+
+      // Assert — painel oculto, filtro e badge ativo preservados
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(host().querySelector('app-shared-checklist-filters')).toBeNull();
+      expect(badge.classList.contains('shared-page__step-badge--done')).toBe(true);
+      expect(previewText()).toContain('item_rope');
+      expect(previewText()).not.toContain('item_cuffs');
+    });
+
     // Cenário: filtro ativo pelo atalho de limites rígidos.
     // Objetivo: prévia e contêiner de impressão filtrados, com faixa de contexto e dados originais intactos.
     it('should filter the visible preview and render the filtered print container', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const originalSchema = fixture.componentInstance['schema']();
       const originalAnswers = fixture.componentInstance['answers']();
       expect(host().querySelector('#printFilteredContainer')).toBeNull();
@@ -845,6 +884,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should label the print button as filtered print while a filter is active', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickElement('[data-testid="shared-export-step-toggle"]');
       const printLabel = () =>
         host().querySelector('[data-action="print"]')?.getAttribute('aria-label');
@@ -862,6 +902,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should export the complete checklist as PNG while filtered', async () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickHardLimitsShortcut();
       const pngSpy = jest
         .spyOn(TestBed.inject(PngExportService), 'exportElementAsPng')
@@ -884,6 +925,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should send the complete schema to PDF, CSV and XLSX exports while filtered', async () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickHardLimitsShortcut();
       const originalSchema = fixture.componentInstance['schema']();
       const pdfSpy = jest
@@ -915,6 +957,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should keep filters private with no persistence, URL change or filter telemetry', async () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const trackSpy = jest
         .spyOn(TestBed.inject(TelemetryService), 'trackEvent')
         .mockImplementation(() => undefined);
@@ -945,6 +988,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should show the union of selected chips and narrow it when one is unselected', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
 
       // Act
       clickChip(ChecklistScaleLevelType.HardLimit);
@@ -969,6 +1013,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should toggle the hard limits shortcut off on the second click', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
 
       // Act
       clickHardLimitsShortcut();
@@ -991,6 +1036,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should keep the selected scales when the search is cleared', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickChip(ChecklistScaleLevelType.HardLimit);
       searchAndWait('cuffs');
       expect(previewText()).toBe('');
@@ -1009,6 +1055,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should reset scales and search from the panel and focus the panel title', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickChip(ChecklistScaleLevelType.HardLimit);
       searchAndWait('rope');
 
@@ -1030,6 +1077,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should reset filters from the empty state and focus the panel title', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       clickChip(ChecklistScaleLevelType.HardLimit);
       searchAndWait('cuffs');
 
@@ -1065,13 +1113,47 @@ describe('SharedChecklistPageComponent', () => {
       expect(warningSpy).toHaveBeenCalledTimes(1);
     });
 
+    // Cenário: limpar os filtros pelo botão do estado vazio com a etapa 3 recolhida.
+    // Objetivo: prévia completa e foco no botão de expandir a etapa de filtros.
+    it('should focus the filters step toggle when clearing from the empty state while collapsed', () => {
+      // Arrange
+      loadSharedWithFilters();
+      expandFiltersStep();
+      clickChip(ChecklistScaleLevelType.HardLimit);
+      searchAndWait('cuffs');
+      expandFiltersStep();
+      expect(host().querySelector('app-shared-checklist-filters')).toBeNull();
+
+      // Act
+      clickElement('[data-testid="shared-filters-empty-clear"]');
+
+      // Assert
+      expect(host().querySelector('[data-testid="shared-filters-empty"]')).toBeNull();
+      expect(previewText()).toContain('item_cuffs');
+      expect(document.activeElement).toBe(
+        host().querySelector('[data-testid="shared-filters-step-toggle"]'),
+      );
+    });
+
     it('should allow on-screen filtering when allowPartnerExport is false without rendering print container', () => {
       // Arrange
       loadSharedWithFilters(false);
       const hostEl = fixture.nativeElement as HTMLElement;
       const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+      const toggle = hostEl.querySelector(
+        '[data-testid="shared-filters-step-toggle"]',
+      ) as HTMLButtonElement;
+
+      // Assert — recolhida, sem badge numérico e sem numeração no título
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.querySelector('.shared-page__step-badge')).toBeNull();
+      expect(toggle.querySelector('.shared-page__step-title')?.textContent?.trim()).toBe(
+        'Filtrar práticas',
+      );
+      expect(hostEl.querySelector('app-shared-checklist-filters')).toBeNull();
 
       // Act
+      expandFiltersStep();
       fixture.componentInstance['onToggleOnlyHardLimits']();
       fixture.detectChanges();
 
@@ -1092,6 +1174,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should apply the pending search to the DOM before printing from the button', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const { printSpy, printedTexts } = captureFilteredPrintText();
       typeSearch('cuffs');
 
@@ -1109,6 +1192,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should apply the pending search to the DOM on beforeprint', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const hostEl = fixture.nativeElement as HTMLElement;
       typeSearch('cuffs');
 
@@ -1126,6 +1210,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should not print when the pending search has no result', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const feedback = TestBed.inject(UiFeedbackHostService);
       const warningSpy = jest.spyOn(feedback, 'warning').mockImplementation(() => undefined);
       const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
@@ -1144,6 +1229,7 @@ describe('SharedChecklistPageComponent', () => {
     it('should label the not answered chip with the preview text', () => {
       // Arrange
       loadSharedWithFilters();
+      expandFiltersStep();
       const hostEl = fixture.nativeElement as HTMLElement;
 
       // Act
