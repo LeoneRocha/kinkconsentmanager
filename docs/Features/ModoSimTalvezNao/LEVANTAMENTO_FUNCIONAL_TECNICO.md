@@ -8,13 +8,13 @@
 São duas entregas ligadas:
 
 1. **Edição Simplificada:** terceira edição do checklist, só com as perguntas de escala da Completa. Cada papel mostra três respostas, **Não / Talvez / Sim**, com um botão **Pular** (por pergunta no Rápido; no rodapé, em grupo, nos demais modos).
-2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa. Em 29/12/2026, 8 perguntas foram retiradas da Completa (unificação do sexo por telefone, bondage visível, nome de cena, três de humilhação, emasculação e abrir mão da privacidade) e 1 foi incluída (humilhação erótica), que ficou com 235.
+2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa. Em 29/12/2026, 8 perguntas foram retiradas da Completa (unificação do sexo por telefone, bondage visível, nome de cena, três de humilhação, emasculação e abrir mão da privacidade) e 7 foram incluídas (humilhação erótica, elogio, jogo primal, sexting, esfregar os corpos, cena com mais de uma pessoa dominante e estupro encenado), que ficou com 241.
 
 | Edição | Perguntas hoje | Depois | Respostas de escala |
 |---|---:|---:|---|
 | Mínima (0) | 51 | 51 | seis níveis, sem mudança |
-| Completa (1) | 185 | 235 | seis níveis, sem mudança |
-| **Simplificada (4)** | — | **216** (166 com o catálogo anterior, de 185 perguntas) | Não, Talvez, Sim e botão Pular |
+| Completa (1) | 185 | 241 | seis níveis, sem mudança |
+| **Simplificada (4)** | — | **222** (166 com o catálogo anterior, de 185 perguntas) | Não, Talvez, Sim e botão Pular |
 
 ## 2. Decisões do PO
 
@@ -52,7 +52,7 @@ São duas entregas ligadas:
 - **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica".
 - **RN-07.** Se a pergunta (no Rápido) ou tudo o que é visível (nos demais modos) já estiver pulado, Pular limpa e não avança. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
 - **RN-08.** Escolher Não, Talvez ou Sim mantém o comportamento atual de cada modo, inclusive o avanço automático do Rápido quando todos os papéis têm resposta.
-- **RN-09.** Na Simplificada, legenda, prévia, exportações, link e leitura em voz alta dizem "Não", "Talvez", "Sim" e "Não se aplica". Exceção: a legenda da tela de preenchimento diz "Pular" no lugar de "Não se aplica", como o botão. Nas outras edições os rótulos não mudam.
+- **RN-09.** Na Simplificada, a tela de preenchimento e a leitura em voz alta dela dizem "Não", "Talvez", "Sim" e "Não se aplica", e a legenda da tela diz "Pular" no lugar de "Não se aplica", como o botão. Nos resultados (prévia, imagem, PDF, XLSX, CSV, impressão, link público e filtros), a resposta pulada aparece como "Não respondido", junto com a que não tem resposta: a legenda e os filtros têm um só item "Não respondido" (marcador vazio), e "Não se aplica" não aparece (decisão do PO em 29/12/2026). O valor gravado (0), o JSON de backup, o progresso e a conclusão não mudam. Nas outras edições os rótulos não mudam.
 
 ### 3.2 Crescimento da Completa e link
 
@@ -120,7 +120,7 @@ Receber    [ Não ]  [ Talvez ]  [ Sim ]
 
 ## 7. Critérios de aceite
 
-1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 216 e 235).
+1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 222 e 241).
 2. Nos quatro modos, cada papel da Simplificada mostra só Não, Talvez e Sim, sem Pular dentro da pergunta no Guiado, no Clássico e na Página Única (botão único no rodapé).
 3. Pular grava 0 nos dois papéis (ou no único), conforme RN-05 e RN-07: avança no Rápido e no Guiado; no Clássico e na Página Única permanece na página.
 4. Mínima e Completa mantêm seis níveis, rótulos e atalhos atuais.
@@ -128,5 +128,5 @@ Receber    [ Não ]  [ Talvez ]  [ Sim ]
 6. A API recusa as trocas não permitidas e os níveis 2 e 5 na Simplificada.
 7. Um link da Completa publicado antes das perguntas novas continua abrindo depois que o dono salva, com "não respondido" nas novas.
 8. Com esse link ativo, o dono consegue alterar as opções e revogar.
-9. PDF, CSV, XLSX, impressão, imagem e link da Simplificada mostram Não, Talvez, Sim e Não se aplica.
+9. PDF, CSV, XLSX, impressão, imagem e link da Simplificada mostram Não, Talvez, Sim e Não respondido (inclusive na pergunta pulada), sem "Não se aplica" (RN-09).
 10. Textos nos três idiomas, `check:i18n` verde e navegação completa por teclado.

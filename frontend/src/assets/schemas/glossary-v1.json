@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-27T02:24:46Z",
+  "updatedAt": "2026-12-29T12:00:00Z",
   "defaultLanguage": "pt-BR",
   "supportedLanguages": ["pt-BR", "en-US", "es-ES"],
   "categories": [
@@ -708,6 +708,107 @@
       ]
     },
     {
+      "termId": "d07b07c7-40b8-4471-9880-1a67e3300144",
+      "slug": "dungeon",
+      "categoryId": "9ebc6b99-abd9-4098-9785-9b29821f9e52",
+      "categoryName": "foundations",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Dungeon (masmorra)",
+          "description": "Dungeon é um espaço preparado para práticas de BDSM, em casa ou em um clube, com móveis e equipamentos próprios.",
+          "aliases": ["masmorra"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Dungeon",
+          "description": "A dungeon is a space set up for BDSM, at home or in a club, with suitable furniture and equipment.",
+          "aliases": ["playroom"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Dungeon (mazmorra)",
+          "description": "Un dungeon es un espacio preparado para prácticas BDSM, en casa o en un club, con muebles y equipos propios.",
+          "aliases": ["mazmorra"]
+        }
+      ]
+    },
+    {
+      "termId": "2bd1f3cb-d923-4ab5-b22b-eab070806686",
+      "slug": "play-party",
+      "categoryId": "9ebc6b99-abd9-4098-9785-9b29821f9e52",
+      "categoryName": "foundations",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Play party",
+          "description": "Play party é um evento privado ou em clube onde adultos fazem cenas e socializam, seguindo as regras da casa.",
+          "aliases": ["festa de kink"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Play party",
+          "description": "A play party is a private or club event where adults play and socialize under the house rules.",
+          "aliases": ["kink party", "BDSM party"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Play party",
+          "description": "Una play party es un evento privado o en un club donde personas adultas hacen escenas y socializan siguiendo las normas de la casa.",
+          "aliases": ["fiesta kink"]
+        }
+      ]
+    },
+    {
+      "termId": "6d2c06af-f7ce-4c93-86d6-d5d56be68885",
+      "slug": "kinkster",
+      "categoryId": "9ebc6b99-abd9-4098-9785-9b29821f9e52",
+      "categoryName": "foundations",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Kinkster",
+          "description": "Kinkster é uma pessoa que gosta de kink, pratique muito ou pouco."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Kinkster",
+          "description": "A kinkster is a person who enjoys kink, whether they practice a lot or a little."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Kinkster",
+          "description": "Kinkster es una persona a la que le gusta el kink, practique mucho o poco."
+        }
+      ]
+    },
+    {
+      "termId": "80c779f9-ddee-44c9-abfc-fc91cbb7a1fa",
+      "slug": "ykinmkbykiok",
+      "categoryId": "9ebc6b99-abd9-4098-9785-9b29821f9e52",
+      "categoryName": "foundations",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "YKINMKBYKIOK",
+          "description": "YKINMKBYKIOK resume o respeito a gostos diferentes: o seu kink não é o meu, mas tudo bem ser o seu.",
+          "aliases": ["Your kink is not my kink, but your kink is OK"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "YKINMKBYKIOK",
+          "description": "YKINMKBYKIOK stands for respect for different tastes: your kink is not mine, and that is fine.",
+          "aliases": ["Your kink is not my kink, but your kink is OK"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "YKINMKBYKIOK",
+          "description": "YKINMKBYKIOK resume el respeto por los gustos distintos: tu kink no es el mío, pero está bien que sea el tuyo.",
+          "aliases": ["Your kink is not my kink, but your kink is OK"]
+        }
+      ]
+    },
+    {
       "termId": "da02ea1e-a830-4ddc-843b-79204207d210",
       "slug": "bottom",
       "categoryId": "f6f048ab-d969-47e4-902f-44f31d2ab322",
@@ -937,6 +1038,7 @@
       "slug": "primal",
       "categoryId": "f6f048ab-d969-47e4-902f-44f31d2ab322",
       "categoryName": "roles",
+      "relatedChecklistUids": ["question_c71dbab1-708d-41d0-a133-cbd9d5e363af"],
       "languages": [
         {
           "languageCode": "pt-BR",
@@ -1129,6 +1231,55 @@
           "languageCode": "es-ES",
           "name": "Top (Activo)",
           "description": "Top es la persona físicamente activa o que aplica la acción en una escena de kink —quien administra la sensación, la sujeción o el estímulo—, independientemente de cualquier dinámica de intercambio de poder."
+        }
+      ]
+    },
+    {
+      "termId": "6c186bdc-31df-4953-84d5-602fc8afac7d",
+      "slug": "dungeon-monitor",
+      "categoryId": "f6f048ab-d969-47e4-902f-44f31d2ab322",
+      "categoryName": "roles",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Dungeon monitor (DM)",
+          "description": "Dungeon monitor é quem cuida da segurança e das regras em um evento, e pode parar uma cena.",
+          "aliases": ["DM", "monitor de masmorra"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Dungeon monitor (DM)",
+          "description": "A dungeon monitor looks after safety and rules at an event and can stop a scene.",
+          "aliases": ["DM"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Dungeon monitor (DM)",
+          "description": "El dungeon monitor es quien cuida la seguridad y las normas en un evento, y puede detener una escena.",
+          "aliases": ["DM", "monitor de mazmorra"]
+        }
+      ]
+    },
+    {
+      "termId": "8dacbd4a-26bc-4794-9a64-908ad9e16f39",
+      "slug": "service-top",
+      "categoryId": "f6f048ab-d969-47e4-902f-44f31d2ab322",
+      "categoryName": "roles",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Service top",
+          "description": "Service top é quem conduz a cena para atender ao que a outra pessoa quer, sem que isso implique dominação."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Service top",
+          "description": "A service top leads the scene to give the other person what they want, without it implying dominance."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Service top",
+          "description": "Un service top es quien conduce la escena para atender lo que la otra persona quiere, sin que eso implique dominación."
         }
       ]
     },
@@ -1333,6 +1484,29 @@
           "languageCode": "es-ES",
           "name": "TPE (Intercambio Total de Poder)",
           "description": "TPE (Total Power Exchange) es una forma de intercambio de poder consensuado en la que una persona ostenta autoridad en todas las áreas de la relación, no solo durante escenas o ámbitos específicos."
+        }
+      ]
+    },
+    {
+      "termId": "1651daf5-af02-45bb-adf6-aaa34da62939",
+      "slug": "topping-from-the-bottom",
+      "categoryId": "ea3ef082-d95f-4ae6-83e0-aa2cecce9802",
+      "categoryName": "dynamics",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Topping from the bottom",
+          "description": "Topping from the bottom é quando quem recebe passa a conduzir a cena além do combinado. Usar a safeword ou expressar limites não é isso: é sempre válido."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Topping from the bottom",
+          "description": "Topping from the bottom is when the receiving partner starts steering the scene beyond what was agreed. Using the safeword or stating limits is not this: it is always valid."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Topping from the bottom",
+          "description": "Topping from the bottom es cuando quien recibe pasa a conducir la escena más allá de lo acordado. Usar la safeword o expresar límites no es eso: siempre es válido."
         }
       ]
     },
@@ -1581,6 +1755,107 @@
           "languageCode": "es-ES",
           "name": "Sistema semáforo (Traffic light system)",
           "description": "El sistema semáforo es un marco de palabras de seguridad de tres señales —verde, amarillo y rojo— que permite una comunicación más matizada durante la escena que una sola palabra de detención."
+        }
+      ]
+    },
+    {
+      "termId": "95004c2b-8a1d-4cfe-8738-1eaa02a04b16",
+      "slug": "enthusiastic-consent",
+      "categoryId": "5a41f1e5-6540-4fcd-8879-e24301d77221",
+      "categoryName": "limits-and-negotiation",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Consentimento entusiástico",
+          "description": "Consentimento entusiástico é um sim claro, desejado e ativo, dado por quem quer participar. Dúvida ou silêncio não é sim.",
+          "aliases": ["sim entusiástico"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Enthusiastic consent",
+          "description": "Enthusiastic consent is a clear, wanted and active yes from someone who wants to take part. Doubt or silence is not a yes.",
+          "aliases": ["enthusiastic yes"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Consentimiento entusiasta",
+          "description": "El consentimiento entusiasta es un sí claro, deseado y activo de quien quiere participar. La duda o el silencio no son un sí.",
+          "aliases": ["sí entusiasta"]
+        }
+      ]
+    },
+    {
+      "termId": "275bfd87-d148-4ad2-aa79-32fdb62854de",
+      "slug": "informed-consent",
+      "categoryId": "5a41f1e5-6540-4fcd-8879-e24301d77221",
+      "categoryName": "limits-and-negotiation",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Consentimento informado",
+          "description": "Consentimento informado é aceitar algo conhecendo a prática e os riscos. Sem essa informação, o sim não é suficiente."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Informed consent",
+          "description": "Informed consent means agreeing while knowing what the practice involves and its risks. Without that information, a yes is not enough."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Consentimiento informado",
+          "description": "El consentimiento informado es aceptar algo conociendo la práctica y sus riesgos. Sin esa información, un sí no basta."
+        }
+      ]
+    },
+    {
+      "termId": "a9f65de2-82b2-43c0-bbd7-e5a25e485167",
+      "slug": "prick",
+      "categoryId": "5a41f1e5-6540-4fcd-8879-e24301d77221",
+      "categoryName": "limits-and-negotiation",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "PRICK",
+          "description": "PRICK (Personal Responsibility, Informed Consensual Kink) é um princípio em que cada pessoa se informa sobre os riscos e assume a responsabilidade pelas próprias escolhas.",
+          "aliases": ["Personal Responsibility, Informed Consensual Kink"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "PRICK",
+          "description": "PRICK (Personal Responsibility, Informed Consensual Kink) is a principle in which each person learns about the risks and takes responsibility for their own choices.",
+          "aliases": ["Personal Responsibility, Informed Consensual Kink"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "PRICK",
+          "description": "PRICK (Personal Responsibility, Informed Consensual Kink) es un principio según el cual cada persona se informa sobre los riesgos y asume la responsabilidad de sus decisiones.",
+          "aliases": ["Personal Responsibility, Informed Consensual Kink"]
+        }
+      ]
+    },
+    {
+      "termId": "da18ee59-eb35-467e-9ce6-269ee91edd11",
+      "slug": "veto",
+      "categoryId": "5a41f1e5-6540-4fcd-8879-e24301d77221",
+      "categoryName": "limits-and-negotiation",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Veto",
+          "description": "Veto é o direito de recusar ou interromper uma prática, uma cena ou a entrada de uma pessoa nova.",
+          "aliases": ["direito de veto"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Veto",
+          "description": "A veto is the right to refuse or stop a practice, a scene or the involvement of a new person.",
+          "aliases": ["veto power"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Veto",
+          "description": "El veto es el derecho de rechazar o interrumpir una práctica, una escena o la entrada de una persona nueva.",
+          "aliases": ["derecho de veto"]
         }
       ]
     },
@@ -1858,17 +2133,43 @@
         {
           "languageCode": "pt-BR",
           "name": "Top space",
-          "description": "Top space é o estado mental focado e ampliado que parceiros(as) dominantes ou tops podem alcançar durante uma cena de kink — um estado de atenção sustentada, clareza e responsabilidade."
+          "description": "Top space é o estado mental focado e ampliado que parceiros(as) dominantes ou tops podem alcançar durante uma cena de kink — um estado de atenção sustentada, clareza e responsabilidade.",
+          "aliases": ["topspace"]
         },
         {
           "languageCode": "en-US",
           "name": "Top space",
-          "description": "Top space is the focused, heightened mental state that dominant or top partners can enter during a kink scene — a state of sustained attention, clarity, and responsibility."
+          "description": "Top space is the focused, heightened mental state that dominant or top partners can enter during a kink scene — a state of sustained attention, clarity, and responsibility.",
+          "aliases": ["topspace"]
         },
         {
           "languageCode": "es-ES",
           "name": "Top space",
-          "description": "Top space es el estado mental enfocado y elevado al que pueden entrar las personas dominantes o tops durante una escena de kink: un estado de atención sostenida, claridad y responsabilidad."
+          "description": "Top space es el estado mental enfocado y elevado al que pueden entrar las personas dominantes o tops durante una escena de kink: un estado de atención sostenida, claridad y responsabilidad.",
+          "aliases": ["topspace"]
+        }
+      ]
+    },
+    {
+      "termId": "df73c9cc-a6d4-4314-8fc4-89cc77483466",
+      "slug": "sub-frenzy",
+      "categoryId": "2a846e9f-5db2-4f79-a264-fb6d7433c05d",
+      "categoryName": "states-and-headspace",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Sub frenzy",
+          "description": "Sub frenzy é a pressa de quem está começando em experimentar tudo de uma vez. Vá devagar: a empolgação pode esconder riscos e limites."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Sub frenzy",
+          "description": "Sub frenzy is a beginner’s rush to try everything at once. Take it slowly: excitement can hide risks and limits."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Sub frenzy",
+          "description": "El sub frenzy es la prisa de quien está empezando por probar todo a la vez. Vayan despacio: el entusiasmo puede ocultar riesgos y límites."
         }
       ]
     },
@@ -2055,6 +2356,7 @@
       "slug": "praise-kink",
       "categoryId": "aac24ddf-ea60-468c-960d-bd3f9006aef6",
       "categoryName": "activities-and-techniques",
+      "relatedChecklistUids": ["question_fda0c1d6-cd3a-4c78-8001-56cd9ac7ee77"],
       "languages": [
         {
           "languageCode": "pt-BR",
@@ -2528,6 +2830,82 @@
       ]
     },
     {
+      "termId": "64071607-ac4a-4aaf-a15f-77b2fd4ccf57",
+      "slug": "safe-call",
+      "categoryId": "2cb2362e-41cd-4f4b-b7ca-1c4e5001e03d",
+      "categoryName": "communication",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Safe call (ligação de segurança)",
+          "description": "Safe call é avisar alguém de confiança sobre o local e o horário de um encontro e, depois, confirmar que está tudo bem. Combine antes o que a pessoa deve fazer se você não der notícias.",
+          "aliases": ["chamada de segurança"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Safe call",
+          "description": "A safe call means telling someone you trust where and when you are meeting a person, then confirming that you are fine. Agree beforehand on what they should do if they don't hear from you.",
+          "aliases": ["safety call"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Safe call (llamada de seguridad)",
+          "description": "Una safe call consiste en avisar a alguien de confianza del lugar y la hora de un encuentro y, después, confirmar que todo está bien. Acuerda antes qué debe hacer esa persona si no das noticias.",
+          "aliases": ["llamada de seguridad"]
+        }
+      ]
+    },
+    {
+      "termId": "7b7545d3-61ee-4fa7-b4ea-36619d7ccc9e",
+      "slug": "nonverbal-stop-signal",
+      "categoryId": "2cb2362e-41cd-4f4b-b7ca-1c4e5001e03d",
+      "categoryName": "communication",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Sinal não verbal de parada",
+          "description": "Sinal não verbal de parada é um gesto, ou o ato de soltar um objeto, combinado antes para parar a cena quando não dá para falar.",
+          "aliases": ["safesignal"]
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Non-verbal stop signal",
+          "description": "A non-verbal stop signal is a gesture, or dropping an object, agreed in advance to stop the scene when speaking is not possible.",
+          "aliases": ["safe signal"]
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Señal de parada no verbal",
+          "description": "Una señal de parada no verbal es un gesto, o soltar un objeto, acordado antes para detener la escena cuando no se puede hablar.",
+          "aliases": ["safesignal"]
+        }
+      ],
+      "relatedChecklistUids": ["question_591cbd02-c955-4f49-a254-2b417284c1e3"]
+    },
+    {
+      "termId": "102bd583-460d-4d41-98e4-5100c25a54f8",
+      "slug": "squick",
+      "categoryId": "2cb2362e-41cd-4f4b-b7ca-1c4e5001e03d",
+      "categoryName": "communication",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Squick",
+          "description": "Squick é um desconforto forte com algo de que outra pessoa gosta, dito sem julgá-la."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Squick",
+          "description": "A squick is a strong discomfort with something another person enjoys, expressed without judging them."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Squick",
+          "description": "Un squick es una incomodidad fuerte ante algo que a otra persona le gusta, expresada sin juzgarla."
+        }
+      ]
+    },
+    {
       "termId": "d471bed1-f1f8-414d-81e5-7abbded5b3e1",
       "slug": "medical-allergies",
       "categoryId": "ccdf7e63-ec58-442f-be8c-f162b3248dc3",
@@ -2939,17 +3317,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Beijos e lambidas pelo corpo (Kissing and licking the body)",
-          "description": "Beijar e lamber pescoço, orelhas, barriga, coxas e outras partes."
+          "description": "Beijar, lamber ou chupar pescoço, orelhas, seios, mamilos, barriga, coxas e outras partes."
         },
         {
           "languageCode": "en-US",
           "name": "Kissing and licking the body",
-          "description": "Kissing and licking the neck, ears, belly, thighs and other areas."
+          "description": "Kissing, licking or sucking the neck, ears, breasts, nipples, belly, thighs and other areas."
         },
         {
           "languageCode": "es-ES",
           "name": "Besos y lamidas por el cuerpo (Kissing and licking the body)",
-          "description": "Besar y lamer cuello, orejas, vientre, muslos y otras zonas."
+          "description": "Besar, lamer o chupar cuello, orejas, pechos, pezones, vientre, muslos y otras zonas."
         }
       ]
     },
@@ -3395,17 +3773,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Posições especiais (Special positions)",
-          "description": "Balanço sexual, contra a parede, 69 (sexo oral ao mesmo tempo, em posição invertida) e outras posições fora do comum."
+          "description": "Balanço sexual, contra a parede, 69 (sexo oral ao mesmo tempo, em posição invertida), penetração sem movimento e outras posições fora do comum."
         },
         {
           "languageCode": "en-US",
           "name": "Special positions",
-          "description": "Sex swing, against the wall, 69 (oral sex at the same time, head to toe) and other unusual positions."
+          "description": "Sex swing, against the wall, 69 (oral sex at the same time, head to toe), penetration without movement and other unusual positions."
         },
         {
           "languageCode": "es-ES",
           "name": "Posiciones especiales (Special positions)",
-          "description": "Columpio sexual, contra la pared, 69 (sexo oral a la vez, en posición invertida) y otras posiciones poco habituales."
+          "description": "Columpio sexual, contra la pared, 69 (sexo oral a la vez, en posición invertida), penetración sin movimiento y otras posiciones poco habituales."
         }
       ]
     },
@@ -3543,17 +3921,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Algemas e contenção leve (Cuffs & light restraint)",
-          "description": "Prender punhos ou tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto."
+          "description": "Segurar com as mãos ou prender punhos e tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto."
         },
         {
           "languageCode": "en-US",
           "name": "Cuffs & light restraint",
-          "description": "Restraining wrists or ankles with padded, leather, metal, thumb, or toe cuffs. Protect circulation and comfort."
+          "description": "Holding with your hands, or restraining wrists and ankles with padded, leather, metal, thumb or toe cuffs. Protect circulation and comfort."
         },
         {
           "languageCode": "es-ES",
           "name": "Esposas y contención suave (Cuffs & light restraint)",
-          "description": "Sujetar muñecas o tobillos con esposas acolchadas, de cuero, de metal, de pulgar o de dedo del pie. Cuida la circulación y la comodidad."
+          "description": "Sujetar con las manos o inmovilizar muñecas y tobillos con esposas acolchadas, de cuero, de metal, de pulgar o de dedo del pie. Cuiden la circulación y la comodidad."
         }
       ]
     },
@@ -3855,17 +4233,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Figura de autoridade (Authority figure)",
-          "description": "Cenas entre adultos, como chefe e funcionário(a), professor(a) e aluno(a), ou figura religiosa e fiel."
+          "description": "Cenas em que pessoas e personagens são adultos, como chefe e funcionário(a), professor(a) e aluno(a) de faculdade, ou figura religiosa e fiel."
         },
         {
           "languageCode": "en-US",
           "name": "Authority figure",
-          "description": "Scenes between adults, such as boss and employee, teacher and student, or religious figure and follower."
+          "description": "Scenes in which both people and characters are adults, such as boss and employee, professor and college student, or religious figure and follower."
         },
         {
           "languageCode": "es-ES",
           "name": "Figura de autoridad (Authority figure)",
-          "description": "Escenas entre adultos, como jefe o jefa y empleado o empleada, profesor o profesora y alumno o alumna, o figura religiosa y fiel."
+          "description": "Escenas en las que las personas y los personajes son adultos, como jefe o jefa y empleado o empleada, profesor o profesora y estudiante de universidad, o figura religiosa y fiel."
         }
       ]
     },
@@ -4023,17 +4401,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Empréstimo encenado: emprestar ou ser emprestado(a) (Lending / being lent out)",
-          "description": "Fantasia de \"emprestar\" a pessoa a alguém por um tempo combinado, sem dinheiro real e só com o consentimento de todas as pessoas envolvidas."
+          "description": "Fantasia de \"emprestar\" a pessoa a alguém por um tempo combinado, sem dinheiro real e só com o consentimento de todas as pessoas envolvidas. Combine limites e proteção; a pessoa emprestada pode parar a qualquer momento."
         },
         {
           "languageCode": "en-US",
           "name": "Lending / being lent out (roleplay)",
-          "description": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved."
+          "description": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved. Agree on limits and protection; the person being lent can stop at any time."
         },
         {
           "languageCode": "es-ES",
           "name": "Préstamo escenificado: prestar o que te presten (Lending / being lent out)",
-          "description": "Fantasía de \"prestar\" a la persona a alguien por un tiempo acordado, sin dinero real y solo con el consentimiento de todas las personas involucradas."
+          "description": "Fantasía de \"prestar\" a la persona a alguien por un tiempo acordado, sin dinero real y solo con el consentimiento de todas las personas involucradas. Acuerden límites y protección; la persona prestada puede parar en cualquier momento."
         }
       ]
     },
@@ -4215,17 +4593,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Pet play",
-          "description": "Roleplay em que um participante assume características e postura de animal de estimação sob cuidado ou comando do(a) tutor(a)."
+          "description": "Encenação entre pessoas em que uma assume o jeito de um animal, como cachorro, gato ou pônei, sob cuidado ou comando do(a) tutor(a)."
         },
         {
           "languageCode": "en-US",
           "name": "Pet play",
-          "description": "Roleplay in which one participant adopts pet-like mannerisms under the care or guidance of a handler."
+          "description": "Roleplay between people in which one takes on the manner of an animal, such as a dog, cat or pony, under the care or guidance of a handler."
         },
         {
           "languageCode": "es-ES",
           "name": "Pet play",
-          "description": "Roleplay en el que una persona adopta rasgos y postura de mascota bajo el cuidado o guía de quien cuida."
+          "description": "Juego de rol entre personas en el que una adopta la forma de ser de un animal, como perro, gato o poni, bajo el cuidado o mando de quien cuida."
         }
       ]
     },
@@ -4287,17 +4665,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Adoração corporal (Body worship)",
-          "description": "Devoção e atenção dirigidas a partes do corpo (como genitais, nádegas ou torso), com beijos e toques."
+          "description": "Devoção e atenção a partes do corpo, como genitais, nádegas, torso, pernas, axilas, umbigo ou músculos, com beijos e toques."
         },
         {
           "languageCode": "en-US",
           "name": "Body worship",
-          "description": "Devotion and attention given to body parts (such as genitals, buttocks, or torso), with kisses and touch."
+          "description": "Devotion and attention given to body parts, such as genitals, buttocks, torso, legs, armpits, navel or muscles, with kisses and touch."
         },
         {
           "languageCode": "es-ES",
           "name": "Adoración corporal (Body worship)",
-          "description": "Devoción y atención dirigidas a partes del cuerpo (como genitales, glúteos o torso), con besos y caricias."
+          "description": "Devoción y atención a partes del cuerpo, como genitales, glúteos, torso, piernas, axilas, ombligo o músculos, con besos y caricias."
         }
       ]
     },
@@ -4335,17 +4713,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Orgasmos forçados (Forced orgasms)",
-          "description": "Provocar vários orgasmos seguidos, até além do que a pessoa pediria, só dentro do que foi combinado. Pare se ela usar a safeword."
+          "description": "Provocar vários orgasmos seguidos ou continuar o estímulo depois do orgasmo, quando o corpo está sensível, só dentro do combinado. Pare se a pessoa usar a safeword."
         },
         {
           "languageCode": "en-US",
           "name": "Forced orgasms",
-          "description": "Bringing on repeated orgasms beyond what the person would ask for, only within agreed limits. Stop if the person uses the safeword."
+          "description": "Bringing on repeated orgasms or continuing stimulation after orgasm, when the body is sensitive, only within agreed limits. Stop if the person uses the safeword."
         },
         {
           "languageCode": "es-ES",
           "name": "Orgasmos forzados (Forced orgasms)",
-          "description": "Provocar orgasmos seguidos más allá de lo que la persona pediría, solo dentro de lo acordado. Para si la persona usa la safeword."
+          "description": "Provocar orgasmos seguidos o continuar la estimulación después del orgasmo, cuando el cuerpo está sensible, solo dentro de lo acordado. Paren si la persona usa la safeword."
         }
       ]
     },
@@ -4551,17 +4929,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Jogo discreto em público (Discreet public play)",
-          "description": "Ordens ou brinquedos discretos em lugar público. Ninguém de fora percebe ou participa, e não há exposição sexual a terceiros."
+          "description": "Ordens ou brinquedos discretos, como vibrador com controle remoto, em lugar público. Ninguém de fora percebe ou participa, e não há exposição sexual a terceiros."
         },
         {
           "languageCode": "en-US",
           "name": "Discreet public play",
-          "description": "Discreet commands or toys in a public place. No outsider notices or takes part, and there is no sexual exposure to others."
+          "description": "Discreet commands or toys, such as a remote-controlled vibrator, in a public place. No outsider notices or takes part, and there is no sexual exposure to others."
         },
         {
           "languageCode": "es-ES",
           "name": "Juego discreto en público (Discreet public play)",
-          "description": "Órdenes o juguetes discretos en un lugar público. Nadie ajeno lo nota ni participa, y no hay exposición sexual a terceros."
+          "description": "Órdenes o juguetes discretos, como un vibrador con control remoto, en un lugar público. Nadie ajeno lo nota ni participa, y no hay exposición sexual a terceros."
         }
       ]
     },
@@ -4588,6 +4966,31 @@
           "description": "Por orden acordada antes, interactuar con alguien del mismo género. Fuera de la escena, no se impone la orientación de nadie."
         }
       ]
+    },
+    {
+      "termId": "a67927fd-b556-45ba-9bac-731ed46db269",
+      "slug": "objectification",
+      "categoryId": "dff237fc-f33b-4e48-a94d-5c97457725ae",
+      "categoryName": "domination-power",
+      "languages": [
+        {
+          "languageCode": "pt-BR",
+          "name": "Objetificação",
+          "description": "Objetificação é ser tratado(a) como um objeto durante a cena, por acordo entre as pessoas. O cuidado e a safeword continuam valendo."
+        },
+        {
+          "languageCode": "en-US",
+          "name": "Objectification",
+          "description": "Objectification is being treated as an object during a scene, by agreement. Care and the safeword still apply."
+        },
+        {
+          "languageCode": "es-ES",
+          "name": "Cosificación",
+          "description": "La cosificación es ser tratado(a) como un objeto durante la escena, por acuerdo. El cuidado y la safeword siguen vigentes.",
+          "aliases": ["objetificación"]
+        }
+      ],
+      "relatedChecklistUids": ["question_e1ddd04d-998b-4d0d-bc76-0acb9632cdf2"]
     },
     {
       "termId": "10db13fe-16c5-4bf3-bdbe-7cee0768e11d",
@@ -4845,17 +5248,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Exibicionismo (Exhibitionism)",
-          "description": "Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line."
+          "description": "Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line, inclusive durante uma cena de bondage. Vale só para práticas já combinadas. On-line, alguém pode gravar sem avisar."
         },
         {
           "languageCode": "en-US",
           "name": "Exhibitionism",
-          "description": "Being watched by consenting others, at a club, party or online."
+          "description": "Being watched by consenting others, at a club, party or online, including during a bondage scene. Applies only to practices already agreed on. Online, someone may record without telling you."
         },
         {
           "languageCode": "es-ES",
           "name": "Exhibicionismo (Exhibitionism)",
-          "description": "Que otras personas que consienten te vean, en un club, una fiesta u online."
+          "description": "Que otras personas que consienten te vean, en un club, una fiesta u online, incluso durante una escena de bondage. Vale solo para prácticas ya acordadas. En línea, alguien puede grabar sin avisar."
         }
       ]
     },
@@ -4893,17 +5296,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Parceiro(a) com outra pessoa (Cuckold / cuckquean scenes)",
-          "description": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com ou sem humilhação combinada. Cuckquean é a versão em que quem assiste é uma mulher."
+          "description": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com humilhação combinada (cuckold) ou por orgulho e prazer (hotwife). Cuckquean é a versão em que quem assiste é uma mulher. Combinem limites, proteção e testes com todas as pessoas."
         },
         {
           "languageCode": "en-US",
           "name": "Cuckold / cuckquean scenes",
-          "description": "Watching or knowing, by prior agreement, that your partner is with someone else, with or without agreed humiliation. Cuckquean is the version where the one watching is a woman."
+          "description": "Watching or knowing, by prior agreement, that your partner is with someone else, with agreed humiliation (cuckold) or with pride and pleasure (hotwife). Cuckquean is the version where the one watching is a woman. Agree on limits, protection and testing with everyone involved."
         },
         {
           "languageCode": "es-ES",
           "name": "Tu pareja con otra persona (Cuckold / cuckquean scenes)",
-          "description": "Ver o saber, por acuerdo previo, que tu pareja está con otra persona, con o sin humillación pactada. Cuckquean es la versión en la que quien mira es una mujer."
+          "description": "Ver o saber, por acuerdo previo, que tu pareja está con otra persona, con humillación pactada (cuckold) o por orgullo y placer (hotwife). Cuckquean es la versión en la que quien mira es una mujer. Acuerden límites, protección y pruebas con todas las personas."
         }
       ]
     },
@@ -6351,17 +6754,17 @@
         {
           "languageCode": "pt-BR",
           "name": "Brincadeiras com comida (Food play)",
-          "description": "Usar comida no corpo, servir na boca ou comer de forma sensual. Pergunte antes sobre alergias."
+          "description": "Usar comida no corpo, lambuzar-se, servir na boca ou comer de forma sensual. Pergunte antes sobre alergias e evite açúcar na vulva e na vagina."
         },
         {
           "languageCode": "en-US",
           "name": "Food play",
-          "description": "Using food on the body, feeding each other or eating sensually. Ask about allergies first."
+          "description": "Using food on the body, getting messy, feeding each other or eating sensually. Ask about allergies first and keep sugar away from the vulva and vagina."
         },
         {
           "languageCode": "es-ES",
           "name": "Juegos con comida (Food play)",
-          "description": "Usar comida en el cuerpo, dar de comer o comer de forma sensual. Pregunta antes por alergias."
+          "description": "Usar comida en el cuerpo, embadurnarse, dar de comer o comer de forma sensual. Pregunten antes por alergias y eviten el azúcar en la vulva y la vagina."
         }
       ]
     },

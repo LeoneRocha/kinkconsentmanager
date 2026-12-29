@@ -46,7 +46,7 @@
     },
     "item_cuffs_light": {
       "label": "Cuffs & light restraint",
-      "tooltip": "Restraining wrists or ankles with padded, leather, metal, thumb, or toe cuffs. Protect circulation and comfort."
+      "tooltip": "Holding with your hands, or restraining wrists and ankles with padded, leather, metal, thumb or toe cuffs. Protect circulation and comfort."
     },
     "item_rope_shibari": {
       "label": "Rope bondage (Shibari / Kinbaku)",
@@ -138,7 +138,7 @@
     },
     "item_ds_dynamic": {
       "label": "D/s dynamic (Scene or 24/7)",
-      "tooltip": "Consensual authority exchange limited to scene time or structured as ongoing lifestyle agreements."
+      "tooltip": "Consensual exchange of authority and submission, gentle or strict, during a scene only or as ongoing agreements. A written contract is symbolic: anyone can revise it or end it at any time."
     },
     "item_domestic_servitude": {
       "label": "Domestic servitude",
@@ -146,7 +146,7 @@
     },
     "item_pet_play": {
       "label": "Pet play",
-      "tooltip": "Roleplay in which one participant adopts pet-like mannerisms under the care or guidance of a handler."
+      "tooltip": "Roleplay between people in which one takes on the manner of an animal, such as a dog, cat or pony, under the care or guidance of a handler."
     },
     "item_consensual_discipline": {
       "label": "Consensual discipline & punishment",
@@ -162,7 +162,7 @@
     },
     "item_body_worship": {
       "label": "Body worship",
-      "tooltip": "Devotion and attention given to body parts (such as genitals, buttocks, or torso), with kisses and touch."
+      "tooltip": "Devotion and attention given to body parts, such as genitals, buttocks, torso, legs, armpits, navel or muscles, with kisses and touch."
     },
     "item_gear_leather": {
       "label": "Leather gear",
@@ -197,8 +197,12 @@
       "tooltip": "RACK WARNING (High Risk): Controlled induction of adrenaline and startle responses. Can trigger panic or dissociation; requires unmistakable safewords, continuous check-ins, and dedicated aftercare."
     },
     "item_cnc_roleplay": {
-      "label": "Consensual Non-Con (CNC / rape play)",
-      "tooltip": "RACK WARNING (High Risk): Roleplay depicting non-consent, including rape play, built upon explicit, revocable prior agreement. Requires clear scripting, an unmistakable hard-stop safeword, and dedicated emotional aftercare."
+      "label": "Consensual Non-Con (CNC)",
+      "tooltip": "RACK WARNING (High Risk): Roleplay depicting non-consent built upon explicit, revocable prior agreement. Requires clear scripting, an unmistakable hard-stop safeword, and dedicated emotional aftercare."
+    },
+    "item_rape_play": {
+      "label": "Rape play",
+      "tooltip": "RACK WARNING (High Risk): staged rape scene between adults, with script and limits agreed beforehand. Consent is real and can be withdrawn at any time. Use a safeword or signal that can't be mistaken for the scene's 'no', and plan aftercare, because it can bring back trauma."
     },
     "item_blood_cutting": {
       "label": "Bloodplay & cutting",
@@ -222,7 +226,7 @@
     },
     "item_body_kissing_licking": {
       "label": "Kissing and licking the body",
-      "tooltip": "Kissing and licking the neck, ears, belly, thighs and other areas."
+      "tooltip": "Kissing, licking or sucking the neck, ears, breasts, nipples, belly, thighs and other areas."
     },
     "item_stripping": {
       "label": "Striptease and erotic dance",
@@ -279,7 +283,7 @@
     },
     "item_forced_orgasm": {
       "label": "Forced orgasms",
-      "tooltip": "Bringing on repeated orgasms beyond what the person would ask for, only within agreed limits. Stop if the person uses the safeword."
+      "tooltip": "Bringing on repeated orgasms or continuing stimulation after orgasm, when the body is sensitive, only within agreed limits. Stop if the person uses the safeword."
     },
     "item_clothing_control": {
       "label": "Clothing and nudity control",
@@ -296,6 +300,10 @@
     "item_manual_stimulation": {
       "label": "Hand and finger stimulation",
       "tooltip": "Pleasuring your partner by hand, with or without finger penetration."
+    },
+    "item_grinding": {
+      "label": "Grinding and body rubbing",
+      "tooltip": "Rubbing genitals, thighs or the whole body together, clothed or not, including vulva to vulva. Without clothes there is still a risk of STIs and, if semen gets near the vulva, a low risk of pregnancy: agree on protection."
     },
     "item_vaginal_sex": {
       "label": "Vaginal penetration",
@@ -327,7 +335,7 @@
     },
     "item_exhibitionism": {
       "label": "Exhibitionism",
-      "tooltip": "Being watched by consenting others, at a club, party or online, including during a bondage scene. Applies only to practices already agreed on."
+      "tooltip": "Being watched by consenting others, at a club, party or online, including during a bondage scene. Applies only to practices already agreed on. Online, someone may record without telling you."
     },
     "item_voyeurism": {
       "label": "Voyeurism",
@@ -335,11 +343,11 @@
     },
     "item_cuckold_scenes": {
       "label": "Cuckold / cuckquean scenes",
-      "tooltip": "Watching or knowing, by prior agreement, that your partner is with someone else, with or without agreed humiliation. Cuckquean is the version where the one watching is a woman."
+      "tooltip": "Watching or knowing, by prior agreement, that your partner is with someone else, with agreed humiliation (cuckold) or with pride and pleasure (hotwife). Cuckquean is the version where the one watching is a woman. Agree on limits, protection and testing with everyone involved."
     },
     "item_rp_authority": {
       "label": "Authority figure",
-      "tooltip": "Scenes between adults, such as boss and employee, teacher and student, or religious figure and follower."
+      "tooltip": "Scenes in which both people and characters are adults, such as boss and employee, professor and college student, or religious figure and follower."
     },
     "item_rp_medical": {
       "label": "Medical scene",
@@ -475,7 +483,7 @@
     },
     "item_public_discreet_play": {
       "label": "Discreet public play",
-      "tooltip": "Discreet commands or toys in a public place. No outsider notices or takes part, and there is no sexual exposure to others."
+      "tooltip": "Discreet commands or toys, such as a remote-controlled vibrator, in a public place. No outsider notices or takes part, and there is no sexual exposure to others."
     },
     "item_forced_bisexuality": {
       "label": "Agreed bisexual play",
@@ -523,7 +531,7 @@
     },
     "item_food_play": {
       "label": "Food play",
-      "tooltip": "Using food on the body, feeding each other or eating sensually. Ask about allergies first."
+      "tooltip": "Using food on the body, getting messy, feeding each other or eating sensually. Ask about allergies first and keep sugar away from the vulva and vagina."
     },
     "item_mirrors_bells": {
       "label": "Mirrors and bells in the scene",
@@ -603,7 +611,7 @@
     },
     "item_special_positions": {
       "label": "Special positions",
-      "tooltip": "Sex swing, against the wall, 69 (oral sex at the same time, head to toe) and other unusual positions."
+      "tooltip": "Sex swing, against the wall, 69 (oral sex at the same time, head to toe), penetration without movement and other unusual positions."
     },
     "item_masturbation_instructions": {
       "label": "Masturbation instructions (JOI)",
@@ -633,6 +641,10 @@
       "label": "Staged kidnapping",
       "tooltip": "An abduction agreed in advance, with place, time and stop signal defined."
     },
+    "item_primal_play": {
+      "label": "Primal play",
+      "tooltip": "Acting on instinct: chasing, growling, grabbing and wrestling, as hunter and prey. Agree on the space, the force, whether marks are allowed and a stop signal, because resisting is part of the game."
+    },
     "item_rp_blackmail": {
       "label": "Staged blackmail",
       "tooltip": "A fictional threat as the scene's pretext, with no real information involved."
@@ -647,7 +659,7 @@
     },
     "item_rp_paid_lent": {
       "label": "Lending / being lent out (roleplay)",
-      "tooltip": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved."
+      "tooltip": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved. Agree on limits and protection; the person being lent can stop at any time."
     },
     "item_rp_ritual": {
       "label": "Initiation / ritual",
@@ -803,7 +815,7 @@
     },
     "item_exposure_poses": {
       "label": "Exposing or embarrassing poses",
-      "tooltip": "Holding revealing or embarrassing poses on command. Photos and videos need a separate agreement."
+      "tooltip": "Holding revealing or embarrassing poses, or having your body inspected, on agreed command. Photos and videos need a separate agreement."
     },
     "item_public_humiliation": {
       "label": "Public humiliation",
@@ -820,6 +832,10 @@
     "item_sexual_humiliation": {
       "label": "Sexual humiliation",
       "tooltip": "Agreed humiliation about desires, body, sexual performance, penis size or sexual acts. Set off-limits topics and plan aftercare."
+    },
+    "item_praise_kink": {
+      "label": "Praise kink",
+      "tooltip": "Getting aroused by hearing or giving praise, such as 'well done' or 'I'm proud of you'. Agree on which words feel good and which don't."
     },
     "item_slut_training": {
       "label": "Slut training",
@@ -883,7 +899,7 @@
     },
     "item_light_roleplay": {
       "label": "Light roleplay",
-      "tooltip": "Simple characters and situations, with no pain or humiliation, good for beginners."
+      "tooltip": "Simple characters and situations, such as pretending you have just met, with no pain or humiliation. Good for beginners."
     },
     "item_switching_roles": {
       "label": "Switching roles",
@@ -897,13 +913,17 @@
       "label": "Playing with other submissives",
       "tooltip": "Taking part in a scene with more than one submissive. Agree on contact, limits and protection among everyone."
     },
+    "item_co_topping": {
+      "label": "Co-topping",
+      "tooltip": "Two or more people lead the scene with the same submissive person. Agree on who takes the lead, and that any stop signal applies to everyone."
+    },
     "item_put_on_display": {
       "label": "Being put on display",
       "tooltip": "Being shown off by someone else, in private or to people who agree to watch. Photos need a separate agreement."
     },
     "item_partner_swapping": {
       "label": "Partner swapping",
-      "tooltip": "Two couples swap partners, with the agreement of all four people. Agree on protection and testing beforehand."
+      "tooltip": "Two couples swap partners, with the agreement of all four people. Agree on whether it is a full swap or only a partial one, without penetration (soft swap), as well as protection and testing."
     },
     "item_swinging": {
       "label": "Swinging",
@@ -928,6 +948,10 @@
     "item_phone_sex_others": {
       "label": "Phone sex",
       "tooltip": "Erotic phone or video talk, with your partner or with other adults. Agree beforehand on who it is with, and don't record without permission."
+    },
+    "item_sexting": {
+      "label": "Sexting",
+      "tooltip": "Sending or receiving intimate texts, audio and photos between adults, outside a scene. Agree on what can be kept, whether faces appear and when to delete; never pass them on to anyone."
     },
     "item_prostate_stimulation": {
       "label": "Prostate stimulation",

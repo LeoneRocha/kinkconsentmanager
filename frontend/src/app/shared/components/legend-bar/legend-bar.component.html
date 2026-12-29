@@ -1,4 +1,16 @@
 <ul class="legend-bar" role="list" [attr.aria-label]="'legendTitle' | schemaTranslate: 'ui'">
+  @if (unansweredLabel(); as unanswered) {
+    <li class="legend-bar__item" role="listitem" [attr.title]="unanswered">
+      <span
+        class="legend-bar__chip legend-bar__chip--empty"
+        [attr.title]="unanswered"
+        aria-hidden="true"
+      ></span>
+      <span class="legend-bar__label" [attr.title]="unanswered">
+        {{ unanswered }}
+      </span>
+    </li>
+  }
   @for (scale of orderedScales(); track scale.id) {
     <li class="legend-bar__item" role="listitem" [attr.title]="getScaleLabel(scale)">
       <span

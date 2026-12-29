@@ -46,7 +46,7 @@
     },
     "item_cuffs_light": {
       "label": "Algemas e contenção leve (Cuffs & light restraint)",
-      "tooltip": "Prender punhos ou tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto."
+      "tooltip": "Segurar com as mãos ou prender punhos e tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto."
     },
     "item_rope_shibari": {
       "label": "Bondage com cordas, Shibari / Kinbaku (Rope bondage)",
@@ -138,7 +138,7 @@
     },
     "item_ds_dynamic": {
       "label": "Dinâmica D/s, cena ou 24/7 (D/s dynamic)",
-      "tooltip": "Troca consensual de autoridade e submissão delimitada ao momento da cena ou estendida a acordos contínuos."
+      "tooltip": "Troca consensual de autoridade e submissão, carinhosa ou rígida, só na cena ou em acordos contínuos. Contrato escrito é simbólico: qualquer pessoa pode rever ou encerrar quando quiser."
     },
     "item_domestic_servitude": {
       "label": "Serviço doméstico (Domestic servitude)",
@@ -146,7 +146,7 @@
     },
     "item_pet_play": {
       "label": "Pet play",
-      "tooltip": "Roleplay em que um participante assume características e postura de animal de estimação sob cuidado ou comando do(a) tutor(a)."
+      "tooltip": "Encenação entre pessoas em que uma assume o jeito de um animal, como cachorro, gato ou pônei, sob cuidado ou comando do(a) tutor(a)."
     },
     "item_consensual_discipline": {
       "label": "Disciplina e punição consensual (Consensual discipline & punishment)",
@@ -162,7 +162,7 @@
     },
     "item_body_worship": {
       "label": "Adoração corporal (Body worship)",
-      "tooltip": "Devoção e atenção dirigidas a partes do corpo (como genitais, nádegas ou torso), com beijos e toques."
+      "tooltip": "Devoção e atenção a partes do corpo, como genitais, nádegas, torso, pernas, axilas, umbigo ou músculos, com beijos e toques."
     },
     "item_gear_leather": {
       "label": "Couro (Leather gear)",
@@ -197,8 +197,12 @@
       "tooltip": "ALERTA RACK (Alto Risco): Indução controlada de adrenalina e sobressalto. Pode desencadear crises de pânico ou dissociação; exige safewords inequívocos, checagens constantes e aftercare dedicado."
     },
     "item_cnc_roleplay": {
-      "label": "Não consentimento consensual, rape play (Consensual Non-Con, CNC)",
-      "tooltip": "ALERTA RACK (Alto Risco): Encenação de não consentimento, inclusive de estupro (rape play), baseada em consentimento prévio explícito e revogável a qualquer segundo. Requer roteiro claro, safeword de interrupção imediata e cuidados emocionais pós-cena."
+      "label": "Não consentimento consensual (Consensual Non-Con, CNC)",
+      "tooltip": "ALERTA RACK (Alto Risco): Encenação de não consentimento baseada em consentimento prévio explícito e revogável a qualquer segundo. Requer roteiro claro, safeword de interrupção imediata e cuidados emocionais pós-cena."
+    },
+    "item_rape_play": {
+      "label": "Estupro encenado (Rape play)",
+      "tooltip": "ALERTA RACK (Alto Risco): encenação de estupro entre adultos, com roteiro e limites combinados antes. O consentimento é real e pode ser retirado a qualquer momento. Use uma safeword ou um sinal que não se confunda com o 'não' da cena e combine o cuidado depois, porque pode reviver traumas."
     },
     "item_blood_cutting": {
       "label": "Sangue e cortes (Bloodplay & cutting)",
@@ -222,7 +226,7 @@
     },
     "item_body_kissing_licking": {
       "label": "Beijos e lambidas pelo corpo (Kissing and licking the body)",
-      "tooltip": "Beijar e lamber pescoço, orelhas, barriga, coxas e outras partes."
+      "tooltip": "Beijar, lamber ou chupar pescoço, orelhas, seios, mamilos, barriga, coxas e outras partes."
     },
     "item_stripping": {
       "label": "Striptease e dança erótica (Striptease and erotic dance)",
@@ -282,7 +286,7 @@
     },
     "item_forced_orgasm": {
       "label": "Orgasmos forçados (Forced orgasms)",
-      "tooltip": "Provocar vários orgasmos seguidos, até além do que a pessoa pediria, só dentro do que foi combinado. Pare se ela usar a safeword."
+      "tooltip": "Provocar vários orgasmos seguidos ou continuar o estímulo depois do orgasmo, quando o corpo está sensível, só dentro do combinado. Pare se a pessoa usar a safeword."
     },
     "item_clothing_control": {
       "label": "Controle de roupas e nudez (Clothing and nudity control)",
@@ -299,6 +303,10 @@
     "item_manual_stimulation": {
       "label": "Estímulo com as mãos e dedos (Hand and finger stimulation)",
       "tooltip": "Masturbar a outra pessoa com as mãos, com ou sem penetração dos dedos."
+    },
+    "item_grinding": {
+      "label": "Esfregar os corpos, sem penetração (Grinding and body rubbing)",
+      "tooltip": "Roçar genitais, coxas ou o corpo todo, com ou sem roupa, inclusive vulva com vulva. Sem roupa ainda há risco de ISTs e, se houver sêmen perto da vulva, um risco baixo de gravidez: combine proteção."
     },
     "item_vaginal_sex": {
       "label": "Penetração vaginal (Vaginal penetration)",
@@ -330,7 +338,7 @@
     },
     "item_exhibitionism": {
       "label": "Exibicionismo (Exhibitionism)",
-      "tooltip": "Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line, inclusive durante uma cena de bondage. Vale só para práticas já combinadas."
+      "tooltip": "Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line, inclusive durante uma cena de bondage. Vale só para práticas já combinadas. On-line, alguém pode gravar sem avisar."
     },
     "item_voyeurism": {
       "label": "Voyeurismo (Voyeurism)",
@@ -338,11 +346,11 @@
     },
     "item_cuckold_scenes": {
       "label": "Parceiro(a) com outra pessoa (Cuckold / cuckquean scenes)",
-      "tooltip": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com ou sem humilhação combinada. Cuckquean é a versão em que quem assiste é uma mulher."
+      "tooltip": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com humilhação combinada (cuckold) ou por orgulho e prazer (hotwife). Cuckquean é a versão em que quem assiste é uma mulher. Combinem limites, proteção e testes com todas as pessoas."
     },
     "item_rp_authority": {
       "label": "Figura de autoridade (Authority figure)",
-      "tooltip": "Cenas entre adultos, como chefe e funcionário(a), professor(a) e aluno(a), ou figura religiosa e fiel."
+      "tooltip": "Cenas em que pessoas e personagens são adultos, como chefe e funcionário(a), professor(a) e aluno(a) de faculdade, ou figura religiosa e fiel."
     },
     "item_rp_medical": {
       "label": "Cena médica (Medical scene)",
@@ -478,7 +486,7 @@
     },
     "item_public_discreet_play": {
       "label": "Jogo discreto em público (Discreet public play)",
-      "tooltip": "Ordens ou brinquedos discretos em lugar público. Ninguém de fora percebe ou participa, e não há exposição sexual a terceiros."
+      "tooltip": "Ordens ou brinquedos discretos, como vibrador com controle remoto, em lugar público. Ninguém de fora percebe ou participa, e não há exposição sexual a terceiros."
     },
     "item_forced_bisexuality": {
       "label": "Bissexualidade combinada (Agreed bisexual play)",
@@ -526,7 +534,7 @@
     },
     "item_food_play": {
       "label": "Brincadeiras com comida (Food play)",
-      "tooltip": "Usar comida no corpo, servir na boca ou comer de forma sensual. Pergunte antes sobre alergias."
+      "tooltip": "Usar comida no corpo, lambuzar-se, servir na boca ou comer de forma sensual. Pergunte antes sobre alergias e evite açúcar na vulva e na vagina."
     },
     "item_mirrors_bells": {
       "label": "Espelhos e sinos na cena (Mirrors and bells in the scene)",
@@ -606,7 +614,7 @@
     },
     "item_special_positions": {
       "label": "Posições especiais (Special positions)",
-      "tooltip": "Balanço sexual, contra a parede, 69 (sexo oral ao mesmo tempo, em posição invertida) e outras posições fora do comum."
+      "tooltip": "Balanço sexual, contra a parede, 69 (sexo oral ao mesmo tempo, em posição invertida), penetração sem movimento e outras posições fora do comum."
     },
     "item_masturbation_instructions": {
       "label": "Instruções de masturbação (Masturbation instructions, JOI)",
@@ -636,6 +644,10 @@
       "label": "Sequestro encenado (Staged kidnapping)",
       "tooltip": "Rapto combinado antes, com local, hora e sinal de parada definidos."
     },
+    "item_primal_play": {
+      "label": "Jogo primal, caça e captura (Primal play)",
+      "tooltip": "Agir por instinto: perseguir, rosnar, agarrar e lutar, como caçador(a) e presa. Combine o espaço, a força, se pode haver marcas e um sinal de parada, porque resistir faz parte do jogo."
+    },
     "item_rp_blackmail": {
       "label": "Chantagem encenada (Staged blackmail)",
       "tooltip": "Ameaça fictícia como pretexto da cena, sem nenhum dado real envolvido."
@@ -650,7 +662,7 @@
     },
     "item_rp_paid_lent": {
       "label": "Empréstimo encenado: emprestar ou ser emprestado(a) (Lending / being lent out)",
-      "tooltip": "Fantasia de \"emprestar\" a pessoa a alguém por um tempo combinado, sem dinheiro real e só com o consentimento de todas as pessoas envolvidas."
+      "tooltip": "Fantasia de \"emprestar\" a pessoa a alguém por um tempo combinado, sem dinheiro real e só com o consentimento de todas as pessoas envolvidas. Combine limites e proteção; a pessoa emprestada pode parar a qualquer momento."
     },
     "item_rp_ritual": {
       "label": "Iniciação / ritual (Initiation / ritual)",
@@ -806,7 +818,7 @@
     },
     "item_exposure_poses": {
       "label": "Poses de exposição ou constrangimento (Exposing or embarrassing poses)",
-      "tooltip": "Manter poses reveladoras ou embaraçosas a pedido. Fotos e vídeos exigem acordo à parte."
+      "tooltip": "Manter poses reveladoras ou embaraçosas, ou ter o corpo inspecionado, por ordem combinada. Fotos e vídeos exigem acordo à parte."
     },
     "item_public_humiliation": {
       "label": "Humilhação em público (Public humiliation)",
@@ -823,6 +835,10 @@
     "item_sexual_humiliation": {
       "label": "Humilhação sexual (Sexual humiliation)",
       "tooltip": "Humilhação combinada sobre desejos, corpo, desempenho sexual, tamanho do pênis ou atos sexuais. Defina os temas proibidos e cuide do pós-cena."
+    },
+    "item_praise_kink": {
+      "label": "Elogio e aprovação (Praise kink)",
+      "tooltip": "Excitar-se ao ouvir ou dizer elogios, como 'muito bem' ou 'que orgulho de você'. Combine as palavras que agradam e as que incomodam."
     },
     "item_slut_training": {
       "label": "Treino de ousadia sexual (Slut training)",
@@ -886,7 +902,7 @@
     },
     "item_light_roleplay": {
       "label": "Encenação leve (Light roleplay)",
-      "tooltip": "Personagens e situações simples, sem dor nem humilhação, bons para começar."
+      "tooltip": "Personagens e situações simples, como fingir que vocês acabaram de se conhecer, sem dor nem humilhação. Bom para começar."
     },
     "item_switching_roles": {
       "label": "Troca de papéis (Switching roles)",
@@ -900,13 +916,17 @@
       "label": "Cena com outras pessoas submissas (Playing with other submissives)",
       "tooltip": "Participar de uma cena com mais de uma pessoa submissa. Combine contato, limites e proteção entre todas."
     },
+    "item_co_topping": {
+      "label": "Cena com mais de uma pessoa dominante (Co-topping)",
+      "tooltip": "Duas ou mais pessoas conduzem a cena com a mesma pessoa submissa. Combine quem lidera e que qualquer sinal de parada vale para todas."
+    },
     "item_put_on_display": {
       "label": "Ser colocado(a) em exibição (Being put on display)",
       "tooltip": "Ser exibido(a) por outra pessoa, em particular ou para quem concorda em ver. Fotos exigem acordo à parte."
     },
     "item_partner_swapping": {
       "label": "Troca de casais (Partner swapping)",
-      "tooltip": "Dois casais trocam de parceiros, com acordo das quatro pessoas. Combinem proteção e testes antes."
+      "tooltip": "Dois casais trocam de parceiros, com acordo das quatro pessoas. Combinem se a troca é completa ou só parcial, sem penetração (soft swap), além de proteção e testes."
     },
     "item_swinging": {
       "label": "Swing com vários casais (Swinging)",
@@ -931,6 +951,10 @@
     "item_phone_sex_others": {
       "label": "Sexo por telefone (Phone sex)",
       "tooltip": "Conversa erótica por telefone ou vídeo, com sua parceria ou com outras pessoas adultas. Combine antes com quem e não grave sem permissão."
+    },
+    "item_sexting": {
+      "label": "Mensagens e fotos íntimas (Sexting)",
+      "tooltip": "Enviar ou receber textos, áudios e fotos íntimas entre adultos, fora da cena. Combine o que pode ser guardado, se o rosto aparece e quando apagar; nunca repasse a ninguém."
     },
     "item_prostate_stimulation": {
       "label": "Estimulação da próstata (Prostate stimulation)",

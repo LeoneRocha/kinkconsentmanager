@@ -17,6 +17,7 @@ import {
 } from '../../../core/models';
 import type { ExportPreviewLayout } from '../../../core/repositories/user-preferences.repository';
 import { orderGroupsForTexts } from '../../../core/utils/question-order.helpers';
+import { resolveUnansweredLegendLabel } from '../../../core/utils/results-view.helper';
 import { LegendBarComponent } from '../legend-bar';
 import {
   ChecklistQuestionType,
@@ -98,6 +99,11 @@ export class FullGridPreviewComponent {
   /** Escalas do schema na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveOrderedScales(this.schema().scales),
+  );
+
+  /** Item "Não respondido" da legenda moderna, quando as escalas não têm o nível 0. */
+  protected readonly unansweredLegendLabel = computed<string | null>(() =>
+    resolveUnansweredLegendLabel(this.orderedScales(), this.texts()),
   );
 
   /** Grupos e linhas prontos para renderização, com respostas e textos resolvidos. */

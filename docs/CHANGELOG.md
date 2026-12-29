@@ -15,17 +15,23 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Emasculação retirada:** a pergunta saiu do catálogo por decisão de conteúdo. A resposta antiga é descartada, sem transferência.
 - **"Abrir mão da privacidade" retirada:** a pergunta saiu do catálogo por decisão de conteúdo. A resposta antiga é descartada, sem transferência.
 - **Humilhação erótica incluída:** nova pergunta de escala, com papéis de dar e receber (`item_erotic_humiliation`), sobre provocações com palavras sexuais não degradantes. Não entra no glossário.
+- **Cinco perguntas novas:** elogio e aprovação (`item_praise_kink`), jogo primal (`item_primal_play`), sexting (`item_sexting`), esfregar os corpos sem penetração (`item_grinding`) e cena com mais de uma pessoa dominante (`item_co_topping`). São de escala, entram na Completa e na Simplificada e não criam termo novo no glossário.
+- **Dicas ampliadas:** 14 perguntas passam a cobrir outros termos e práticas nos 3 idiomas (hotwife, soft swap, pony play, sploshing, cock warming e outros), entre elas quatro da Mínima (`item_pet_play`, `item_ds_dynamic`, `item_body_worship` e `item_cuffs_light`). Títulos, ids e UIDs não mudam, e as respostas continuam valendo. Os termos do glossário que repetiam a dica antiga acompanham.
+- **Glossário ampliado:** passa de 242 para 258 termos (consentimento, comunicação, eventos, papéis, estados e convivência). "Topspace" entrou como sinônimo do termo "Top space", que já existia.
+- **Arquivos de exemplo:** o JSON da Completa de 29/12 passa a ter as 241 respostas, e há um novo da Simplificada com 222 (`kink-consent-checklist-simplificada-2026-12-29.json`). O de 27/12 fica como amostra de arquivo antigo.
 - **"Prostituição / ser cedido(a)" vira "Empréstimo encenado":** novo título e nova dica nos 3 idiomas, também no glossário. É a mesma pergunta (`item_rp_paid_lent`), e as respostas continuam valendo. "Leilão encenado" não muda.
-- **CNC cita "rape play":** título e dica da pergunta de CNC (`item_cnc_roleplay`, na Mínima e na Completa) passam a citar o termo nos 3 idiomas. É a mesma pergunta, e as respostas continuam valendo.
+- **"Estupro encenado" com pergunta própria:** nova pergunta de escala de alto risco (`item_rape_play`), só na Completa e na Simplificada, com papéis de dar e receber. A pergunta de CNC (`item_cnc_roleplay`, na Mínima e na Completa) mantém o título, a dica e as respostas anteriores.
+- **"Não respondido" nos resultados da Simplificada:** prévia, exportações (imagem, PDF, XLSX e CSV), impressão e link público deixam de mostrar "Não se aplica". A pergunta pulada aparece como "Não respondido", com um só item na legenda e um só filtro no link. O valor gravado, o JSON de backup, o progresso, a conclusão e a tela de preenchimento ("Pular") não mudam. Completa e Mínima não mudam.
 - **Orgasmo arruinado explicado:** título e dica (`item_ruined_orgasms`) passam a dizer que é uma forma de negação de orgasmo, em que o estímulo para ou é retirado no clímax. As respostas continuam valendo.
+- **Avisos de cuidado reforçados:** as dicas de empréstimo encenado, parceiro(a) com outra pessoa, exibicionismo, esfregar os corpos e poses de exposição, e o termo "safe call" do glossário, ganharam avisos de limites, proteção, parada ou gravação.
 - **Estilo da exportação lembrado:** a tela de exportação lembra o último estilo do resumo (Moderna ou Clássica), com escopo por conta ou visitante (`kcm_export_layout_v1`). Sem escolha anterior, nada vem marcado. O logout preserva a escolha, e a exclusão da conta a apaga. O link exibido já sai com `?layout=` do estilo lembrado. A página pública não muda.
-- **Catálogo:** a Completa passa de 242 para 235 perguntas (de 223 para 216 de escala) e de 344 para 337 UIDs. A Simplificada passa de 223 para 216. A Mínima continua com 51 perguntas.
-- **Publicação:** a API vai sempre primeiro, e o frontend logo em seguida. Há uma pergunta nova, e a API antiga descartaria em silêncio as respostas dela. Efeito menor aceito: se a produção já tem as perguntas novas anteriores, até o frontend entrar no ar o app antigo pode mostrar a resposta de "na parceria" com o título "com outras pessoas".
-- **Efeitos no status:** a API nova espera 235 respostas na Completa e 216 na Simplificada, incluindo "Humilhação erótica".
-  - Um checklist já concluído continua concluído enquanto não for recalculado. Ao ser salvo de novo sem a pergunta nova respondida, ou ao tentar gerar o primeiro link, volta para "Em andamento" e perde a data de conclusão.
-  - Um link ativo continua ativo e mostra as respostas salvas, sem a pergunta retirada; sem data de conclusão, a página exibe a data em que foi aberta. Ele ainda pode ser regenerado e ter as opções alteradas. Um primeiro link só é gerado depois de responder a pergunta nova.
-  - O app antigo não mostra a pergunta nova: entre a publicação da API e a do frontend, quem salvar não consegue concluir.
-  - Quem só não tinha respondido as perguntas retiradas, e já respondeu a nova, precisa salvar de novo para o status virar concluído.
+- **Catálogo:** a Completa passa de 242 para 241 perguntas (de 223 para 222 de escala) e de 344 para 343 UIDs. A Simplificada passa de 223 para 222. A Mínima continua com 51 perguntas.
+- **Publicação:** a API vai sempre primeiro, e o frontend logo em seguida. Há perguntas novas, e a API antiga descartaria em silêncio as respostas delas. Efeito menor aceito: se a produção já tem as perguntas novas anteriores, até o frontend entrar no ar o app antigo pode mostrar a resposta de "na parceria" com o título "com outras pessoas".
+- **Efeitos no status:** a API nova espera 241 respostas na Completa e 222 na Simplificada, incluindo "Humilhação erótica", as cinco perguntas novas e "Estupro encenado".
+  - Um checklist já concluído continua concluído enquanto não for recalculado. Ao ser salvo de novo sem as perguntas novas respondidas, ou ao tentar gerar o primeiro link, volta para "Em andamento" e perde a data de conclusão.
+  - Um link ativo continua ativo e mostra as respostas salvas, sem a pergunta retirada; sem data de conclusão, a página exibe a data em que foi aberta. Ele ainda pode ser regenerado e ter as opções alteradas. Um primeiro link só é gerado depois de responder as perguntas novas.
+  - O app antigo não mostra as perguntas novas: entre a publicação da API e a do frontend, quem salvar não consegue concluir.
+  - Quem só não tinha respondido as perguntas retiradas, e já respondeu as novas, precisa salvar de novo para o status virar concluído.
 
 ---
 
@@ -48,7 +54,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Correções antes da entrega:** link copiado mantém `/glossary#slug`, letra sem resultados deixa de esvaziar a lista, foco volta à busca e contraste ajustado.
 - **Checklist:** o texto de armas cenográficas passa a admitir só réplicas.
 - **Integridade:** `glossary-integrity.spec.ts` e `npm.cmd run check:glossary`.
-- **Situação:** validada; falta a revisão humana do conteúdo ([progresso](./Features/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
+- **Situação:** validada; falta a revisão humana do conteúdo ([progresso](./Features/done/Glossario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
 
 ---
 

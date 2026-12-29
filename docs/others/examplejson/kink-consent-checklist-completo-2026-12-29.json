@@ -225,6 +225,13 @@
       "secondaryScale": 1,
       "origin": 0
     },
+    "item_grinding": {
+      "questionUid": "question_e6fc8b4f-1bc6-42c8-959b-5c3014905c9b",
+      "legacyId": "item_grinding",
+      "primaryScale": 1,
+      "secondaryScale": 4,
+      "origin": 0
+    },
     "item_vaginal_sex": {
       "questionUid": "question_c62df5a0-6f50-430f-ae30-24476fb9ca87",
       "legacyId": "item_vaginal_sex",
@@ -330,11 +337,11 @@
       "secondaryScale": 5,
       "origin": 0
     },
-    "item_phone_sex_partner": {
-      "questionUid": "question_f70ab8e7-a6dc-4d04-b022-800fca250f0d",
-      "legacyId": "item_phone_sex_partner",
+    "item_sexting": {
+      "questionUid": "question_c76c4014-e9e6-4f14-bb75-19ad070a132f",
+      "legacyId": "item_sexting",
       "primaryScale": 4,
-      "secondaryScale": 0,
+      "secondaryScale": 3,
       "origin": 0
     },
     "item_prostate_stimulation": {
@@ -561,13 +568,6 @@
       "secondaryScale": 3,
       "origin": 0
     },
-    "item_public_visible_bondage": {
-      "questionUid": "question_c6822cab-260a-4507-9c37-72a857b80340",
-      "legacyId": "item_public_visible_bondage",
-      "primaryScale": 4,
-      "secondaryScale": 0,
-      "origin": 0
-    },
     "item_tape_bondage": {
       "questionUid": "question_6852267a-304b-4d03-bda1-832f0adb17a9",
       "legacyId": "item_tape_bondage",
@@ -615,6 +615,13 @@
       "legacyId": "item_rp_kidnapping",
       "primaryScale": 3,
       "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_primal_play": {
+      "questionUid": "question_c71dbab1-708d-41d0-a133-cbd9d5e363af",
+      "legacyId": "item_primal_play",
+      "primaryScale": 3,
+      "secondaryScale": 4,
       "origin": 0
     },
     "item_rp_blackmail": {
@@ -692,13 +699,6 @@
       "legacyId": "item_tail_plugs",
       "primaryScale": 4,
       "secondaryScale": 5,
-      "origin": 0
-    },
-    "item_name_change": {
-      "questionUid": "question_754c03a2-bb8d-4c20-bff2-cab3dc1d3b46",
-      "legacyId": "item_name_change",
-      "primaryScale": 2,
-      "secondaryScale": 0,
       "origin": 0
     },
     "item_other_roleplay": {
@@ -904,13 +904,6 @@
       "secondaryScale": 2,
       "origin": 0
     },
-    "item_emasculation": {
-      "questionUid": "question_bb78f2a5-60ba-47ba-9488-12c01bb696e4",
-      "legacyId": "item_emasculation",
-      "primaryScale": 5,
-      "secondaryScale": 1,
-      "origin": 0
-    },
     "item_isolation": {
       "questionUid": "question_7feac3fb-89c9-435c-af56-83b7ba6774ea",
       "legacyId": "item_isolation",
@@ -939,18 +932,18 @@
       "secondaryScale": 1,
       "origin": 0
     },
-    "item_privacy_removal": {
-      "questionUid": "question_858b89eb-cce4-4a06-be8d-0f5d24df5161",
-      "legacyId": "item_privacy_removal",
-      "primaryScale": 2,
-      "secondaryScale": 1,
-      "origin": 0
-    },
     "item_ruined_orgasms": {
       "questionUid": "question_d7058578-d6b2-4d8e-a8d1-b085c9e36666",
       "legacyId": "item_ruined_orgasms",
       "primaryScale": 4,
       "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_erotic_humiliation": {
+      "questionUid": "question_25c35e9a-199b-43e1-be30-73350612bae1",
+      "legacyId": "item_erotic_humiliation",
+      "primaryScale": 3,
+      "secondaryScale": 1,
       "origin": 0
     },
     "item_sexual_humiliation": {
@@ -960,11 +953,11 @@
       "secondaryScale": 0,
       "origin": 0
     },
-    "item_sexual_inadequacy_humiliation": {
-      "questionUid": "question_efad7dda-3016-46c1-b168-d4ea84ea8987",
-      "legacyId": "item_sexual_inadequacy_humiliation",
+    "item_praise_kink": {
+      "questionUid": "question_fda0c1d6-cd3a-4c78-8001-56cd9ac7ee77",
+      "legacyId": "item_praise_kink",
       "primaryScale": 4,
-      "secondaryScale": 0,
+      "secondaryScale": 4,
       "origin": 0
     },
     "item_slut_training": {
@@ -974,25 +967,11 @@
       "secondaryScale": 0,
       "origin": 0
     },
-    "item_small_penis_humiliation": {
-      "questionUid": "question_f257715b-f75c-4da3-9f22-442fc58c7fad",
-      "legacyId": "item_small_penis_humiliation",
-      "primaryScale": 1,
-      "secondaryScale": 5,
-      "origin": 0
-    },
     "item_subspace": {
       "questionUid": "question_678dd98e-f404-4909-9b5a-c6d8f92cf987",
       "legacyId": "item_subspace",
       "primaryScale": 3,
       "secondaryScale": 1,
-      "origin": 0
-    },
-    "item_public_verbal_humiliation": {
-      "questionUid": "question_370247fb-6cb5-40df-b157-56c5e33254ed",
-      "legacyId": "item_public_verbal_humiliation",
-      "primaryScale": 0,
-      "secondaryScale": 0,
       "origin": 0
     },
     "item_soap_mouth_washing": {
@@ -1188,6 +1167,12 @@
       "primaryScale": 5,
       "origin": 0
     },
+    "item_co_topping": {
+      "questionUid": "question_7bb8521b-ba88-4f3d-a1ec-9690f3cdaaae",
+      "legacyId": "item_co_topping",
+      "primaryScale": 3,
+      "origin": 0
+    },
     "item_put_on_display": {
       "questionUid": "question_bb1913a8-903d-4877-bf5c-256ec1b928c2",
       "legacyId": "item_put_on_display",
@@ -1336,6 +1321,13 @@
       "legacyId": "item_blood_cutting",
       "primaryScale": 2,
       "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rape_play": {
+      "questionUid": "question_f4a50e87-a93b-4187-99c5-59acbd01c7d5",
+      "legacyId": "item_rape_play",
+      "primaryScale": 1,
+      "secondaryScale": 3,
       "origin": 0
     },
     "item_fire_play": {

@@ -33,6 +33,10 @@ import {
 import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
+import {
+  resolveResultsAnswers,
+  resolveResultsSchema,
+} from '../../../../core/utils/results-view.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import {
   BackgroundTaskWorkerService,
@@ -256,6 +260,17 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return `${formattedDate} ${countdown}`;
   });
 
+  /** Escalas exibidas nos resultados (na Simplificada, sem o nível 0). */
+  protected readonly resultsSchema = computed<ChecklistSchema | null>(() => {
+    const activeSchema = this.schema();
+    return activeSchema ? resolveResultsSchema(activeSchema) : null;
+  });
+
+  /** Respostas exibidas nos resultados (na Simplificada, a pulada é "Não respondido"). */
+  protected readonly resultsAnswers = computed(() =>
+    resolveResultsAnswers(this.schema(), this.answers()),
+  );
+
   /** Textos resolvidos da pré-visualização, incluindo a seção de perfil. */
   protected readonly previewTexts = computed<ResolvedPreviewTexts | null>(() => {
     const activeSchema = this.schema();
@@ -272,8 +287,8 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   /** Visão filtrada derivada do schema completo; não altera `schema()` nem `answers()`. */
   protected readonly filteredView = computed<SharedFilteredView>(() =>
     filterSharedChecklist({
-      schema: this.schema(),
-      answers: this.answers(),
+      schema: this.resultsSchema(),
+      answers: this.resultsAnswers(),
       texts: this.previewTexts(),
       scaleIds: this.selectedScaleIds(),
       query: this.searchQuery(),
@@ -293,8 +308,8 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   /** Contagem de itens por escala respeitando a busca atual. */
   protected readonly scaleCounts = computed<ReadonlyMap<SharedScaleFilterId, number>>(() =>
     countItemsByScale(
-      this.schema(),
-      this.answers(),
+      this.resultsSchema(),
+      this.resultsAnswers(),
       this.previewTexts(),
       this.searchQuery(),
       'any',
@@ -304,7 +319,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
   /** Chips de escala (ordem do catálogo + "Não respondido") prontos para exibição. */
   protected readonly filterChips = computed<readonly SharedScaleFilterChip[]>(() => {
-    const activeSchema = this.schema();
+    const activeSchema = this.resultsSchema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts) {
       return [];
@@ -591,7 +606,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     if (this.partnerExportBlocked()) {
       return;
     }
-    const activeSchema = this.schema();
+    const activeSchema = this.resultsSchema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {
       return;
@@ -599,7 +614,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
     this.busyFormat.set('pdf');
     try {
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const result = await this.pdfExport.exportPdf(
         activeSchema,
         rows,
@@ -651,7 +666,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     if (this.partnerExportBlocked()) {
       return;
     }
-    const activeSchema = this.schema();
+    const activeSchema = this.resultsSchema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {
       return;
@@ -659,7 +674,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
     this.busyFormat.set('csv');
     try {
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const selectedLayout = this.selectedLayout();
       const result = await this.csvExport.exportCsvInBackground(rows, this.buildExportFilename(), {
         schema: activeSchema,
@@ -678,7 +693,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     if (this.partnerExportBlocked()) {
       return;
     }
-    const activeSchema = this.schema();
+    const activeSchema = this.resultsSchema();
     const texts = this.previewTexts();
     if (!activeSchema || !texts || this.busyFormat() !== null) {
       return;
@@ -686,7 +701,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
     this.busyFormat.set('xlsx');
     try {
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const selectedLayout = this.selectedLayout();
       const result = await this.xlsxExport.exportXlsx(
         activeSchema,

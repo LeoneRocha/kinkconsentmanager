@@ -336,9 +336,11 @@ describe('SharedChecklistPageComponent', () => {
   });
 
   // Cenário: link da edição Simplificada (versionType 4).
-  // Objetivo: carregar a projeção, mostrar só os quatro rótulos e o atalho "Só Não".
-  it('should load the Simplified projection and show only the four scale labels', () => {
+  // Objetivo: carregar a projeção, mostrar Não, Talvez, Sim e um só "Não respondido" (pulada e sem resposta juntas).
+  it('should load the Simplified projection and show skipped answers as not answered', () => {
     // Arrange
+    const [skipped, liked] = SIMPLIFIED_SCHEMA.groups.flatMap((group) => group.items);
+    const total = SIMPLIFIED_SCHEMA.groups.reduce((sum, group) => sum + group.items.length, 0);
     loadMock.mockReturnValue(of(SIMPLIFIED_SCHEMA));
     TestBed.inject(TranslateService).setTranslation(
       'pt-BR',
@@ -356,7 +358,13 @@ describe('SharedChecklistPageComponent', () => {
         schemaVersion: '3.1',
         versionType: ChecklistVersionType.Simplified,
         language: 'pt-BR',
-        answersJson: JSON.stringify({ formatVersion: 2, answers: {} }),
+        answersJson: JSON.stringify({
+          formatVersion: 3,
+          answers: {
+            [skipped.questionUid]: { primaryScale: 0, secondaryScale: 0 },
+            [liked.questionUid]: { primaryScale: 4, secondaryScale: 4 },
+          },
+        }),
         updatedAt: '2026-12-27T12:00:00.000Z',
         owner: 'user.kink',
       },
@@ -379,7 +387,13 @@ describe('SharedChecklistPageComponent', () => {
     const chipLabels = Array.from(
       hostEl.querySelectorAll<HTMLElement>('.shared-filters__chip-label'),
     ).map((element) => element.textContent?.trim());
-    expect(chipLabels).toEqual(['Não se aplica', 'Não', 'Talvez', 'Sim', 'Não respondido']);
+    expect(chipLabels).toEqual(['Não', 'Talvez', 'Sim', 'Não respondido']);
+    expect(fixture.componentInstance['scaleCounts']().get('not_answered')).toBe(total - 1);
+    fixture.componentInstance['selectedScaleIds'].set(new Set(['not_answered']));
+    expect(fixture.componentInstance['filteredView']().shownCount).toBe(total - 1);
+    expect(fixture.componentInstance['filteredView']().totalCount).toBe(total);
+    fixture.componentInstance['selectedScaleIds'].set(new Set());
+    fixture.detectChanges();
     expect(
       hostEl.querySelector('[data-testid="shared-filters-hard-limits-btn"]')?.textContent,
     ).toContain('Só "Não"');
@@ -389,11 +403,74 @@ describe('SharedChecklistPageComponent', () => {
         '.shared-page__preview-scroll .classic-preview__legend-item',
       ),
     ).map((element) => element.textContent?.trim());
-    expect(legendLabels).toEqual(['Não respondido', 'Não se aplica', 'Não', 'Talvez', 'Sim']);
+    expect(legendLabels).toEqual(['Não respondido', 'Não', 'Talvez', 'Sim']);
     const captureLegend = Array.from(
       hostEl.querySelectorAll<HTMLElement>('#pngCaptureContainer .classic-preview__legend-item'),
     ).map((element) => element.textContent?.trim());
-    expect(captureLegend).toEqual(['Não respondido', 'Não se aplica', 'Não', 'Talvez', 'Sim']);
+    expect(captureLegend).toEqual(['Não respondido', 'Não', 'Talvez', 'Sim']);
+  });
+
+  // Cenário: exportação em PDF, CSV e XLSX pelo link da Simplificada com pergunta pulada.
+  // Objetivo: os exportadores recebem escalas sem o nível 0 e a linha "Não respondido".
+  it('should send Simplified results without the skip level to PDF, CSV and XLSX', async () => {
+    // Arrange
+    const [skipped] = SIMPLIFIED_SCHEMA.groups.flatMap((group) => group.items);
+    loadMock.mockReturnValue(of(SIMPLIFIED_SCHEMA));
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    TestBed.inject(TranslateService).use('pt-BR');
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Simplified,
+        language: 'pt-BR',
+        answersJson: JSON.stringify({
+          formatVersion: 3,
+          answers: { [skipped.questionUid]: { primaryScale: 0, secondaryScale: 0 } },
+        }),
+        updatedAt: '2026-12-27T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+    const pdfSpy = jest
+      .spyOn(TestBed.inject(PdfExportService), 'exportPdf')
+      .mockResolvedValue({ format: 'pdf', filename: 'shared.pdf', success: true });
+    const csvSpy = jest
+      .spyOn(TestBed.inject(CsvExportService), 'exportCsvInBackground')
+      .mockResolvedValue({ format: 'csv', filename: 'shared.csv', success: true });
+    const xlsxSpy = jest
+      .spyOn(TestBed.inject(XlsxExportService), 'exportXlsx')
+      .mockResolvedValue({ format: 'xlsx', filename: 'shared.xlsx', success: true });
+
+    // Act
+    await fixture.componentInstance['onExportPdf']();
+    await fixture.componentInstance['onExportCsv']();
+    await fixture.componentInstance['onExportXlsx']();
+
+    // Assert
+    const outputs = [
+      { schema: pdfSpy.mock.calls[0][0], rows: pdfSpy.mock.calls[0][1] },
+      { schema: csvSpy.mock.calls[0][2]?.schema, rows: csvSpy.mock.calls[0][0] },
+      { schema: xlsxSpy.mock.calls[0][0], rows: xlsxSpy.mock.calls[0][1] },
+    ];
+    for (const { schema, rows } of outputs) {
+      expect(schema?.scales.map((scale) => scale.id)).not.toContain(
+        ChecklistScaleLevelType.NotApplicable,
+      );
+      expect(rows.find((row) => row.itemId === skipped.id)).toEqual(
+        expect.objectContaining({
+          primaryValueLabel: 'Não respondido',
+          secondaryValueLabel: 'Não respondido',
+        }),
+      );
+    }
   });
 
   // Cenário: link sem `versionType` (resposta antiga) e link explícito da Mínima.

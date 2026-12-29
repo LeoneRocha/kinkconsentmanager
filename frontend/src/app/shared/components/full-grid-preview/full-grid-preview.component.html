@@ -200,7 +200,11 @@
     </header>
 
     <section class="full-grid-preview__legend">
-      <app-legend-bar [scales]="orderedScales()" [scaleLabels]="texts().scales" />
+      <app-legend-bar
+        [scales]="orderedScales()"
+        [scaleLabels]="texts().scales"
+        [unansweredLabel]="unansweredLegendLabel()"
+      />
     </section>
 
     <div class="full-grid-preview__columns">

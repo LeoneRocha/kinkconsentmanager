@@ -27,6 +27,10 @@ import {
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories/user-preferences.repository';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
+import {
+  resolveResultsAnswers,
+  resolveResultsSchema,
+} from '../../../../core/utils/results-view.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
   AuthService,
@@ -206,6 +210,17 @@ export class ExportPageComponent implements OnInit {
       return date.toISOString().slice(0, 16).replace('T', ' ');
     }
   });
+
+  /** Escalas exibidas nos resultados (na Simplificada, sem o nível 0). */
+  protected readonly resultsSchema = computed<ChecklistSchema | null>(() => {
+    const activeSchema = this.schema();
+    return activeSchema ? resolveResultsSchema(activeSchema) : null;
+  });
+
+  /** Respostas exibidas nos resultados (na Simplificada, a pulada é "Não respondido"). */
+  protected readonly resultsAnswers = computed(() =>
+    resolveResultsAnswers(this.schema(), this.answers()),
+  );
 
   /** Textos resolvidos da pré-visualização, incluindo proprietário e perfil. */
   protected readonly previewTexts = computed<ResolvedPreviewTexts | null>(() => {
@@ -646,7 +661,7 @@ export class ExportPageComponent implements OnInit {
         return;
       }
       const { schema: activeSchema, texts, layout } = resolved;
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const result = await this.pdfExport.exportPdf(
         activeSchema,
         rows,
@@ -721,7 +736,7 @@ export class ExportPageComponent implements OnInit {
         return;
       }
       const { schema: activeSchema, texts, layout } = resolved;
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const result = await this.csvExport.exportCsvInBackground(rows, this.buildExportFilename(), {
         schema: activeSchema,
         texts,
@@ -748,7 +763,7 @@ export class ExportPageComponent implements OnInit {
         return;
       }
       const { schema: activeSchema, texts, layout } = resolved;
-      const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
+      const rows = this.checklistFlatten.flatten(activeSchema, this.resultsAnswers(), texts);
       const result = await this.xlsxExport.exportXlsx(
         activeSchema,
         rows,
@@ -776,7 +791,7 @@ export class ExportPageComponent implements OnInit {
       return null;
     }
     await this.ensureOwnerReadyForExport();
-    const activeSchema = this.schema();
+    const activeSchema = this.resultsSchema();
     if (!activeSchema) {
       return null;
     }

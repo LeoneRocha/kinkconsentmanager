@@ -97,4 +97,35 @@ describe('LegendBarComponent', () => {
     const labels = (fixture.nativeElement as HTMLElement).querySelectorAll('.legend-bar__label');
     expect(labels[0].textContent?.trim()).toBe('hard_limit');
   });
+
+  // Cenário: edições com seis níveis, sem rótulo de "sem resposta".
+  // Objetivo: a legenda não ganha o item de marcador vazio.
+  it('should not render the unanswered entry without a label', () => {
+    // Arrange
+    const host = fixture.nativeElement as HTMLElement;
+
+    // Act
+    const emptyChips = host.querySelectorAll('.legend-bar__chip--empty');
+
+    // Assert
+    expect(emptyChips).toHaveLength(0);
+    expect(host.querySelectorAll('.legend-bar__item')).toHaveLength(UNORDERED_SCALES.length);
+  });
+
+  // Cenário: resultados da Simplificada informam o rótulo de "sem resposta".
+  // Objetivo: o item de marcador vazio vem primeiro, com o rótulo.
+  it('should render the unanswered entry first when the label is set', async () => {
+    // Arrange
+    const host = fixture.nativeElement as HTMLElement;
+
+    // Act
+    fixture.componentRef.setInput('unansweredLabel', 'Not answered');
+    await fixture.whenStable();
+
+    // Assert
+    const items = host.querySelectorAll('.legend-bar__item');
+    expect(items).toHaveLength(UNORDERED_SCALES.length + 1);
+    expect(items[0].querySelector('.legend-bar__chip--empty')).not.toBeNull();
+    expect(items[0].textContent?.trim()).toBe('Not answered');
+  });
 });

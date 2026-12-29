@@ -27,6 +27,10 @@
     flex-shrink: 0;
   }
 
+  &__chip--empty {
+    border: 2px solid v.$text-primary;
+  }
+
   &__icon {
     font-size: 0.875rem;
     line-height: 1;

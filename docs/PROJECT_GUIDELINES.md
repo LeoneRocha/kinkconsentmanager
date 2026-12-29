@@ -366,11 +366,11 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-29`.
 
-- **Suíte:** `311 passed, 311 total` arquivos `.spec.ts` · `3378 passed, 3378 total` testes unitários (`0` falhas).
+- **Suíte:** `311 passed, 311 total` arquivos `.spec.ts` · `3387 passed, 3387 total` testes unitários (`0` falhas).
 - **Backend (NUnit):** `1554` em `KinkConsentManager.Core.Tests` · `189` em `KinkConsentManager.API.Tests`.
 - **i18n:** `1151` chaves sincronizadas nos 3 idiomas.
-- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `337` UIDs (14 grupos, 235 perguntas, 88 opções). A Simplificada projeta a Completa e não tem UIDs próprios.
-- **Cobertura Global Jest:** Statements **`93,43%`** · Branches **`82,92%`** · Functions **`93,71%`** · Lines **`93,35%`**.
+- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `343` UIDs (14 grupos, 241 perguntas, 88 opções). A Simplificada projeta a Completa e não tem UIDs próprios.
+- **Cobertura Global Jest:** Statements **`93,45%`** · Branches **`82,93%`** · Functions **`93,73%`** · Lines **`93,37%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
@@ -413,7 +413,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**311/311 suítes · 3378/3378 testes** · **1151** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**311/311 suítes · 3387/3387 testes** · **1151** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

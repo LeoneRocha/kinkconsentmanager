@@ -352,7 +352,7 @@
         <span>{{ t('retry') }}</span>
       </button>
     </section>
-  } @else if (schema(); as activeSchema) {
+  } @else if (resultsSchema(); as activeSchema) {
     @if (previewTexts(); as texts) {
       @if (previewLayout(); as selectedLayout) {
         <section class="export-page__preview" [attr.aria-label]="t('previewHeading')">
@@ -368,7 +368,7 @@
           <div class="export-page__preview-scroll">
             <app-full-grid-preview
               [schema]="activeSchema"
-              [answers]="answers()"
+              [answers]="resultsAnswers()"
               [texts]="texts"
               [layout]="selectedLayout"
               [printMode]="false"
@@ -388,7 +388,7 @@
           >
             <app-full-grid-preview
               [schema]="activeSchema"
-              [answers]="answers()"
+              [answers]="resultsAnswers()"
               [texts]="texts"
               [layout]="selectedLayout"
               [printMode]="true"

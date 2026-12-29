@@ -9,6 +9,7 @@ import {
   ModernColumnGroupSlice,
   PDF_COLUMN_METRICS,
 } from '../utils/modern-column-balance.helper';
+import { resolveUnansweredLegendLabel } from '../utils/results-view.helper';
 
 /** Largura útil da página A4 retrato com as margens laterais de 22 pt. */
 const PAGE_CONTENT_WIDTH = 551;
@@ -97,15 +98,24 @@ function buildModernScaleLegend(
   if (orderedScales.length === 0) {
     return null;
   }
+  const unansweredLabel = resolveUnansweredLegendLabel(orderedScales, texts);
+  const entries = [
+    ...(unansweredLabel === null
+      ? []
+      : [{ text: unansweredLabel, fillColor: '#FFFFFF', color: '#0F172A' }]),
+    ...orderedScales.map((scale) => ({
+      text: resolveScaleLabel(scale, texts.scales),
+      fillColor: scale.color,
+      color: scale.contrastColor,
+    })),
+  ];
   return {
     table: {
-      widths: orderedScales.map(() => '*'),
+      widths: entries.map(() => '*'),
       dontBreakRows: true,
       body: [
-        orderedScales.map((scale) => ({
-          text: resolveScaleLabel(scale, texts.scales),
-          fillColor: scale.color,
-          color: scale.contrastColor,
+        entries.map((entry) => ({
+          ...entry,
           bold: true,
           fontSize: 7,
           alignment: 'center' as const,

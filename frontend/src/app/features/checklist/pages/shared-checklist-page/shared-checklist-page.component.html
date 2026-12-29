@@ -254,7 +254,7 @@
       </div>
     }
 
-    @if (schema(); as activeSchema) {
+    @if (resultsSchema(); as activeSchema) {
       @if (previewTexts(); as texts) {
         <section
           class="shared-page__step-section"
@@ -352,7 +352,7 @@
             >
               <app-full-grid-preview
                 [schema]="visibleSchema() ?? activeSchema"
-                [answers]="answers()"
+                [answers]="resultsAnswers()"
                 [texts]="texts"
                 [layout]="selectedLayout()"
                 [printMode]="false"
@@ -379,7 +379,7 @@
             >
               <app-full-grid-preview
                 [schema]="activeSchema"
-                [answers]="answers()"
+                [answers]="resultsAnswers()"
                 [texts]="texts"
                 [layout]="selectedLayout()"
                 [printMode]="true"
@@ -408,7 +408,7 @@
                 @if (filteredView().shownCount > 0) {
                   <app-full-grid-preview
                     [schema]="visibleSchema() ?? activeSchema"
-                    [answers]="answers()"
+                    [answers]="resultsAnswers()"
                     [texts]="texts"
                     [layout]="selectedLayout()"
                     [printMode]="true"

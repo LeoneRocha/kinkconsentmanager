@@ -23,11 +23,14 @@ import {
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories/user-preferences.repository';
 import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import {
+  CsvExportService,
   FileDownloadService,
   IMAGE_CANVAS_RENDERER,
   PDF_MAKER_LOADER,
+  PdfExportService,
   PdfMakerInstance,
   PNG_RENDERER,
+  XlsxExportService,
 } from '../../services';
 import { ExportPageComponent } from './export-page.component';
 import {
@@ -41,6 +44,7 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../../../../core/models/enums';
+import { loadLocaleBundle } from '../../../../core/testing/i18n-bundles.fixtures';
 import { clearBrowserStorage } from '../../../../core/testing/clear-browser-storage';
 
 const MOCK_SCHEMA: ChecklistSchema = {
@@ -898,6 +902,108 @@ describe('ExportPageComponent', () => {
     expect(
       hostEl.querySelector('.export-page__capture-surface--modern app-full-grid-preview'),
     ).not.toBeNull();
+  });
+
+  describe('Simplified edition with a skipped question', () => {
+    const skippedScale = ChecklistScaleLevelType.NotApplicable;
+    const simplifiedSchema: ChecklistSchema = {
+      ...MOCK_SCHEMA,
+      versionType: ChecklistVersionType.Simplified,
+      scales: [{ ...MOCK_SCHEMA.scales[0], id: skippedScale, order: 0 }, ...MOCK_SCHEMA.scales],
+      groups: [MOCK_SCHEMA.groups[1]],
+    };
+
+    const openSkippedPage = async (): Promise<void> => {
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('pt-BR', loadLocaleBundle('pt-BR').mergedUi as never);
+      translate.use('pt-BR');
+      TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN).saveExportLayout('modern');
+      checklistState.initializeSchema(simplifiedSchema);
+      checklistState.setVersionType(ChecklistVersionType.Simplified);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: skippedScale,
+        secondaryScale: skippedScale,
+      });
+      await createPage();
+    };
+
+    // Cenário: Simplificada com uma pergunta pulada.
+    // Objetivo: as prévias mostram "Não respondido" e nunca "Não se aplica".
+    it('should preview the skipped question as not answered', async () => {
+      // Arrange
+      await openSkippedPage();
+
+      // Act
+      const previews = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-full-grid-preview'),
+      );
+
+      // Assert
+      expect(previews).toHaveLength(2);
+      for (const preview of previews) {
+        const cells = preview.querySelectorAll('[data-item-id="item_rope"] .preview-unanswered');
+        expect(Array.from(cells, (cell) => cell.textContent?.trim())).toEqual([
+          'Não respondido',
+          'Não respondido',
+        ]);
+        expect(preview.textContent).not.toContain('Não se aplica');
+      }
+    });
+
+    // Cenário: exportação em PDF, CSV e XLSX da Simplificada com pergunta pulada.
+    // Objetivo: os exportadores recebem escalas sem o nível 0 e linhas "Não respondido".
+    it('should send results without the skip level to PDF, CSV and XLSX', async () => {
+      // Arrange
+      await openSkippedPage();
+      const pdfSpy = jest
+        .spyOn(TestBed.inject(PdfExportService), 'exportPdf')
+        .mockResolvedValue({ format: 'pdf', filename: 'a.pdf', success: true });
+      const csvSpy = jest
+        .spyOn(TestBed.inject(CsvExportService), 'exportCsvInBackground')
+        .mockResolvedValue({ format: 'csv', filename: 'a.csv', success: true });
+      const xlsxSpy = jest
+        .spyOn(TestBed.inject(XlsxExportService), 'exportXlsx')
+        .mockResolvedValue({ format: 'xlsx', filename: 'a.xlsx', success: true });
+
+      // Act
+      await fixture.componentInstance['onExportPdf']();
+      await fixture.componentInstance['onExportCsv']();
+      await fixture.componentInstance['onExportXlsx']();
+
+      // Assert
+      const outputs = [
+        { schema: pdfSpy.mock.calls[0][0], rows: pdfSpy.mock.calls[0][1] },
+        { schema: csvSpy.mock.calls[0][2]?.schema, rows: csvSpy.mock.calls[0][0] },
+        { schema: xlsxSpy.mock.calls[0][0], rows: xlsxSpy.mock.calls[0][1] },
+      ];
+      for (const { schema, rows } of outputs) {
+        expect(schema?.scales.map((scale) => scale.id)).not.toContain(skippedScale);
+        expect(rows).toEqual([
+          expect.objectContaining({
+            primaryValueLabel: 'Não respondido',
+            secondaryValueLabel: 'Não respondido',
+          }),
+        ]);
+      }
+    });
+
+    // Cenário: backup JSON da Simplificada com pergunta pulada.
+    // Objetivo: o rascunho mantém o 0 gravado por Pular.
+    it('should keep the skip level in the JSON backup', async () => {
+      // Arrange
+      await openSkippedPage();
+
+      // Act
+      fixture.componentInstance['onExportJson']();
+      const [draftBlob] = fileDownloadMock.downloadBlob.mock.calls[0] as [Blob, string];
+      const draft = JSON.parse(await draftBlob.text()) as {
+        answers: Record<string, { primaryScale?: number; secondaryScale?: number }>;
+      };
+
+      // Assert
+      expect(draft.answers['item_rope'].primaryScale).toBe(skippedScale);
+      expect(draft.answers['item_rope'].secondaryScale).toBe(skippedScale);
+    });
   });
 
   describe('remembered summary style', () => {
