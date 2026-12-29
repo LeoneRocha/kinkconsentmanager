@@ -101,6 +101,6 @@ export const DEFAULT_QUICK_FILL_LABELS: Required<
   dualHintSimplified:
     'Atalhos: 1–3 respondem "{primary}" e Q W E respondem "{secondary}". S pula e avança, 0 limpa e ↑/↓ trocam de pergunta.',
   questionSkip: 'Pular',
-  questionSkipHint: 'Marca "Não se aplica" em toda a pergunta',
-  questionSkipped: 'Pulada: não se aplica',
+  questionSkipHint: 'Marca "Não respondido" em toda a pergunta',
+  questionSkipped: 'Pulada: não respondida',
 };

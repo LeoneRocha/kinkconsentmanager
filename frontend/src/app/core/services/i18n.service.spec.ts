@@ -720,7 +720,7 @@ describe('I18nService edition label with the real bundles', () => {
         hard_limit: 'Não',
         curious: 'Talvez',
         enjoy: 'Sim',
-        not_applicable: 'Não se aplica',
+        not_applicable: 'Não respondido',
       },
     ],
     [
@@ -737,7 +737,7 @@ describe('I18nService edition label with the real bundles', () => {
         hard_limit: 'No',
         curious: 'Maybe',
         enjoy: 'Yes',
-        not_applicable: 'Not applicable',
+        not_applicable: 'Not entered',
       },
     ],
     [
@@ -754,7 +754,7 @@ describe('I18nService edition label with the real bundles', () => {
         hard_limit: 'No',
         curious: 'Tal vez',
         enjoy: 'Sí',
-        not_applicable: 'No aplica',
+        not_applicable: 'Sin respuesta',
       },
     ],
   ] as const)(

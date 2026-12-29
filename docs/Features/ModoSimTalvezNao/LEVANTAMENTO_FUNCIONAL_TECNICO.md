@@ -49,10 +49,10 @@ São duas entregas ligadas:
   - Clássico e Página Única: age em todas as perguntas dos grupos abertos e permanece na página.
   - "Visível" é o que está na tela: pergunta escondida por busca, filtro ou grupo recolhido não muda. Sem nada visível, o botão fica desabilitado.
   - A revisão final não tem Pular.
-- **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica".
-- **RN-07.** Se a pergunta (no Rápido) ou tudo o que é visível (nos demais modos) já estiver pulado, Pular limpa e não avança. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
+- **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica" nas outras edições, embora o texto mostrado seja "Não respondido" (RN-09).
+- **RN-07.** Se a pergunta (no Rápido) ou tudo o que é visível (nos demais modos) já estiver pulado, Pular limpa e não avança. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua pulado ("Não respondido").
 - **RN-08.** Escolher Não, Talvez ou Sim mantém o comportamento atual de cada modo, inclusive o avanço automático do Rápido quando todos os papéis têm resposta.
-- **RN-09.** Na Simplificada, a tela de preenchimento e a leitura em voz alta dela dizem "Não", "Talvez", "Sim" e "Não se aplica", e a legenda da tela diz "Pular" no lugar de "Não se aplica", como o botão. Nos resultados (prévia, imagem, PDF, XLSX, CSV, impressão, link público e filtros), a resposta pulada aparece como "Não respondido", junto com a que não tem resposta: a legenda e os filtros têm um só item "Não respondido" (marcador vazio), e "Não se aplica" não aparece (decisão do PO em 29/12/2026). O valor gravado (0), o JSON de backup, o progresso e a conclusão não mudam. Nas outras edições os rótulos não mudam.
+- **RN-09.** Na Simplificada, a tela de preenchimento e a leitura em voz alta dela dizem "Não", "Talvez", "Sim" e "Não respondido" (papel ou pergunta pulada), e a legenda da tela diz "Pular", como o botão. Nos resultados (prévia, imagem, PDF, XLSX, CSV, impressão, link público e filtros), a resposta pulada aparece como "Não respondido", junto com a que não tem resposta: a legenda e os filtros têm um só item "Não respondido" (marcador vazio), e "Não se aplica" não aparece (decisão do PO em 29/12/2026). O valor gravado (0), o JSON de backup, o progresso e a conclusão não mudam. Nas outras edições os rótulos não mudam.
 
 ### 3.2 Crescimento da Completa e link
 
