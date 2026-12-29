@@ -23,6 +23,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { markFinalCompletion } from "./final-completion.mjs";
 import {
   HERE, STATUS_FILE, DONE_GRACE_MS, readJson, readJsonl, statMs, tsMs, toLocalIso, clean, displayName,
   loadDefinitions, buildDefinitions, syncDefinitions, idleAgent, normalizeStatus, statusAfterFinish,
@@ -492,6 +493,10 @@ registerActivityProvider(SOURCE, () => geminiLatestActivityMs());
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   try {
+    if (process.argv.includes("--final") && !process.argv.includes("--print")) {
+      const f = markFinalCompletion(SOURCE);
+      console.log(f.changed ? "Conclusão final da demanda sinalizada." : "Conclusão final da demanda já sinalizada agora há pouco.");
+    }
     const wantsUpdate = ["--agent", "--mission", "--orchestrator-status", "--reset", "--model", "--agent-alias", "--model-alias", "--effort"].some((f) => process.argv.includes(f));
     if (wantsUpdate) cliUpdate();
     if (process.argv.includes("--print")) {

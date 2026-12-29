@@ -9,7 +9,7 @@ export interface ExportFileReadyDialogData {
 }
 
 /** Falhas que não pedem aviso: a pessoa fechou a folha de compartilhamento ou ela ainda está aberta. */
-const SILENT_SHARE_ERRORS: readonly string[] = ['AbortError', 'InvalidStateError'];
+const SILENT_SHARE_ERRORS: ReadonlySet<string> = new Set(['AbortError', 'InvalidStateError']);
 
 /**
  * Pede um novo toque para compartilhar um arquivo já gerado. O `navigator.share` é chamado dentro do
@@ -44,7 +44,7 @@ export class ExportFileReadyDialogComponent {
       () => this.dialogRef.close('delivered'),
       (error: unknown) => {
         const name = (error as { readonly name?: string } | null)?.name ?? '';
-        this.shareFailed.set(!SILENT_SHARE_ERRORS.includes(name));
+        this.shareFailed.set(!SILENT_SHARE_ERRORS.has(name));
       },
     );
   }

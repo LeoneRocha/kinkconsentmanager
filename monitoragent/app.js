@@ -11,6 +11,8 @@ import {
 } from "./js/data.js";
 import { startDemo, stopDemo, demoStep, addDemoAgent, removeDemoAgent } from "./js/demo.js";
 import { createMonitorScene } from "./js/scene.js";
+import { previewCelebration, resetCelebration } from "./js/celebration.js";
+import { toast } from "./js/ui.js";
 
 // events
 els.cards.addEventListener("click", (e) => {
@@ -60,6 +62,7 @@ if (btnToggleMonitorEl) {
   });
 }
 document.getElementById("btnReload").addEventListener("click", () => {
+  if (state.localLock) resetCelebration(true);
   state.localLock = false;
   if (state.monitoringStopped) setMonitoringStopped(false);
   else if (state.demo) stopDemo();
@@ -88,6 +91,9 @@ els.fileInput.addEventListener("change", () => {
 document.getElementById("btnDemo").addEventListener("click", () => {
   if (state.demo) stopDemo();
   else startDemo();
+});
+document.getElementById("btnPreviewFinal").addEventListener("click", () => {
+  if (!previewCelebration()) toast("Retome o monitoramento para ver a prévia da conclusão.");
 });
 document.getElementById("btnAddDemo").addEventListener("click", addDemoAgent);
 document.getElementById("btnRemoveDemo").addEventListener("click", removeDemoAgent);

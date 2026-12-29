@@ -158,6 +158,22 @@ export function filterSharedChecklist(input: SharedChecklistFilterInput): Shared
   };
 }
 
+/** Soma o item em cada escala (chave de `unitSets`) com a qual ele casa. */
+function addItemToScaleCounts(
+  counts: Map<SharedScaleFilterId, number>,
+  unitSets: ReadonlyMap<SharedScaleFilterId, ReadonlySet<SharedScaleFilterId>>,
+  item: ItemDefinition,
+  group: GroupDefinition,
+  answer: ItemResponseValue | undefined,
+  roleScope: SharedFilterRoleScope,
+): void {
+  for (const [key, singleSet] of unitSets) {
+    if (matchesItemScaleFilter(item, group, answer, singleSet, roleScope)) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+}
+
 /**
  * Conta quantos itens casam com cada escala (e `'not_answered'`),
  * usando a mesma regra de busca e papéis do filtro.
@@ -196,13 +212,7 @@ export function countItemsByScale(
         continue;
       }
 
-      const answer = answers[item.id];
-      for (const key of filterKeys) {
-        const singleSet = unitSets.get(key);
-        if (singleSet && matchesItemScaleFilter(item, group, answer, singleSet, roleScope)) {
-          counts.set(key, (counts.get(key) ?? 0) + 1);
-        }
-      }
+      addItemToScaleCounts(counts, unitSets, item, group, answers[item.id], roleScope);
     }
   }
 

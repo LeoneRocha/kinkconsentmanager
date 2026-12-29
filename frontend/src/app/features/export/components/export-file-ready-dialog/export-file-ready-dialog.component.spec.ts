@@ -71,6 +71,21 @@ describe('ExportFileReadyDialogComponent', () => {
     expect(closeMock).toHaveBeenCalledWith('delivered');
   });
 
+  // Cenário: novo toque enquanto a folha de compartilhamento ainda está aberta.
+  // Objetivo: não mostrar erro nem fechar o diálogo.
+  it('should stay silent on InvalidStateError', async () => {
+    // Arrange
+    shareMock.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'InvalidStateError' }));
+
+    // Act
+    button('share-btn').click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(errorText()).toBeNull();
+    expect(closeMock).not.toHaveBeenCalled();
+  });
+
   // Cenário: a pessoa fecha a folha do sistema e depois cancela o diálogo.
   // Objetivo: não mostrar erro nem anunciar entrega.
   it('should stay silent on AbortError and close as cancelled on cancel', async () => {

@@ -2,6 +2,7 @@
 // música de fundo enquanto algum agente trabalha (um tema próprio por agente, alternando a cada ciclo),
 // slider de volume e botões Som / Música.
 import { SOUND_KEY, SOUND_VOL_KEY, MUSIC_KEY } from "./constants.js";
+import { scheduleFanfare, scheduleSoftDone, FANFARE_DURATION } from "./fanfare.js";
 
 // ---------------------------------------------------------------------------
 // Catálogo de temas: um por agente conhecido. Notas em MIDI (60 = C4), 0 = pausa.
@@ -207,6 +208,12 @@ function createSoundFX() {
   let initialized = false;
   let unlockedOnce = false;
   const prevAgents = new Map();
+  let fanfare = null;
+  let fanfareUntil = 0;
+  let fanfareSeq = 0;
+  let doneTimer = null;
+  const doneSounds = new Set();
+  let completionToken = 0;
 
   // Agentes em working (ordem estável), agente cujo tema está tocando e prioridade pendente.
   let workingAgents = [];
@@ -301,11 +308,68 @@ function createSoundFX() {
     playTone(659.25, 0.09, 0.17, 0.36, "triangle");
   }
 
+  function fanfareActive() {
+    return Date.now() < fanfareUntil;
+  }
+
+  function clearDoneSounds() {
+    if (doneTimer) { clearTimeout(doneTimer); doneTimer = null; }
+    completionToken++;
+    for (const g of doneSounds) g.stop();
+    doneSounds.clear();
+  }
+
   function playDone() {
-    // Acorde suave de conclusão (sino/marimba leve)
-    playTone(587.33, 0.00, 0.28, 0.26, "sine");
-    playTone(783.99, 0.10, 0.32, 0.24, "sine");
-    playTone(1046.5, 0.20, 0.44, 0.22, "sine");
+    // Conclusão individual: curta, macia e distinta da fanfarra final.
+    if (!enabled || volume <= 0 || fanfareActive()) return;
+    const ac = ensureCtx();
+    if (!ac) return;
+    const token = completionToken;
+    const requested = Date.now();
+    const go = () => {
+      if (token !== completionToken || !enabled || volume <= 0 || fanfareActive()) return;
+      if (ac.state !== "running" || Date.now() - requested > 3000) return;
+      const g = scheduleSoftDone(ac, masterOut || ac.destination, volume);
+      doneSounds.add(g);
+      setTimeout(() => { g.disconnect(); doneSounds.delete(g); }, 1200);
+    };
+    if (ac.state === "running") go();
+    else if (ac.state === "suspended") ac.resume().then(() => { syncButton(); go(); }).catch(() => {});
+  }
+
+  function stopFanfare() {
+    fanfareSeq++;
+    fanfareUntil = 0;
+    if (fanfare) {
+      const g = fanfare;
+      fanfare = null;
+      g.stop();
+      setTimeout(() => g.disconnect(), 150);
+    }
+  }
+
+  function playFanfare() {
+    clearDoneSounds();
+    stopFanfare();
+    // Suprime também as conclusões individuais dos agentes que encerram logo depois.
+    fanfareUntil = Date.now() + FANFARE_DURATION * 1000 + 200;
+    if (!enabled || volume <= 0) return;
+    const ac = ensureCtx();
+    if (!ac) return;
+    const seq = fanfareSeq;
+    const requested = Date.now();
+    const go = () => {
+      if (seq !== fanfareSeq || !enabled || volume <= 0) return;
+      if (ac.state !== "running" || Date.now() - requested > 3000) return;
+      const g = scheduleFanfare(ac, masterOut || ac.destination, volume);
+      fanfare = g;
+      setTimeout(() => {
+        if (fanfare === g) fanfare = null;
+        g.disconnect();
+      }, FANFARE_DURATION * 1000 + 300);
+    };
+    if (ac.state === "running") go();
+    else if (ac.state === "suspended") ac.resume().then(() => { syncButton(); go(); }).catch(() => {});
   }
 
   function playWaitingPip() {
@@ -318,6 +382,7 @@ function createSoundFX() {
 
   function playMusicTick() {
     if (!enabled || !musicEnabled || volume <= 0 || !hasWorking) return;
+    if (fanfareActive()) return;
     const ac = ensureCtx();
     if (!ac) return;
     if (ac.state !== "running") {
@@ -448,6 +513,7 @@ function createSoundFX() {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
     volume = clamped / 100;
     enabled = volume > 0;
+    if (!enabled) { stopFanfare(); clearDoneSounds(); }
     try {
       localStorage.setItem(SOUND_VOL_KEY, String(volume));
       localStorage.setItem(SOUND_KEY, enabled ? "1" : "0");
@@ -509,6 +575,8 @@ function createSoundFX() {
         afterUnlock();
       }
     } else {
+      stopFanfare();
+      clearDoneSounds();
       syncWaitingLoop();
       syncMusicLoop();
     }
@@ -562,7 +630,7 @@ function createSoundFX() {
     }
   }
 
-  function onAgentsUpdate(agents) {
+  function onAgentsUpdate(agents, options = {}) {
     let startedAny = false;
     let finishedAny = false;
     let enteredWaitingUser = false;
@@ -609,8 +677,9 @@ function createSoundFX() {
     }
 
     if (startedAny) playStart();
-    if (finishedAny) {
-      setTimeout(() => playDone(), startedAny ? 260 : 0);
+    if (finishedAny && !options.finalDone && !fanfareActive()) {
+      if (doneTimer) clearTimeout(doneTimer);
+      doneTimer = setTimeout(() => { doneTimer = null; playDone(); }, startedAny ? 260 : 0);
     }
     if (enteredWaitingUser) {
       setTimeout(() => playWaitingPip(), (startedAny || finishedAny) ? 520 : 0);
@@ -622,7 +691,10 @@ function createSoundFX() {
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
 
-  return { toggle, toggleMusic, setVolume, syncButton, onAgentsUpdate };
+  return {
+    toggle, toggleMusic, setVolume, syncButton, onAgentsUpdate, playFanfare,
+    stopCompletions() { stopFanfare(); clearDoneSounds(); },
+  };
 }
 
 export const soundFX = createSoundFX();

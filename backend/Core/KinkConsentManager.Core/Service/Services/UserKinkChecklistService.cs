@@ -165,18 +165,14 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             ArgumentNullException.ThrowIfNull(request);
 
             // A troca de edição é recusada antes da validação das perguntas: o corpo lido pelo catálogo da edição
-            // pedida responderia UnknownQuestion. Só edições com catálogo entram na matriz; as demais seguem ao validador.
-            UserKinkCheclist? existing = null;
-            var existingLoaded = false;
-            if (request.VersionType is { } requestedVersion && _schemaCatalog.HasCatalog(requestedVersion))
+            // pedida responderia UnknownQuestion.
+            var (existing, existingLoaded, transitionRejection) = await CheckRequestedVersionTransitionAsync(
+                userKinkId,
+                request.VersionType,
+                cancellationToken);
+            if (transitionRejection is not null)
             {
-                existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-                existingLoaded = true;
-                if (existing is not null
-                    && !ChecklistVersionTransitions.IsAllowed(existing.VersionType, requestedVersion))
-                {
-                    return RejectDisallowedVersionTransition();
-                }
+                return transitionRejection;
             }
 
             var validationResult = await _validator.ValidateAsync(request, cancellationToken);
@@ -262,6 +258,30 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             _logger.LogError(ex, "Error upserting online checklist for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
         }
+    }
+
+    /// <summary>
+    /// Confere a troca de edição pedida contra o checklist salvo. Só edições com catálogo entram na matriz e leem o
+    /// banco; as demais seguem ao validador com <c>Loaded</c> falso.
+    /// </summary>
+    private async Task<(UserKinkCheclist? Existing, bool Loaded, ServiceResponse<UserKinkChecklistDto>? Rejection)>
+        CheckRequestedVersionTransitionAsync(
+            long userKinkId,
+            ChecklistVersionType? requestedVersionType,
+            CancellationToken cancellationToken)
+    {
+        if (requestedVersionType is not { } requestedVersion || !_schemaCatalog.HasCatalog(requestedVersion))
+        {
+            return (null, false, null);
+        }
+
+        var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+        var rejection = existing is not null
+            && !ChecklistVersionTransitions.IsAllowed(existing.VersionType, requestedVersion)
+                ? RejectDisallowedVersionTransition()
+                : null;
+
+        return (existing, true, rejection);
     }
 
     /// <summary>
@@ -1468,21 +1488,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            var existing = await _sharedChecklistCache.TryGetAsync(shareToken, cancellationToken);
-            var loadedFromDatabase = false;
-            if (existing is null)
-            {
-                var resolved = await _shareRepository.GetActiveWithChecklistByTokenAsync(
-                    shareToken,
-                    cancellationToken);
-                if (resolved is not null)
-                {
-                    existing = resolved.Value.Checklist;
-                    // Cada token tem a própria chave. Plano pago pode manter vários links ativos no mesmo checklist.
-                    existing.Shares = new List<UserKinkChecklistShare> { resolved.Value.Share };
-                    loadedFromDatabase = true;
-                }
-            }
+            var (existing, loadedFromDatabase) = await LoadSharedChecklistAsync(shareToken, cancellationToken);
 
             if (existing is null
                 || !existing.IsActive
@@ -1558,6 +1564,32 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 shareToken == Guid.Empty ? "empty" : shareToken.ToString("N")[..8]);
             return BuildUnexpectedErrorResponse<SharedChecklistPublicDto>();
         }
+    }
+
+    /// <summary>
+    /// Lê o checklist do link no cache público e, na ausência, no banco. <c>LoadedFromDatabase</c> indica que a
+    /// entrada ainda pode ser gravada no cache.
+    /// </summary>
+    private async Task<(UserKinkCheclist? Checklist, bool LoadedFromDatabase)> LoadSharedChecklistAsync(
+        Guid shareToken,
+        CancellationToken cancellationToken)
+    {
+        var cached = await _sharedChecklistCache.TryGetAsync(shareToken, cancellationToken);
+        if (cached is not null)
+        {
+            return (cached, false);
+        }
+
+        var resolved = await _shareRepository.GetActiveWithChecklistByTokenAsync(shareToken, cancellationToken);
+        if (resolved is null)
+        {
+            return (null, false);
+        }
+
+        var checklist = resolved.Value.Checklist;
+        // Cada token tem a própria chave. Plano pago pode manter vários links ativos no mesmo checklist.
+        checklist.Shares = new List<UserKinkChecklistShare> { resolved.Value.Share };
+        return (checklist, true);
     }
 
     /// <summary>

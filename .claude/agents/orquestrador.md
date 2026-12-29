@@ -46,6 +46,7 @@ Você só delega; o status é atualizado por script. Acione pelo tipo predefinid
 
 1. Confirme que nenhum agente está em execução e que não falta acionar nenhum. Com correção ou revalidação pendente, ainda não é o fim.
 2. Acione o `auxiliar` uma única vez, sozinho, com a `description` "Atualizar último status" e este brief: "Só atualize o monitor e informe o último status. Não rode build nem testes."
+   - Se, e somente se, toda a demanda, revisões e ajustes terminaram com sucesso e nada está pendente, inclua nesse mesmo brief a instrução de rodar `node monitoragent/claude-sync.mjs --final` no lugar de `--once`, para tocar a música de vitória e mostrar o balão **Demanda concluída**. Não faça isso em demanda interrompida, com falha ou aguardando o usuário.
 3. Inclua no relatório final o status que ele devolver. Depois dele, não acione mais ninguém; se surgir trabalho novo, repita o encerramento no fim.
 
 Falha do monitor não reprova a entrega: registre no relatório e encerre.

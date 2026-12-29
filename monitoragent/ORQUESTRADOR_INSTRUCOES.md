@@ -13,6 +13,7 @@ Formato dos JSON, cores e controles: `monitoragent/README.md`.
 
 - **Convivência Gemini × Claude Code:** os dois adapters usam o núcleo `sync-core.mjs`, e prevalece quem teve a atividade real mais recente. Não é necessário rodar o servidor com `--no-claude-sync`.
 - **Campos opcionais de status:** `model` (ID técnico), `agentAlias` (apelido curto) e `effort` (`low`, `medium`, `high`, `max`). Nos balões aparecem como `Agente - Neon (medium)`; sem eles, só o nome.
+- **Conclusão final da demanda:** somente quando tudo terminar e nada estiver pendente, peça ao `auxiliar` que rode `--final` no adapter correspondente (veja as instruções de cada orquestrador). O monitor toca a música de vitória e mostra o balão **Demanda concluída**.
 - **Conclusão:** `done` (verde) por 60 segundos a partir de `finishedAt`, depois `idle` (cinza).
 - **Ninguém** cria agentes fictícios. Fora a atualização pelo orquestrador do Gemini (ou pelo `auxiliar` a pedido dele), os JSON não são editados à mão.
 - **Git:** `agents-definitions.json` e `agents-status.json` são locais e gerados pelo script; os modelos versionados são os `*.base.json`.

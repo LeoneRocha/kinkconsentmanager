@@ -511,6 +511,70 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
     }
 
     [Test]
+    public async Task GetSharedByTokenAsync_WhenTokenIsEmpty_ShouldReturn404WithoutReadingCacheOrDatabase()
+    {
+        // Cenário: token vazio no link público.
+        // Objetivo: Responder 404 sem consultar o cache nem o banco.
+        var response = await _sut.GetSharedByTokenAsync(Guid.Empty);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(404);
+            response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharedNotFound);
+            _cacheMock.Verify(c => c.TryGetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+            _shareRepoMock.Verify(
+                r => r.GetActiveWithChecklistByTokenAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenCachedEntryLacksTheShare_ShouldReturn404WithoutReadingTheDatabase()
+    {
+        // Cenário: entrada em cache sem o link do token pedido.
+        // Objetivo: Responder 404 sem consultar o banco nem regravar o cache.
+        var token = Guid.NewGuid();
+        var checklist = CreateCompletedChecklist(userKinkId: 10, out _);
+        _cacheMock.Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(404);
+            response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharedNotFound);
+            _shareRepoMock.Verify(
+                r => r.GetActiveWithChecklistByTokenAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            _cacheMock.Verify(
+                c => c.SetAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenThereIsNoProfile_ShouldUseTheOwnerLoginAsName()
+    {
+        // Cenário: link sem perfil incluído e dono sem perfil salvo.
+        // Objetivo: Usar o login do dono como nome público.
+        var token = Guid.NewGuid();
+        var checklist = CreateCompletedChecklist(userKinkId: 10, out _);
+        _shareRepoMock.Setup(r => r.GetActiveWithChecklistByTokenAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new UserKinkChecklistShare { ShareToken = token, IsActive = true }, checklist));
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.Data!.Owner.Should().Be("login_10");
+            response.Data.Profile.Should().BeNull();
+        }
+    }
+
+    [Test]
     public async Task UpdateShareMetadataAsync_WhenCacheInvalidationThrows_ShouldStillReturnOkAndLogError()
     {
         // Cenário: BE-T13 / RN-04 — PATCH confirma no banco, mas InvalidateAsync falha (L2 offline/exceção).

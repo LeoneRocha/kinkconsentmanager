@@ -3,12 +3,14 @@ import { DEMO_NAMES, DEMO_STATUSES } from "./constants.js";
 import { state } from "./state.js";
 import { toast, setDemoButtons } from "./ui.js";
 import { applyData, poll, schedule } from "./data.js";
+import { resetCelebration } from "./celebration.js";
 
 export function cloneData() {
   return JSON.parse(JSON.stringify(state.data || { mission: { title: "Demo" }, agents: [] }));
 }
 
 export function startDemo() {
+  resetCelebration(true);
   state.demo = true;
   state.localLock = false;
   state.demoTick = 0;
@@ -22,6 +24,7 @@ export function startDemo() {
 }
 
 export function stopDemo() {
+  resetCelebration(true);
   state.demo = false;
   setDemoButtons(false);
   schedule();

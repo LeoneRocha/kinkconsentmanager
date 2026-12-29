@@ -65,6 +65,20 @@ Nessa leitura avulsa, o orquestrador e o `auxiliar` ainda aparecem ativos, porqu
 
 Herança: cada agente em `agents-definitions.json` traz o padrão `model`, `agentAlias` e `effort` lido do frontmatter do `.md` (`null` quando o `.md` não define). No `agents-status.json` e no merge do `app.js`, se o status de execução trouxer algum desses campos ele sobrescreve o padrão; o que faltar é herdado automaticamente da definição.
 
+## Conclusão final da demanda (música e balão)
+
+Só quando **todas** as etapas, revisões e ajustes terminarem com sucesso e não houver nada pendente, sinalize a conclusão final pelo `auxiliar` ou pelo modelo mais barato/leve disponível.
+
+Exemplo de brief para o último acionamento do `auxiliar`: "A implementação, os testes e a revisão terminaram e não há pendências. Rode `node monitoragent/claude-sync.mjs --final` e me informe o último status."
+
+~~~powershell
+node monitoragent/claude-sync.mjs --final
+~~~
+
+O comando atualiza o status como de costume e grava um sinal único em `monitoragent/final-completion.json`, que a sincronização automática não apaga. O monitor toca a música de vitória e mostra um balão subindo com **Demanda concluída**. Não é preciso limpar o sinal antes da próxima demanda.
+
+**Não use** `--final` entre etapas, ao encerrar apenas um turno, enquanto aguarda resposta do usuário, nem quando a demanda for abortada, interrompida ou falhar. Nesses casos, use somente `node monitoragent/claude-sync.mjs --once`. O fim de um agente individual (`done`) não dispara essa comemoração.
+
 ## agents-status.json enxuto (economia de tokens)
 
 `agents-definitions.json` é gerado **uma única vez no início da orquestração** (pelo `auxiliar` ou script) com a parte fixa de cada agente: `id`, `name`, `role`, `description`, `parentId`, `model`, `agentAlias`, `effort`. O sync em segundo plano não o regrava; para regenerar de propósito: `node monitoragent/claude-sync.mjs --definitions`.

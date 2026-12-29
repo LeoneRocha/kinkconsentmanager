@@ -50,7 +50,7 @@ Passe explicitamente o `Model` abaixo (perfil otimizado para custo × eficiênci
 ## Monitor de agentes (`monitoragent/`)
 
 - **Durante a demanda:** no Claude Code o status é atualizado por script; no Gemini (Antigravity) siga a seção "Monitor 3D de Agentes (obrigatório)" abaixo (`monitoragent/ORQUESTRADOR_INSTRUCOES_GEMINI.md`).
-- **Ao terminar a demanda:** o monitoramento é encerrado. Se a sincronização foi iniciada nesta entrega, inclua no último brief do `auxiliar` encerrar só esse processo, pelo PID. A janela do `abrir-monitor.bat` é do usuário: não a feche.
+- **Ao terminar a demanda:** se tudo terminou com sucesso e não há etapa, revisão ou ajuste pendente, inclua no último brief do `auxiliar` o comando `node monitoragent/gemini-sync.mjs --final` (no Claude Code: `node monitoragent/claude-sync.mjs --final`), antes de encerrar qualquer processo. Isso toca a música de vitória e mostra o balão **Demanda concluída**. Não use se a demanda foi interrompida, falhou ou aguarda o usuário. O monitoramento é então encerrado. Se a sincronização foi iniciada nesta entrega, inclua no último brief do `auxiliar` encerrar só esse processo, pelo PID. A janela do `abrir-monitor.bat` é do usuário: não a feche.
 - **Retomada:** só quando o usuário pedir ou acionar o orquestrador para um novo ajuste.
 
 ## Monitor 3D de Agentes (obrigatório)

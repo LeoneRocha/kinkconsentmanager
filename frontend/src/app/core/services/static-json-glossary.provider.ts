@@ -16,16 +16,14 @@ export class StaticJsonGlossaryProvider implements GlossaryCatalogProvider {
   private catalogCache$: Observable<GlossaryCatalogSchema> | null = null;
 
   loadCatalog(): Observable<GlossaryCatalogSchema> {
-    if (!this.catalogCache$) {
-      this.catalogCache$ = this.http.get<GlossaryCatalogSchema>(GLOSSARY_CATALOG_URL).pipe(
-        shareReplay({ bufferSize: 1, refCount: false }),
-        catchError((error: unknown) => {
-          // Limpa o cache em caso de falha para permitir novas tentativas de carregamento.
-          this.catalogCache$ = null;
-          return throwError(() => error);
-        }),
-      );
-    }
+    this.catalogCache$ ??= this.http.get<GlossaryCatalogSchema>(GLOSSARY_CATALOG_URL).pipe(
+      shareReplay({ bufferSize: 1, refCount: false }),
+      catchError((error: unknown) => {
+        // Limpa o cache em caso de falha para permitir novas tentativas de carregamento.
+        this.catalogCache$ = null;
+        return throwError(() => error);
+      }),
+    );
     return this.catalogCache$;
   }
 }

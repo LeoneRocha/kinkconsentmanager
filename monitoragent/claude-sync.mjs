@@ -20,6 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { markFinalCompletion } from "./final-completion.mjs";
 import {
   STATUS_FILE, DEFINITIONS_FILE, REPO_ROOT, DONE_GRACE_MS, readJson, tsMs, toLocalIso, clean, displayName,
   buildDefinitions, syncDefinitions, registerActivityProvider, publishStatus, providerActivityMs,
@@ -545,6 +546,10 @@ export function startClaudeSync(intervalMs = 2000, log = console.log) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
+  if (process.argv.includes("--final") && !process.argv.includes("--print")) {
+    const f = markFinalCompletion("claude-code");
+    console.log(f.changed ? "Conclusão final da demanda sinalizada." : "Conclusão final da demanda já sinalizada agora há pouco.");
+  }
   if (process.argv.includes("--print")) {
     const b = buildStatus();
     process.stdout.write(JSON.stringify({ definitions: b.definitions, status: b.data }, null, 2) + "\n");

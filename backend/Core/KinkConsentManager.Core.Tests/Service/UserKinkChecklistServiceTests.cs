@@ -457,6 +457,22 @@ public sealed class UserKinkChecklistServiceTests
         }
     }
 
+    [Test]
+    public async Task UpsertCurrentAsync_WhenFirstSaveSendsVersionType_ShouldReadTheRepositoryOnlyOnce()
+    {
+        // Cenário: primeiro salvamento com versionType, sem checklist salvo.
+        // Objetivo: Reaproveitar a leitura da checagem de edição, sem consultar o repositório de novo.
+        ArrangeFirstSave(_ => { });
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            _repositoryMock.Verify(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()), Times.Once);
+        }
+    }
+
     private const string CompleteOnlyLegacyId = "item_vaginal_sex";
 
     private string CompleteOnlyQuestionUid() =>

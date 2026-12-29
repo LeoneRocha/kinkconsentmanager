@@ -4,6 +4,7 @@ import { DONE_GRACE_MS } from "./constants.js";
 import { state, els } from "./state.js";
 import { normStatus, normRole, clampProgress, optText, inheritModel, parseTime } from "./formatters.js";
 import { soundFX } from "./sound.js";
+import { fetchFinalSignal, observeFinalSignal, resetCelebration } from "./celebration.js";
 import { toast, renderMission, renderCards, updateLive, setDemoButtons } from "./ui.js";
 
 export function normalizePayload(raw) {
@@ -101,7 +102,7 @@ export function mergeDefinitions(defs, status) {
   return { updatedAt: st.updatedAt || null, mission: st.mission || {}, agents: merged };
 }
 
-export function applyData(raw, source) {
+export function applyData(raw, source, finalSignal = null) {
   const mergedRaw = state.demo ? raw : mergeDefinitions(state.definitions, raw);
   const data = normalizePayload(mergedRaw);
   const now = Date.now();
@@ -115,7 +116,8 @@ export function applyData(raw, source) {
   renderMission();
   renderCards();
   if (window.MonitorScene) window.MonitorScene.sync(state.agents);
-  soundFX.onAgentsUpdate(state.agents);
+  const finalDone = finalSignal ? observeFinalSignal(finalSignal, state.agents) : false;
+  soundFX.onAgentsUpdate(state.agents, { finalDone });
   updateLive();
 }
 
@@ -147,6 +149,7 @@ export function setMonitoringStopped(stopped) {
   try {
     localStorage.setItem("kcm-monitor-stopped", state.monitoringStopped ? "1" : "0");
   } catch (e) { /* ignora */ }
+  resetCelebration(true);
   if (state.monitoringStopped) {
     state.demo = false;
     state.localLock = false;
@@ -172,10 +175,13 @@ export async function poll() {
       applyData(buildAllIdlePayload(), "monitoramento parado");
       return;
     }
+    const finalPromise = fetchFinalSignal();
     const res = await fetch("agents-status.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const raw = await res.json();
-    applyData(raw, state.definitions ? "agents-definitions.json + agents-status.json" : "agents-status.json");
+    const finalSignal = await finalPromise;
+    const celebrationSignal = !state.monitoringStopped && !state.demo && !state.localLock ? finalSignal : null;
+    applyData(raw, state.definitions ? "agents-definitions.json + agents-status.json" : "agents-status.json", celebrationSignal);
   } catch (err) {
     els.liveState.classList.add("error");
     els.liveText.textContent = "Sem leitura do JSON";
@@ -199,6 +205,7 @@ export function readFile(file) {
   reader.onload = () => {
     try {
       const raw = JSON.parse(String(reader.result));
+      resetCelebration(true);
       state.demo = false;
       state.localLock = true;
       setDemoButtons(false);
