@@ -105,6 +105,21 @@ const RETIRED_IDS = new Set([
   'opt_aam_no_appeal',
   'opt_aam_curious',
   'opt_aam_appeals',
+  // Unificada em "item_phone_sex_others"; a resposta antiga é aproveitada por `MERGED_QUESTIONS` (2026-12-29).
+  'item_phone_sex_partner',
+  // "Bondage visível para outras pessoas": já coberta por bondage e exibicionismo (removida em 2026-12-29).
+  'item_public_visible_bondage',
+  // "Nome ou persona de cena": redundante (removida em 2026-12-29).
+  'item_name_change',
+  // Cobertas por "Humilhação sexual" (removidas em 2026-12-29).
+  'item_small_penis_humiliation',
+  'item_sexual_inadequacy_humiliation',
+  // Redundante com humilhação verbal e humilhação pública (removida em 2026-12-29).
+  'item_public_verbal_humiliation',
+  // Retirada por decisão de conteúdo do PO (2026-12-29).
+  'item_emasculation',
+  // "Abrir mão da privacidade": retirada por decisão de conteúdo do PO (2026-12-29).
+  'item_privacy_removal',
 ]);
 /** Formato válido (GUID v4 com prefixo) de cada tipo de UID. */
 const UID_REGEX = {

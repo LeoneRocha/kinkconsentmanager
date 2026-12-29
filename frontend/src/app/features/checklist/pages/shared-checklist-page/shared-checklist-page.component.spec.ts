@@ -49,7 +49,7 @@ const COMPLETE_SCHEMA = buildCompleteEditionSchema();
 const REAL_COMPLETE_SCHEMA = loadCompleteSchema();
 const SIMPLIFIED_SCHEMA = projectSimplifiedCatalog(REAL_COMPLETE_SCHEMA);
 /** Pergunta incluída na Completa depois do catálogo original; no link antigo aparece sem resposta. */
-const NEW_COMPLETE_ITEM_ID = 'item_small_penis_humiliation';
+const NEW_COMPLETE_ITEM_ID = 'item_erotic_humiliation';
 
 describe('SharedChecklistPageComponent', () => {
   let fixture: ComponentFixture<SharedChecklistPageComponent>;

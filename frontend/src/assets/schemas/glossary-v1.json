@@ -4022,18 +4022,18 @@
       "languages": [
         {
           "languageCode": "pt-BR",
-          "name": "Prostituição / ser cedido(a), encenado (Prostitution / being lent out)",
-          "description": "Fantasia de \"pagar\" ou \"emprestar\" a pessoa, sem dinheiro real nem terceiros sem consentimento."
+          "name": "Empréstimo encenado: emprestar ou ser emprestado(a) (Lending / being lent out)",
+          "description": "Fantasia de \"emprestar\" a pessoa a alguém por um tempo combinado, sem dinheiro real e só com o consentimento de todas as pessoas envolvidas."
         },
         {
           "languageCode": "en-US",
-          "name": "Prostitution / being lent out (roleplay)",
-          "description": "Fantasy of \"paying for\" or \"lending\" the person, with no real money and no unconsenting third parties."
+          "name": "Lending / being lent out (roleplay)",
+          "description": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved."
         },
         {
           "languageCode": "es-ES",
-          "name": "Prostitución / que te cedan, escenificado (Prostitution / being lent out)",
-          "description": "Fantasía de \"pagar\" o \"prestar\" a la persona, sin dinero real ni terceros sin consentimiento."
+          "name": "Préstamo escenificado: prestar o que te presten (Lending / being lent out)",
+          "description": "Fantasía de \"prestar\" a la persona a alguien por un tiempo acordado, sin dinero real y solo con el consentimiento de todas las personas involucradas."
         }
       ]
     },

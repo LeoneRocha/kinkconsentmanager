@@ -18,7 +18,10 @@ import {
   ProfileApiService,
   UiFeedbackHostService,
   ChecklistCatalogService,
+  TelemetryService,
 } from '../../../../core/services';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories/user-preferences.repository';
+import { StorageScopeService } from '../../../../core/storage/storage-scope.service';
 import {
   FileDownloadService,
   IMAGE_CANVAS_RENDERER,
@@ -895,5 +898,89 @@ describe('ExportPageComponent', () => {
     expect(
       hostEl.querySelector('.export-page__capture-surface--modern app-full-grid-preview'),
     ).not.toBeNull();
+  });
+
+  describe('remembered summary style', () => {
+    const preferences = () => TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
+    const card = (layout: string): HTMLButtonElement =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        `button[data-layout="${layout}"]`,
+      )!;
+    const pngButton = (): HTMLButtonElement =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'button[data-action="png"]',
+      )!;
+    const pressed = (): (string | null)[] =>
+      ['modern', 'classic'].map((layout) => card(layout).getAttribute('aria-pressed'));
+
+    // Cenário: quem nunca escolheu um estilo abre a exportação.
+    // Objetivo: nada selecionado e exportação bloqueada.
+    it('should select nothing without a saved preference', async () => {
+      // Arrange
+      expect(preferences().getExportLayout()).toBeNull();
+
+      // Act
+      await createPage();
+
+      // Assert
+      expect(pressed()).toEqual(['false', 'false']);
+      expect(pngButton().disabled).toBe(true);
+    });
+
+    // Cenário: a tela é reaberta com um estilo salvo.
+    // Objetivo: estilo selecionado, prévia e exportação liberadas, sem telemetria.
+    it.each([
+      ['modern', ['true', 'false']],
+      ['classic', ['false', 'true']],
+    ] as const)('should restore the saved %s style without telemetry', async (layout, expected) => {
+      // Arrange
+      preferences().saveExportLayout(layout);
+      const trackSpy = jest.spyOn(TestBed.inject(TelemetryService), 'trackEvent');
+
+      // Act
+      await createPage();
+
+      // Assert
+      expect(pressed()).toEqual(expected);
+      expect(pngButton().disabled).toBe(false);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('app-full-grid-preview'),
+      ).not.toBeNull();
+      expect(trackSpy).not.toHaveBeenCalledWith('export_layout_selected', expect.anything());
+    });
+
+    // Cenário: a pessoa escolhe a Clássica.
+    // Objetivo: a escolha fica salva para a próxima abertura.
+    it('should save the clicked style', async () => {
+      // Arrange
+      await createPage();
+
+      // Act
+      card('classic').click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(preferences().getExportLayout()).toBe('classic');
+    });
+
+    // Cenário: a identidade muda com a tela aberta.
+    // Objetivo: o estilo acompanha a conta, inclusive quando ela nunca escolheu.
+    it('should follow the style of the active identity', async () => {
+      // Arrange
+      preferences().saveExportLayout('modern');
+      await createPage();
+      const scope = TestBed.inject(StorageScopeService);
+
+      // Act
+      scope.activate(19);
+      await fixture.whenStable();
+      const account = pressed();
+      scope.deactivate({ forgetHint: true, keepPreferenceScope: false });
+      await fixture.whenStable();
+
+      // Assert
+      expect(account).toEqual(['false', 'false']);
+      expect(pressed()).toEqual(['true', 'false']);
+    });
   });
 });

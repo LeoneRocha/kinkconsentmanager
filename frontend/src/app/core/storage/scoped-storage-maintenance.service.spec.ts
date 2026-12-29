@@ -108,7 +108,12 @@ describe('ScopedStorageMaintenanceService', () => {
       SESSION_HINT_STORAGE_KEY,
       'kcm:loading-tagline-bag',
     ];
-    for (const key of [...kept, `${PREF_THEME_KEY}_user_1`, 'kcm_user_profile_cache_v1_user_1']) {
+    for (const key of [
+      ...kept,
+      `${PREF_THEME_KEY}_user_1`,
+      'kcm_export_layout_v1_user_1',
+      'kcm_user_profile_cache_v1_user_1',
+    ]) {
       localStorage.setItem(key, '1');
     }
     localStorage.setItem(STORAGE_SCOPE_HINT_KEY, '1');

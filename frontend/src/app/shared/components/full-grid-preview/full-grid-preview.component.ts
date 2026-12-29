@@ -15,6 +15,7 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
+import type { ExportPreviewLayout } from '../../../core/repositories/user-preferences.repository';
 import { orderGroupsForTexts } from '../../../core/utils/question-order.helpers';
 import { LegendBarComponent } from '../legend-bar';
 import {
@@ -54,8 +55,7 @@ interface PreviewRowViewModel {
   readonly valueLabels: readonly string[];
 }
 
-/** Layouts disponíveis para pré-visualização e exportação. */
-export type ExportPreviewLayout = 'modern' | 'classic';
+export type { ExportPreviewLayout };
 
 /** Grupo da pré-visualização, com cabeçalhos de colunas e linhas. */
 interface PreviewGroupViewModel {

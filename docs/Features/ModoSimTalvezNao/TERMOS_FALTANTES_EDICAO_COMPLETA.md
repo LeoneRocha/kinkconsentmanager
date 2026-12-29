@@ -2,6 +2,7 @@
 
 > Feature: **Modo Sim / Talvez / Não (Edição Simplificada)** · Kink Consent Manager (KCM)  
 > Levantamento de 27/12/2026 (horário de Brasília), com o mapeamento final decidido pelo PO na mesma data. Somente documentação: nenhum arquivo de `frontend/` ou `backend/` foi alterado.
+> **Atualização (29/12/2026):** `item_phone_sex_partner` foi unificada em `item_phone_sex_others` (título "Sexo por telefone") e `item_public_visible_bondage`, `item_name_change`, `item_small_penis_humiliation`, `item_sexual_inadequacy_humiliation`, `item_public_verbal_humiliation`, `item_emasculation` e `item_privacy_removal` foram retiradas do catálogo, sem transferir respostas; `item_erotic_humiliation` foi incluída. O estado atual está na entrada de 29/12/2026 do [CHANGELOG](../../CHANGELOG.md). O conteúdo abaixo é o levantamento original, mantido como histórico.
 
 ## 1. Como a varredura foi feita
 

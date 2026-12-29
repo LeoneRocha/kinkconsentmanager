@@ -865,4 +865,177 @@ public sealed class ChecklistAnswersDocumentTests
         // Assert
         viewMode.Should().BeNull();
     }
+
+    private const string MergedSchemaVersion = "3.1";
+    private const string PhoneSexLegacyId = "item_phone_sex_others";
+    private const string RetiredLegacyId = "item_phone_sex_partner";
+    private const string RetiredUid = "question_f70ab8e7-a6dc-4d04-b022-800fca250f0d";
+
+    private ChecklistSchemaItemDefinition PhoneSexQuestion() =>
+        _catalog.GetSchema(ChecklistVersionType.Complete, MergedSchemaVersion)!
+            .Items.Single(i => i.LegacyId == PhoneSexLegacyId);
+
+    /// <summary>Monta o payload no formato pedido (1 é o mapa plano) preservando a ordem das chaves.</summary>
+    private static string Payload(int format, params (string Key, string Entry)[] entries)
+    {
+        var map = "{" + string.Join(',', entries.Select(e => $"\"{e.Key}\":{e.Entry}")) + "}";
+        return format == 1 ? map : $"{{\"formatVersion\":{format},\"answers\":{map}}}";
+    }
+
+    private ChecklistAnswersDocument ParseComplete(string json) =>
+        ChecklistAnswersDocument.Parse(json, MergedSchemaVersion, _catalog, _resolver, ChecklistVersionType.Complete);
+
+    [Test]
+    public void Parse_WhenOnlyRetiredQuestionIsAnswered_ShouldUseItForTheRemainingOne(
+        [Values(1, 2, 3)] int format,
+        [Values("uidKey", "idKey", "innerUid", "innerLegacyId")] string identity)
+    {
+        // Cenário: Só a pergunta aposentada respondida, identificada por chave (UID ou id) ou por campo interno.
+        // Objetivo: A resposta vale inteira para a pergunta que permanece, sem contar descarte.
+        // Arrange
+        var (key, inner) = identity switch
+        {
+            "uidKey" => (RetiredUid, string.Empty),
+            "idKey" => (RetiredLegacyId, string.Empty),
+            "innerUid" => ("unrelated", $"\"questionUid\":\"{RetiredUid}\","),
+            _ => ("unrelated", $"\"legacyId\":\"{RetiredLegacyId}\",")
+        };
+        var json = Payload(format, (key, "{" + inner + "\"primaryScale\":\"favorite\",\"secondaryScale\":\"curious\"}"));
+        var target = PhoneSexQuestion();
+
+        // Act
+        var document = ParseComplete(json);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers.Keys.Should().ContainSingle().Which.Should().Be(target.QuestionUid);
+            var entry = document.Answers[target.QuestionUid];
+            entry.LegacyId.Should().Be(PhoneSexLegacyId);
+            entry.PrimaryScale.Should().Be(ChecklistScaleLevelType.Favorite);
+            entry.SecondaryScale.Should().Be(ChecklistScaleLevelType.Curious);
+            document.DiscardedUnknownKeys.Should().Be(0);
+        }
+    }
+
+    [Test]
+    public void Parse_WhenBothQuestionsAreAnswered_ShouldKeepTheRemainingOneInAnyKeyOrder(
+        [Values(1, 2, 3)] int format,
+        [Values("primaryScale", "secondaryScale")] string role,
+        [Values(0, 1)] int level,
+        [Values] bool retiredFirst)
+    {
+        // Cenário: As duas respondidas, a que permanece com um só papel (inclusive o valor 0), em qualquer ordem.
+        // Objetivo: Vale a que permanece, sem herdar papel da aposentada e sem contar descarte.
+        // Arrange
+        var target = PhoneSexQuestion();
+        (string Key, string Entry) kept = (target.QuestionUid, $"{{\"{role}\":{level}}}");
+        (string Key, string Entry) retired = (RetiredUid, "{\"primaryScale\":3,\"secondaryScale\":3}");
+        var json = retiredFirst ? Payload(format, retired, kept) : Payload(format, kept, retired);
+
+        // Act
+        var entry = ParseComplete(json);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            var answer = entry.Answers[target.QuestionUid];
+            var expected = (ChecklistScaleLevelType)level;
+            answer.PrimaryScale.Should().Be(role == "primaryScale" ? expected : null);
+            answer.SecondaryScale.Should().Be(role == "secondaryScale" ? expected : null);
+            entry.DiscardedUnknownKeys.Should().Be(0);
+        }
+    }
+
+    [Test]
+    public void Parse_WhenRemainingQuestionHasAnUnmappedScale_ShouldKeepItsRawValue()
+    {
+        // Cenário: A que permanece com primaryScale 99, fora do mapa, e a aposentada com 3.
+        // Objetivo: A que permanece vence e o bruto é preservado.
+        // Arrange
+        var target = PhoneSexQuestion();
+        var json = Payload(3, (RetiredUid, "{\"primaryScale\":3}"), (target.QuestionUid, "{\"primaryScale\":99}"));
+
+        // Act
+        var document = ParseComplete(json);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers[target.QuestionUid].RawPrimaryScale.Should().Be("99");
+            document.Answers[target.QuestionUid].PrimaryScale.Should().BeNull();
+        }
+    }
+
+    [Test]
+    public void Parse_WhenRemainingQuestionHasNoScale_ShouldUseTheRetiredAnswer([Values(1, 2, 3)] int format)
+    {
+        // Cenário: A que permanece gravada sem escala em nenhum papel.
+        // Objetivo: A resposta aposentada entra no lugar dela.
+        // Arrange
+        var target = PhoneSexQuestion();
+        var json = Payload(format, (RetiredLegacyId, "{\"primaryScale\":0}"), (PhoneSexLegacyId, "{\"reviewStatus\":1}"));
+
+        // Act
+        var document = ParseComplete(json);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers[target.QuestionUid].PrimaryScale.Should().Be((ChecklistScaleLevelType)0);
+            document.Answers[target.QuestionUid].ReviewStatus.Should().BeNull();
+        }
+    }
+
+    [Test]
+    public void Parse_WhenARemovedQuestionWasAnswered_ShouldDiscardItWithoutTouchingOtherQuestions(
+        [Values(1, 2, 3)] int format,
+        [Values(
+            "item_public_visible_bondage",
+            "item_name_change",
+            "item_small_penis_humiliation",
+            "item_sexual_inadequacy_humiliation",
+            "item_public_verbal_humiliation",
+            "item_emasculation",
+            "item_privacy_removal")] string removedId)
+    {
+        // Cenário: Resposta de pergunta retirada sem transferência, junto de exibicionismo.
+        // Objetivo: Descartar e contar, sem alterar as demais.
+        // Arrange
+        var json = Payload(format, (removedId, "{\"primaryScale\":3}"), ("item_exhibitionism", "{\"primaryScale\":1}"));
+
+        // Act
+        var document = ParseComplete(json);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers.Values.Should().ContainSingle()
+                .Which.LegacyId.Should().Be("item_exhibitionism");
+            document.Answers.Values.Single().PrimaryScale.Should().Be((ChecklistScaleLevelType)1);
+            document.DiscardedUnknownKeys.Should().Be(1);
+        }
+    }
+
+    [Test]
+    public void MergedQuestions_ShouldPointToExistingScaleQuestionsAndToRemovedIds()
+    {
+        // Cenário: Integridade do mapa de unificação contra a Completa publicada.
+        // Objetivo: O destino existe e é de escala; o id aposentado não existe mais.
+        // Arrange
+        var items = _catalog.GetSchema(ChecklistVersionType.Complete, MergedSchemaVersion)!.Items;
+
+        // Act
+        var merged = ChecklistMergedQuestions.All;
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            foreach (var question in merged)
+            {
+                items.Single(i => i.LegacyId == question.TargetId).Type.Should().Be(ChecklistQuestionType.ScaleMatrix);
+                items.Should().NotContain(i => i.LegacyId == question.RetiredId || i.QuestionUid == question.RetiredUid);
+            }
+        }
+    }
 }

@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   OnInit,
   signal,
   viewChild,
@@ -24,6 +25,7 @@ import {
   UserProfileDto,
 } from '../../../../core/models';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../../../../core/repositories/user-preferences.repository';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
@@ -92,6 +94,7 @@ export class ExportPageComponent implements OnInit {
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly userPreferences = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly checklistFlatten = inject(ChecklistFlattenService);
   private readonly pngExport = inject(PngExportService);
   private readonly pdfExport = inject(PdfExportService);
@@ -110,8 +113,11 @@ export class ExportPageComponent implements OnInit {
   protected readonly loadError = signal<boolean>(false);
   /** Formato de exportação em andamento, ou `null` quando ocioso. */
   protected readonly busyFormat = signal<ExportFormat | null>(null);
-  /** Layout de pré-visualização escolhido; `null` até o usuário escolher. */
-  protected readonly previewLayout = signal<ExportPreviewLayout | null>(null);
+  /** Layout escolhido, o último salvo no escopo ativo (relido quando a conta muda); `null` se nunca escolheu. */
+  protected readonly previewLayout = linkedSignal<number | null, ExportPreviewLayout | null>({
+    source: this.userPreferences.preferenceScope,
+    computation: () => this.userPreferences.getExportLayout(),
+  });
   /** Indica se um layout foi escolhido. */
   protected readonly hasSelectedLayout = computed<boolean>(() => this.previewLayout() !== null);
 
@@ -306,9 +312,10 @@ export class ExportPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
-  /** Atualiza o layout de pré-visualização e registra a telemetria. */
+  /** Atualiza e salva o layout de pré-visualização e registra a telemetria. */
   protected onPreviewLayoutChange(layout: ExportPreviewLayout): void {
     this.previewLayout.set(layout);
+    this.userPreferences.saveExportLayout(layout);
     this.telemetry.trackEvent('export_layout_selected', { layout });
   }
 

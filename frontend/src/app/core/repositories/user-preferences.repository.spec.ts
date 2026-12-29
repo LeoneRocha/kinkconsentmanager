@@ -5,6 +5,7 @@ import {
   PREF_ACCESSIBILITY_KEY,
   PREF_CHECKLIST_CHROME_KEY,
   PREF_EDITION_CHOICE_KEY,
+  PREF_EXPORT_LAYOUT_KEY,
   PREF_LANGUAGE_KEY,
   PREF_THEME_KEY,
   USER_PREFERENCES_REPOSITORY_TOKEN,
@@ -216,6 +217,42 @@ describe('UserPreferencesRepository', () => {
     },
   );
 
+  // Cenário: estilo do resumo salvo e lido no escopo anônimo, depois limpo.
+  // Objetivo: ida e volta dos dois estilos e `clearAll` remove a escolha.
+  it.each(['modern', 'classic'] as const)(
+    'should persist, read and clear the export layout %s',
+    (layout) => {
+      // Arrange
+      expect(repository.getExportLayout()).toBeNull();
+
+      // Act
+      const saved = repository.saveExportLayout(layout);
+      const read = repository.getExportLayout();
+      const raw = localStorage.getItem(`${PREF_EXPORT_LAYOUT_KEY}_anonymous`);
+      repository.clearAll();
+
+      // Assert
+      expect(saved).toBe(true);
+      expect(read).toBe(layout);
+      expect(raw).toBe(JSON.stringify(layout));
+      expect(repository.getExportLayout()).toBeNull();
+    },
+  );
+
+  // Cenário: valor desconhecido gravado na chave do estilo.
+  // Objetivo: ignorar e remover, sem erro.
+  it.each(['grid', 1, true])('should discard the invalid export layout %p', (raw) => {
+    // Arrange
+    localStorage.setItem(`${PREF_EXPORT_LAYOUT_KEY}_anonymous`, JSON.stringify(raw));
+
+    // Act
+    const read = repository.getExportLayout();
+
+    // Assert
+    expect(read).toBeNull();
+    expect(localStorage.getItem(`${PREF_EXPORT_LAYOUT_KEY}_anonymous`)).toBeNull();
+  });
+
   describe('identity scope', () => {
     let scope: StorageScopeService;
 
@@ -246,6 +283,24 @@ describe('UserPreferencesRepository', () => {
       // Assert
       expect(themes).toEqual(['dark-red', 'sober', 'light']);
       expect(repository.preferenceScope()).toBeNull();
+    });
+
+    // Cenário: visitante e conta 19 escolhem estilos diferentes.
+    // Objetivo: cada escopo mantém o próprio estilo.
+    it('should keep the export layout per identity', () => {
+      // Arrange
+      repository.saveExportLayout('modern');
+      enter(19);
+      const fresh = repository.getExportLayout();
+      repository.saveExportLayout('classic');
+
+      // Act
+      const account = repository.getExportLayout();
+      leave();
+
+      // Assert
+      expect([fresh, account, repository.getExportLayout()]).toEqual([null, 'classic', 'modern']);
+      expect(localStorage.getItem(`${PREF_EXPORT_LAYOUT_KEY}_user_19`)).toBe('"classic"');
     });
 
     // Cenário: a conta 19 limpa as preferências.

@@ -37,6 +37,7 @@ const PLAIN_LEGACY: Readonly<Record<string, string>> = {
   kcm_lang_v1: 'pt-BR',
   kcm_a11y_v1: JSON.stringify({ fontScale: 'large' }),
   kcm_external_ux_mode_v1: 'redirect',
+  kcm_export_layout_v1: JSON.stringify('classic'),
 };
 const LEGACY_KEYS: readonly string[] = [DRAFT, PROFILE, ...Object.keys(PLAIN_LEGACY)];
 
@@ -159,6 +160,7 @@ describe('browser storage scope from a legacy browser to account deletion', () =
     const preferences = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
     preferences.getChecklistChrome();
     preferences.getEditionChoice();
+    preferences.getExportLayout();
     preferences.getExternalUxMode();
     await TestBed.inject(ChecklistLocalAutosaveService).migrateLegacyDraftIfNeeded();
     const asGuest = appKeys();

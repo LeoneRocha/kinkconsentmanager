@@ -464,11 +464,19 @@ public sealed class ChecklistAnswersDocument
         public Dictionary<string, ChecklistAnswerEntry> ReadAll(JsonElement answersElement)
         {
             var result = new Dictionary<string, ChecklistAnswerEntry>(StringComparer.Ordinal);
+            var retired = new List<(string TargetId, JsonElement Element)>();
             foreach (var property in answersElement.EnumerateObject())
             {
                 if (property.Value.ValueKind != JsonValueKind.Object)
                 {
                     Discard(ChecklistAnswersFormatErrorType.InvalidStructure, isOption: false);
+                    continue;
+                }
+
+                var merged = FindMergedQuestion(property.Name, property.Value);
+                if (merged is not null)
+                {
+                    retired.Add((merged.TargetId, property.Value));
                     continue;
                 }
 
@@ -480,8 +488,65 @@ public sealed class ChecklistAnswersDocument
                 }
             }
 
+            ApplyRetiredEntries(result, retired);
             return result;
         }
+
+        /// <summary>
+        /// Lê as entradas de perguntas aposentadas como se fossem da que permanece, só quando esta não tem escala em
+        /// nenhum papel. A entrada vale inteira (papéis das duas nunca são misturados) e a ignorada não conta como descarte.
+        /// </summary>
+        private void ApplyRetiredEntries(
+            Dictionary<string, ChecklistAnswerEntry> result,
+            List<(string TargetId, JsonElement Element)> retired)
+        {
+            foreach (var (targetId, element) in retired)
+            {
+                var question = ResolveEntryQuestion(targetId, innerUid: null);
+                if (question is null
+                    || (result.TryGetValue(question.QuestionUid, out var current) && HasScale(current)))
+                {
+                    continue;
+                }
+
+                var entry = ReadEntry(element, question);
+                if (entry is not null)
+                {
+                    result[entry.QuestionUid] = entry;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Reconhece a entrada de uma pergunta aposentada pelo <c>questionUid</c> interno, pelo <c>legacyId</c> e pela
+        /// chave, nesta ordem; o primeiro que ainda existe no catálogo encerra a busca.
+        /// </summary>
+        private ChecklistMergedQuestion? FindMergedQuestion(string key, JsonElement element)
+        {
+            string?[] candidates = [GetString(element, QuestionUidProperty), GetString(element, LegacyIdProperty), key];
+            foreach (var candidate in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(candidate))
+                {
+                    continue;
+                }
+
+                var merged = ChecklistMergedQuestions.FindByRetiredKey(candidate);
+                if (merged is not null || _resolver.TryResolveQuestion(_schemaVersion, candidate, out _))
+                {
+                    return merged;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Indica se há escala em algum papel, mapeada ou preservada como bruto (0 é valor válido).</summary>
+        private static bool HasScale(ChecklistAnswerEntry entry) =>
+            entry.PrimaryScale.HasValue
+            || entry.SecondaryScale.HasValue
+            || entry.RawPrimaryScale is not null
+            || entry.RawSecondaryScale is not null;
 
         /// <summary>
         /// Escolhe a pergunta da resposta; o <c>questionUid</c> interno prevalece sobre a chave e sobre o legacyId (R-08).

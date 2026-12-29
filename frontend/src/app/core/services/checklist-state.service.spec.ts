@@ -101,6 +101,12 @@ const TEST_SCHEMA: ChecklistSchema = {
 import { ChecklistVersionType } from '../models/enums';
 import { projectSimplifiedCatalog } from '../utils/simplified-catalog.helper';
 
+import rawComplete from '../../../assets/schemas/checklist-v1-complete.json';
+import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
+import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
+import { parseAndValidateDraftContent } from '../workers/draft-import.processor';
+import { MERGED_QUESTIONS } from '../utils/merged-questions';
+
 const GUEST_STATE_KEY = resolveScopedStorageKey(CHECKLIST_STORAGE_KEY, null);
 
 describe('ChecklistStateService', () => {
@@ -1518,5 +1524,81 @@ describe('ChecklistStateService', () => {
         [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: Enjoy },
       });
     });
+  });
+});
+
+describe('ChecklistStateService merged questions', () => {
+  const [{ targetId, retiredId, retiredUid }] = MERGED_QUESTIONS;
+  let service: ChecklistStateService;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: {
+            kind: 'static',
+            load: () => of(rawComplete as unknown as RawChecklistCatalog),
+          },
+          multi: true,
+        },
+      ],
+    });
+    await TestBed.inject(ChecklistCatalogService).ensureEditionActive(
+      ChecklistVersionType.Complete,
+    );
+    service = TestBed.inject(ChecklistStateService);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  // Cenário: importação de um JSON exportado antes da unificação.
+  // Objetivo: a resposta aposentada vale para a que permanece e a de bondage visível é descartada.
+  it('should import a JSON exported before the questions were merged', async () => {
+    // Arrange
+    const validation = parseAndValidateDraftContent(
+      JSON.stringify({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        exportedAt: '2026-12-25T10:00:00Z',
+        language: 'pt-BR',
+        answers: {
+          [retiredId]: { primaryScale: 'enjoy' },
+          item_public_visible_bondage: { primaryScale: 'favorite' },
+        },
+      }),
+      '3.1',
+    );
+
+    // Act
+    await service.importDraftWithEdition(validation.draft!);
+
+    // Assert
+    expect(Object.keys(service.answers())).toEqual([targetId]);
+    expect(service.answers()[targetId].primaryScale).toBe(ChecklistScaleLevelType.Enjoy);
+  });
+
+  // Cenário: snapshot local com as duas respostas, a que permanece valendo 0.
+  // Objetivo: restaurar só a que permanece.
+  it('should restore the remaining answer over the retired one', () => {
+    // Arrange
+    const answers = {
+      [retiredUid]: { primaryScale: ChecklistScaleLevelType.Favorite },
+      [targetId]: { primaryScale: ChecklistScaleLevelType.NotApplicable },
+    };
+
+    // Act
+    service.restoreFromEncryptedAutosave({
+      versionType: ChecklistVersionType.Complete,
+      answers,
+      savedAt: '2026-12-25T10:00:00Z',
+    });
+
+    // Assert
+    expect(Object.keys(service.answers())).toEqual([targetId]);
+    expect(service.answers()[targetId].primaryScale).toBe(ChecklistScaleLevelType.NotApplicable);
   });
 });

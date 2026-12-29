@@ -25,8 +25,8 @@ Os cenários de conta, migração 4→1, `PUT` com `versionType` 1 e link públi
 
 ### Massa de dados
 
-- Arquivo da Simplificada: `docs/others/examplejson/kink-consent-checklist-simplificada-2026-12-27.json`, com 223 de 223 perguntas de escala respondidas.
-- Arquivo da Completa, para a importação sobre a Simplificada: `docs/others/examplejson/kink-consent-checklist-completo-2026-12-29.json`, com 242 de 242 perguntas respondidas e níveis de 0 a 5 nas perguntas de escala. Respostas fictícias.
+- Arquivo da Simplificada: `docs/others/examplejson/kink-consent-checklist-simplificada-2026-12-27.json`, com 223 respostas no arquivo, das quais 8 são de perguntas retiradas (`item_phone_sex_partner`, `item_public_visible_bondage`, `item_name_change`, `item_small_penis_humiliation`, `item_sexual_inadequacy_humiliation`, `item_public_verbal_humiliation`, `item_emasculation` e `item_privacy_removal`). Após importar, 215 de 216 perguntas de escala respondidas; falta `item_erotic_humiliation`.
+- Arquivo da Completa, para a importação sobre a Simplificada: `docs/others/examplejson/kink-consent-checklist-completo-2026-12-29.json`, com 242 respostas no arquivo, das quais 8 são de perguntas retiradas; após importar, 234 de 235 perguntas respondidas (falta `item_erotic_humiliation`) e níveis de 0 a 5 nas perguntas de escala. Respostas fictícias.
 - Usuário de teste: conta de seed, usada só para digitar no login. Nunca exibir credenciais no relatório ou em arquivos.
 - Respostas sempre fictícias. Nenhum dado pessoal ou resposta real de pessoa.
 
@@ -36,7 +36,7 @@ Os cenários de conta, migração 4→1, `PUT` com `versionType` 1 e link públi
 
 | # | Ação | Resultado esperado |
 | - | ---- | ------------------ |
-| A1 | Abrir o passo 1 do checklist. | O painel mostra três edições: Mínima (51), Simplificada (223) e Completa (242), com as contagens do catálogo. |
+| A1 | Abrir o passo 1 do checklist. | O painel mostra três edições: Mínima (51), Simplificada (216) e Completa (235), com as contagens do catálogo. |
 | A2 | Abrir a Mínima e a Completa. | Os botões de resposta têm seis níveis. Não há Pular. |
 | A3 | Abrir a Simplificada. | Os botões são Não, Talvez e Sim. O nível 0 não aparece como botão de resposta. |
 
@@ -80,13 +80,13 @@ Repetir B1 a B3 em 320, 390, 768 e 1440px, em pt-BR, en-US e es-ES, nos temas cl
 | - | ---- | ------------------ |
 | F1 | Manter `S` ou Enter pressionado no Rápido. | Vale uma vez: uma pergunta por toque, sem pular outras. |
 | F2 | Dar duplo clique em Pular no Guiado, no Clássico e na Página Única. | Vale uma vez: o segundo clique é ignorado. |
-| F3 | Completar a 223ª pergunta da Simplificada (com Sim ou Pular), usando duplo clique ou tecla mantida. | Abre a tela "Checklist concluído!" uma vez. Não abre duas vezes nem perde a resposta. |
+| F3 | Completar a 216ª pergunta da Simplificada (com Sim ou Pular), usando duplo clique ou tecla mantida. | Abre a tela "Checklist concluído!" uma vez. Não abre duas vezes nem perde a resposta. |
 
 ### Fluxo G: importação e exportação
 
 | # | Ação | Resultado esperado |
 | - | ---- | ------------------ |
-| G1 | Importar `docs/others/examplejson/kink-consent-checklist-simplificada-2026-12-27.json`. | Abre na Simplificada com 223 de 223 respostas. Nenhum erro na tela. |
+| G1 | Importar `docs/others/examplejson/kink-consent-checklist-simplificada-2026-12-27.json`. | Abre na Simplificada com 215 de 216 respostas; falta só "Humilhação erótica". Nenhum erro na tela. |
 | G2 | Com a Simplificada em uso e respostas, importar a Completa com níveis 2 e 5. | Troca 4→1, que é a única migração permitida (RN-14 do levantamento): pede confirmação, mantém todas as respostas, inclusive os níveis 2 e 5, e a edição passa a ser a Completa. Conferir a contagem por nível. |
 | G3 | Exportar o JSON e reimportar o mesmo arquivo. | As respostas e a edição são mantidas, sem perda. |
 | G4 | Exportar PDF, PNG, CSV, XLSX e imprimir. | Todos mostram Não, Talvez e Sim, e Não se aplica quando houver pergunta pulada. Nenhum nível 2 ou 5 aparece na Simplificada. |

@@ -22,6 +22,7 @@ import {
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
 import { fromViewModeType, toTimestamp, toViewModeType } from '../utils/checklist-view-mode.helper';
+import { MERGED_QUESTIONS, MergedQuestion } from '../utils/merged-questions';
 import { AnswerKeyLookup, AnswerKeyResolver, SchemaKeyLookup } from './answer-key-resolver.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 
@@ -60,6 +61,16 @@ interface ParseContext {
 
 /** Versão mutável de `ItemResponseValue`, usada para montar a resposta passo a passo. */
 type MutableResponse = { -readonly [K in keyof ItemResponseValue]: ItemResponseValue[K] };
+
+/** Indica se a resposta tem escala em algum papel; `0` é resposta válida. */
+function hasScale(value: ItemResponseValue | undefined): boolean {
+  return [
+    value?.primaryScale,
+    value?.secondaryScale,
+    value?.rawPrimaryScale,
+    value?.rawSecondaryScale,
+  ].some((scale) => scale !== undefined);
+}
 
 /** Devolve a string quando não é vazia; caso contrário, `null`. */
 function nonEmptyString(value: unknown): string | null {
@@ -175,8 +186,14 @@ export class ChecklistAnswersPayloadService {
 
     const entries = this.extractEntries(parsed);
     const result: Record<string, ItemResponseValue> = {};
+    const retired: { targetId: string; raw: Record<string, unknown> }[] = [];
     for (const [key, rawEntry] of Object.entries(entries)) {
       if (!isPlainObject(rawEntry)) {
+        continue;
+      }
+      const merged = this.findMergedQuestion(key, rawEntry, context.lookup);
+      if (merged) {
+        retired.push({ targetId: merged.targetId, raw: rawEntry });
         continue;
       }
       const resolved = this.parseEntry(key, rawEntry, context);
@@ -184,7 +201,63 @@ export class ChecklistAnswersPayloadService {
         result[resolved.legacyId] = resolved.value;
       }
     }
+    this.applyRetiredEntries(result, retired, context);
     return result;
+  }
+
+  /**
+   * Lê as entradas de perguntas aposentadas como se fossem da que permanece, só quando esta não tem escala em nenhum
+   * papel. A entrada vale inteira: papéis das duas nunca são misturados.
+   */
+  private applyRetiredEntries(
+    result: Record<string, ItemResponseValue>,
+    retired: readonly { targetId: string; raw: Record<string, unknown> }[],
+    context: ParseContext,
+  ): void {
+    for (const { targetId, raw } of retired) {
+      if (hasScale(result[targetId])) {
+        continue;
+      }
+      const resolved = this.parseEntry(
+        targetId,
+        {
+          ...raw,
+          questionUid: context.lookup.itemByKey(targetId)?.questionUid,
+          legacyId: targetId,
+        },
+        context,
+      );
+      if (resolved) {
+        result[resolved.legacyId] = resolved.value;
+      }
+    }
+  }
+
+  /**
+   * Reconhece a entrada de uma pergunta aposentada pelo `questionUid` interno, pelo `legacyId` e pela chave, nesta
+   * ordem; o primeiro que ainda existe no catálogo encerra a busca.
+   */
+  private findMergedQuestion(
+    key: string,
+    raw: Record<string, unknown>,
+    lookup: AnswerKeyLookup,
+  ): MergedQuestion | null {
+    for (const candidate of [raw['questionUid'], raw['legacyId'], key]) {
+      const text = nonEmptyString(candidate);
+      if (text === null) {
+        continue;
+      }
+      const merged = MERGED_QUESTIONS.find(
+        (question) => question.retiredUid === text || question.retiredId === text,
+      );
+      if (merged) {
+        return merged;
+      }
+      if (lookup.itemByKey(text)) {
+        return null;
+      }
+    }
+    return null;
   }
 
   /**

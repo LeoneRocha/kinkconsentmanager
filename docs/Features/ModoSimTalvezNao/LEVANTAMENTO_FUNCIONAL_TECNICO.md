@@ -8,13 +8,13 @@
 São duas entregas ligadas:
 
 1. **Edição Simplificada:** terceira edição do checklist, só com as perguntas de escala da Completa. Cada papel mostra três respostas, **Não / Talvez / Sim**, com um botão **Pular** (por pergunta no Rápido; no rodapé, em grupo, nos demais modos).
-2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa.
+2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa. Em 29/12/2026, 8 perguntas foram retiradas da Completa (unificação do sexo por telefone, bondage visível, nome de cena, três de humilhação, emasculação e abrir mão da privacidade) e 1 foi incluída (humilhação erótica), que ficou com 235.
 
 | Edição | Perguntas hoje | Depois | Respostas de escala |
 |---|---:|---:|---|
 | Mínima (0) | 51 | 51 | seis níveis, sem mudança |
-| Completa (1) | 185 | 242 | seis níveis, sem mudança |
-| **Simplificada (4)** | — | **223** (166 com o catálogo atual) | Não, Talvez, Sim e botão Pular |
+| Completa (1) | 185 | 235 | seis níveis, sem mudança |
+| **Simplificada (4)** | — | **216** (166 com o catálogo anterior, de 185 perguntas) | Não, Talvez, Sim e botão Pular |
 
 ## 2. Decisões do PO
 
@@ -120,7 +120,7 @@ Receber    [ Não ]  [ Talvez ]  [ Sim ]
 
 ## 7. Critérios de aceite
 
-1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 223 e 242).
+1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 216 e 235).
 2. Nos quatro modos, cada papel da Simplificada mostra só Não, Talvez e Sim, sem Pular dentro da pergunta no Guiado, no Clássico e na Página Única (botão único no rodapé).
 3. Pular grava 0 nos dois papéis (ou no único), conforme RN-05 e RN-07: avança no Rápido e no Guiado; no Clássico e na Página Única permanece na página.
 4. Mínima e Completa mantêm seis níveis, rótulos e atalhos atuais.

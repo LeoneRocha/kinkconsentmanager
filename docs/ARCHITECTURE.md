@@ -297,7 +297,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-27`):** Frontend Jest **310 suítes `.spec.ts`**, **3303 testes unitários** (cobertura global **93,35% Statements / 93,26% Lines / 93,65% Functions / 82,65% Branches**); Backend NUnit **1477 Core + 189 API** aprovados.
+- **Suíte Verificada (`2026-12-29`):** Frontend Jest **311 suítes `.spec.ts`**, **3378 testes unitários** (cobertura global **93,43% Statements / 93,35% Lines / 93,71% Functions / 82,92% Branches**); Backend NUnit **1554 Core + 189 API** aprovados.
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**1145** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
@@ -350,7 +350,7 @@ Os enumeradores do checklist são numéricos no JSON novo, começam em 0 e são 
 
 ### 5.8 Catálogo ativo por edição do checklist
 
-O checklist tem três edições preenchíveis. **Mínima** (`checklist-v1.json`, `versionType` 0, 9 grupos, 51 perguntas) e **Completa** (`checklist-v1-complete.json`, `versionType` 1, 14 grupos, 242 perguntas, 223 de escala) têm arquivo próprio. A **Simplificada** (`versionType` 4) não tem arquivo: reutiliza o da Completa e, no carregamento, `projectSimplifiedCatalog` (frontend) e `SimplifiedCatalogProjection` (backend) projetam só as perguntas de escala, os grupos que ainda tenham pergunta (hoje 11 grupos e 223 perguntas) e os níveis 0, 1, 3 e 4. Nenhum arquivo de catálogo se declara 4. O `versionType` vale para o arquivo inteiro, não por pergunta. As perguntas comuns à Mínima e à Completa são idênticas nos dois arquivos (mesmos UIDs). A matriz de troca que preserva respostas é só 0→1 e 4→1 (`isEditionUpgrade` / `ChecklistVersionTransitions`); o número da edição não indica ordem.
+O checklist tem três edições preenchíveis. **Mínima** (`checklist-v1.json`, `versionType` 0, 9 grupos, 51 perguntas) e **Completa** (`checklist-v1-complete.json`, `versionType` 1, 14 grupos, 235 perguntas, 216 de escala) têm arquivo próprio. A **Simplificada** (`versionType` 4) não tem arquivo: reutiliza o da Completa e, no carregamento, `projectSimplifiedCatalog` (frontend) e `SimplifiedCatalogProjection` (backend) projetam só as perguntas de escala, os grupos que ainda tenham pergunta (hoje 11 grupos e 216 perguntas) e os níveis 0, 1, 3 e 4. Nenhum arquivo de catálogo se declara 4. O `versionType` vale para o arquivo inteiro, não por pergunta. As perguntas comuns à Mínima e à Completa são idênticas nos dois arquivos (mesmos UIDs). A matriz de troca que preserva respostas é só 0→1 e 4→1 (`isEditionUpgrade` / `ChecklistVersionTransitions`); o número da edição não indica ordem.
 
 - **Frontend, registro das edições:** `CHECKLIST_CATALOG_BY_VERSION` liga cada `versionType` ao seu arquivo (a Simplificada aponta para o da Completa); `FILLABLE_CHECKLIST_VERSIONS` (token `CHECKLIST_FILLABLE_VERSIONS`) lista as edições que o app deixa preencher (hoje Mínima, Completa e Simplificada); `buildCatalogRequestForVersion` monta o pedido de carga da edição (o 4 vai no pedido).
 - **Catálogo ativo:** `ChecklistCatalogService` mantém um catálogo `current` por vez. `activate(versionType)` troca o ativo; `isEditionReady` e `ensureEditionActive` garantem a edição certa antes de ler ou gravar. Carregar outra edição (perfil, link compartilhado) **não** troca o `current`, então não altera o `serialize` de um checklist em preenchimento. Restore, autosave, importação e exportação resolvem a edição pelo `versionType` do estado e só depois parseiam; o link usa o `versionType` do compartilhamento (Mínima se ausente) e carrega sem `activate`.
@@ -363,6 +363,8 @@ O checklist tem três edições preenchíveis. **Mínima** (`checklist-v1.json`,
 - **Escala da Simplificada:** `resolveScalePresentation` mostra os botões Não, Talvez e Sim (níveis 1, 3 e 4). **Pular** grava 0: no Rápido, na pergunta atual, avançando pelo mesmo caminho do Próximo; no Guiado, no Clássico e na Página Única, em lote sobre as perguntas visíveis (`utils/group-skip.ts`, aplicado numa única atualização por `ChecklistStateService.setItemAnswers`), com um só anúncio de voz ou legenda. Com tudo já pulado, limpa e não avança. O 0 permanece no schema para a resposta de Pular não ser descartada. Os níveis 2 e 5 não entram na projeção. A nota da legenda (`legendSimplifiedHint`) explica as três respostas, uma por linha: Não é limite rígido, Talvez é interesse sem ser um sim e Sim é gosto. No celular, o Pular em grupo fica na mesma linha do botão principal. O Pular e o aviso de conclusão ignoram o segundo clique de um duplo clique.
 - **Texto de "outro":** o limite é o `maxLength` da pergunta (padrão 120, `DEFAULT_OTHER_TEXT_MAX_LENGTH`). O `PUT` recusa acima dele com `Validation.Checklist.OtherTextTooLong`, sem cortar. O frontend limita os campos e, ao carregar respostas (rascunho local, restauração da nuvem e importação JSON), corta o excedente já gravado (`clampOtherText`), sem aviso.
 - **Escala convertida em escolha única:** oito perguntas da Completa deixaram a escala (a nona, `item_attraction_amputees`, saiu do catálogo em 2026-12-25). A leitura (`ChecklistAnswersPayloadService.parseEntry`: nuvem, autosave local e link compartilhado) e a importação JSON (`ChecklistStateService.importDraft`) convertem a resposta antiga por `convertLegacyScaleAnswer`, com o mapa único `LEGACY_SCALE_CHOICE_MAP`, sem criar resposta afirmativa; "Não se aplica" (0) vira a recusa `optOut` 0. A API aceita a escala antiga, que não conta como respondida. Deploy: backend antes do frontend ([PerguntasEscolhaUnica](./Features/done/PerguntasEscolhaUnica/README.md)).
+- **Perguntas unificadas:** `item_phone_sex_partner` saiu do catálogo e `item_phone_sex_others` ficou, com o título "Sexo por telefone". O mapa `MERGED_QUESTIONS` (`core/utils/merged-questions.ts`) e `ChecklistMergedQuestions` (backend) é aplicado em `ChecklistAnswersPayloadService.parseWithContext` e em `EntryReader.ReadAll` de `ChecklistAnswersDocument`. A resposta antiga da pergunta aposentada vale só se a que permanece não tiver escala em nenhum papel; com as duas respondidas, vale a que permanece. Nunca mistura papéis, e a troca não conta como descarte. `schemaVersion` continua 3.1, sem migration.
+- **Perguntas retiradas sem unificação:** `item_public_visible_bondage`, `item_name_change`, `item_small_penis_humiliation`, `item_sexual_inadequacy_humiliation`, `item_public_verbal_humiliation`, `item_emasculation` e `item_privacy_removal` saíram do catálogo (`RETIRED_IDS`). A resposta antiga é descartada, sem ser transferida para outra pergunta. As dicas de Exibicionismo (cena de bondage) e de Humilhação sexual (desempenho e tamanho do pênis) foram ampliadas. Na mesma data entrou `item_erotic_humiliation` em `grp_domination_power`.
 - **Posição na barra de progresso:** `ProgressIndicatorComponent` recebe `position` (0 a 100) à parte de `percentage`; a parte forte usa o menor dos dois e o `aria-valuenow` continua sendo o progresso. A `ChecklistPageComponent` calcula a posição pelo passo do Preenchimento Rápido, pela categoria aberta no Guiado ou pela rolagem (`ScrollPositionDirective`) no Clássico e na Página Única.
 - **Escolha única convertida em múltipla:** `item_safeword_system` (Mínima e Completa) e `item_safer_sex_barriers` (Completa). Nos mesmos dois pontos de leitura, `convertSingleChoiceAnswer` transforma `selectedOption` em `selectedOptions` de um item; vale para qualquer pergunta que o catálogo declare múltipla. No perfil, o painel e o pré-preenchimento leem o `selectedOptionUid` antigo como lista. A API aceita os dois formatos e conta o antigo como respondido.
 - **Perfil (RC-64):** elegíveis ao perfil são 6 na Mínima e 16 na Completa (`item_safer_sex_barriers`, `item_bondage_duration` e as oito convertidas de escala); os padrões são validados contra a Completa. Só pergunta de escolha única ou texto pode ser elegível, com as exceções de `PROFILE_TYPE_EXCEPTION_IDS` do script (sete ids, incluindo `item_safer_sex_barriers`). O catálogo declara `profileEligible`, e o `generate-checklist-uids.mjs --check` confere o tipo; o script não tem quantidades fixas. Na subida, o perfil preenche só as perguntas novas sem resposta. O painel do perfil carrega a Completa sem chamar `activate`.
@@ -402,6 +404,7 @@ Toda chave ligada a uma pessoa leva o sufixo da identidade, montado só por `res
 | `kcm_user_profile_cache_enc_v1` | Cópia cifrada do perfil, sem respostas padrão | Só conta (nunca `_anonymous`) |
 | `kcm_checklist_state_v1` | Modo, categoria e edição em uso | Dono das respostas; sem dono, escopo de preferências |
 | `kcm_checklist_edition_choice_v1` | Edição marcada no passo 1 | Escopo de preferências |
+| `kcm_export_layout_v1` | Último estilo do resumo da exportação (Moderna ou Clássica). O logout preserva; a exclusão da conta apaga | Escopo de preferências |
 | `kcm_checklist_autosave_enabled_v1`, `kcm_checklist_online_autosave_enabled_v1` | Flags de salvamento automático | Escopo de preferências |
 | `kcm_theme_v1`, `kcm_lang_v1`, `kcm_accessibility_v1`, `kcm_checklist_chrome_v1`, `kcm_external_ux_mode_v1` | Preferências | Escopo de preferências |
 
@@ -561,7 +564,7 @@ O produto é um checklist de limites e consentimento. No navegador a pessoa pree
 
 ### 11.1 Checklist de limites e consentimento
 
-O checklist tem três edições preenchíveis: **Mínima** ([`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json), 9 grupos, 51 perguntas), **Simplificada** (projeção da Completa, só escala, 11 grupos, 223 perguntas, `versionType` 4) e **Completa** ([`checklist-v1-complete.json`](../frontend/src/assets/schemas/checklist-v1-complete.json), 14 grupos, 242 perguntas, incluindo as da Mínima). Os textos ficam nos dicionários de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/). Na Mínima e na Completa a escala tem seis níveis: *Não se aplica*, limite rígido, limite flexível, curiosidade, gosta e favorito (`not_applicable`, `hard_limit`, `soft_limit`, `curious`, `enjoy`, `favorite`). Na Simplificada os botões são *Não*, *Talvez* e *Sim*; *Pular* grava 0; o avanço depende do modo (ver a escala da Simplificada, acima).
+O checklist tem três edições preenchíveis: **Mínima** ([`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json), 9 grupos, 51 perguntas), **Simplificada** (projeção da Completa, só escala, 11 grupos, 216 perguntas, `versionType` 4) e **Completa** ([`checklist-v1-complete.json`](../frontend/src/assets/schemas/checklist-v1-complete.json), 14 grupos, 235 perguntas, incluindo as da Mínima). Os textos ficam nos dicionários de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/). Na Mínima e na Completa a escala tem seis níveis: *Não se aplica*, limite rígido, limite flexível, curiosidade, gosta e favorito (`not_applicable`, `hard_limit`, `soft_limit`, `curious`, `enjoy`, `favorite`). Na Simplificada os botões são *Não*, *Talvez* e *Sim*; *Pular* grava 0; o avanço depende do modo (ver a escala da Simplificada, acima).
 
 Grupos e número de perguntas por edição:
 
@@ -570,18 +573,18 @@ Grupos e número de perguntas por edição:
 | Segurança, Saúde e Aftercare | 4 | — | 9 |
 | Materiais e instrumentos preferidos | 2 | — | 2 |
 | Afeto, Preliminares e Geral | 7 | 16 | 16 |
-| Atos sexuais | — | 19 | 19 |
+| Atos sexuais | — | 18 | 18 |
 | Atração física e fantasia | — | — | 8 |
-| Bondage e Contenção | 8 | 24 | 24 |
-| Cenas de roleplay | — | 20 | 20 |
-| Dominação, Submissão e Poder (D/s) | 7 | 42 | 42 |
+| Bondage e Contenção | 8 | 23 | 23 |
+| Cenas de roleplay | — | 19 | 19 |
+| Dominação, Submissão e Poder (D/s) | 7 | 38 | 38 |
 | Fluidos corporais | — | 15 | 15 |
 | Grupo, exibição e voyeurismo | — | 14 | 14 |
 | Impact Play | 6 | 14 | 14 |
 | Práticas de Borda e Alto Risco (RACK) | 4 | 14 | 14 |
 | Sensação e Dor Consensual | 7 | 20 | 20 |
 | Vestimenta, Fetiche e Brinquedos | 6 | 25 | 25 |
-| **Total de perguntas** | **51** | **223** | **242** |
+| **Total de perguntas** | **51** | **216** | **235** |
 
 Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel duplo. Toda pergunta sem escala também aceita "Não se aplica" ou "Prefiro não responder", exclusivas, que contam como respondidas. Nas três edições preenchíveis, as perguntas de cada grupo aparecem em ordem alfabética do idioma (ver §5.8). Em `/checklist` a pessoa pode começar direto no **Modo Clássico** pelo atalho de entrada ou escolher um dos quatro modos da seção **Modos de preenchimento**. O preenchimento segue na mesma rota `/checklist/fill`, depois dessa confirmação:
 

@@ -6,6 +6,29 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Perguntas unificadas, retiradas e incluída, textos revistos e estilo da exportação lembrado (`2026-12-29`)
+
+- **Sexo por telefone unificado:** "Sexo por telefone na parceria" saiu do catálogo. "Sexo por telefone com outras pessoas" passou a se chamar "Sexo por telefone" e fica com as respostas dos dois. A resposta antiga da parceria vale nessa pergunta só se ela não tiver escala em nenhum papel; com as duas respondidas, vale a que permanece. Nunca se mistura papel, e a troca não conta como descarte. Sem migration (`schemaVersion` 3.1).
+- **Bondage visível retirada:** "Bondage visível para outras pessoas" saiu do catálogo. Respostas a essa pergunta deixam de aparecer e não são transferidas. A dica de Exibicionismo passou a citar cena de bondage.
+- **Nome de cena retirado:** "Nome ou persona de cena" saiu do catálogo por ser redundante. A resposta antiga é descartada, sem transferência.
+- **Humilhação, três perguntas retiradas:** "Humilhação sobre o tamanho do pênis" e "Humilhação por desempenho sexual" saíram porque "Humilhação sexual" já as cobre, e a dica dela passou a citar desempenho sexual e tamanho do pênis. "Humilhação verbal diante de outras pessoas" saiu por repetir "humilhação verbal" e "humilhação pública", que não mudam. As respostas antigas são descartadas, sem transferência.
+- **Emasculação retirada:** a pergunta saiu do catálogo por decisão de conteúdo. A resposta antiga é descartada, sem transferência.
+- **"Abrir mão da privacidade" retirada:** a pergunta saiu do catálogo por decisão de conteúdo. A resposta antiga é descartada, sem transferência.
+- **Humilhação erótica incluída:** nova pergunta de escala, com papéis de dar e receber (`item_erotic_humiliation`), sobre provocações com palavras sexuais não degradantes. Não entra no glossário.
+- **"Prostituição / ser cedido(a)" vira "Empréstimo encenado":** novo título e nova dica nos 3 idiomas, também no glossário. É a mesma pergunta (`item_rp_paid_lent`), e as respostas continuam valendo. "Leilão encenado" não muda.
+- **CNC cita "rape play":** título e dica da pergunta de CNC (`item_cnc_roleplay`, na Mínima e na Completa) passam a citar o termo nos 3 idiomas. É a mesma pergunta, e as respostas continuam valendo.
+- **Orgasmo arruinado explicado:** título e dica (`item_ruined_orgasms`) passam a dizer que é uma forma de negação de orgasmo, em que o estímulo para ou é retirado no clímax. As respostas continuam valendo.
+- **Estilo da exportação lembrado:** a tela de exportação lembra o último estilo do resumo (Moderna ou Clássica), com escopo por conta ou visitante (`kcm_export_layout_v1`). Sem escolha anterior, nada vem marcado. O logout preserva a escolha, e a exclusão da conta a apaga. O link exibido já sai com `?layout=` do estilo lembrado. A página pública não muda.
+- **Catálogo:** a Completa passa de 242 para 235 perguntas (de 223 para 216 de escala) e de 344 para 337 UIDs. A Simplificada passa de 223 para 216. A Mínima continua com 51 perguntas.
+- **Publicação:** a API vai sempre primeiro, e o frontend logo em seguida. Há uma pergunta nova, e a API antiga descartaria em silêncio as respostas dela. Efeito menor aceito: se a produção já tem as perguntas novas anteriores, até o frontend entrar no ar o app antigo pode mostrar a resposta de "na parceria" com o título "com outras pessoas".
+- **Efeitos no status:** a API nova espera 235 respostas na Completa e 216 na Simplificada, incluindo "Humilhação erótica".
+  - Um checklist já concluído continua concluído enquanto não for recalculado. Ao ser salvo de novo sem a pergunta nova respondida, ou ao tentar gerar o primeiro link, volta para "Em andamento" e perde a data de conclusão.
+  - Um link ativo continua ativo e mostra as respostas salvas, sem a pergunta retirada; sem data de conclusão, a página exibe a data em que foi aberta. Ele ainda pode ser regenerado e ter as opções alteradas. Um primeiro link só é gerado depois de responder a pergunta nova.
+  - O app antigo não mostra a pergunta nova: entre a publicação da API e a do frontend, quem salvar não consegue concluir.
+  - Quem só não tinha respondido as perguntas retiradas, e já respondeu a nova, precisa salvar de novo para o status virar concluído.
+
+---
+
 ## Tela "Painel" passa a ser "Explore" (`2026-12-26`)
 
 - **Rota:** `/dashboard` passa a ser `/explore`. O endereço antigo continua funcionando e redireciona, preservando query string e fragmento.

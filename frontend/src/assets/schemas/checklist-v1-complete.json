@@ -1073,18 +1073,6 @@
           "profileEligible": false
         },
         {
-          "questionUid": "question_f70ab8e7-a6dc-4d04-b022-800fca250f0d",
-          "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
-          "id": "item_phone_sex_partner",
-          "groupId": "grp_sexual_acts",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_phone_sex_partner",
-          "order": 17,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
           "questionUid": "question_1cbdc085-f70a-4fa4-83e7-f8ccd1c6fc26",
           "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
           "id": "item_prostate_stimulation",
@@ -1092,7 +1080,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_prostate_stimulation",
-          "order": 18,
+          "order": 17,
           "origin": 0,
           "profileEligible": false
         },
@@ -1104,7 +1092,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_triple_penetration",
-          "order": 19,
+          "order": 18,
           "origin": 0,
           "profileEligible": false
         }
@@ -1792,18 +1780,6 @@
           "profileEligible": false
         },
         {
-          "questionUid": "question_c6822cab-260a-4507-9c37-72a857b80340",
-          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
-          "id": "item_public_visible_bondage",
-          "groupId": "grp_bondage_restraint",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_public_visible_bondage",
-          "order": 21,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
           "questionUid": "question_6852267a-304b-4d03-bda1-832f0adb17a9",
           "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
           "id": "item_tape_bondage",
@@ -1811,7 +1787,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_tape_bondage",
-          "order": 22,
+          "order": 21,
           "origin": 0,
           "profileEligible": false
         },
@@ -1823,7 +1799,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_zip_ties",
-          "order": 23,
+          "order": 22,
           "origin": 0,
           "profileEligible": false
         },
@@ -1835,7 +1811,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_bondage_escape",
-          "order": 24,
+          "order": 23,
           "origin": 0,
           "profileEligible": false
         }
@@ -2034,18 +2010,6 @@
           "profileEligible": false
         },
         {
-          "questionUid": "question_754c03a2-bb8d-4c20-bff2-cab3dc1d3b46",
-          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
-          "id": "item_name_change",
-          "groupId": "grp_roleplay_scenes",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_name_change",
-          "order": 16,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
           "questionUid": "question_0359ec49-6aac-4952-83dc-abef4333eb3c",
           "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
           "id": "item_other_roleplay",
@@ -2053,7 +2017,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_other_roleplay",
-          "order": 17,
+          "order": 16,
           "origin": 0,
           "profileEligible": false
         },
@@ -2065,7 +2029,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_psych_ward_play",
-          "order": 18,
+          "order": 17,
           "origin": 0,
           "profileEligible": false
         },
@@ -2077,7 +2041,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_light_roleplay",
-          "order": 19,
+          "order": 18,
           "origin": 0,
           "profileEligible": false
         },
@@ -2089,7 +2053,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_switching_roles",
-          "order": 20,
+          "order": 19,
           "origin": 0,
           "profileEligible": false
         }
@@ -2411,18 +2375,6 @@
           "profileEligible": false
         },
         {
-          "questionUid": "question_bb78f2a5-60ba-47ba-9488-12c01bb696e4",
-          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
-          "id": "item_emasculation",
-          "groupId": "grp_domination_power",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_emasculation",
-          "order": 26,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
           "questionUid": "question_7feac3fb-89c9-435c-af56-83b7ba6774ea",
           "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
           "id": "item_isolation",
@@ -2430,7 +2382,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_isolation",
-          "order": 27,
+          "order": 26,
           "origin": 0,
           "profileEligible": false
         },
@@ -2442,7 +2394,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_objectification",
-          "order": 28,
+          "order": 27,
           "origin": 0,
           "profileEligible": false
         },
@@ -2454,7 +2406,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_exposure_poses",
-          "order": 29,
+          "order": 28,
           "origin": 0,
           "profileEligible": false
         },
@@ -2466,19 +2418,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_public_humiliation",
-          "order": 30,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
-          "questionUid": "question_858b89eb-cce4-4a06-be8d-0f5d24df5161",
-          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
-          "id": "item_privacy_removal",
-          "groupId": "grp_domination_power",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_privacy_removal",
-          "order": 31,
+          "order": 29,
           "origin": 0,
           "profileEligible": false
         },
@@ -2490,7 +2430,19 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_ruined_orgasms",
-          "order": 32,
+          "order": 30,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_25c35e9a-199b-43e1-be30-73350612bae1",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_erotic_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_erotic_humiliation",
+          "order": 31,
           "origin": 0,
           "profileEligible": false
         },
@@ -2502,19 +2454,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_sexual_humiliation",
-          "order": 33,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
-          "questionUid": "question_efad7dda-3016-46c1-b168-d4ea84ea8987",
-          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
-          "id": "item_sexual_inadequacy_humiliation",
-          "groupId": "grp_domination_power",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_sexual_inadequacy_humiliation",
-          "order": 34,
+          "order": 32,
           "origin": 0,
           "profileEligible": false
         },
@@ -2526,19 +2466,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_slut_training",
-          "order": 35,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
-          "questionUid": "question_f257715b-f75c-4da3-9f22-442fc58c7fad",
-          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
-          "id": "item_small_penis_humiliation",
-          "groupId": "grp_domination_power",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_small_penis_humiliation",
-          "order": 36,
+          "order": 33,
           "origin": 0,
           "profileEligible": false
         },
@@ -2550,19 +2478,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_subspace",
-          "order": 37,
-          "origin": 0,
-          "profileEligible": false
-        },
-        {
-          "questionUid": "question_370247fb-6cb5-40df-b157-56c5e33254ed",
-          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
-          "id": "item_public_verbal_humiliation",
-          "groupId": "grp_domination_power",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
-          "languageStringKey": "item_public_verbal_humiliation",
-          "order": 38,
+          "order": 34,
           "origin": 0,
           "profileEligible": false
         },
@@ -2574,7 +2490,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_soap_mouth_washing",
-          "order": 39,
+          "order": 35,
           "origin": 0,
           "profileEligible": false
         },
@@ -2586,7 +2502,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_harem_service",
-          "order": 40,
+          "order": 36,
           "origin": 0,
           "profileEligible": false
         },
@@ -2598,7 +2514,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_mantra_meditation",
-          "order": 41,
+          "order": 37,
           "origin": 0,
           "profileEligible": false
         },
@@ -2610,7 +2526,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_personality_modification",
-          "order": 42,
+          "order": 38,
           "origin": 0,
           "profileEligible": false
         }

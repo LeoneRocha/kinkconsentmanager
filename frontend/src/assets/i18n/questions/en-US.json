@@ -197,8 +197,8 @@
       "tooltip": "RACK WARNING (High Risk): Controlled induction of adrenaline and startle responses. Can trigger panic or dissociation; requires unmistakable safewords, continuous check-ins, and dedicated aftercare."
     },
     "item_cnc_roleplay": {
-      "label": "Consensual Non-Con (CNC)",
-      "tooltip": "RACK WARNING (High Risk): Roleplay depicting non-consent built upon explicit, revocable prior agreement. Requires clear scripting, an unmistakable hard-stop safeword, and dedicated emotional aftercare."
+      "label": "Consensual Non-Con (CNC / rape play)",
+      "tooltip": "RACK WARNING (High Risk): Roleplay depicting non-consent, including rape play, built upon explicit, revocable prior agreement. Requires clear scripting, an unmistakable hard-stop safeword, and dedicated emotional aftercare."
     },
     "item_blood_cutting": {
       "label": "Bloodplay & cutting",
@@ -327,7 +327,7 @@
     },
     "item_exhibitionism": {
       "label": "Exhibitionism",
-      "tooltip": "Being watched by consenting others, at a club, party or online."
+      "tooltip": "Being watched by consenting others, at a club, party or online, including during a bondage scene. Applies only to practices already agreed on."
     },
     "item_voyeurism": {
       "label": "Voyeurism",
@@ -646,8 +646,8 @@
       "tooltip": "The submissive is \"auctioned\" or appraised in a scene, as pretend only and by prior agreement."
     },
     "item_rp_paid_lent": {
-      "label": "Prostitution / being lent out (roleplay)",
-      "tooltip": "Fantasy of \"paying for\" or \"lending\" the person, with no real money and no unconsenting third parties."
+      "label": "Lending / being lent out (roleplay)",
+      "tooltip": "Fantasy of \"lending\" the person to someone for an agreed time, with no real money and only with the consent of everyone involved."
     },
     "item_rp_ritual": {
       "label": "Initiation / ritual",
@@ -773,10 +773,6 @@
       "label": "Predicament bondage",
       "tooltip": "A tie in which easing one discomfort increases another. Agree on a maximum time, breaks and a stop signal."
     },
-    "item_public_visible_bondage": {
-      "label": "Visible bondage in front of others",
-      "tooltip": "Being restrained in view of others at an event or space where everyone agrees. Never involve people who haven't consented."
-    },
     "item_tape_bondage": {
       "label": "Tape bondage",
       "tooltip": "Restraining with bondage tape. Don't cover the nose and mouth, avoid hair and sensitive skin, and keep safety shears at hand."
@@ -797,10 +793,6 @@
       "label": "Burping control",
       "tooltip": "Etiquette rules about burping, with agreed teasing or correction."
     },
-    "item_emasculation": {
-      "label": "Emasculation",
-      "tooltip": "Agreed humiliation about masculinity, with words and roleplay only. Avoid the listed triggers."
-    },
     "item_isolation": {
       "label": "Isolation",
       "tooltip": "Staying apart in a room for an agreed time. Set a maximum time, a way to call for help and a free exit."
@@ -817,37 +809,25 @@
       "label": "Public humiliation",
       "tooltip": "Embarrassing tasks in front of others, with no nudity or sexual acts in view of people who haven't consented."
     },
-    "item_privacy_removal": {
-      "label": "Giving up privacy",
-      "tooltip": "Allowing agreed access to your phone, location or routine. The agreement can be withdrawn at any time and never includes other people's data."
-    },
     "item_ruined_orgasms": {
-      "label": "Ruined orgasms",
-      "tooltip": "Stopping stimulation at the moment of orgasm to lessen the pleasure. Agree beforehand and check in afterward."
+      "label": "Ruined orgasms (stopping at climax)",
+      "tooltip": "A form of orgasm denial: when the person is climaxing or about to, stimulation stops or is pulled away, leaving the pleasure weak or incomplete. Agree beforehand and check in afterward."
+    },
+    "item_erotic_humiliation": {
+      "label": "Erotic humiliation",
+      "tooltip": "Teasing with sexual words to make the person feel embarrassed and aroused, without insulting or degrading them. Agree beforehand on which words can be used."
     },
     "item_sexual_humiliation": {
       "label": "Sexual humiliation",
-      "tooltip": "Agreed humiliation about desires, body or sexual acts. Set off-limits topics and plan aftercare."
-    },
-    "item_sexual_inadequacy_humiliation": {
-      "label": "Sexual inadequacy humiliation",
-      "tooltip": "Agreed taunts about sexual performance or skill. Scene only; not a real opinion."
+      "tooltip": "Agreed humiliation about desires, body, sexual performance, penis size or sexual acts. Set off-limits topics and plan aftercare."
     },
     "item_slut_training": {
       "label": "Slut training",
       "tooltip": "Gradual tasks, between adults, to explore a bolder sexual attitude. Each task needs agreement and can be refused."
     },
-    "item_small_penis_humiliation": {
-      "label": "Small penis humiliation (SPH)",
-      "tooltip": "Agreed taunts about penis size. It can touch real insecurities: agree on words and limits beforehand."
-    },
     "item_subspace": {
       "label": "Subspace exploration",
       "tooltip": "Seeking the altered state of surrender during a scene. The person may not notice pain or limits: negotiate nothing new and check in often."
-    },
-    "item_public_verbal_humiliation": {
-      "label": "Verbal humiliation in front of others",
-      "tooltip": "Agreed degrading words, heard by people who agree to witness it."
     },
     "item_soap_mouth_washing": {
       "label": "Mouth soaping",
@@ -892,10 +872,6 @@
     "item_tail_plugs": {
       "label": "Tail plugs",
       "tooltip": "Anal plug with a decorative tail, common in pet play between people. Only with a wide base, lubricant and breaks."
-    },
-    "item_name_change": {
-      "label": "Scene name or persona",
-      "tooltip": "Taking or giving another name or persona during the scene. Use of real names has its own question."
     },
     "item_other_roleplay": {
       "label": "Other roleplay",
@@ -950,12 +926,8 @@
       "tooltip": "RACK WARNING (High Risk): inserting a catheter into the urethra. A medical procedure with risk of infection and injury; requires training and sterile single-use supplies."
     },
     "item_phone_sex_others": {
-      "label": "Phone sex with others",
-      "tooltip": "Erotic phone or video talk with adults outside the relationship, with everyone's agreement. Don't record without permission."
-    },
-    "item_phone_sex_partner": {
-      "label": "Phone sex with your partner",
-      "tooltip": "Erotic phone or video talk with your partner. Don't record without permission."
+      "label": "Phone sex",
+      "tooltip": "Erotic phone or video talk, with your partner or with other adults. Agree beforehand on who it is with, and don't record without permission."
     },
     "item_prostate_stimulation": {
       "label": "Prostate stimulation",

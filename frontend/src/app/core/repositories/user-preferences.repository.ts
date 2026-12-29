@@ -25,6 +25,11 @@ export {
 };
 /** Edição marcada no passo 1 de `/checklist` (só o número; `0` é a Mínima). */
 export const PREF_EDITION_CHOICE_KEY = 'kcm_checklist_edition_choice_v1';
+/** Último estilo do resumo escolhido em `/checklist/export`. */
+export const PREF_EXPORT_LAYOUT_KEY = 'kcm_export_layout_v1';
+
+/** Layouts disponíveis para pré-visualização e exportação. */
+export type ExportPreviewLayout = 'modern' | 'classic';
 
 export type ThemeMode = ThemeId;
 export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
@@ -182,6 +187,9 @@ export interface IUserPreferencesRepository {
   getEditionChoice(): ChecklistVersionType | null;
   saveEditionChoice(edition: ChecklistVersionType): boolean;
   clearEditionChoice(): void;
+  getExportLayout(): ExportPreviewLayout | null;
+  saveExportLayout(layout: ExportPreviewLayout): boolean;
+  clearExportLayout(): void;
   getExternalUxMode(): ExternalAuthUxMode | null;
   saveExternalUxMode(mode: ExternalAuthUxMode): boolean;
   clearExternalUxMode(): void;
@@ -296,6 +304,27 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.storageRepo.remove(this.scopedKey(PREF_EDITION_CHOICE_KEY), 'local');
   }
 
+  /** Estilo do resumo salvo; valor inválido é removido. */
+  getExportLayout(): ExportPreviewLayout | null {
+    const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_EXPORT_LAYOUT_KEY), 'local');
+    if (raw === null) {
+      return null;
+    }
+    if (raw === 'modern' || raw === 'classic') {
+      return raw;
+    }
+    this.clearExportLayout();
+    return null;
+  }
+
+  saveExportLayout(layout: ExportPreviewLayout): boolean {
+    return this.storageRepo.set(this.scopedKey(PREF_EXPORT_LAYOUT_KEY), layout, undefined, 'local');
+  }
+
+  clearExportLayout(): void {
+    this.storageRepo.remove(this.scopedKey(PREF_EXPORT_LAYOUT_KEY), 'local');
+  }
+
   getExternalUxMode(): ExternalAuthUxMode | null {
     const raw = this.storageRepo.get<unknown>(this.scopedKey(PREF_EXTERNAL_UX_MODE_KEY), 'local');
     return raw === 'redirect' || raw === 'popup' ? raw : null;
@@ -340,6 +369,7 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     this.clearAccessibility();
     this.clearChecklistChrome();
     this.clearEditionChoice();
+    this.clearExportLayout();
     this.clearExternalUxMode();
   }
 

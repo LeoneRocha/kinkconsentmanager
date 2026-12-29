@@ -23,6 +23,7 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../models/enums';
+import { MERGED_QUESTIONS } from '../utils/merged-questions';
 
 const CATALOG = buildSchema({
   groups: [
@@ -786,5 +787,190 @@ describe('ChecklistAnswersPayloadService with an edited catalog', () => {
     // Assert
     expect(Object.keys(state.answers())).toEqual(EXPECTED_ANSWERED);
     expect(state.answers()['q_multi'].selectedOptions).toEqual(['opt_c']);
+  });
+});
+
+describe('ChecklistAnswersPayloadService merged questions', () => {
+  const [{ targetId, retiredId, retiredUid }] = MERGED_QUESTIONS;
+  const PHONE_CATALOG = buildSchema({
+    groups: [
+      buildGroup({
+        id: 'g1',
+        items: [{ id: targetId }, { id: 'item_bondage' }, { id: 'item_exhibitionism' }],
+      }),
+    ],
+  });
+  const TARGET_UID = fixtureUid('question', targetId);
+  const RETIRED_ANSWER = {
+    primaryScale: ChecklistScaleLevelType.Favorite,
+    secondaryScale: ChecklistScaleLevelType.Curious,
+  };
+  const wrapV3 = (answers: Record<string, unknown>): string =>
+    JSON.stringify({ formatVersion: 3, answers });
+  let service: ChecklistAnswersPayloadService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: { kind: 'static', load: () => of(PHONE_CATALOG) },
+          multi: true,
+        },
+      ],
+    });
+    TestBed.inject(ChecklistCatalogService).load({ version: '2.0', source: 'static' }).subscribe();
+    service = TestBed.inject(ChecklistAnswersPayloadService);
+  });
+
+  // Cenário: só a pergunta aposentada foi respondida, chaveada por UID, por id ou identificada dentro da entrada.
+  // Objetivo: a resposta vale para a que permanece, com o par UID/ID dela.
+  it.each([
+    ['uid key', retiredUid, {}],
+    ['id key', retiredId, {}],
+    ['inner questionUid', 'unrelated', { questionUid: retiredUid }],
+    ['inner legacyId', 'unrelated', { legacyId: retiredId }],
+  ])('should read the retired answer as the remaining one by %s', (_, key, identity) => {
+    // Arrange
+    const json = wrapV3({ [key]: { ...identity, ...RETIRED_ANSWER } });
+
+    // Act
+    const result = service.parse(json);
+
+    // Assert
+    expect(result).toEqual({
+      [targetId]: { ...RETIRED_ANSWER, questionUid: TARGET_UID, legacyId: targetId },
+    });
+  });
+
+  // Cenário: as duas respondidas, em qualquer ordem de chaves; a que permanece tem um só papel ou o valor 0.
+  // Objetivo: vale a que permanece, inteira, sem herdar papel da aposentada.
+  it.each([
+    ['both roles', { primaryScale: 1, secondaryScale: 2 }],
+    ['primary role only', { primaryScale: 1 }],
+    ['secondary role only', { secondaryScale: 1 }],
+    ['primary value zero', { primaryScale: 0 }],
+    ['secondary value zero', { secondaryScale: 0 }],
+  ])('should keep the remaining answer with %s in any key order', (_, kept) => {
+    // Arrange
+    const targetFirst = wrapV3({ [TARGET_UID]: kept, [retiredUid]: RETIRED_ANSWER });
+    const retiredFirst = wrapV3({ [retiredUid]: RETIRED_ANSWER, [TARGET_UID]: kept });
+
+    // Act
+    const results = [service.parse(targetFirst), service.parse(retiredFirst)];
+
+    // Assert
+    for (const result of results) {
+      expect(result).toEqual({
+        [targetId]: { ...kept, questionUid: TARGET_UID, legacyId: targetId },
+      });
+    }
+  });
+
+  // Cenário: a que permanece tem primaryScale 99, fora do mapa, e a aposentada tem 3.
+  // Objetivo: a que permanece vence e o bruto é preservado.
+  it('should keep the raw unmapped scale of the remaining answer', () => {
+    // Arrange
+    const json = wrapV3({ [retiredUid]: { primaryScale: 3 }, [TARGET_UID]: { primaryScale: 99 } });
+
+    // Act
+    const result = service.parse(json);
+
+    // Assert
+    expect(result[targetId].rawPrimaryScale).toBe(99);
+    expect(result[targetId].primaryScale).toBeUndefined();
+  });
+
+  // Cenário: a que permanece foi gravada sem escala em nenhum papel.
+  // Objetivo: a resposta aposentada entra inteira no lugar dela.
+  it('should use the retired answer when the remaining one has no scale', () => {
+    // Arrange
+    const json = wrapV3({
+      [retiredUid]: { primaryScale: 0 },
+      [TARGET_UID]: { reviewStatus: ChecklistReviewStatusType.Reviewed },
+    });
+
+    // Act
+    const result = service.parse(json);
+
+    // Assert
+    expect(result[targetId]).toEqual({
+      primaryScale: 0,
+      questionUid: TARGET_UID,
+      legacyId: targetId,
+    });
+  });
+
+  // Cenário: leitura de um link compartilhado, pelo catálogo informado.
+  // Objetivo: a unificação também vale fora do catálogo ativo.
+  it('should merge when parsing for a given schema', () => {
+    // Arrange
+    const json = wrapV3({ [retiredUid]: RETIRED_ANSWER });
+
+    // Act
+    const result = service.parseForSchema(json, PHONE_CATALOG);
+
+    // Assert
+    expect(result[targetId]).toMatchObject(RETIRED_ANSWER);
+  });
+
+  // Cenário: rascunho local com o id antigo comparado com a conta já unificada.
+  // Objetivo: não há conflito falso.
+  it('should canonicalize the old and the merged answers equally', () => {
+    // Arrange
+    const local = service.parse(JSON.stringify({ [retiredId]: RETIRED_ANSWER }));
+    const remote = service.parse(wrapV3({ [TARGET_UID]: RETIRED_ANSWER }));
+
+    // Act
+    const canonical = [service.canonicalize(local), service.canonicalize(remote)];
+
+    // Assert
+    expect(canonical[0]).toEqual(canonical[1]);
+  });
+
+  // Cenário: resposta de pergunta retirada sem transferência.
+  // Objetivo: descartar sem tocar nas demais.
+  it.each([
+    'item_public_visible_bondage',
+    'item_name_change',
+    'item_small_penis_humiliation',
+    'item_sexual_inadequacy_humiliation',
+    'item_public_verbal_humiliation',
+    'item_emasculation',
+    'item_privacy_removal',
+  ])('should drop the retired %s answer without touching other questions', (removedId) => {
+    // Arrange
+    const json = JSON.stringify({
+      [removedId]: { primaryScale: ChecklistScaleLevelType.Favorite },
+      item_bondage: { primaryScale: 1 },
+      item_exhibitionism: { secondaryScale: 0 },
+    });
+
+    // Act
+    const result = service.parse(json);
+
+    // Assert
+    expect(Object.keys(result).sort()).toEqual(['item_bondage', 'item_exhibitionism']);
+    expect(result['item_bondage']).toMatchObject({ primaryScale: 1 });
+    expect(result['item_exhibitionism']).toMatchObject({ secondaryScale: 0 });
+  });
+
+  // Cenário: integridade do mapa contra a Completa publicada.
+  // Objetivo: o destino existe e é de escala; o id aposentado não existe mais.
+  it('should point to existing scale questions and to ids no longer in the catalog', () => {
+    // Arrange
+    const items = (rawComplete as unknown as RawChecklistCatalog).groups.flatMap((g) => g.items);
+
+    // Act
+    const targets = MERGED_QUESTIONS.map((merged) => items.find((i) => i.id === merged.targetId));
+    const revived = MERGED_QUESTIONS.filter((merged) =>
+      items.some((i) => i.id === merged.retiredId || i.questionUid === merged.retiredUid),
+    );
+
+    // Assert
+    expect(targets.map((item) => item?.type)).toEqual(
+      MERGED_QUESTIONS.map(() => ChecklistQuestionType.ScaleMatrix),
+    );
+    expect(revived).toEqual([]);
   });
 });

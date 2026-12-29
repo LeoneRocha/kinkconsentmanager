@@ -197,8 +197,8 @@
       "tooltip": "ALERTA RACK (Alto Riesgo): Inducción controlada de adrenalina y sobresalto. Puede desencadenar crisis de pánico o disociación; exige safewords inequívocos, chequeos constantes y aftercare dedicado."
     },
     "item_cnc_roleplay": {
-      "label": "No consentimiento consensual (Consensual Non-Con, CNC)",
-      "tooltip": "ALERTA RACK (Alto Riesgo): Escenificación de no consentimiento basada en consentimiento previo explícito y revocable en cualquier segundo. Requiere guion claro, safeword de detención inmediata y cuidado emocional posterior."
+      "label": "No consentimiento consensual, rape play (Consensual Non-Con, CNC)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Escenificación de no consentimiento, incluso de violación (rape play), basada en consentimiento previo explícito y revocable en cualquier segundo. Requiere guion claro, safeword de detención inmediata y cuidado emocional posterior."
     },
     "item_blood_cutting": {
       "label": "Sangre y cortes (Bloodplay & cutting)",
@@ -330,7 +330,7 @@
     },
     "item_exhibitionism": {
       "label": "Exhibicionismo (Exhibitionism)",
-      "tooltip": "Que otras personas que consienten te vean, en un club, una fiesta u online."
+      "tooltip": "Que otras personas que consienten te vean, en un club, una fiesta u online, incluso durante una escena de bondage. Vale solo para prácticas ya acordadas."
     },
     "item_voyeurism": {
       "label": "Voyeurismo (Voyeurism)",
@@ -649,8 +649,8 @@
       "tooltip": "La persona sumisa es \"subastada\" o tasada en una escena, solo como ficción y con acuerdo previo."
     },
     "item_rp_paid_lent": {
-      "label": "Prostitución / que te cedan, escenificado (Prostitution / being lent out)",
-      "tooltip": "Fantasía de \"pagar\" o \"prestar\" a la persona, sin dinero real ni terceros sin consentimiento."
+      "label": "Préstamo escenificado: prestar o que te presten (Lending / being lent out)",
+      "tooltip": "Fantasía de \"prestar\" a la persona a alguien por un tiempo acordado, sin dinero real y solo con el consentimiento de todas las personas involucradas."
     },
     "item_rp_ritual": {
       "label": "Iniciación / ritual (Initiation / ritual)",
@@ -776,10 +776,6 @@
       "label": "Bondage de dilema (Predicament bondage)",
       "tooltip": "Atadura en la que aliviar una molestia aumenta otra. Acuerden tiempo máximo, pausas y una señal para parar."
     },
-    "item_public_visible_bondage": {
-      "label": "Bondage visible ante otras personas (Visible bondage in front of others)",
-      "tooltip": "Estar contenido(a) a la vista de otras personas en un evento o espacio donde todas aceptan. Sin involucrar a quien no consintió."
-    },
     "item_tape_bondage": {
       "label": "Bondage con cinta (Tape bondage)",
       "tooltip": "Sujetar con cinta para bondage. No cubran nariz ni boca, eviten cabello y piel sensible y tengan tijeras de punta roma."
@@ -800,10 +796,6 @@
       "label": "Control de eructos (Burping control)",
       "tooltip": "Reglas de etiqueta sobre eructar, con burla o corrección acordada."
     },
-    "item_emasculation": {
-      "label": "Emasculación (Emasculation)",
-      "tooltip": "Humillación acordada sobre la masculinidad, solo con palabras y actuación. Eviten los detonantes indicados."
-    },
     "item_isolation": {
       "label": "Aislamiento (Isolation)",
       "tooltip": "Quedarse aparte en una habitación por un tiempo acordado. Definan tiempo máximo, un medio de pedir ayuda y la salida libre."
@@ -820,37 +812,25 @@
       "label": "Humillación en público (Public humiliation)",
       "tooltip": "Tareas vergonzosas ante otras personas, sin desnudez ni actos sexuales a la vista de quien no consintió."
     },
-    "item_privacy_removal": {
-      "label": "Renunciar a la privacidad (Giving up privacy)",
-      "tooltip": "Permitir acceso acordado al celular, la ubicación o la rutina. El acuerdo es revocable en cualquier momento y nunca incluye datos de terceros."
-    },
     "item_ruined_orgasms": {
-      "label": "Orgasmo arruinado (Ruined orgasms)",
-      "tooltip": "Interrumpir el estímulo en el momento del orgasmo para reducir el placer. Acuérdenlo antes y revisen cómo queda la persona."
+      "label": "Orgasmo arruinado: parar el estímulo en el clímax (Ruined orgasms)",
+      "tooltip": "Forma de negación del orgasmo: cuando la persona está llegando al clímax o a punto de hacerlo, el estímulo se detiene o se retira, y el placer queda débil o incompleto. Acuérdenlo antes y revisen cómo queda la persona."
+    },
+    "item_erotic_humiliation": {
+      "label": "Humillación erótica, con palabras sexuales no degradantes (Erotic humiliation)",
+      "tooltip": "Provocaciones con palabras sexuales para que la persona sienta vergüenza y excitación, sin ofenderla ni rebajarla. Acuerden antes qué palabras se pueden usar."
     },
     "item_sexual_humiliation": {
       "label": "Humillación sexual (Sexual humiliation)",
-      "tooltip": "Humillación acordada sobre deseos, cuerpo o actos sexuales. Definan los temas prohibidos y cuiden el después de la escena."
-    },
-    "item_sexual_inadequacy_humiliation": {
-      "label": "Humillación por desempeño sexual (Sexual inadequacy humiliation)",
-      "tooltip": "Burlas acordadas sobre el desempeño o la habilidad sexual. Solo en la escena; no es una opinión real."
+      "tooltip": "Humillación acordada sobre deseos, cuerpo, desempeño sexual, tamaño del pene o actos sexuales. Definan los temas prohibidos y cuiden el después de la escena."
     },
     "item_slut_training": {
       "label": "Entrenamiento de atrevimiento sexual (Slut training)",
       "tooltip": "Tareas graduales, entre adultos, para explorar una actitud sexual más atrevida. Cada tarea requiere acuerdo y puede rechazarse."
     },
-    "item_small_penis_humiliation": {
-      "label": "Humillación sobre el tamaño del pene (Small penis humiliation, SPH)",
-      "tooltip": "Burlas acordadas sobre el tamaño del pene. Puede tocar inseguridades reales: acuerden palabras y límites antes."
-    },
     "item_subspace": {
       "label": "Exploración del subspace (Subspace exploration)",
       "tooltip": "Buscar el estado alterado de entrega durante la escena. La persona puede no notar dolor ni límites: no negocien nada nuevo y revisen a menudo."
-    },
-    "item_public_verbal_humiliation": {
-      "label": "Humillación verbal ante otras personas (Verbal humiliation in front of others)",
-      "tooltip": "Palabras degradantes acordadas, oídas por personas que aceptan presenciarlo."
     },
     "item_soap_mouth_washing": {
       "label": "Jabón en la boca (Mouth soaping)",
@@ -895,10 +875,6 @@
     "item_tail_plugs": {
       "label": "Plug con cola (Tail plugs)",
       "tooltip": "Plug anal con cola decorativa, común en el pet play entre personas. Solo con base ancha, lubricante y pausas."
-    },
-    "item_name_change": {
-      "label": "Nombre o personaje de escena (Scene name or persona)",
-      "tooltip": "Recibir o dar otro nombre o personaje durante la escena. El uso del nombre real tiene su propia pregunta."
     },
     "item_other_roleplay": {
       "label": "Otros juegos de rol (Other roleplay)",
@@ -953,12 +929,8 @@
       "tooltip": "ALERTA RACK (Alto Riesgo): insertar un catéter en la uretra. Procedimiento médico con riesgo de infección y lesión; exige formación y material estéril de un solo uso."
     },
     "item_phone_sex_others": {
-      "label": "Sexo telefónico con otras personas (Phone sex with others)",
-      "tooltip": "Conversación erótica por teléfono o video con personas adultas de fuera de la relación, con el acuerdo de todas. No graben sin permiso."
-    },
-    "item_phone_sex_partner": {
-      "label": "Sexo telefónico en pareja (Phone sex with your partner)",
-      "tooltip": "Conversación erótica por teléfono o video con tu pareja. No graben sin permiso."
+      "label": "Sexo telefónico (Phone sex)",
+      "tooltip": "Conversación erótica por teléfono o video, con tu pareja o con otras personas adultas. Acuerden antes con quién y no graben sin permiso."
     },
     "item_prostate_stimulation": {
       "label": "Estimulación de la próstata (Prostate stimulation)",

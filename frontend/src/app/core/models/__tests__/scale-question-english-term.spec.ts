@@ -40,7 +40,6 @@ const ACRONYMS: Readonly<Record<string, string>> = {
   item_masturbation_instructions: 'JOI',
   item_slave_training: 'M/s',
   item_caregiver_little: 'DD/lg',
-  item_small_penis_humiliation: 'SPH',
 };
 
 /** Marca de gênero colada à palavra, como em "cuidador(a)": não conta como parêntese. */

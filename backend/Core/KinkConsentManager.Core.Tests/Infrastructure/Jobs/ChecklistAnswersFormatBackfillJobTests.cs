@@ -380,4 +380,26 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
         _rows[0].AnswersJsonProtected.Should()
             .Be("{\"formatVersion\":3,\"answers\":{},\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}");
     }
+
+    [Test]
+    public async Task RunAsync_WhenStringsRowAnswersARetiredQuestion_ShouldConvertWithoutCountingALoss()
+    {
+        // Cenário: Linha v2 da Completa com o id aposentado.
+        // Objetivo: Converter para a pergunta que permanece, sem tratar como descarte (linha pulada).
+        // Arrange
+        var row = NewRow(1, "{\"formatVersion\":2,\"answers\":{\"item_phone_sex_partner\":{\"primaryScale\":\"enjoy\"}}}");
+        row.VersionType = ChecklistVersionType.Complete;
+        _rows.Add(row);
+
+        // Act
+        var result = await _job.RunAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            result.Converted.Should().Be(1);
+            result.Unreadable.Should().Be(0);
+            row.AnswersJsonProtected.Should().Contain("item_phone_sex_others").And.NotContain("item_phone_sex_partner");
+        }
+    }
 }

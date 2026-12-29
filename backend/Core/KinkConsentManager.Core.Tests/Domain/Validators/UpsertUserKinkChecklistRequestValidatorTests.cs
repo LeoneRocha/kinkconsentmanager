@@ -925,4 +925,21 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         var root = new JsonObject { ["formatVersion"] = 2, ["answers"] = answers };
         return CreateRequest(root.ToJsonString());
     }
+
+    [TestCase("{\"item_phone_sex_partner\":{\"primaryScale\":\"enjoy\"}}")]
+    [TestCase("{\"formatVersion\":3,\"answers\":{\"question_f70ab8e7-a6dc-4d04-b022-800fca250f0d\":{\"primaryScale\":0}}}")]
+    public async Task ValidateAsync_WhenAnswersUseTheRetiredQuestion_ShouldPass(string answersJson)
+    {
+        // Cenário: PUT de um cliente com o id ou UID aposentado, em v1 e v3.
+        // Objetivo: Continuar aceito.
+        // Arrange
+        var request = new UpsertUserKinkChecklistRequestDto(
+            "3.1", "pt-BR", answersJson, DateTime.UtcNow, VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
 }

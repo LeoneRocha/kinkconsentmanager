@@ -3288,4 +3288,98 @@ public sealed class UserKinkChecklistServiceTests
         _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
         _sharedChecklistCacheMock.Verify(c => c.InvalidateAsync(share.ShareToken, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    private const string RetiredPhoneSexUid = "question_f70ab8e7-a6dc-4d04-b022-800fca250f0d";
+
+    private static string RetiredPhoneSexAnswers() =>
+        "{\"formatVersion\":3,\"answers\":{\"" + RetiredPhoneSexUid + "\":{\"questionUid\":\"" + RetiredPhoneSexUid
+        + "\",\"legacyId\":\"item_phone_sex_partner\",\"primaryScale\":0}}}";
+
+    private string PhoneSexUid() =>
+        _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == "item_phone_sex_others").QuestionUid;
+
+    private UserKinkCheclist SeedRetiredPhoneSexAnswer(ChecklistVersionType versionType)
+    {
+        var entity = BuildExistingForVersionType(versionType);
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(entity, RetiredPhoneSexAnswers());
+        ArrangeGetAndUpdate(entity);
+        return entity;
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientAndStoredAnswerIsOfARetiredQuestion_ShouldKeepItAsTheRemainingOne()
+    {
+        // Cenário: PUT sem versionType sobre um checklist Completo que guarda a pergunta aposentada.
+        // Objetivo: A resposta salva sobrevive na pergunta que permanece, inclusive o valor 0.
+        // Arrange
+        var existing = SeedRetiredPhoneSexAnswer(ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answers.ContainsKey(RetiredPhoneSexUid).Should().BeFalse();
+            answers[PhoneSexUid()]!["primaryScale"]!.GetValue<int>().Should().Be(0);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingFromSimplifiedWithARetiredAnswer_ShouldSaveItAsTheRemainingOne()
+    {
+        // Cenário: Troca da Simplificada para a Completa enviando a resposta com o id aposentado.
+        // Objetivo: A resposta é gravada na pergunta que permanece.
+        // Arrange
+        var existing = SeedRetiredPhoneSexAnswer(ChecklistVersionType.Simplified);
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", RetiredPhoneSexAnswers(), DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers[PhoneSexUid()]!["primaryScale"]!.GetValue<int>().Should().Be(0);
+        }
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenStoredAnswerIsOfARetiredQuestion_ShouldShowTheRemainingOne()
+    {
+        // Cenário: Link público de um checklist salvo antes da unificação.
+        // Objetivo: A visão pública mostra a resposta na pergunta que permanece.
+        // Arrange
+        var token = Guid.NewGuid();
+        var entity = CreateStoredChecklist(42, RetiredPhoneSexAnswers());
+        entity.VersionType = ChecklistVersionType.Complete;
+        entity.Status = ChecklistCompletionStatusType.Completed;
+        entity.CompletedAtUtc = DateTime.UtcNow;
+        entity.Shares = new List<UserKinkChecklistShare>
+        {
+            new() { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = entity.Id }
+        };
+        _sharedChecklistCacheMock
+            .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+
+        // Act
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.AnswersJson.Should().Contain(PhoneSexUid()).And.NotContain(RetiredPhoneSexUid);
+        }
+    }
 }

@@ -52,6 +52,7 @@ Quando houver divergência entre documentos:
 - Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
 - **UIDs congelados (D-03, D-11):** grupos, perguntas e opções têm UID `group_<guid>`, `question_<guid>` e `option_<guid>`, gerado uma única vez por `npm.cmd run catalog:uids` e gravado no catálogo. Nunca gere UID em tempo de execução. No golden [checklist-uid-golden.json](../frontend/src/app/core/models/__tests__/checklist-uid-golden.json) (`id -> uid`), entrada existente nunca muda, exceto a de id em `RETIRED_IDS`; só entram novas. Ao remover pergunta ou opção, o id entra em `RETIRED_IDS` de `frontend/scripts/generate-checklist-uids.mjs`, o seu UID nunca é reutilizado, e a API e o app descartam o que não existe mais no catálogo. A elegibilidade ao perfil (`profileEligible`) é declarada no próprio catálogo, e o script não tem quantidades fixas.
+- **Unificação de perguntas:** quando uma pergunta passa a valer em outra, a aposentada entra no mapa `MERGED_QUESTIONS` (`frontend/src/app/core/utils/merged-questions.ts`) e no `ChecklistMergedQuestions` do backend, com o mesmo conteúdo nos dois lados, e o id vai para `RETIRED_IDS`. Pergunta só retirada, sem unificação, não tem entrada no mapa: a resposta antiga é descartada. O UID de pergunta aposentada não é reaproveitado.
 - **Ordem dos grupos:** todo grupo do catálogo declara `orderGroup` (0 escolha e texto, 1 escala), que ordena antes do `orderLanguage` e do `order`. Não misturar escala com escolha no mesmo grupo das edições base.
 - **Ícones do catálogo:** todo grupo declara `icons` (nomes de `CHECKLIST_ICON_NAMES`, ou `null` em escolha e texto); a pergunta só declara o seu quando difere do grupo (ex.: `{ "id": "item_safeword_system", "icons": { "primary": "shield" } }`), e sem ícone próprio omite o campo, nunca `null`. Só escala de dois papéis usa `secondary`. Para mudar um ícone, edite o JSON (nos dois catálogos, se a pergunta ou o grupo existir em ambos) e rode `npm.cmd run catalog:uids`; não é preciso alterar testes. Cor nunca vai no JSON nem fixa no SVG: vem do tema.
 - **Ordem das perguntas:** nas edições base (Mínima, Completa e Simplificada) a tela ordena as perguntas de cada grupo pelo rótulo do idioma, e o `order` é só desempate e fallback de pergunta sem tradução; no `UserCustom` e no `TemplateCustom` o `order` é a ordem exibida.
@@ -363,13 +364,13 @@ npm.cmd audit --omit=dev
 
 ### 5.3 Baseline Verificado (V1 Checklist)
 
-Verificado em `2026-12-27`.
+Verificado em `2026-12-29`.
 
-- **Suíte:** `310 passed, 310 total` arquivos `.spec.ts` · `3303 passed, 3303 total` testes unitários (`0` falhas).
-- **Backend (NUnit):** `1477` em `KinkConsentManager.Core.Tests` · `189` em `KinkConsentManager.API.Tests`.
-- **i18n:** `1145` chaves sincronizadas nos 3 idiomas.
-- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `344` UIDs (14 grupos, 242 perguntas, 88 opções). A Simplificada projeta a Completa e não tem UIDs próprios.
-- **Cobertura Global Jest:** Statements **`93,35%`** · Branches **`82,65%`** · Functions **`93,65%`** · Lines **`93,26%`**.
+- **Suíte:** `311 passed, 311 total` arquivos `.spec.ts` · `3378 passed, 3378 total` testes unitários (`0` falhas).
+- **Backend (NUnit):** `1554` em `KinkConsentManager.Core.Tests` · `189` em `KinkConsentManager.API.Tests`.
+- **i18n:** `1151` chaves sincronizadas nos 3 idiomas.
+- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `337` UIDs (14 grupos, 235 perguntas, 88 opções). A Simplificada projeta a Completa e não tem UIDs próprios.
+- **Cobertura Global Jest:** Statements **`93,43%`** · Branches **`82,92%`** · Functions **`93,71%`** · Lines **`93,35%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
@@ -412,7 +413,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**310/310 suítes · 3303/3303 testes** · **1145** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**311/311 suítes · 3378/3378 testes** · **1151** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

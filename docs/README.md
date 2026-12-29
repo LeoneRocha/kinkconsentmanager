@@ -34,7 +34,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Escala da Simplificada:** os botões são **Não**, **Talvez** e **Sim** (níveis 1, 3 e 4). O 0 (“Não se aplica”) não aparece como botão de resposta; ele é gravado pelo **Pular**. No Rápido, o botão fica ao lado do Próximo, grava 0 em todos os papéis da pergunta e avança (atalho `S`). No Guiado, no Clássico e na Página Única, há um só botão no rodapé, que grava 0 em **todas as perguntas visíveis, inclusive as já respondidas**: no Guiado, as do passo atual, e avança; no Clássico e na Página Única, as dos grupos abertos, sem sair da página. Com busca ou filtro, só muda o que está na tela. Se tudo o que é visível já estiver pulado, o botão limpa e não avança; sem nada visível, fica desabilitado. A revisão final não tem Pular. Nos quatro modos, Não, Talvez e Sim ficam na mesma linha.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Top* vs. *Bottom*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral. Em todos os modos de preenchimento, o nome do papel tem um botão (ícone de informação ou o ícone do papel) com tooltip e, ao clicar ou tocar, a explicação do papel; *Top* e *Bottom* descrevem quem faz e quem recebe a ação, sem implicar *Dom* ou *Sub*.
-- **Três edições:** a **Mínima** (51 perguntas, 9 grupos), a **Simplificada** (223 perguntas de escala, projeção da Completa, 11 grupos) e a **Completa** (242 perguntas, 14 grupos, das quais 223 de escala, com práticas de nicho). A Completa contém as perguntas da Mínima. A Simplificada não tem arquivo próprio: reaproveita o catálogo da Completa e fica só com as perguntas de escala. A escolha é feita no passo 1 da tela do checklist ([Explore e escolha da edição](#explore-e-escolha-da-edição)).
+- **Três edições:** a **Mínima** (51 perguntas, 9 grupos), a **Simplificada** (216 perguntas de escala, projeção da Completa, 11 grupos) e a **Completa** (235 perguntas, 14 grupos, das quais 216 de escala, com práticas de nicho). A Completa contém as perguntas da Mínima. A Simplificada não tem arquivo próprio: reaproveita o catálogo da Completa e fica só com as perguntas de escala. A escolha é feita no passo 1 da tela do checklist ([Explore e escolha da edição](#explore-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática. Nas perguntas sem escala, a pessoa também pode marcar "Não se aplica" ou "Prefiro não responder" ([OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md)).
 
 #### Grupos temáticos por edição
@@ -46,18 +46,18 @@ A Mínima tem 9 grupos, a Simplificada 11 e a Completa 14. A Simplificada omite 
 | Segurança, Saúde e Aftercare | 4 | — | 9 |
 | Materiais e instrumentos preferidos | 2 | — | 2 |
 | Afeto, Preliminares e Geral | 7 | 16 | 16 |
-| Atos sexuais | — | 19 | 19 |
+| Atos sexuais | — | 18 | 18 |
 | Atração física e fantasia | — | — | 8 |
-| Bondage e Contenção | 8 | 24 | 24 |
-| Cenas de roleplay | — | 20 | 20 |
-| Dominação, Submissão e Poder (D/s) | 7 | 42 | 42 |
+| Bondage e Contenção | 8 | 23 | 23 |
+| Cenas de roleplay | — | 19 | 19 |
+| Dominação, Submissão e Poder (D/s) | 7 | 38 | 38 |
 | Fluidos corporais | — | 15 | 15 |
 | Grupo, exibição e voyeurismo | — | 14 | 14 |
 | Impact Play | 6 | 14 | 14 |
 | Práticas de Borda e Alto Risco (RACK) | 4 | 14 | 14 |
 | Sensação e Dor Consensual | 7 | 20 | 20 |
 | Vestimenta, Fetiche e Brinquedos | 6 | 25 | 25 |
-| **Total de perguntas** | **51** | **223** | **242** |
+| **Total de perguntas** | **51** | **216** | **235** |
 
 #### Explore e escolha da edição
 
@@ -89,7 +89,7 @@ O sistema adapta a experiência de resposta ao momento e à preferência de cada
 
 - **Autosave local cifrado:** o progresso é guardado automaticamente no navegador (criptografado localmente) apenas quando há alterações pendentes.
 - **Contagem até o próximo salvamento:** ao lado do botão do salvamento automático ligado, uma etiqueta mostra quanto falta (`m:ss`). Ela recomeça a cada salvamento, automático ou manual, e também quando não há nada a salvar.
-- **Duas apresentações de resultado:** na prévia de exportação, a pessoa escolhe entre a **Visualização Moderna** (tabelas detalhadas com etiquetas coloridas) e a **Visualização Clássica** (folha compacta em colunas com marcadores circulares).
+- **Duas apresentações de resultado:** na prévia de exportação, a pessoa escolhe entre a **Visualização Moderna** (tabelas detalhadas com etiquetas coloridas) e a **Visualização Clássica** (folha compacta em colunas com marcadores circulares). O estilo escolhido fica lembrado na próxima vez, com escopo por conta ou visitante; sem escolha anterior, nenhum vem marcado.
 - **Exportação sem opções avançadas:** a pessoa só escolhe o estilo (Moderna ou Clássica) e baixa. Não há presets nem escolha de formato, colunas ou qualidade. A Moderna sai sempre em 2 colunas (imagem JPEG e PDF A4 retrato; a prévia usa 1 coluna no celular) e a Clássica sai em PNG e PDF paisagem.
 - **Múltiplos formatos de saída:** download em **imagem** (JPEG na Moderna, PNG na Clássica), **PDF**, **XLSX** (planilha), **CSV**, **Impressão** direta e **JSON** (backup e restauração portátil do rascunho em qualquer dispositivo).
 
@@ -210,7 +210,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 ### Já Entregue (Base Atual — V1 & V2)
 
-- Checklist em três edições (Mínima, com 51 perguntas; Simplificada, com 223 perguntas de escala; Completa, com 242), escala de 6 níveis na Mínima e na Completa e Não/Talvez/Sim na Simplificada, *Dual-Role* e 4 modos de preenchimento;
+- Checklist em três edições (Mínima, com 51 perguntas; Simplificada, com 216 perguntas de escala; Completa, com 235), escala de 6 níveis na Mínima e na Completa e Não/Talvez/Sim na Simplificada, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft) com vínculo de mais de um provedor na mesma conta pelo perfil (opcional, desligado por padrão; Microsoft via MSAL — [ContasVinculadasMultiplas](./Features/done/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
