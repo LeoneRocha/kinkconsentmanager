@@ -6,6 +6,8 @@ import { selectAgent, matchesStatus } from "./ui.js";
 import { glowTexture, floorTexture, createSceneryKit, createRobotKit } from "./scene-props.js";
 import { computeLayout, VIEW_CAMERA } from "./scene-layouts.js";
 
+const ANGRY_RED = new THREE.Color(0xef4444);
+
 export function createMonitorScene() {
   if (!window.THREE) {
     els.fallback.hidden = false;
@@ -387,19 +389,79 @@ export function createMonitorScene() {
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  function pick(e) {
+  function pickAgentAt(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(scene.children, true);
     for (const h of hits) {
       let obj = h.object;
       while (obj && !obj.userData.agentId) obj = obj.parent;
-      if (obj && obj.userData.agentId && robots.has(obj.userData.agentId)) {
-        selectAgent(obj.userData.agentId, true);
-        return;
+      if (obj && obj.userData.agentId && robots.has(obj.userData.agentId)) return obj.userData.agentId;
+    }
+    return null;
+  }
+
+  function pick(e) {
+    const id = pickAgentAt(e.clientX, e.clientY);
+    if (id) selectAgent(id, true);
+  }
+
+  function robotAnchor(id) {
+    const robot = robots.get(id);
+    if (!robot || !robot.label || robot.label.style.display === "none") return null;
+    const r = robot.label.getBoundingClientRect();
+    if (!r.width && !r.height) return null;
+    return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, visible: true };
+  }
+
+  function setAngry(id, ms) {
+    const robot = robots.get(id);
+    if (!robot) return;
+    robot.angryUntil = performance.now() + (ms || 2600);
+    if (!robot.angryMats) {
+      const mats = [];
+      robot.floater.traverse((obj) => {
+        const list = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+        for (const m of list) {
+          if (!m || mats.some((x) => x.m === m)) continue;
+          mats.push({
+            m,
+            color: m.color ? m.color.clone() : null,
+            emissive: m.emissive ? m.emissive.clone() : null,
+          });
+        }
+      });
+      robot.angryMats = mats;
+    }
+  }
+
+  function applyAnger(robot, now) {
+    if (!robot.angryUntil) return;
+    if (now < robot.angryUntil) {
+      const left = robot.angryUntil - now;
+      const amp = Math.min(1, left / 400);
+      robot.floater.position.x = Math.sin(now / 28) * 0.16 * amp;
+      robot.floater.rotation.z = Math.sin(now / 45) * 0.12 * amp;
+      if (robot.angryMats) {
+        for (const it of robot.angryMats) {
+          if (it.color) it.m.color.copy(it.color).lerp(ANGRY_RED, 0.7);
+          if (it.emissive) it.m.emissive.copy(it.emissive).lerp(ANGRY_RED, 0.55);
+        }
       }
+      robot.label.classList.add("angry");
+    } else {
+      robot.angryUntil = 0;
+      robot.floater.position.x = 0;
+      robot.floater.rotation.z = 0;
+      if (robot.angryMats) {
+        for (const it of robot.angryMats) {
+          if (it.color) it.m.color.copy(it.color);
+          if (it.emissive) it.m.emissive.copy(it.emissive);
+        }
+      }
+      robot.label.classList.remove("angry");
     }
   }
 
@@ -607,6 +669,7 @@ export function createMonitorScene() {
       }
 
       applyStatusLook(robot, status, t);
+      applyAnger(robot, now);
 
       const dim = state.filters.size > 0 && !matchesStatus(status);
       robot.label.style.opacity = dim ? "0.28" : "";
@@ -673,6 +736,9 @@ export function createMonitorScene() {
     setViewMode,
     highlightFilter() {},
     markSelected() {},
+    pickAgent: pickAgentAt,
+    robotAnchor,
+    setAngry,
     robots,
   };
 

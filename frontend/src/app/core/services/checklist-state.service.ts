@@ -577,6 +577,16 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   }
 
   /**
+   * Indica se, lido pelo catálogo informado (o da edição do arquivo) como em `importDraft`, o rascunho deixa ao menos
+   * uma resposta com conteúdo. Não altera o estado nem o catálogo ativo.
+   */
+  hasImportableAnswers(draft: ChecklistDraft, schema: ChecklistSchema): boolean {
+    const edition = resolveVersionType(draft.versionType) ?? ChecklistVersionType.Minimal;
+    const byLegacyId = this.answersPayload.parseForSchema(JSON.stringify(draft.answers), schema);
+    return Object.keys(this.normalizeEntries(byLegacyId, edition)).length > 0;
+  }
+
+  /**
    * Importa o rascunho na ordem por edição: resolve o `versionType` do JSON, carrega e ativa o catálogo dela e só então
    * importa (as respostas só da Completa dependem do catálogo certo). Falha de carga propaga e nada é alterado.
    */
@@ -671,15 +681,23 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     edition: ChecklistVersionType,
     formatVersion?: AnswersFormatVersion,
   ): Record<string, ItemResponseValue> {
-    const restoredAnswers: Record<string, ItemResponseValue> = {};
     if (!isPlainObject(rawAnswers)) {
-      return restoredAnswers;
+      return {};
     }
     const byLegacyId = this.answersPayload.parseObject(
       formatVersion === 2 || formatVersion === 3
         ? { formatVersion, answers: rawAnswers }
         : rawAnswers,
     );
+    return this.normalizeEntries(byLegacyId, edition);
+  }
+
+  /** Sanitiza as respostas já resolvidas pelo catálogo, descartando as que ficam sem conteúdo. */
+  private normalizeEntries(
+    byLegacyId: Readonly<Record<string, ItemResponseValue>>,
+    edition: ChecklistVersionType,
+  ): Record<string, ItemResponseValue> {
+    const restoredAnswers: Record<string, ItemResponseValue> = {};
     for (const [itemId, rawValue] of Object.entries(byLegacyId)) {
       const normalized = this.normalizeResponse(rawValue, edition);
       if (normalized !== null) {

@@ -199,9 +199,9 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(host().textContent).not.toContain('Em uso');
   });
 
-  // Cenário: visitante; depois, conta ainda não consultada, conta vazia, só com pré-preenchimento e com resposta.
-  // Objetivo: com conta, o passo 0 só existe quando se sabe que ela não tem respostas da pessoa.
-  it('should offer the backup restore signed out or when the account has no answers', async () => {
+  // Cenário: visitante; depois, conta ainda não consultada, consultada, só com pré-preenchimento e com resposta.
+  // Objetivo: com conta, o passo 0 só existe depois de ela ser consultada, com ou sem respostas da pessoa.
+  it('should offer the backup restore signed out or once the account is checked', async () => {
     // Arrange
     const signedIn = signal(false);
     const accountChecked = signal(false);
@@ -243,6 +243,13 @@ describe('ChecklistStartPageComponent editions', () => {
 
     // Act & Assert — a pessoa já respondeu
     await answerShared();
+    expect(restore()).not.toBeNull();
+    // Com a edição em uso já marcada, o passo 1 mostra o ícone de concluído no lugar do número.
+    expect(badges()).toEqual(['0', '', '2']);
+
+    // Act & Assert — com respostas na tela, mas sem a conta consultada
+    accountChecked.set(false);
+    await render();
     expect(restore()).toBeNull();
   });
 

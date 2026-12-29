@@ -5,6 +5,7 @@ import { state, els } from "./state.js";
 import { normStatus, normRole, clampProgress, optText, inheritModel, parseTime } from "./formatters.js";
 import { soundFX } from "./sound.js";
 import { fetchFinalSignal, observeFinalSignal, resetCelebration } from "./celebration.js";
+import { stopRobotSpeech } from "./robot-voice.js";
 import { toast, renderMission, renderCards, updateLive, setDemoButtons } from "./ui.js";
 
 export function normalizePayload(raw) {
@@ -151,6 +152,7 @@ export function setMonitoringStopped(stopped) {
   } catch (e) { /* ignora */ }
   resetCelebration(true);
   if (state.monitoringStopped) {
+    stopRobotSpeech();
     state.demo = false;
     state.localLock = false;
     state.lastStatusRaw = null;

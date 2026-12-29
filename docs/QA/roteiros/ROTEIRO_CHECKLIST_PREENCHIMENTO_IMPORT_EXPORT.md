@@ -51,7 +51,7 @@ Obrigatório em mudanças do checklist, do formato de resposta, de import/export
 | C2 | Conferir as 51 respostas nas perguntas corretas: 44 de escala, 1 de escolha única, 3 de múltipla escolha e 2 de texto restrito. | Cada resposta aparece na pergunta correspondente à chave `item_*`, e a contagem por tipo bate. |
 | C3 | Completar o restante do checklist e salvar. | Salva sem erro. |
 | C4 | Exportar em todos os formatos. | JSON em `formatVersion` 3 com escalas numéricas. Contagem igual a 51 mais as perguntas completadas. |
-| C5 | Fazer login com o usuário de seed e importar o mesmo arquivo. | Mesmos resultados de C1 e C2. |
+| C5 | Fazer login com o usuário de seed e importar o mesmo arquivo, confirmando o aviso de troca das respostas. | Mesmos resultados de C1 e C2. |
 | C6 | Completar o restante, salvar e recarregar a página. | As respostas persistem. |
 | C7 | Conferir pela API o registro salvo, informando só contagens. | Registro em `formatVersion` 3 numérico. |
 | C8 | Exportar em todos os formatos. | JSON com escalas numéricas e contagem igual a 51 mais as perguntas completadas. |

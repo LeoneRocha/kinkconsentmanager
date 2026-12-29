@@ -47,6 +47,13 @@ type AccountAnswers =
 /** Por que o registro da conta não pode ser substituído. */
 type ReplaceRefusal = 'cancelled' | 'unavailable';
 
+/** Textos do diálogo de confirmação da perda do preenchimento atual. */
+interface LossConfirmation {
+  readonly title: string;
+  readonly message: string;
+  readonly confirmLabel: string;
+}
+
 /** Ícone dos diálogos de confirmação de edição. */
 const EDITION_CONFIRM_ICON = 'fa-solid fa-layer-group';
 
@@ -98,6 +105,18 @@ export class ChecklistSessionService {
   async startNewWithConfirmation(
     versionType: ChecklistVersionType,
   ): Promise<ChecklistStartNewResult> {
+    return this.startNewConfirmingLoss(versionType, {
+      title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
+      message: this.startNewMessage(versionType),
+      confirmLabel: this.i18n.translateUi('checklistStartNewConfirmYes'),
+    });
+  }
+
+  /** Corpo de `startNewWithConfirmation`, com os textos da primeira confirmação informados por quem chama. */
+  private async startNewConfirmingLoss(
+    versionType: ChecklistVersionType,
+    confirmation: LossConfirmation,
+  ): Promise<ChecklistStartNewResult> {
     if (this.autosave.syncError()) {
       return 'unsynced';
     }
@@ -106,9 +125,7 @@ export class ChecklistSessionService {
     const hadContent = this.checklistState.hasUserContent();
     if (hadContent) {
       const confirmed = await this.confirm({
-        title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
-        message: this.startNewMessage(versionType),
-        confirmLabel: this.i18n.translateUi('checklistStartNewConfirmYes'),
+        ...confirmation,
         cancelLabel: this.i18n.translateUi('confirmNo'),
         danger: true,
       });
@@ -318,10 +335,13 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Importa um rascunho JSON respeitando a regra de edições. Mesma edição importa como hoje. Com respostas da pessoa,
-   * Completa sobre Mínima ou Simplificada pede a confirmação de subida (cancelar não muda nada); qualquer outra troca é
-   * recusada com aviso, sem chegar ao PUT. Sem respostas da pessoa (o pré-preenchimento do perfil não conta), a subida
-   * 0→1 ou 4→1 dispensa a confirmação e as demais trocas começam um novo preenchimento na edição do arquivo.
+   * Importa um rascunho JSON respeitando a regra de edições. Arquivo sem nenhuma resposta aproveitável no catálogo da
+   * edição dele é recusado antes de qualquer diálogo, envio ou limpeza. Com respostas da pessoa, sempre há confirmação
+   * (cancelar não muda nada): na mesma edição, a de troca das respostas; Completa sobre Mínima ou Simplificada, a de
+   * subida; nas demais trocas, a de perda do preenchimento atual, que começa um novo na edição do arquivo e o aplica
+   * (se ele não puder começar, nada muda e o motivo é avisado). Sem respostas da pessoa (o pré-preenchimento do perfil
+   * não conta), não há confirmação: a subida 0→1 ou 4→1 é direta e as demais trocas começam um novo preenchimento na
+   * edição do arquivo.
    */
   async importDraft(draft: ChecklistDraft): Promise<ChecklistImportResult> {
     const draftVersion = resolveVersionType(draft.versionType);
@@ -329,46 +349,136 @@ export class ChecklistSessionService {
       this.feedbackHost.error(this.i18n.translateUi('checklistImportEditionUnsupported'));
       return 'refused';
     }
-    const currentVersion = this.checklistState.versionType();
-    const hasContent = this.checklistState.hasUserContent();
-    const sameEdition = draftVersion === currentVersion;
-    const isUpgradeImport = isEditionUpgrade(currentVersion, draftVersion);
-    if (!sameEdition && hasContent && !isUpgradeImport) {
-      this.feedbackHost.error(this.i18n.translateUi('checklistImportDowngradeRefused'));
+    const session = this.auth.sessionVersion;
+    if (!(await this.hasImportableFile(draft, draftVersion))) {
       return 'refused';
     }
-    const session = this.auth.sessionVersion;
-    if (isUpgradeImport && hasContent && !(await this.confirmImportUpgrade(currentVersion))) {
+    // Sessão trocada na carga do catálogo: nem diálogo nem novo preenchimento em nome da conta seguinte.
+    if (session !== this.auth.sessionVersion) {
       return 'cancelled';
     }
-    if (!sameEdition && !isUpgradeImport && !(await this.restartAs(draftVersion))) {
-      return 'refused';
+    const currentVersion = this.checklistState.versionType();
+    const isUpgradeImport = isEditionUpgrade(currentVersion, draftVersion);
+    const preparation = await this.prepareImport(currentVersion, draftVersion);
+    if (preparation !== 'ready') {
+      return preparation;
     }
     // Sessão trocada no diálogo ou na espera: o arquivo não entra nos dados da conta seguinte.
     if (session !== this.auth.sessionVersion) {
       return 'cancelled';
     }
-    await this.checklistState.importDraftWithEdition(draft);
-    if (isUpgradeImport) {
-      // O PUT só sai com o schema da edição ativo no state (o efeito de recarga do state é assíncrono).
-      this.activateLoadedEdition(draftVersion);
-    }
-    let isDiscarded = false;
-    const save = this.saveImportedUnlessDiscarded(isUpgradeImport, () => {
-      isDiscarded = true;
+    return this.applyImported(draft, draftVersion, isUpgradeImport, session);
+  }
+
+  /**
+   * Aplica o arquivo e o grava sob a trava do autosave: um envio em voo termina antes (e um conflito dele é respondido
+   * antes), senão a resposta dele trocaria o conteúdo recém-importado. Se esse conflito mantiver as respostas da conta,
+   * o arquivo não é aplicado. A espera pela gravação é limitada (`waitForSave`); a espera pelo envio anterior, não.
+   */
+  private async applyImported(
+    draft: ChecklistDraft,
+    fileEdition: ChecklistVersionType,
+    isUpgradeImport: boolean,
+    session: number,
+  ): Promise<ChecklistImportResult> {
+    const reloadsBefore = this.autosave.accountReloadCount();
+    let result: ChecklistImportResult = 'imported';
+    let markApplied!: () => void;
+    const applied = new Promise<void>((resolve) => {
+      markApplied = resolve;
     });
+    const save = this.autosave.runExclusive(async (persist) => {
+      try {
+        if (session !== this.auth.sessionVersion) {
+          result = 'cancelled';
+          return;
+        }
+        if (this.reportIfAccountKept(reloadsBefore)) {
+          result = 'discarded';
+          return;
+        }
+        await this.checklistState.importDraftWithEdition(draft);
+        if (isUpgradeImport) {
+          // O PUT só sai com o schema da edição ativo no state (o efeito de recarga do state é assíncrono).
+          this.activateLoadedEdition(fileEdition);
+        }
+      } finally {
+        markApplied();
+      }
+      const reloadsBeforeSave = this.autosave.accountReloadCount();
+      await this.saveImported(isUpgradeImport, persist);
+      if (this.reportIfAccountKept(reloadsBeforeSave)) {
+        result = 'discarded';
+      }
+    });
+    await Promise.race([applied, save]);
     await this.waitForSave(save);
-    return isDiscarded ? 'discarded' : 'imported';
+    return result;
+  }
+
+  /**
+   * Indica que um conflito manteve as respostas da conta desde `reloadsBefore` e avisa que o arquivo não foi aplicado.
+   * O aviso sai mesmo que a resposta ao conflito chegue depois do limite de espera.
+   */
+  private reportIfAccountKept(reloadsBefore: number): boolean {
+    // Com erro de sincronização a recarga falhou: o conteúdo da conta não chegou a ser aplicado.
+    if (this.autosave.accountReloadCount() === reloadsBefore || this.autosave.syncError()) {
+      return false;
+    }
+    this.feedbackHost.info(this.i18n.translateUi('importKeptAccount'));
+    return true;
+  }
+
+  /**
+   * Indica se o arquivo tem ao menos uma resposta aproveitável no catálogo da edição dele, carregado sem ativá-lo; avisa
+   * o motivo quando não tem ou quando o catálogo não carrega.
+   */
+  private async hasImportableFile(
+    draft: ChecklistDraft,
+    fileEdition: ChecklistVersionType,
+  ): Promise<boolean> {
+    const schema = await this.loadSchema(fileEdition);
+    if (schema === null) {
+      this.feedbackHost.error(this.i18n.translateUi('loadingError'));
+      return false;
+    }
+    if (!this.checklistState.hasImportableAnswers(draft, schema)) {
+      this.feedbackHost.error(this.i18n.translateUi('checklistImportEmptyRefused'));
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Confirma a troca do que está na tela e, quando a edição do arquivo exige, começa o novo preenchimento; `ready`
+   * quando o arquivo já pode ser aplicado.
+   */
+  private async prepareImport(
+    sourceEdition: ChecklistVersionType,
+    fileEdition: ChecklistVersionType,
+  ): Promise<'ready' | 'cancelled' | 'refused'> {
+    const hasContent = this.checklistState.hasUserContent();
+    if (sourceEdition === fileEdition) {
+      return !hasContent || (await this.confirmImportSameEdition()) ? 'ready' : 'cancelled';
+    }
+    if (isEditionUpgrade(sourceEdition, fileEdition)) {
+      return !hasContent || (await this.confirmImportUpgrade(sourceEdition))
+        ? 'ready'
+        : 'cancelled';
+    }
+    return hasContent
+      ? this.restartReplacingAnswers(sourceEdition, fileEdition)
+      : this.restartAs(fileEdition);
   }
 
   /**
    * Troca o preenchimento sem respostas da pessoa por um novo na edição do arquivo. Com a sincronização em erro,
    * recusa (como em `startNewWithConfirmation`); avisa o motivo quando nada muda.
    */
-  private async restartAs(edition: ChecklistVersionType): Promise<boolean> {
+  private async restartAs(edition: ChecklistVersionType): Promise<'ready' | 'refused'> {
     if (this.autosave.syncError()) {
       this.feedbackHost.error(this.i18n.translateUi('checklistStartNewSyncError'));
-      return false;
+      return 'refused';
     }
     let isBlockedByAccount = false;
     const started = await this.startSession(edition, async () => {
@@ -382,7 +492,37 @@ export class ChecklistSessionService {
         ),
       );
     }
-    return started;
+    return started ? 'ready' : 'refused';
+  }
+
+  /**
+   * Troca o preenchimento com respostas da pessoa por um novo na edição do arquivo, depois de confirmar a perda; avisa o
+   * motivo quando o novo preenchimento não pôde começar.
+   */
+  private async restartReplacingAnswers(
+    sourceEdition: ChecklistVersionType,
+    fileEdition: ChecklistVersionType,
+  ): Promise<'ready' | 'cancelled' | 'refused'> {
+    const result = await this.startNewConfirmingLoss(fileEdition, {
+      title: this.i18n.translateUi('checklistImportReplaceConfirmTitle'),
+      message: this.i18n.translateUi('checklistImportReplaceConfirmMessage', {
+        fileEdition: this.editionName(fileEdition),
+        sourceEdition: this.editionName(sourceEdition),
+      }),
+      confirmLabel: this.i18n.translateUi('checklistImportReplaceConfirmYes'),
+    });
+    if (result === 'started') {
+      return 'ready';
+    }
+    if (result === 'cancelled') {
+      return result;
+    }
+    this.feedbackHost.error(
+      this.i18n.translateUi(
+        result === 'unsynced' ? 'checklistStartNewSyncError' : 'modePickerStartNewError',
+      ),
+    );
+    return 'refused';
   }
 
   /**
@@ -406,34 +546,21 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Salva o importado e, se um conflito tiver mantido as respostas da conta, avisa que o arquivo não foi aplicado. O
-   * aviso sai mesmo que a resposta ao conflito chegue depois do limite de espera.
+   * Salva o rascunho importado; só roda dentro de `runExclusive`. Completa sobre Mínima ou Simplificada com login usa o
+   * mesmo caminho da subida (PUT com `versionType` e `mergePrefill`), para o pré-preenchimento do servidor chegar ao
+   * cliente; nos demais casos é o salvamento comum, que não sai enquanto a conta está sendo restaurada.
    */
-  private async saveImportedUnlessDiscarded(
+  private async saveImported(
     isUpgradeImport: boolean,
-    onDiscarded: () => void,
+    persist: () => Promise<boolean>,
   ): Promise<void> {
-    const reloadsBefore = this.autosave.accountReloadCount();
-    await this.saveImported(isUpgradeImport);
-    // Com erro de sincronização a recarga falhou: o conteúdo da conta não chegou a ser aplicado.
-    if (this.autosave.accountReloadCount() !== reloadsBefore && !this.autosave.syncError()) {
-      onDiscarded();
-      this.feedbackHost.info(this.i18n.translateUi('importKeptAccount'));
+    if (isUpgradeImport && this.auth.isAuthenticated() && (await this.saveUpgrade(persist))) {
+      return;
     }
-  }
-
-  /**
-   * Salva o rascunho importado. Completa sobre Mínima ou Simplificada com login usa o mesmo caminho da subida (PUT com
-   * `versionType` e `mergePrefill`), para o pré-preenchimento do servidor chegar ao cliente; nos demais casos é o autosave normal.
-   */
-  private async saveImported(isUpgradeImport: boolean): Promise<void> {
-    if (isUpgradeImport && this.auth.isAuthenticated()) {
-      const saved = await this.autosave.runExclusive((persist) => this.saveUpgrade(persist));
-      if (saved) {
-        return;
-      }
+    if (this.autosave.isOnlineMode() && this.autosave.isRestoringRemote()) {
+      return;
     }
-    await this.autosave.saveNow();
+    await persist();
   }
 
   /**
@@ -452,6 +579,17 @@ export class ChecklistSessionService {
     }
   }
 
+  /** Confirmação da importação na mesma edição: o registro é só atualizado, e o link compartilhado continua. */
+  private confirmImportSameEdition(): Promise<boolean> {
+    return this.confirm({
+      title: this.i18n.translateUi('checklistImportSameEditionConfirmTitle'),
+      message: this.i18n.translateUi('checklistImportSameEditionConfirmMessage'),
+      confirmLabel: this.i18n.translateUi('checklistImportReplaceConfirmYes'),
+      cancelLabel: this.i18n.translateUi('confirmNo'),
+      danger: true,
+    });
+  }
+
   /** Confirmação da importação de uma Completa sobre a edição de origem: as respostas atuais são trocadas pelas do arquivo. */
   private confirmImportUpgrade(sourceEdition: ChecklistVersionType): Promise<boolean> {
     const edition = this.editionName(ChecklistVersionType.Complete);
@@ -462,6 +600,7 @@ export class ChecklistSessionService {
       }),
       confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm', { edition }),
       cancelLabel: this.i18n.translateUi('confirmNo'),
+      danger: true,
     });
   }
 

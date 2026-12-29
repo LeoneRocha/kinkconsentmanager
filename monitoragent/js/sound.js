@@ -280,16 +280,32 @@ function createSoundFX() {
     return ctx;
   }
 
+  let musicDuck = 1;
+
   function applyOutputGains() {
     if (!ctx || !masterGain) return;
     const now = ctx.currentTime;
     const soundOn = enabled && volume > 0;
     masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setValueAtTime(soundOn ? 1 : 0, now);
+    masterGain.gain.setTargetAtTime(soundOn ? 1 : 0, now, 0.04);
     if (musicBus) {
       musicBus.gain.cancelScheduledValues(now);
-      musicBus.gain.setValueAtTime(soundOn && musicEnabled ? 1 : 0, now);
+      // musicDuck abaixa só a música enquanto um robô fala; não muda a preferência de música.
+      musicBus.gain.setTargetAtTime(soundOn && musicEnabled ? musicDuck : 0, now, 0.08);
     }
+  }
+
+  function duckMusic(on) {
+    musicDuck = on ? 0.12 : 1;
+    applyOutputGains();
+  }
+
+  function robotChirp(kind) {
+    if (!enabled || volume <= 0) return;
+    const ac = ensureCtx();
+    if (!ac || ac.state !== "running") return;
+    const notes = kind === "angry" ? [220, 165, 140] : kind === "end" ? [660, 880] : [740, 520, 780];
+    notes.forEach((f, i) => scheduleTone(ac, f, i * 0.075, 0.07, 0.16, "square", masterOut, alertVoices));
   }
 
   function stopVoices(set) {
@@ -778,6 +794,11 @@ function createSoundFX() {
   return {
     toggle, toggleMusic, setVolume, syncButton, onAgentsUpdate, playFanfare,
     stopCompletions() { stopFanfare(); clearDoneSounds(); },
+    duckMusic,
+    robotChirp,
+    isAudible() { return enabled && volume > 0; },
+    speechVolume() { return Math.max(0, Math.min(1, volume)); },
+    musicDuckLevel() { return musicDuck; },
   };
 }
 

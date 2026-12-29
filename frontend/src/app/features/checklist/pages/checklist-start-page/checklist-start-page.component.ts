@@ -183,13 +183,12 @@ export class ChecklistStartPageComponent implements OnInit {
   /** Indica se uma importação de rascunho JSON está em andamento. */
   protected readonly isImportingJson = signal<boolean>(false);
   /**
-   * Restaurar backup: sempre sem conta; com conta, só depois de confirmar que ela não tem respostas (o
-   * pré-preenchimento do perfil não conta), para nunca substituir um checklist salvo.
+   * Restaurar backup: sempre sem conta; com conta, só depois de ela ser consultada sem falha e sem respostas salvas que
+   * deixaram de ser aplicadas, para nunca substituir um checklist que a tela não mostrou. Havendo respostas, a
+   * importação pede confirmação (`ChecklistSessionService.importDraft`).
    */
   protected readonly canImportBackup = computed<boolean>(
-    () =>
-      !this.autosave.isOnlineMode() ||
-      (this.autosave.isAccountChecked() && !this.hasStartedChecklist()),
+    () => !this.autosave.isOnlineMode() || this.autosave.isAccountChecked(),
   );
 
   /** Schema do checklist carregado no estado. */
@@ -405,8 +404,13 @@ export class ChecklistStartPageComponent implements OnInit {
     );
   }
 
+  /** Importa um rascunho JSON sob a mesma trava das demais ações da tela. */
+  protected onImportJsonFile(file: File): Promise<void> {
+    return this.flow.runExclusive(() => this.importJsonFile(file));
+  }
+
   /** Importa um rascunho JSON, restaurando as respostas e navegando ao preenchimento, ou informa o erro encontrado. */
-  protected async onImportJsonFile(file: File): Promise<void> {
+  private async importJsonFile(file: File): Promise<void> {
     const activeSchema = this.schema();
     if (!activeSchema || this.isImportingJson()) {
       return;
@@ -480,7 +484,8 @@ export class ChecklistStartPageComponent implements OnInit {
 
   /**
    * Avisa o resultado da importação. Com o envio à conta ainda em curso (limite de espera vencido ou conflito aberto),
-   * o aviso é neutro; se o envio falhou, é o da falha. Só há aviso de sucesso sem nada em curso nem em erro.
+   * o aviso é neutro; se o envio falhou (ou, sem conta, a gravação no aparelho), é o da falha. Só há aviso de sucesso
+   * sem nada em curso nem em erro.
    */
   private notifyImported(importTitle: string): void {
     const action = { actionLabel: this.translateWithFallback('notificationOkAction', 'OK') };
@@ -499,6 +504,20 @@ export class ChecklistStartPageComponent implements OnInit {
         `${importTitle} — ${this.translateWithFallback(
           'autosaveOnlineError',
           'Não foi possível salvar on-line. Tente novamente.',
+        )}`,
+        { ...action, duration: 6000 },
+      );
+      return;
+    }
+    if (
+      !this.autosave.isOnlineMode() &&
+      !this.autosave.isSaving() &&
+      this.autosave.hasUnsavedChanges()
+    ) {
+      this.feedbackHost.error(
+        `${importTitle} — ${this.translateWithFallback(
+          'importLocalSaveError',
+          'Suas respostas voltaram, mas não foi possível salvá-las neste aparelho.',
         )}`,
         { ...action, duration: 6000 },
       );

@@ -5,7 +5,7 @@ import {
   ChecklistScaleLevelType,
   ChecklistVersionType,
 } from '../models/enums';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ChecklistDraft } from '../models';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import { provideHttpClient } from '@angular/common/http';
@@ -19,6 +19,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { settle } from '../testing/settle';
 import {
   buildEditionCatalogAdapter,
+  EDITION_COMPLETE_ONLY_CHOICE_ID,
   EDITION_COMPLETE_ONLY_ITEM_ID,
   EDITION_SHARED_ITEM_ID,
   fixtureUid,
@@ -33,6 +34,7 @@ import { UiFeedbackHostService } from './ui-feedback-host.service';
 import { ChecklistLocalAutosaveService } from './checklist-local-autosave.service';
 import { ChecklistSessionService, IMPORT_SAVE_WAIT_MS } from './checklist-session.service';
 import { ChecklistStateService } from './checklist-state.service';
+import { I18nService } from './i18n.service';
 
 const COLLECTION_URL = 'https://api.example.test/api/v1/checklists';
 const CURRENT_URL = `${COLLECTION_URL}/current`;
@@ -143,6 +145,12 @@ describe('ChecklistSessionService', () => {
     sessionStorage.clear();
     jest.restoreAllMocks();
   });
+
+  /** Gravação do autosave já sob a trava, usada pela importação. */
+  const spyOnImportSave = (): jest.SpyInstance =>
+    jest
+      .spyOn(autosave as unknown as { persistCurrent: () => Promise<boolean> }, 'persistCurrent')
+      .mockResolvedValue(true);
 
   // Cenário: exclusão de conta com dados dela, de outra conta e do visitante no navegador.
   // Objetivo: apagar só o escopo da conta excluída.
@@ -682,7 +690,7 @@ describe('ChecklistSessionService', () => {
     it('should confirm before importing a Complete draft over a Minimal checklist', async () => {
       // Arrange
       isAuthenticated = false;
-      const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      const saveSpy = spyOnImportSave();
       answerRope();
       confirmSpy.mockReturnValueOnce(of(false));
 
@@ -696,6 +704,7 @@ describe('ChecklistSessionService', () => {
       expect(cancelled).toBe('cancelled');
       expect(saveSpy).toHaveBeenCalledTimes(1);
       expect(confirmSpy.mock.calls[0][0].message).toContain('checklistImportUpgradeConfirmMessage');
+      expect(confirmSpy.mock.calls[0][0].danger).toBe(true);
       expect(afterCancel).toBe(ChecklistVersionType.Minimal);
       expect(answersAfterCancel).toBe(ChecklistScaleLevelType.Enjoy);
       expect(imported).toBe('imported');
@@ -703,32 +712,6 @@ describe('ChecklistSessionService', () => {
       expect(state.answers()[EDITION_COMPLETE_ONLY_ITEM_ID].primaryScale).toBe(
         ChecklistScaleLevelType.Curious,
       );
-    });
-
-    // Cenário: importa um JSON da Mínima (versionType 0) sobre um checklist Completo.
-    // Objetivo: recusado antes de qualquer PUT, com aviso i18n, sem diálogo e sem alterar o checklist.
-    it('should refuse a Minimal draft over a Complete checklist', async () => {
-      // Arrange
-      state.setVersionType(ChecklistVersionType.Complete);
-      state.setItemAnswer(EDITION_SHARED_ITEM_ID, { primaryScale: ChecklistScaleLevelType.Enjoy });
-      const minimalDraft: ChecklistDraft = {
-        ...completeDraft(),
-        versionType: ChecklistVersionType.Minimal,
-        answers: {},
-      };
-
-      // Act
-      const result = await service.importDraft(minimalDraft);
-
-      // Assert
-      expect(result).toBe('refused');
-      expect(confirmSpy).not.toHaveBeenCalled();
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(state.versionType()).toBe(ChecklistVersionType.Complete);
-      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
-        ChecklistScaleLevelType.Enjoy,
-      );
-      httpMock.expectNone(CURRENT_URL);
     });
 
     /** Responde o GET do current já na Completa (o servidor gravou a subida), com as respostas informadas. */
@@ -884,7 +867,7 @@ describe('ChecklistSessionService', () => {
       // Arrange
       answerRope();
       TestBed.inject(ChecklistCloudAutosaveService)['remoteVersionSignal'].set(3);
-      const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      const saveSpy = spyOnImportSave();
       const draft: ChecklistDraft = {
         ...completeDraft(),
         answers: { [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Favorite } },
@@ -1167,7 +1150,7 @@ describe('ChecklistSessionService', () => {
       ])('should not replace the account record with %s', async (_label, answersJson, status) => {
         // Arrange
         await openCompleteWithPrefill();
-        const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+        const saveSpy = spyOnImportSave();
 
         // Act
         const promise = service.importDraft(minimalDraft());
@@ -1260,7 +1243,7 @@ describe('ChecklistSessionService', () => {
         // Arrange
         isAuthenticated = false;
         await openCompleteWithPrefill();
-        const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+        const saveSpy = spyOnImportSave();
 
         // Act
         const result = await service.importDraft(minimalDraft());
@@ -1281,7 +1264,7 @@ describe('ChecklistSessionService', () => {
       it('should refuse the Minimal draft when the new checklist cannot be started', async () => {
         // Arrange
         await openCompleteWithPrefill();
-        const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+        const saveSpy = spyOnImportSave();
 
         // Act
         const promise = service.importDraft(minimalDraft());
@@ -1583,7 +1566,7 @@ describe('ChecklistSessionService', () => {
       async (versionType) => {
         // Arrange
         answerRope();
-        const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+        const saveSpy = spyOnImportSave();
         const draft = { ...completeDraft(), versionType } as ChecklistDraft;
 
         // Act
@@ -1606,14 +1589,14 @@ describe('ChecklistSessionService', () => {
       },
     });
 
-    // Cenário: arquivo da mesma edição Simplificada.
-    // Objetivo: importa como hoje, sem diálogo de troca.
+    // Cenário: arquivo da mesma edição Simplificada, com respostas na tela.
+    // Objetivo: confirma a troca das respostas e importa, sem começar outro preenchimento.
     it('should import a draft of the same Simplified edition', async () => {
       // Arrange
       isAuthenticated = false;
       await openSimplified();
       answerRope();
-      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      spyOnImportSave();
 
       // Act
       const result = await service.importDraft(simplifiedDraft());
@@ -1624,7 +1607,8 @@ describe('ChecklistSessionService', () => {
       expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
         ChecklistScaleLevelType.Enjoy,
       );
-      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      httpMock.expectNone(COLLECTION_URL);
     });
 
     // Cenário: arquivo da Simplificada com um nível que ela não tem (5).
@@ -1633,17 +1617,19 @@ describe('ChecklistSessionService', () => {
       // Arrange
       isAuthenticated = false;
       await openSimplified();
-      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      spyOnImportSave();
 
       // Act
-      await service.importDraft({
+      const result = await service.importDraft({
         ...simplifiedDraft(),
         answers: {
           [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Favorite },
+          [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy },
         },
       });
 
       // Assert
+      expect(result).toBe('imported');
       expect(state.answers()[EDITION_SHARED_ITEM_ID]).toBeUndefined();
     });
 
@@ -1654,7 +1640,7 @@ describe('ChecklistSessionService', () => {
       isAuthenticated = false;
       await openSimplified();
       answerRope();
-      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      spyOnImportSave();
       confirmSpy.mockReturnValueOnce(of(false));
 
       // Act
@@ -1669,49 +1655,13 @@ describe('ChecklistSessionService', () => {
       expect(state.versionType()).toBe(ChecklistVersionType.Complete);
     });
 
-    // Cenário: troca que não é subida, com respostas da pessoa.
-    // Objetivo: recusa com aviso, sem enviar nada.
-    it.each([
-      ['Simplified over Minimal', ChecklistVersionType.Minimal, ChecklistVersionType.Simplified],
-      ['Minimal over Simplified', ChecklistVersionType.Simplified, ChecklistVersionType.Minimal],
-      ['Simplified over Complete', ChecklistVersionType.Complete, ChecklistVersionType.Simplified],
-    ])('should refuse %s when the checklist has answers', async (_label, current, fileEdition) => {
-      // Arrange
-      isAuthenticated = false;
-      if (current === ChecklistVersionType.Simplified) {
-        await openSimplified();
-      } else if (current === ChecklistVersionType.Complete) {
-        await catalog.ensureEditionActive(ChecklistVersionType.Complete);
-        state.initializeSchema(catalog.current()!);
-        state.setVersionType(ChecklistVersionType.Complete);
-      }
-      answerRope();
-      const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
-
-      // Act
-      const result = await service.importDraft({
-        ...completeDraft(),
-        versionType: fileEdition,
-      });
-
-      // Assert
-      expect(result).toBe('refused');
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(saveSpy).not.toHaveBeenCalled();
-      expect(state.versionType()).toBe(current);
-      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
-        ChecklistScaleLevelType.Enjoy,
-      );
-      httpMock.expectNone(CURRENT_URL);
-    });
-
     // Cenário: Simplificada vazia importa um JSON da Completa.
     // Objetivo: 4→1 sem respostas segue a subida, sem confirmação.
     it('should upgrade without confirm when importing Complete over empty Simplified', async () => {
       // Arrange
       isAuthenticated = false;
       await openSimplified();
-      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      spyOnImportSave();
 
       // Act
       const result = await service.importDraft(completeDraft());
@@ -1727,7 +1677,7 @@ describe('ChecklistSessionService', () => {
     it('should start a new Simplified checklist when importing it over an empty Minimal', async () => {
       // Arrange
       isAuthenticated = false;
-      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      spyOnImportSave();
 
       // Act
       const result = await service.importDraft(simplifiedDraft());
@@ -1739,6 +1689,650 @@ describe('ChecklistSessionService', () => {
         ChecklistScaleLevelType.Enjoy,
       );
       expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    describe('import of the same edition', () => {
+      const sameEditionDraft = (): ChecklistDraft => ({
+        ...completeDraft(),
+        versionType: ChecklistVersionType.Minimal,
+        answers: {
+          [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.HardLimit },
+        },
+      });
+
+      const accountSeenAt = (version: number): void => {
+        const cloud = TestBed.inject(ChecklistCloudAutosaveService);
+        cloud['hasAttemptedRestoreSignal'].set(true);
+        cloud['remoteVersionSignal'].set(version);
+      };
+
+      const sharedScale = (): ChecklistScaleLevelType | undefined =>
+        state.answers()[EDITION_SHARED_ITEM_ID].primaryScale;
+
+      // Cenário: logado com respostas importa um arquivo da mesma edição e confirma.
+      // Objetivo: diálogo próprio de perigo e PUT no registro existente, sem start-new.
+      it('should update the account record after the same edition confirmation', async () => {
+        // Arrange
+        answerRope();
+        accountSeenAt(3);
+
+        // Act
+        const promise = service.importDraft(sameEditionDraft());
+        await settle();
+        const put = httpMock.expectOne(CURRENT_URL);
+        put.flush(createdDto(put.request.body.answersJson as string));
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(confirmSpy.mock.calls[0][0]).toMatchObject({
+          title: expect.stringContaining('checklistImportSameEditionConfirmTitle'),
+          message: expect.stringContaining('checklistImportSameEditionConfirmMessage'),
+          confirmLabel: expect.stringContaining('checklistImportReplaceConfirmYes'),
+          danger: true,
+        });
+        expect(put.request.method).toBe('PUT');
+        expect(put.request.body.expectedVersion).toBe(3);
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: a pessoa cancela a troca das respostas, logada ou não.
+      // Objetivo: nada muda, sem HTTP e sem salvar.
+      it.each([
+        ['signed in', true],
+        ['a guest', false],
+      ])('should change nothing when %s cancels the same edition import', async (_l, signedIn) => {
+        // Arrange
+        isAuthenticated = signedIn;
+        answerRope();
+        const answers = state.answers();
+        const saveSpy = spyOnImportSave();
+        confirmSpy.mockReturnValue(of(false));
+
+        // Act
+        const result = await service.importDraft(sameEditionDraft());
+
+        // Assert
+        expect(result).toBe('cancelled');
+        expect(state.answers()).toEqual(answers);
+        expect(saveSpy).not.toHaveBeenCalled();
+        httpMock.expectNone(CURRENT_URL);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: visitante confirma a troca das respostas.
+      // Objetivo: importa e salva no aparelho, sem HTTP.
+      it('should replace the guest answers after the confirmation', async () => {
+        // Arrange
+        isAuthenticated = false;
+        answerRope();
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const result = await service.importDraft(sameEditionDraft());
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: checklist sem respostas da pessoa.
+      // Objetivo: importa sem diálogo.
+      it('should not ask when there are no user answers', async () => {
+        // Arrange
+        isAuthenticated = false;
+        spyOnImportSave();
+
+        // Act
+        const result = await service.importDraft(sameEditionDraft());
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).not.toHaveBeenCalled();
+      });
+
+      // Cenário: a conta mudou em outro aparelho e o PUT do arquivo recebe 409.
+      // Objetivo: abre o conflito de versão; mantendo a conta, o arquivo é descartado sem sobrescrever.
+      it('should go through the version conflict instead of overwriting the account', async () => {
+        // Arrange
+        answerRope();
+        accountSeenAt(3);
+        jest.spyOn(feedback, 'info').mockReturnValue();
+        const account = createdDto('{"item_rope":{"primaryScale":"favorite"}}');
+
+        // Act
+        const promise = service.importDraft(sameEditionDraft());
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush({}, { status: 409, statusText: 'Conflict' });
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush(account);
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush(account);
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('discarded');
+        expect(confirmSpy).toHaveBeenCalledTimes(2);
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.Favorite);
+      });
+
+      /** DTO salvo pelo servidor na versão informada. */
+      const savedAt = (answersJson: string, version: number): Record<string, unknown> => {
+        const dto = createdDto(answersJson);
+        return { ...dto, data: { ...(dto['data'] as Record<string, unknown>), version } };
+      };
+
+      // Cenário: há um envio em voo quando a pessoa confirma a importação, com o autosave ligado ou desligado.
+      // Objetivo: o arquivo só entra depois de o envio terminar e o PUT dele sai em seguida, com a versão nova.
+      it.each([
+        ['enabled', true],
+        ['disabled', false],
+      ])('should send the file after the in-flight save with autosave %s', async (_l, enabled) => {
+        // Arrange
+        TestBed.inject(ChecklistCloudAutosaveService).setEnabled(enabled);
+        answerRope();
+        accountSeenAt(3);
+        const saving = autosave.saveNow();
+        await settle();
+        const first = httpMock.expectOne(CURRENT_URL);
+
+        // Act
+        const promise = service.importDraft(sameEditionDraft());
+        await settle();
+        const scaleWhileSaving = sharedScale();
+        first.flush(savedAt(first.request.body.answersJson as string, 4));
+        await saving;
+        await settle();
+        const second = httpMock.expectOne(CURRENT_URL);
+        second.flush(savedAt(second.request.body.answersJson as string, 5));
+        const result = await promise;
+
+        // Assert
+        expect(scaleWhileSaving).toBe(ChecklistScaleLevelType.Enjoy);
+        expect(second.request.body.expectedVersion).toBe(4);
+        expect(JSON.parse(second.request.body.answersJson).answers[ROPE_UID].primaryScale).toBe(
+          ChecklistScaleLevelType.HardLimit,
+        );
+        expect(result).toBe('imported');
+        expect(autosave.hasUnsavedChanges()).toBe(false);
+      });
+
+      // Cenário: o envio em voo recebe 409 e a pessoa mantém as respostas da conta.
+      // Objetivo: o arquivo não é aplicado nem enviado, o resultado é "descartado" e há aviso.
+      it('should not apply the file when the in-flight conflict keeps the account', async () => {
+        // Arrange
+        answerRope();
+        accountSeenAt(3);
+        const infoSpy = jest.spyOn(feedback, 'info').mockReturnValue();
+        const account = savedAt('{"item_rope":{"primaryScale":"favorite"}}', 7);
+        const saving = autosave.saveNow();
+        await settle();
+        const first = httpMock.expectOne(CURRENT_URL);
+
+        // Act
+        const promise = service.importDraft(sameEditionDraft());
+        await settle();
+        first.flush({}, { status: 409, statusText: 'Conflict' });
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush(account);
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush(account);
+        await saving;
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('discarded');
+        expect(infoSpy).toHaveBeenCalledTimes(1);
+        expect(infoSpy.mock.calls[0][0]).toContain('importKeptAccount');
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.Favorite);
+        httpMock.expectNone(CURRENT_URL);
+      });
+
+      // Cenário: subida 0→1 com respostas em que o envio da conta falha.
+      // Objetivo: nenhum registro é apagado nem recriado; o arquivo fica em memória com o erro visível.
+      it('should keep the account record when the upgrade import cannot be saved', async () => {
+        // Arrange
+        answerRope();
+        accountSeenAt(3);
+        const failure = { status: 500, statusText: 'Server Error' };
+
+        // Act
+        const promise = service.importDraft(completeDraft());
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush({}, failure);
+        await settle();
+        const retry = httpMock.expectOne(CURRENT_URL);
+        retry.flush({}, failure);
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(retry.request.body.expectedVersion).toBe(3);
+        expect(autosave.syncError()).toBe(true);
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.Favorite);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+    });
+
+    describe('import of a file without usable answers', () => {
+      const draftWith = (answers: ChecklistDraft['answers']): ChecklistDraft => ({
+        ...completeDraft(),
+        answers,
+      });
+
+      // Cenário: arquivo vazio, só com chaves desconhecidas ou só com opção que não existe mais.
+      // Objetivo: recusa antes de diálogo e HTTP, sem trocar catálogo, edição nem respostas.
+      it.each<[string, ChecklistDraft['answers']]>([
+        ['no answers', {}],
+        ['only unknown questions', { item_gone: { primaryScale: ChecklistScaleLevelType.Enjoy } }],
+        ['only unknown options', { [EDITION_COMPLETE_ONLY_CHOICE_ID]: { selectedOption: 'x' } }],
+      ])('should refuse a file with %s', async (_label, answers) => {
+        // Arrange
+        answerRope();
+        const before = state.answers();
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const result = await service.importDraft(draftWith(answers));
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+        expect(errorSpy.mock.calls[0][0]).toContain('checklistImportEmptyRefused');
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(state.answers()).toEqual(before);
+        expectStillMinimal();
+        httpMock.expectNone(CURRENT_URL);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: arquivo da Completa só com pergunta pulada (0), recusa (optOut) ou pergunta que só ela tem.
+      // Objetivo: conta como resposta, lida pelo catálogo do arquivo e não pelo ativo.
+      it.each<[string, ChecklistDraft['answers']]>([
+        ['a skipped question', { [EDITION_SHARED_ITEM_ID]: { primaryScale: 0 } }],
+        ['an opt out', { [EDITION_COMPLETE_ONLY_CHOICE_ID]: { optOut: 0 } }],
+        [
+          'a Complete only question',
+          { [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Curious } },
+        ],
+      ])('should accept a file with only %s', async (_label, answers) => {
+        // Arrange
+        isAuthenticated = false;
+        spyOnImportSave();
+
+        // Act
+        const result = await service.importDraft(draftWith(answers));
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(Object.keys(state.answers())).toEqual(Object.keys(answers));
+      });
+
+      // Cenário: o catálogo da edição do arquivo não carrega.
+      // Objetivo: recusa com o erro de carregamento, sem mudar nada.
+      it('should refuse when the file catalog cannot be loaded', async () => {
+        // Arrange
+        answerRope();
+        jest.spyOn(catalog, 'load').mockReturnValue(throwError(() => new Error('offline')));
+
+        // Act
+        const result = await service.importDraft(completeDraft());
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy.mock.calls[0][0]).toContain('loadingError');
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expectStillMinimal();
+      });
+
+      // Cenário: a sessão muda enquanto o arquivo é conferido.
+      // Objetivo: nem diálogo nem importação para a sessão seguinte.
+      it('should cancel when the session changes while the file is checked', async () => {
+        // Arrange
+        answerRope();
+
+        // Act
+        const promise = service.importDraft(completeDraft());
+        sessionVersion += 1;
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('cancelled');
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expectStillMinimal();
+      });
+    });
+
+    describe('import that replaces the current answers', () => {
+      /** Abre a edição informada, com uma resposta da pessoa na pergunta compartilhada. */
+      const openAnswered = async (versionType: ChecklistVersionType): Promise<void> => {
+        await catalog.ensureEditionActive(versionType);
+        state.initializeSchema(catalog.current()!);
+        state.setVersionType(versionType);
+        answerRope();
+      };
+
+      /** Completa com respostas de escala e de escolha que o arquivo da Simplificada não tem. */
+      const openAnsweredComplete = async (): Promise<void> => {
+        await openAnswered(ChecklistVersionType.Complete);
+        state.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+          primaryScale: ChecklistScaleLevelType.Curious,
+        });
+        state.setItemAnswer(EDITION_COMPLETE_ONLY_CHOICE_ID, { selectedOptions: ['opt_a'] });
+      };
+
+      const fileDraft = (versionType: ChecklistVersionType): ChecklistDraft => ({
+        ...completeDraft(),
+        versionType,
+        answers: {
+          [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.HardLimit },
+        },
+      });
+
+      const simplifiedFile = (): ChecklistDraft => fileDraft(ChecklistVersionType.Simplified);
+
+      /** Conta já consultada nesta tela, na versão informada. */
+      const accountSeenAt = (version: number): void => {
+        const cloud = TestBed.inject(ChecklistCloudAutosaveService);
+        cloud['hasAttemptedRestoreSignal'].set(true);
+        cloud['remoteVersionSignal'].set(version);
+      };
+
+      /** Responde o GET do current com respostas da pessoa na versão informada. */
+      const flushAccountAnswers = async (version: number): Promise<void> => {
+        await settle();
+        const dto = createdDto('{"item_rope":{"primaryScale":"enjoy"}}');
+        httpMock
+          .expectOne(CURRENT_URL)
+          .flush({ ...dto, data: { ...(dto['data'] as Record<string, unknown>), version } });
+        await settle();
+      };
+
+      const expectCompleteUntouched = (answers: unknown): void => {
+        expect(state.versionType()).toBe(ChecklistVersionType.Complete);
+        expect(state.schema()?.versionType).toBe(ChecklistVersionType.Complete);
+        expect(catalog.current()?.versionType).toBe(ChecklistVersionType.Complete);
+        expect(state.answers()).toEqual(answers);
+      };
+
+      // Cenário: visitante na Completa importa um arquivo da Simplificada e confirma a perda.
+      // Objetivo: fica só o conteúdo do arquivo na Simplificada; as respostas antigas, com e sem escala, somem.
+      it('should replace a Complete checklist with the Simplified file after confirmation', async () => {
+        // Arrange
+        isAuthenticated = false;
+        await openAnsweredComplete();
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const result = await service.importDraft(simplifiedFile());
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(state.versionType()).toBe(ChecklistVersionType.Simplified);
+        expect(state.schema()?.versionType).toBe(ChecklistVersionType.Simplified);
+        expect(Object.keys(state.answers())).toEqual([EDITION_SHARED_ITEM_ID]);
+        expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+          ChecklistScaleLevelType.HardLimit,
+        );
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        httpMock.expectNone(COLLECTION_URL);
+        httpMock.expectNone(CURRENT_URL);
+      });
+
+      // Cenário: a pessoa cancela o aviso de perda.
+      // Objetivo: respostas e edição iguais, sem HTTP, sem salvar e sem aviso de erro.
+      it('should change nothing when the replace confirmation is cancelled', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const answers = state.answers();
+        const saveSpy = spyOnImportSave();
+        confirmSpy.mockReturnValue(of(false));
+
+        // Act
+        const result = await service.importDraft(simplifiedFile());
+
+        // Assert
+        expect(result).toBe('cancelled');
+        expectCompleteUntouched(answers);
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+        httpMock.expectNone(COLLECTION_URL);
+        httpMock.expectNone(CURRENT_URL);
+      });
+
+      // Cenário: aviso de perda na importação.
+      // Objetivo: diálogo de perigo com os textos próprios e o nome curto das duas edições.
+      it('should warn about the loss with both edition names in a danger dialog', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const translateSpy = jest.spyOn(TestBed.inject(I18nService), 'translateUi');
+        confirmSpy.mockReturnValue(of(false));
+
+        // Act
+        await service.importDraft(simplifiedFile());
+
+        // Assert
+        expect(confirmSpy.mock.calls[0][0]).toMatchObject({
+          title: expect.stringContaining('checklistImportReplaceConfirmTitle'),
+          message: expect.stringContaining('checklistImportReplaceConfirmMessage'),
+          confirmLabel: expect.stringContaining('checklistImportReplaceConfirmYes'),
+          cancelLabel: expect.stringContaining('confirmNo'),
+          danger: true,
+        });
+        expect(translateSpy).toHaveBeenCalledWith('checklistImportReplaceConfirmMessage', {
+          fileEdition: expect.stringContaining('checklistEditionShortSimplified'),
+          sourceEdition: expect.stringContaining('checklistEditionShortComplete'),
+        });
+      });
+
+      // Cenário: logado, com a conta já com respostas, confirma a importação.
+      // Objetivo: start-new na edição do arquivo e depois PUT com as respostas do arquivo na versão nova.
+      it('should start new and save the file over an account that already has answers', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        jest.mocked(autosave.clearLocalOnly).mockRestore();
+        accountSeenAt(3);
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        await flushAccountAnswers(3);
+        const post = httpMock.expectOne(COLLECTION_URL);
+        post.flush(createdDto('{}'));
+        await settle();
+        const put = httpMock.expectOne(CURRENT_URL);
+        put.flush(createdDto(put.request.body.answersJson as string));
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(post.request.body.versionType).toBe(ChecklistVersionType.Simplified);
+        expect(put.request.body.versionType).toBe(ChecklistVersionType.Simplified);
+        expect(put.request.body.expectedVersion).toBe(1);
+        const sent = JSON.parse(put.request.body.answersJson as string).answers;
+        expect(Object.keys(sent)).toEqual([ROPE_UID]);
+        expect(sent[ROPE_UID].primaryScale).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: logado, o novo preenchimento é criado e o PUT do arquivo falha.
+      // Objetivo: erro visível e pendência, com as respostas do arquivo em memória e reenvio na versão do registro novo.
+      it('should keep the file pending and resend it when its save fails after start new', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        jest.mocked(autosave.clearLocalOnly).mockRestore();
+        accountSeenAt(3);
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        await flushAccountAnswers(3);
+        httpMock.expectOne(COLLECTION_URL).flush(createdDto('{}'));
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+        const result = await promise;
+        const failed = { sync: autosave.syncError(), pending: autosave.hasUnsavedChanges() };
+        const resend = autosave.saveNow();
+        await settle();
+        const retry = httpMock.expectOne(CURRENT_URL);
+        retry.flush(createdDto(retry.request.body.answersJson as string));
+        await resend;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(failed).toEqual({ sync: true, pending: true });
+        expect(retry.request.body.expectedVersion).toBe(1);
+        expect(retry.request.body.versionType).toBe(ChecklistVersionType.Simplified);
+        expect(JSON.parse(retry.request.body.answersJson).answers[ROPE_UID].primaryScale).toBe(
+          ChecklistScaleLevelType.HardLimit,
+        );
+        expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+          ChecklistScaleLevelType.HardLimit,
+        );
+      });
+
+      // Cenário: a conta mudou em outro aparelho e a pessoa recusa a segunda confirmação.
+      // Objetivo: nenhum POST e nada muda.
+      it('should keep everything when the unseen account confirmation is refused', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const answers = state.answers();
+        accountSeenAt(3);
+        confirmSpy.mockReturnValueOnce(of(true)).mockReturnValueOnce(of(false));
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        await flushAccountAnswers(5);
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('cancelled');
+        expect(confirmSpy).toHaveBeenCalledTimes(2);
+        expect(confirmSpy.mock.calls[1][0].message).toContain('checklistStartNewUnseenMessage');
+        expectCompleteUntouched(answers);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: a conta mudou em outro aparelho e a pessoa confirma também a segunda vez.
+      // Objetivo: confere a conta de novo e só então cria o preenchimento na edição do arquivo.
+      it('should import after the unseen account confirmation', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        accountSeenAt(3);
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        await flushAccountAnswers(5);
+        await flushAccountAnswers(5);
+        httpMock.expectOne(COLLECTION_URL).flush(createdDto('{}'));
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(confirmSpy).toHaveBeenCalledTimes(2);
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+        expect(state.versionType()).toBe(ChecklistVersionType.Simplified);
+      });
+
+      // Cenário: o POST do novo preenchimento falha depois da confirmação.
+      // Objetivo: recusa com o aviso de falha ao iniciar novo, mantendo respostas e edição.
+      it('should keep everything when the start new request fails', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const answers = state.answers();
+        accountSeenAt(3);
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        await flushAccountAnswers(3);
+        httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+        expect(errorSpy.mock.calls[0][0]).toContain('modePickerStartNewError');
+        expect(saveSpy).not.toHaveBeenCalled();
+        expectCompleteUntouched(answers);
+      });
+
+      // Cenário: a sincronização está em erro.
+      // Objetivo: recusa sem diálogo nem HTTP e sem perder nada.
+      it('should refuse the replace while the sync is failing', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const answers = state.answers();
+        TestBed.inject(ChecklistCloudAutosaveService)['syncErrorSignal'].set(true);
+
+        // Act
+        const result = await service.importDraft(simplifiedFile());
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy.mock.calls[0][0]).toContain('checklistStartNewSyncError');
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expectCompleteUntouched(answers);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: a sessão muda com o diálogo de perda aberto.
+      // Objetivo: a confirmação não vale para a sessão seguinte; nada é enviado nem importado.
+      it('should cancel the replace confirmed after the session changed', async () => {
+        // Arrange
+        await openAnsweredComplete();
+        const answers = state.answers();
+        const choice = new Subject<boolean>();
+        confirmSpy.mockReturnValue(choice);
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const promise = service.importDraft(simplifiedFile());
+        sessionVersion += 1;
+        choice.next(true);
+        choice.complete();
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('cancelled');
+        expect(saveSpy).not.toHaveBeenCalled();
+        expectCompleteUntouched(answers);
+        httpMock.expectNone(COLLECTION_URL);
+      });
+
+      // Cenário: as demais trocas que não são subida, com respostas da pessoa.
+      // Objetivo: cancelar mantém a edição; confirmar abre a edição do arquivo com as respostas dele.
+      it.each([
+        ['Simplified over Minimal', ChecklistVersionType.Minimal, ChecklistVersionType.Simplified],
+        ['Minimal over Simplified', ChecklistVersionType.Simplified, ChecklistVersionType.Minimal],
+        ['Minimal over Complete', ChecklistVersionType.Complete, ChecklistVersionType.Minimal],
+      ])('should confirm before importing %s', async (_label, current, fileEdition) => {
+        // Arrange
+        isAuthenticated = false;
+        await openAnswered(current);
+        spyOnImportSave();
+        confirmSpy.mockReturnValueOnce(of(false));
+
+        // Act
+        const cancelled = await service.importDraft(fileDraft(fileEdition));
+        const editionAfterCancel = state.versionType();
+        const imported = await service.importDraft(fileDraft(fileEdition));
+
+        // Assert
+        expect(cancelled).toBe('cancelled');
+        expect(editionAfterCancel).toBe(current);
+        expect(imported).toBe('imported');
+        expect(state.versionType()).toBe(fileEdition);
+        expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+          ChecklistScaleLevelType.HardLimit,
+        );
+        httpMock.expectNone(COLLECTION_URL);
+      });
     });
   });
 });

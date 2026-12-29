@@ -13,6 +13,7 @@ import { startDemo, stopDemo, demoStep, addDemoAgent, removeDemoAgent } from "./
 import { createMonitorScene } from "./js/scene.js";
 import { previewCelebration, resetCelebration } from "./js/celebration.js";
 import { toast } from "./js/ui.js";
+import { installRobotSpeech } from "./js/robot-voice.js";
 
 // events
 els.cards.addEventListener("click", (e) => {
@@ -141,5 +142,6 @@ setInterval(() => {
 setInterval(() => { if (state.demo) demoStep(); }, 4500);
 
 createMonitorScene();
+installRobotSpeech();
 poll();
 schedule();

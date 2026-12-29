@@ -718,6 +718,7 @@ export function createRobotKit(scene, glow, robots) {
     const st = STATUS[a.status];
     const compact = robots.size > 12 || state.view === "podio" || state.view === "escritorio" || state.view === "parede";
     const suffix = modelSuffix(a);
+    robot.label.setAttribute("data-id", a.id);
     robot.label.className = "robot-label " + a.status + (compact ? " compact" : "") + (suffix ? " has-model" : "") + (state.selectedId === a.id ? " selected" : "");
     robot.label.title = agentHeading(a);
     robot.label.innerHTML =

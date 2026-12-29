@@ -146,7 +146,7 @@ Página aberta, sem conta, com 258 termos de BDSM, kink, consentimento e seguran
 | Onde | Para quê |
 | ---- | -------- |
 | `/explore` (alias `/dashboard`) | Explore: seção Ferramentas (cartões Checklist e Glossário) e o progresso já salvo |
-| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON no passo 0: sempre sem conta e, com conta, só enquanto ela não tiver respostas (a restauração fica só aqui) |
+| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON no passo 0: sempre sem conta e, com conta, depois de ela ser consultada; havendo respostas, a restauração pede confirmação (ela fica só aqui) |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e baixar o backup (JSON) |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |

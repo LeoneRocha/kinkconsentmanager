@@ -234,7 +234,7 @@ protected toggleSkip(): void {
 
 **Textos existentes a generalizar**, porque citam só Mínima e Completa ou "seis níveis":
 
-- `common`: `checklistUpgradeRefused`, `checklistUpgradeConfirmMessage`, `checklistImportDowngradeRefused`, `checklistImportUpgradeConfirmMessage`.
+- `common`: `checklistUpgradeRefused`, `checklistUpgradeConfirmMessage`, `checklistImportReplaceConfirmMessage`, `checklistImportUpgradeConfirmMessage`.
 - `pages/checklist/start`: `modePickerUpgradeChoiceHint`, `modePickerQuickFillHow`, notas de edição.
 - `pages/dashboard`: `dashboardChecklistCardDesc`.
 - `pages/info/about`, `pages/landing` e `pages/seo`: `aboutToolsBody`, `landingFeatureLimitsBody`, `landingStoryStructureBody`, `seoChecklistStartDescription`. Usar "até seis níveis".

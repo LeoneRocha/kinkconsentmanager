@@ -23,6 +23,7 @@ import {
   TelemetryService,
 } from '../../../../core/services';
 import { ChecklistStartPageComponent } from './checklist-start-page.component';
+import { ChecklistLocalAutosaveService } from '../../../../core/services/checklist-local-autosave.service';
 import { settle } from '../../../../core/testing/settle';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
@@ -309,6 +310,96 @@ describe('ChecklistStartPageComponent', () => {
     expect(checklistState.hasConfirmedStartMode()).toBe(true);
     expect(successSpy).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+  });
+
+  // Cenário: logado, a consulta à conta falha ou o registro dela não pode ser lido.
+  // Objetivo: o passo de restaurar backup continua oculto, para não substituir o que a tela não mostrou.
+  it.each([
+    ['the account lookup fails', '', 500],
+    ['the account record is unreadable', '{"item_safeword":', 200],
+  ])('should hide the backup restore when %s', async (_label, answersJson, status) => {
+    // Arrange
+    await setup(() => of(MOCK_SCHEMA), { authenticated: true });
+    const request = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+
+    // Act
+    if (status === 200) {
+      request.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 1,
+          schemaVersion: '1.0.0',
+          language: 'pt-BR',
+          answersJson,
+          version: 1,
+          clientUpdatedAtUtc: '2026-12-22T12:00:00.000Z',
+          createdAt: '2026-12-22T12:00:00.000Z',
+          updatedAt: '2026-12-22T12:00:00.000Z',
+        },
+      });
+    } else {
+      request.flush({}, { status, statusText: 'Server Error' });
+    }
+    await render();
+
+    // Assert
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-action="import-json"]'),
+    ).toBeNull();
+  });
+
+  // Cenário: outra ação da tela (Continuar, Iniciar novo) está em curso quando um arquivo é escolhido.
+  // Objetivo: a importação usa a mesma trava e não corre junto.
+  it('should not import while another screen action is running', async () => {
+    // Arrange
+    await setup();
+    const importSpy = jest.spyOn(TestBed.inject(ChecklistSessionService), 'importDraft');
+    let release!: () => void;
+    const running = fixture.componentInstance['flow'].runExclusive(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const file = new File(['{}'], 'draft.json', { type: 'application/json' });
+
+    // Act
+    await fixture.componentInstance['onImportJsonFile'](file);
+    release();
+    await running;
+
+    // Assert
+    expect(importSpy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: visitante importa e a gravação no aparelho falha.
+  // Objetivo: aviso de falha no lugar do sucesso.
+  it('should report a guest save failure instead of success after importing', async () => {
+    // Arrange
+    await setup();
+    jest
+      .spyOn(TestBed.inject(ChecklistLocalAutosaveService), 'save')
+      .mockResolvedValue({ saved: false, savedAt: null });
+    const successSpy = jest.spyOn(feedbackHost, 'success');
+    const errorSpy = jest.spyOn(feedbackHost, 'error');
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const content = JSON.stringify({
+      schemaVersion: '1.0.0',
+      exportedAt: '2026-11-25T00:00:00.000Z',
+      language: 'pt-BR',
+      answers: { item_safeword: { selectedOption: 'opt_traffic' } },
+    });
+    const file = new File([content], 'draft.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+    await render();
+
+    // Act
+    await fixture.componentInstance['onImportJsonFile'](file);
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('não foi possível salvá-las neste aparelho'),
+      expect.objectContaining({ duration: 6000 }),
+    );
+    expect(successSpy).not.toHaveBeenCalled();
   });
 
   // Cenário: backup de uma versão de schema incompatível escolhido na tela de início.

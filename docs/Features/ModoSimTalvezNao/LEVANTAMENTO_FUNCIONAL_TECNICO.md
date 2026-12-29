@@ -76,7 +76,7 @@ São duas entregas ligadas:
 - **RN-14.** Só existem duas migrações: 0→1 e 4→1. As demais trocas exigem novo preenchimento, com a confirmação de perda que já existe.
 - **RN-15.** A regra vem de uma **matriz explícita**. O número da edição não é ordem: `4 > 1` não significa "edição maior".
 - **RN-16.** Ao migrar 4→1, tudo o que foi respondido é mantido, inclusive "Não se aplica". Ficam faltando as 19 perguntas que não são de escala, menos as preenchidas pelo perfil.
-- **RN-17.** Importar um JSON segue a mesma matriz. Sem respostas em andamento, o arquivo abre na edição dele.
+- **RN-17.** Importar um JSON segue a mesma matriz. Sem respostas em andamento, o arquivo abre na edição dele. Vale com ou sem login (logado, depois de a conta ser consultada). Arquivo sem nenhuma resposta que possa ser importada é recusado, sem mudar nada. Com respostas, a mesma edição pede confirmação para trocar as respostas (o registro da conta é atualizado e o link continua), a migração (0→1 e 4→1) mantém o comportamento de subida; nas demais trocas, a pessoa é avisada de que o progresso atual será perdido e, se confirmar, começa um preenchimento novo na edição do arquivo com as respostas dele. Cancelar não muda nada.
 - **RN-18.** Rascunho do aparelho e conta em edições incompatíveis (0 e 4) nunca se misturam: a pessoa escolhe qual manter.
 
 ## 4. Como fica a pergunta
