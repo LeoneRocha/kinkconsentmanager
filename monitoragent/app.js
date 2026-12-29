@@ -43,10 +43,12 @@ els.interval.addEventListener("change", () => {
 const btnSoundEl = document.getElementById("btnSound");
 const btnMusicEl = document.getElementById("btnMusic");
 const soundVolEl = document.getElementById("soundVolume");
-if (btnMusicEl) {
+if (btnMusicEl && btnMusicEl.dataset.soundBound !== "1") {
+  btnMusicEl.dataset.soundBound = "1";
   btnMusicEl.addEventListener("click", () => soundFX.toggleMusic());
 }
-if (btnSoundEl) {
+if (btnSoundEl && btnSoundEl.dataset.soundBound !== "1") {
+  btnSoundEl.dataset.soundBound = "1";
   btnSoundEl.addEventListener("click", () => soundFX.toggle());
 }
 if (soundVolEl) {

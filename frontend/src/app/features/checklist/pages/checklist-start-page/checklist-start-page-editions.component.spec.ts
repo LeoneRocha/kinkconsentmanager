@@ -530,7 +530,7 @@ describe('ChecklistStartPageComponent editions', () => {
   });
 
   // Cenário: offered de teste [0, 4, 1], sem preenchimento.
-  // Objetivo: três cartões na ordem configurada, com título e subtítulo da Simplificada.
+  // Objetivo: três cartões na ordem configurada, com título e explicação da Simplificada, que lê a contagem do catálogo.
   it('should show three edition cards in the configured order', async () => {
     // Act
     await setup({ offered: [0, 4, 1] });
@@ -541,7 +541,9 @@ describe('ChecklistStartPageComponent editions', () => {
     );
     expect(editions).toEqual([String(MINIMAL), String(SIMPLIFIED), String(COMPLETE)]);
     expect(card(SIMPLIFIED)!.textContent).toContain('Edição Simplificada');
-    expect(card(SIMPLIFIED)!.textContent).toContain('Sim / Talvez / Não');
+    expect(card(SIMPLIFIED)!.textContent).toContain(
+      '2 perguntas fáceis de responder: só Sim, Talvez ou Não.',
+    );
   });
 
   // Cenário: Simplificada marcada, catálogo de teste com duas perguntas de escala.

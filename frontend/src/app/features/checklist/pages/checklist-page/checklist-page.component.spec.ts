@@ -134,7 +134,7 @@ const PT_BR_TRANSLATIONS = {
     privacyNotice: 'Privacidade local.',
     legendTitle: 'Legenda',
     legendCuriousHint: 'Não é um sim',
-    legendSimplifiedCuriousHint: 'Talvez não é um sim',
+    legendSimplifiedHint: 'Talvez não é um sim',
     quickNavTitle: 'Categorias',
     clearSelection: 'Limpar seleção',
     importJson: 'Importar JSON',

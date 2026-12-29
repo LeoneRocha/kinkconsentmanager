@@ -200,6 +200,10 @@ function createSoundFX() {
 
   let ctx = null;
   let masterOut = null;
+  let masterGain = null;
+  let musicBus = null;
+  const musicVoices = new Set();
+  const alertVoices = new Set();
   let waitingTimer = null;
   let musicTimer = null;
   let musicStep = 0;
@@ -260,7 +264,14 @@ function createSoundFX() {
       comp.attack.setValueAtTime(0.005, ctx.currentTime);
       comp.release.setValueAtTime(0.15, ctx.currentTime);
       comp.connect(ctx.destination);
-      masterOut = comp;
+      // Ganho mestre: zerar aqui silencia na hora o que já estiver tocando, inclusive a fanfarra.
+      masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(enabled && volume > 0 ? 1 : 0, ctx.currentTime);
+      masterGain.connect(comp);
+      musicBus = ctx.createGain();
+      musicBus.gain.setValueAtTime(musicEnabled && enabled && volume > 0 ? 1 : 0, ctx.currentTime);
+      musicBus.connect(masterGain);
+      masterOut = masterGain;
       ctx.addEventListener("statechange", syncButton);
     }
     if (ctx.state === "suspended") {
@@ -269,7 +280,31 @@ function createSoundFX() {
     return ctx;
   }
 
-  function scheduleTone(ac, freq, startOffset, duration, peakGain, type) {
+  function applyOutputGains() {
+    if (!ctx || !masterGain) return;
+    const now = ctx.currentTime;
+    const soundOn = enabled && volume > 0;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setValueAtTime(soundOn ? 1 : 0, now);
+    if (musicBus) {
+      musicBus.gain.cancelScheduledValues(now);
+      musicBus.gain.setValueAtTime(soundOn && musicEnabled ? 1 : 0, now);
+    }
+  }
+
+  function stopVoices(set) {
+    for (const osc of set) {
+      try { osc.stop(); } catch (e) { /* ainda não começou ou já encerrou */ }
+      try { osc.disconnect(); } catch (e) { /* ignora */ }
+    }
+    set.clear();
+  }
+
+  function stopMusicVoices() {
+    stopVoices(musicVoices);
+  }
+
+  function scheduleTone(ac, freq, startOffset, duration, peakGain, type, dest, bucket) {
     // Ganho mais alto com compressor no barramento master para ficar audível sem distorcer
     const scaled = Math.min(1.4, Math.max(0.0002, peakGain * volume * 2.4));
     const now = ac.currentTime + startOffset;
@@ -281,9 +316,13 @@ function createSoundFX() {
     gain.gain.exponentialRampToValueAtTime(scaled, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
-    gain.connect(masterOut || ac.destination);
+    gain.connect(dest || masterOut || ac.destination);
     osc.start(now);
     osc.stop(now + duration + 0.03);
+    if (bucket) {
+      bucket.add(osc);
+      osc.addEventListener("ended", () => bucket.delete(osc), { once: true });
+    }
   }
 
   function playTone(freq, startOffset, duration, peakGain, type) {
@@ -291,12 +330,12 @@ function createSoundFX() {
     const ac = ensureCtx();
     if (!ac) return;
     if (ac.state === "running") {
-      scheduleTone(ac, freq, startOffset, duration, peakGain, type);
+      scheduleTone(ac, freq, startOffset, duration, peakGain, type, masterOut, alertVoices);
     } else if (ac.state === "suspended") {
       ac.resume().then(() => {
         syncButton();
         if (ac.state === "running" && enabled && volume > 0) {
-          scheduleTone(ac, freq, startOffset, duration, peakGain, type);
+          scheduleTone(ac, freq, startOffset, duration, peakGain, type, masterOut, alertVoices);
         }
       }).catch(() => {});
     }
@@ -411,21 +450,21 @@ function createSoundFX() {
     const chordHit = theme.chordSteps ? theme.chordSteps.includes(step) : step % 4 === 0;
     if (chordHit) {
       for (const n of theme.chords[bar]) {
-        scheduleTone(ac, midiToFreq(n), 0.0, theme.chordDur, theme.chordGain * duck, theme.chordType);
+        scheduleTone(ac, midiToFreq(n), 0.0, theme.chordDur, theme.chordGain * duck, theme.chordType, musicBus || masterOut, musicVoices);
       }
     }
     // Baixo: a cada passo ou a cada 2 passos
     const bassIdx = theme.bassEveryStep ? step % theme.bass.length : (step % 2 === 0 ? Math.floor(step / 2) : -1);
     if (bassIdx >= 0) {
       const b = theme.bass[bassIdx];
-      if (b > 0) scheduleTone(ac, midiToFreq(b), 0.0, theme.bassDur, theme.bassGain * duck, theme.bassType);
+      if (b > 0) scheduleTone(ac, midiToFreq(b), 0.0, theme.bassDur, theme.bassGain * duck, theme.bassType, musicBus || masterOut, musicVoices);
     }
     // Melodia
     const mel = theme.melody[step];
     if (mel > 0) {
-      scheduleTone(ac, midiToFreq(mel), 0.0, theme.melodyDur, theme.melodyGain * duck, theme.melodyType);
+      scheduleTone(ac, midiToFreq(mel), 0.0, theme.melodyDur, theme.melodyGain * duck, theme.melodyType, musicBus || masterOut, musicVoices);
       if (theme.echo) {
-        scheduleTone(ac, midiToFreq(mel), theme.stepMs / 1000 * 1.5, theme.melodyDur * 0.8, theme.melodyGain * 0.35 * duck, "sine");
+        scheduleTone(ac, midiToFreq(mel), theme.stepMs / 1000 * 1.5, theme.melodyDur * 0.8, theme.melodyGain * 0.35 * duck, "sine", musicBus || masterOut, musicVoices);
       }
     }
 
@@ -513,7 +552,8 @@ function createSoundFX() {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
     volume = clamped / 100;
     enabled = volume > 0;
-    if (!enabled) { stopFanfare(); clearDoneSounds(); }
+    if (!enabled) { stopFanfare(); clearDoneSounds(); stopMusicVoices(); stopVoices(alertVoices); }
+    applyOutputGains();
     try {
       localStorage.setItem(SOUND_VOL_KEY, String(volume));
       localStorage.setItem(SOUND_KEY, enabled ? "1" : "0");
@@ -560,6 +600,7 @@ function createSoundFX() {
       try { localStorage.setItem(SOUND_VOL_KEY, String(volume)); } catch (e) { /* ignora */ }
     }
     try { localStorage.setItem(SOUND_KEY, enabled ? "1" : "0"); } catch (e) { /* ignora */ }
+    applyOutputGains();
     syncButton();
     if (enabled) {
       const ac = ensureCtx();
@@ -577,6 +618,9 @@ function createSoundFX() {
     } else {
       stopFanfare();
       clearDoneSounds();
+      stopMusicVoices();
+      stopVoices(alertVoices);
+      applyOutputGains();
       syncWaitingLoop();
       syncMusicLoop();
     }
@@ -584,6 +628,7 @@ function createSoundFX() {
 
   function toggleMusic() {
     musicEnabled = !musicEnabled;
+    if (!musicEnabled) stopMusicVoices();
     try { localStorage.setItem(MUSIC_KEY, musicEnabled ? "1" : "0"); } catch (e) { /* ignora */ }
     if (musicEnabled && (!enabled || volume <= 0)) {
       enabled = true;
@@ -593,6 +638,7 @@ function createSoundFX() {
         localStorage.setItem(SOUND_VOL_KEY, String(volume));
       } catch (e) { /* ignora */ }
     }
+    applyOutputGains();
     syncButton();
     if (musicEnabled) unlock();
     syncMusicLoop();
@@ -688,6 +734,44 @@ function createSoundFX() {
     syncMusicLoop();
   }
 
+  function readStoredPreferences() {
+    try {
+      const saved = localStorage.getItem(SOUND_KEY);
+      enabled = saved !== "0";
+      const savedMusic = localStorage.getItem(MUSIC_KEY);
+      musicEnabled = savedMusic !== "0";
+      const rawVol = localStorage.getItem(SOUND_VOL_KEY);
+      if (rawVol !== null && rawVol !== "") {
+        const savedVol = Number(rawVol);
+        if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) volume = savedVol;
+      }
+      if (volume <= 0) enabled = false;
+    } catch (e) { /* localStorage indisponível */ }
+  }
+
+  function applyRemotePreferences() {
+    const wasSound = enabled && volume > 0;
+    const wasMusic = musicEnabled;
+    readStoredPreferences();
+    const soundOn = enabled && volume > 0;
+    if (!soundOn) {
+      stopFanfare();
+      clearDoneSounds();
+      stopMusicVoices();
+      stopVoices(alertVoices);
+    } else if (wasMusic && !musicEnabled) {
+      stopMusicVoices();
+    }
+    applyOutputGains();
+    syncButton();
+    syncWaitingLoop();
+    syncMusicLoop();
+    if (soundOn && !wasSound) unlock();
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (!e.key || e.key === SOUND_KEY || e.key === MUSIC_KEY || e.key === SOUND_VOL_KEY) applyRemotePreferences();
+  });
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
 
@@ -697,4 +781,7 @@ function createSoundFX() {
   };
 }
 
-export const soundFX = createSoundFX();
+// Uma única engine por página, mesmo se o módulo for avaliado de novo por outra URL.
+const ENGINE_KEY = "__monitor3dSoundFX";
+export const soundFX = (typeof window !== "undefined" && window[ENGINE_KEY]) || createSoundFX();
+if (typeof window !== "undefined" && !window[ENGINE_KEY]) window[ENGINE_KEY] = soundFX;

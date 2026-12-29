@@ -26,7 +26,7 @@ Os cenários de conta, migração 4→1, `PUT` com `versionType` 1 e link públi
 ### Massa de dados
 
 - Arquivo da Simplificada: `docs/others/examplejson/kink-consent-checklist-simplificada-2026-12-27.json`, com 223 de 223 perguntas de escala respondidas.
-- Arquivo da Completa, para a importação sobre a Simplificada: usar um JSON da Completa com respostas de nível 2 e 5 nas perguntas de escala. Gerar com dados fictícios.
+- Arquivo da Completa, para a importação sobre a Simplificada: `docs/others/examplejson/kink-consent-checklist-completo-2026-12-29.json`, com 242 de 242 perguntas respondidas e níveis de 0 a 5 nas perguntas de escala. Respostas fictícias.
 - Usuário de teste: conta de seed, usada só para digitar no login. Nunca exibir credenciais no relatório ou em arquivos.
 - Respostas sempre fictícias. Nenhum dado pessoal ou resposta real de pessoa.
 

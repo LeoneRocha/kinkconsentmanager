@@ -92,7 +92,7 @@
     "legendShow": "Expand legend",
     "legendHide": "Hide legend",
     "legendCuriousHint": "\"Interested / Curious\": I would like to explore this or learn more about it. It is not a yes: we still need to talk.",
-    "legendSimplifiedCuriousHint": "\"Maybe\": I would like to explore this or learn more about it. It is not a yes: we still need to talk.",
+    "legendSimplifiedHint": "\"No\": this is a hard limit. I do not want it or accept it.\n\"Maybe\": I would like to explore this or learn more about it. It is not a yes: we still need to talk.\n\"Yes\": I like it.",
     "categoriesShow": "Expand categories",
     "categoriesHide": "Hide categories",
     "checklistCompletedTitle": "Checklist complete!",

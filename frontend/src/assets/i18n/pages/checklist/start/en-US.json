@@ -56,7 +56,7 @@
     "modePickerEditionMinimalTitle": "Minimal Edition",
     "modePickerEditionCompleteTitle": "Complete Edition",
     "modePickerEditionSimplifiedTitle": "Simplified Edition",
-    "modePickerEditionSimplifiedSubtitle": "Yes / Maybe / No",
+    "modePickerEditionSimplifiedHint": "{{count}} easy questions: just Yes, Maybe or No. If something does not apply to you, just skip it.",
     "modePickerEditionMinimalHint": "{{count}} questions on the essentials. A good place to start.",
     "modePickerEditionCompleteHint": "{{count}} questions: basic practices, less common ones and more. For going deeper and making your checklist complete.",
     "modePickerEditionInUse": "In use",

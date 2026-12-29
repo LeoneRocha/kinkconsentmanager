@@ -325,10 +325,10 @@ export class ChecklistPageComponent implements OnInit {
       title: this.i18n.translateUi('legendTitle'),
       showLabel: this.translateWithFallback('legendShow', 'Expandir legenda'),
       hideLabel: this.translateWithFallback('legendHide', 'Ocultar legenda'),
-      // Na Simplificada o nível 3 se chama "Talvez".
+      // Na Simplificada a nota explica os três botões: Não, Talvez e Sim.
       curiousHint: this.translateWithFallback(
         this.checklistState.versionType() === ChecklistVersionType.Simplified
-          ? 'legendSimplifiedCuriousHint'
+          ? 'legendSimplifiedHint'
           : 'legendCuriousHint',
         '',
       ),

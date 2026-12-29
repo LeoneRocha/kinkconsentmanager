@@ -81,5 +81,7 @@
     font-size: 0.8125rem;
     line-height: 1.4;
     color: v.$text-secondary;
+    // Na Simplificada, uma linha por resposta.
+    white-space: pre-line;
   }
 }

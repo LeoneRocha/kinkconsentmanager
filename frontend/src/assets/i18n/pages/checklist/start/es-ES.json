@@ -56,7 +56,7 @@
     "modePickerEditionMinimalTitle": "Edición Mínima",
     "modePickerEditionCompleteTitle": "Edición Completa",
     "modePickerEditionSimplifiedTitle": "Edición Simplificada",
-    "modePickerEditionSimplifiedSubtitle": "Sí / Tal vez / No",
+    "modePickerEditionSimplifiedHint": "{{count}} preguntas fáciles de responder: solo Sí, Tal vez o No. Si algo no tiene sentido para ti, puedes omitirlo.",
     "modePickerEditionMinimalHint": "{{count}} preguntas sobre lo esencial. Ideal para empezar.",
     "modePickerEditionCompleteHint": "{{count}} preguntas: prácticas básicas, las menos comunes y otras. Para ir más a fondo y dejar tu checklist completo.",
     "modePickerEditionInUse": "En uso",

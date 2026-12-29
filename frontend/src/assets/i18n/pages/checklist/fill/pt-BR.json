@@ -92,7 +92,7 @@
     "legendShow": "Expandir legenda",
     "legendHide": "Ocultar legenda",
     "legendCuriousHint": "\"Interesse / Curiosidade\": tenho vontade de explorar ou conhecer melhor. Não é um sim: ainda precisa de conversa.",
-    "legendSimplifiedCuriousHint": "\"Talvez\": tenho vontade de explorar ou conhecer melhor. Não é um sim: ainda precisa de conversa.",
+    "legendSimplifiedHint": "\"Não\": é um limite rígido. Não quero e não aceito.\n\"Talvez\": tenho vontade de explorar ou conhecer melhor. Não é um sim: ainda precisa de conversa.\n\"Sim\": eu gosto.",
     "categoriesShow": "Expandir categorias",
     "categoriesHide": "Ocultar categorias",
     "checklistCompletedTitle": "Checklist concluído!",

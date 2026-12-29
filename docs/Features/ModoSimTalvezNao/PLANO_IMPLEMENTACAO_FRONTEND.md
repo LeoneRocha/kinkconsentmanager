@@ -221,7 +221,7 @@ protected toggleSkip(): void {
 | `checklistEditionSimplified` | Edição Simplificada | Simplified Edition | Edición Simplificada |
 | `checklistEditionShortSimplified` | Simplificada | Simplified | Simplificada |
 | `modePickerEditionSimplifiedTitle` | Edição Simplificada | Simplified Edition | Edición Simplificada |
-| `modePickerEditionSimplifiedSubtitle` | Sim / Talvez / Não | Yes / Maybe / No | Sí / Tal vez / No |
+| `modePickerEditionSimplifiedHint` | {{count}} perguntas fáceis de responder: só Sim, Talvez ou Não. Se algo não fizer sentido para você, é só pular. | {{count}} easy questions: just Yes, Maybe or No. If something does not apply to you, just skip it. | {{count}} preguntas fáciles de responder: solo Sí, Tal vez o No. Si algo no tiene sentido para ti, puedes omitirlo. |
 | `modePickerEditionIntroSimplified` | A Edição Simplificada tem {{count}} práticas para responder com Não, Talvez ou Sim. Depois, se quiser, você pode migrar para a Completa. | The Simplified Edition has {{count}} practices to answer with No, Maybe or Yes. Later, if you want, you can move to the Complete one. | La Edición Simplificada tiene {{count}} prácticas para responder con No, Tal vez o Sí. Después, si quieres, puedes migrar a la Completa. |
 | `questionSkip` | Pular | Skip | Omitir |
 | `questionSkipHint` | Marca "Não se aplica" em toda a pergunta | Marks the whole question as "Not applicable" | Marca "No aplica" en toda la pregunta |

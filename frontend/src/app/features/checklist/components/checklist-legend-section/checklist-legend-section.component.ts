@@ -7,7 +7,7 @@ export interface ChecklistLegendSectionLabels {
   readonly title: string;
   readonly showLabel: string;
   readonly hideLabel: string;
-  /** Explica o nível "Interesse / Curiosidade"; sem texto, a nota não aparece. */
+  /** Explica o nível "Interesse / Curiosidade" ou, na Simplificada, as três respostas; sem texto, a nota não aparece. */
   readonly curiousHint?: string;
 }
 

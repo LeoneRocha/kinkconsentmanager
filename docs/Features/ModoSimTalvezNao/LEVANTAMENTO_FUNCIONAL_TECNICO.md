@@ -23,7 +23,7 @@ São duas entregas ligadas:
 | D1 | Identidade | `ChecklistVersionType.Simplified = 4`, em C# e TypeScript. Sem `answerMode`. |
 | D2 | Escala | Usa os níveis que já existem: Não = `hard_limit` (1), Talvez = `curious` (3), Sim = `enjoy` (4). Sem `scaleSet` novo. |
 | D3 | Papel duplo | **Interpretação a confirmar:** um trio por papel, como hoje. Ver nota abaixo. |
-| D4 | Nome do cartão | "Edição Simplificada", com o subtítulo "Sim / Talvez / Não". |
+| D4 | Nome do cartão | "Edição Simplificada". A explicação do cartão traz a contagem do catálogo, as respostas Sim, Talvez e Não e o aviso de que dá para pular (ajuste do PO em 29/12/2026). |
 | D5 | "Mais opções" e notas | **Descartadas.** |
 | D6 | Termos novos | Entram todos, menos o que fuja de consentimento, envolva menor de idade ou animais. Fezes e urina podem ficar. |
 | D7 | Pular (revisto em 27/12/2026) | É um botão. Marca `not_applicable` (0) em todos os papéis. No Rápido, age na pergunta atual e **avança**. No Guiado, no Clássico e na Página Única, é um só botão no rodapé, que age em **todas as perguntas visíveis, inclusive as respondidas**; no Guiado, também avança. |

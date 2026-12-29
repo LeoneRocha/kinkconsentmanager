@@ -558,10 +558,7 @@ export class ChecklistStartPageComponent implements OnInit {
         edition,
         title: this.i18n.translateUi(texts.title),
         icon: texts.icon,
-        hint:
-          texts.hintUsesCount && count === undefined
-            ? null
-            : this.i18n.translateUi(texts.hint, count === undefined ? undefined : { count }),
+        hint: count === undefined ? null : this.i18n.translateUi(texts.hint, { count }),
         ...this.flow.cardProgress(hasContent && current === edition),
         note: noteKey === null ? null : this.i18n.translateUi(noteKey),
       },

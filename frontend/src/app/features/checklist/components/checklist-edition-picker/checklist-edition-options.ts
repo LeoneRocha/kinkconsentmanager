@@ -7,9 +7,8 @@ export const CHECKLIST_EDITION_TEXTS: Partial<
     ChecklistVersionType,
     {
       readonly title: string;
+      /** Explicação do cartão; interpola `{{count}}`, lido do catálogo. */
       readonly hint: string;
-      /** O subtítulo do cartão interpola `{{count}}` lido do catálogo. */
-      readonly hintUsesCount: boolean;
       /** Apresentação no passo 2, para quem ainda não começou. */
       readonly intro: string;
       readonly icon: string;
@@ -19,21 +18,18 @@ export const CHECKLIST_EDITION_TEXTS: Partial<
   [ChecklistVersionType.Minimal]: {
     title: 'modePickerEditionMinimalTitle',
     hint: 'modePickerEditionMinimalHint',
-    hintUsesCount: true,
     intro: 'modePickerEditionIntroMinimal',
     icon: 'fa-solid fa-clipboard-check',
   },
   [ChecklistVersionType.Complete]: {
     title: 'modePickerEditionCompleteTitle',
     hint: 'modePickerEditionCompleteHint',
-    hintUsesCount: true,
     intro: 'modePickerEditionIntroComplete',
     icon: 'fa-solid fa-book-open',
   },
   [ChecklistVersionType.Simplified]: {
     title: 'modePickerEditionSimplifiedTitle',
-    hint: 'modePickerEditionSimplifiedSubtitle',
-    hintUsesCount: false,
+    hint: 'modePickerEditionSimplifiedHint',
     intro: 'modePickerEditionIntroSimplified',
     icon: 'fa-solid fa-list-check',
   },

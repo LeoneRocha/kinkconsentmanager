@@ -92,7 +92,7 @@
     "legendShow": "Expandir leyenda",
     "legendHide": "Ocultar leyenda",
     "legendCuriousHint": "\"Interés / Curiosidad\": tengo ganas de explorar o conocer mejor esto. No es un sí: todavía hay que hablarlo.",
-    "legendSimplifiedCuriousHint": "\"Tal vez\": tengo ganas de explorar o conocer mejor esto. No es un sí: todavía hay que hablarlo.",
+    "legendSimplifiedHint": "\"No\": es un límite rígido. No lo quiero ni lo acepto.\n\"Tal vez\": tengo ganas de explorar o conocer mejor esto. No es un sí: todavía hay que hablarlo.\n\"Sí\": me gusta.",
     "categoriesShow": "Expandir categorías",
     "categoriesHide": "Ocultar categorías",
     "checklistCompletedTitle": "¡Checklist completado!",
