@@ -6,6 +6,9 @@ import { ChecklistVersionType } from './enums/checklist-version-type';
 import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
 import { ChecklistViewModeType } from './enums/checklist-view-mode-type';
 
+/** Campo da resposta que guarda a escala de um papel. */
+export type ScaleField = 'primaryScale' | 'secondaryScale';
+
 /** Idiomas suportados pela interface e pelos rascunhos. */
 export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
 

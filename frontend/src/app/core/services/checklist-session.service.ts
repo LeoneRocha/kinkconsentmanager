@@ -8,6 +8,7 @@ import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
   editionNameKey,
+  isEditionUpgrade,
   isFillableVersion,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
@@ -267,15 +268,13 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Sobe o checklist atual da Mínima para a Completa, mantendo as respostas. Só a Mínima sobe, e depois não há volta.
+   * Sobe o checklist atual para a Completa (0→1 ou 4→1), mantendo as respostas. Depois não há volta.
    * Pede confirmação, salva (PUT com `versionType` e `expectedVersion`, ou autosave local sem login) e, se o salvamento
-   * falhar (409, 400, rede), volta tudo para a Mínima (schema, edição e catálogo ativo) sem perder respostas.
+   * falhar (409, 400, rede), volta tudo para a edição de origem (schema, edição e catálogo ativo) sem perder respostas.
    */
   async upgradeVersion(versionType: ChecklistVersionType): Promise<ChecklistUpgradeResult> {
-    if (
-      versionType !== ChecklistVersionType.Complete ||
-      this.checklistState.versionType() !== ChecklistVersionType.Minimal
-    ) {
+    const sourceEdition = this.checklistState.versionType();
+    if (!isEditionUpgrade(sourceEdition, versionType)) {
       this.feedbackHost.error(this.i18n.translateUi('checklistUpgradeRefused'));
       return 'refused';
     }
@@ -287,7 +286,10 @@ export class ChecklistSessionService {
     }
     const newCount = this.countNewQuestions(completeSchema);
     const session = this.auth.sessionVersion;
-    if (!(await this.confirmUpgrade(newCount)) || session !== this.auth.sessionVersion) {
+    if (
+      !(await this.confirmUpgrade(newCount, sourceEdition)) ||
+      session !== this.auth.sessionVersion
+    ) {
       return 'cancelled';
     }
 
@@ -298,7 +300,7 @@ export class ChecklistSessionService {
       if (await this.saveUpgrade(persist)) {
         return true;
       }
-      this.revertToMinimal(previousSchema);
+      this.revertTo(sourceEdition, previousSchema);
       return false;
     });
     if (upgraded) {
@@ -316,10 +318,10 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Importa um rascunho JSON respeitando a regra de edições. Com respostas da pessoa, Completa sobre Mínima passa pela
-   * confirmação de subida (cancelar não muda nada) e Mínima sobre Completa é recusada com aviso, sem chegar ao PUT. Sem
-   * respostas da pessoa (o pré-preenchimento do perfil não conta), não há o que perder: a subida dispensa a confirmação
-   * e a Mínima sobre a Completa começa um novo preenchimento na Mínima antes de importar.
+   * Importa um rascunho JSON respeitando a regra de edições. Mesma edição importa como hoje. Com respostas da pessoa,
+   * Completa sobre Mínima ou Simplificada pede a confirmação de subida (cancelar não muda nada); qualquer outra troca é
+   * recusada com aviso, sem chegar ao PUT. Sem respostas da pessoa (o pré-preenchimento do perfil não conta), a subida
+   * 0→1 ou 4→1 dispensa a confirmação e as demais trocas começam um novo preenchimento na edição do arquivo.
    */
   async importDraft(draft: ChecklistDraft): Promise<ChecklistImportResult> {
     const draftVersion = resolveVersionType(draft.versionType);
@@ -329,21 +331,17 @@ export class ChecklistSessionService {
     }
     const currentVersion = this.checklistState.versionType();
     const hasContent = this.checklistState.hasUserContent();
-    const isDowngradeImport =
-      currentVersion === ChecklistVersionType.Complete &&
-      draftVersion === ChecklistVersionType.Minimal;
-    if (isDowngradeImport && hasContent) {
+    const sameEdition = draftVersion === currentVersion;
+    const isUpgradeImport = isEditionUpgrade(currentVersion, draftVersion);
+    if (!sameEdition && hasContent && !isUpgradeImport) {
       this.feedbackHost.error(this.i18n.translateUi('checklistImportDowngradeRefused'));
       return 'refused';
     }
-    const isUpgradeImport =
-      currentVersion === ChecklistVersionType.Minimal &&
-      draftVersion === ChecklistVersionType.Complete;
     const session = this.auth.sessionVersion;
-    if (isUpgradeImport && hasContent && !(await this.confirmImportUpgrade())) {
+    if (isUpgradeImport && hasContent && !(await this.confirmImportUpgrade(currentVersion))) {
       return 'cancelled';
     }
-    if (isDowngradeImport && !(await this.restartAsMinimal())) {
+    if (!sameEdition && !isUpgradeImport && !(await this.restartAs(draftVersion))) {
       return 'refused';
     }
     // Sessão trocada no diálogo ou na espera: o arquivo não entra nos dados da conta seguinte.
@@ -364,16 +362,16 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Troca a Completa sem respostas da pessoa por um novo preenchimento na Mínima, para receber o arquivo. Com a
-   * sincronização em erro, recusa (como em `startNewWithConfirmation`); avisa o motivo quando nada muda.
+   * Troca o preenchimento sem respostas da pessoa por um novo na edição do arquivo. Com a sincronização em erro,
+   * recusa (como em `startNewWithConfirmation`); avisa o motivo quando nada muda.
    */
-  private async restartAsMinimal(): Promise<boolean> {
+  private async restartAs(edition: ChecklistVersionType): Promise<boolean> {
     if (this.autosave.syncError()) {
       this.feedbackHost.error(this.i18n.translateUi('checklistStartNewSyncError'));
       return false;
     }
     let isBlockedByAccount = false;
-    const started = await this.startSession(ChecklistVersionType.Minimal, async () => {
+    const started = await this.startSession(edition, async () => {
       isBlockedByAccount = (await this.lookupAccountAnswers()).status !== 'empty';
       return !isBlockedByAccount;
     });
@@ -425,8 +423,8 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Salva o rascunho importado. Completa sobre Mínima com login usa o mesmo caminho da subida (PUT com `versionType` e
-   * `mergePrefill`), para o pré-preenchimento do servidor chegar ao cliente; nos demais casos é o autosave normal.
+   * Salva o rascunho importado. Completa sobre Mínima ou Simplificada com login usa o mesmo caminho da subida (PUT com
+   * `versionType` e `mergePrefill`), para o pré-preenchimento do servidor chegar ao cliente; nos demais casos é o autosave normal.
    */
   private async saveImported(isUpgradeImport: boolean): Promise<void> {
     if (isUpgradeImport && this.auth.isAuthenticated()) {
@@ -454,25 +452,28 @@ export class ChecklistSessionService {
     }
   }
 
-  /** Confirmação da importação de uma Completa sobre a Mínima: as respostas atuais são trocadas pelas do arquivo. */
-  private confirmImportUpgrade(): Promise<boolean> {
+  /** Confirmação da importação de uma Completa sobre a edição de origem: as respostas atuais são trocadas pelas do arquivo. */
+  private confirmImportUpgrade(sourceEdition: ChecklistVersionType): Promise<boolean> {
     const edition = this.editionName(ChecklistVersionType.Complete);
     return this.confirm({
       title: this.i18n.translateUi('checklistUpgradeConfirmTitle', { edition }),
-      message: this.i18n.translateUi('checklistImportUpgradeConfirmMessage'),
+      message: this.i18n.translateUi('checklistImportUpgradeConfirmMessage', {
+        sourceEdition: this.editionName(sourceEdition),
+      }),
       confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm', { edition }),
       cancelLabel: this.i18n.translateUi('confirmNo'),
     });
   }
 
-  /** Abre a confirmação "não poderá voltar para a Mínima" com o número de perguntas novas. */
-  private confirmUpgrade(newCount: number): Promise<boolean> {
+  /** Abre a confirmação "não poderá voltar para a edição de origem" com o número de perguntas novas. */
+  private confirmUpgrade(newCount: number, sourceEdition: ChecklistVersionType): Promise<boolean> {
     const edition = this.editionName(ChecklistVersionType.Complete);
     return this.confirm({
       title: this.i18n.translateUi('checklistUpgradeConfirmTitle', { edition }),
       message: this.i18n.translateUi('checklistUpgradeConfirmMessage', {
         answered: this.checklistState.answeredItemsCount(),
         newCount,
+        sourceEdition: this.editionName(sourceEdition),
       }),
       confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm', { edition }),
       cancelLabel: this.i18n.translateUi('confirmNo'),
@@ -544,10 +545,13 @@ export class ChecklistSessionService {
     this.checklistState.setVersionType(versionType);
   }
 
-  /** Volta o state, o schema e o catálogo ativo para a Mínima, sem tocar nas respostas. */
-  private revertToMinimal(previousSchema: ChecklistSchema | null): void {
-    this.catalog.activate(ChecklistVersionType.Minimal);
-    this.checklistState.setVersionType(ChecklistVersionType.Minimal);
+  /** Volta o state, o schema e o catálogo ativo para a edição de origem, sem tocar nas respostas. */
+  private revertTo(
+    sourceEdition: ChecklistVersionType,
+    previousSchema: ChecklistSchema | null,
+  ): void {
+    this.catalog.activate(sourceEdition);
+    this.checklistState.setVersionType(sourceEdition);
     if (previousSchema !== null) {
       this.checklistState.initializeSchema(previousSchema);
     }

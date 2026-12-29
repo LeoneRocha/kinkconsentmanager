@@ -15,10 +15,11 @@ export interface ChecklistOrderingContext {
 /** Mínimo que uma pergunta precisa expor para ser ordenada. */
 type OrderableItem = Pick<ItemDefinition, 'id' | 'order' | 'languageStringKey'>;
 
-/** Edições base, ordenadas em ordem alfabética; as demais seguem o `order` gravado por quem as montou. */
+/** Edições base (Mínima, Completa e Simplificada), ordenadas em ordem alfabética; as demais seguem o `order` gravado por quem as montou. */
 const ALPHABETICAL_VERSIONS: ReadonlySet<ChecklistVersionType> = new Set([
   ChecklistVersionType.Minimal,
   ChecklistVersionType.Complete,
+  ChecklistVersionType.Simplified,
 ]);
 
 /** Um `Intl.Collator` por idioma: criá-lo a cada comparação é caro. */

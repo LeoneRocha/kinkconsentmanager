@@ -17,16 +17,22 @@ import {
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
   resolveItemScales,
-  resolveOrderedScales,
   resolveScaleLabel,
+  ScaleField,
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';
 import { UiFeedbackHostService } from '../../../../core/services';
 import {
+  resolvePresentedItemScales,
+  resolveScalePresentation,
+} from '../../../../core/utils/scale-presentation.helper';
+import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
   RoleInfoButtonComponent,
+  SkipQuestionLinkComponent,
+  SkipQuestionLinkTexts,
 } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
@@ -42,8 +48,11 @@ import {
 import {
   ChecklistQuestionType,
   ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
+  ChecklistVersionType,
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
+import { buildGroupSkip, GroupSkip, ItemAnswerChange } from '../../utils/group-skip';
 
 /** Visualização clássica inspirada no KinkSheet: blocos agrupados em várias colunas, com divisórias de linha e cabeçalhos de papéis. */
 @Component({
@@ -55,6 +64,7 @@ import {
     DynamicQuestionItemComponent,
     ReviewOnVisibleDirective,
     RoleInfoButtonComponent,
+    SkipQuestionLinkComponent,
   ],
   templateUrl: './classic-kink-sheet.component.html',
   styleUrl: './classic-kink-sheet.component.scss',
@@ -70,6 +80,10 @@ export class ClassicKinkSheetComponent {
   readonly groups = input.required<readonly GroupDefinition[]>();
   /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo; a Simplificada mostra três bolinhas e o botão Pular em grupo. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
+  /** Textos do link Pular; `null` oculta o link. */
+  readonly skipTexts = input<SkipQuestionLinkTexts | null>(null);
   /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
   /** Textos resolvidos (já traduzidos) usados nos títulos, descrições e rótulos. */
@@ -113,6 +127,8 @@ export class ClassicKinkSheetComponent {
 
   /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o lote do Pular em grupo, para uma única atualização do estado. */
+  readonly answersChange = output<readonly ItemAnswerChange[]>();
   /** Emite o item cuja leitura em voz alta foi solicitada. */
   readonly readItemAloud = output<ItemDefinition>();
   /** Emite os IDs dos itens pré-preenchidos marcados como revisados. */
@@ -153,6 +169,15 @@ export class ClassicKinkSheetComponent {
   protected readonly toggleAllLabel = computed<string>(() =>
     this.areAllGroupsExpanded() ? this.collapseAllLabel() : this.expandAllLabel(),
   );
+
+  /** Pular em grupo sobre os grupos abertos; `null` fora da Simplificada. */
+  protected readonly groupSkip = computed<GroupSkip | null>(() => {
+    if (this.versionType() !== ChecklistVersionType.Simplified || this.skipTexts() === null) {
+      return null;
+    }
+    const open = this.groups().filter((group) => !this.isGroupCollapsed(group.id));
+    return buildGroupSkip(open, this.answers());
+  });
 
   /** Indica se o grupo está recolhido. */
   protected isGroupCollapsed(groupId: string): boolean {
@@ -218,14 +243,24 @@ export class ClassicKinkSheetComponent {
     });
   }
 
-  /** Retorna as escalas na ordem de exibição. */
+  /** Botões e Pular da edição atual. */
+  protected readonly presentation = computed(() =>
+    resolveScalePresentation({
+      schemaVersion: '',
+      versionType: this.versionType(),
+      scales: this.scales(),
+      groups: [],
+    }),
+  );
+
+  /** Retorna as escalas na ordem de exibição, já recortadas aos botões. */
   protected orderedScales(): readonly ScaleOption[] {
-    return resolveOrderedScales(this.scales());
+    return this.presentation().buttons;
   }
 
-  /** Retorna as escalas aplicáveis ao item. */
+  /** Retorna as escalas aplicáveis ao item, sem o nível de Pular na Simplificada. */
   protected itemScales(item: ItemDefinition): readonly ScaleOption[] {
-    return resolveItemScales(this.scales(), item);
+    return resolvePresentedItemScales(this.presentation(), resolveItemScales(this.scales(), item));
   }
 
   /** Retorna o valor de resposta associado à escala. */
@@ -288,6 +323,28 @@ export class ClassicKinkSheetComponent {
     const current = this.itemAnswer(itemId);
     const active = roleField === 'primaryScale' ? current?.primaryScale : current?.secondaryScale;
     return active === scaleId;
+  }
+
+  /**
+   * Papel com 0 quando o 0 não é bolinha (Simplificada). Mínima e Completa seguem com o botão.
+   */
+  protected isRoleHiddenNotApplicable(
+    item: ItemDefinition,
+    roleField: 'primaryScale' | 'secondaryScale',
+  ): boolean {
+    const current = this.itemAnswer(item.id);
+    const active = roleField === 'primaryScale' ? current?.primaryScale : current?.secondaryScale;
+    if (active !== ChecklistScaleLevelType.NotApplicable) {
+      return false;
+    }
+    return this.itemScales(item).every(
+      (scale) => this.scaleValue(scale) !== ChecklistScaleLevelType.NotApplicable,
+    );
+  }
+
+  /** Rótulo de "Não se aplica" da edição atual. */
+  protected notApplicableLabel(): string {
+    return this.scaleLabel(ChecklistScaleLevelType.NotApplicable);
   }
 
   /** Navega entre as escalas por teclado (setas, Home e End) e seleciona a escala alvo. */

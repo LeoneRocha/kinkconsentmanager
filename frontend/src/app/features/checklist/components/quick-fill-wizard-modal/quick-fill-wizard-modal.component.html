@@ -348,21 +348,32 @@
         @if (isTouchOnly() && nextBlocked()) {
           <span class="sr-only" [id]="nextDescriptionId()">{{ nextBlockedTooltip() }}</span>
         }
-        <button
-          mat-flat-button
-          type="button"
-          class="quick-fill__next-btn"
-          [class.quick-fill__next-btn--ready]="isCurrentStepAnswered()"
-          [class.quick-fill__next-btn--blocked]="nextBlocked()"
-          [aria-disabled]="nextBlocked()"
-          [matTooltip]="nextBlockedTooltip()"
-          [matTooltipDisabled]="!nextBlocked() || isTouchOnly()"
-          [attr.aria-describedby]="isTouchOnly() && nextBlocked() ? nextDescriptionId() : null"
-          (click)="onNextClick()"
-        >
-          <span>{{ labels().next }}</span>
-          <i class="fa-solid fa-arrow-right" [attr.title]="labels().next" aria-hidden="true"></i>
-        </button>
+        <div class="quick-fill__nav-end">
+          @if (skipModel(); as skip) {
+            <app-skip-question-link
+              [skipped]="skip.skipped"
+              [texts]="skip.texts"
+              [questionTitle]="skip.questionTitle"
+              (keydown)="onActivationKeydown($event)"
+              (skipToggled)="toggleSkip()"
+            />
+          }
+          <button
+            mat-flat-button
+            type="button"
+            class="quick-fill__next-btn"
+            [class.quick-fill__next-btn--ready]="isCurrentStepAnswered()"
+            [class.quick-fill__next-btn--blocked]="nextBlocked()"
+            [aria-disabled]="nextBlocked()"
+            [matTooltip]="nextBlockedTooltip()"
+            [matTooltipDisabled]="!nextBlocked() || isTouchOnly()"
+            [attr.aria-describedby]="isTouchOnly() && nextBlocked() ? nextDescriptionId() : null"
+            (click)="onNextClick()"
+          >
+            <span>{{ labels().next }}</span>
+            <i class="fa-solid fa-arrow-right" [attr.title]="labels().next" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
     </div>
   } @else {

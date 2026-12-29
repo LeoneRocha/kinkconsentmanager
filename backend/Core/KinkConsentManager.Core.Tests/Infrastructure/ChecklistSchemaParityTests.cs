@@ -125,4 +125,44 @@ public sealed class ChecklistSchemaParityTests
             }
         }
     }
+
+    [Test]
+    public void EmbeddedSchema_WhenSimplified_ShouldProjectScaleQuestionsFromCompleteFrontendFile()
+    {
+        // Cenário: Simplificada no backend, comparada ao JSON da Completa no frontend (não há terceiro arquivo).
+        // Objetivo: A projeção expõe só as perguntas de escala da Completa, com os mesmos UIDs, e versionType 4.
+        var catalog = ChecklistCatalogTestFactory.Create();
+        var simplified = catalog.GetSchema(ChecklistVersionType.Simplified, "3.1");
+
+        simplified.Should().NotBeNull();
+        simplified!.VersionType.Should().Be(ChecklistVersionType.Simplified);
+
+        var frontendPath = Path.GetFullPath(Path.Combine(
+            TestContext.CurrentContext.TestDirectory,
+            "..", "..", "..", "..", "..", "..",
+            "frontend", "src", "assets", "schemas", "checklist-v1-complete.json"));
+
+        File.Exists(frontendPath).Should().BeTrue($"the frontend schema must exist at {frontendPath}");
+
+        using var frontendDoc = JsonDocument.Parse(File.ReadAllText(frontendPath));
+        var frontendScaleUids = frontendDoc.RootElement.GetProperty("groups")
+            .EnumerateArray()
+            .SelectMany(g => g.GetProperty("items").EnumerateArray())
+            .Where(i => i.GetProperty("type").GetInt32() == (int)ChecklistQuestionType.ScaleMatrix)
+            .Select(i => i.GetProperty("questionUid").GetString()!)
+            .OrderBy(uid => uid, StringComparer.Ordinal)
+            .ToArray();
+        var simplifiedUids = simplified.Items
+            .Select(i => i.QuestionUid)
+            .OrderBy(uid => uid, StringComparer.Ordinal)
+            .ToArray();
+
+        using (Assert.EnterMultipleScope())
+        {
+            simplified.Items.Should().OnlyContain(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+            simplifiedUids.Should().Equal(frontendScaleUids);
+            simplified.SchemaVersion.Should().Be(frontendDoc.RootElement.GetProperty("schemaVersion").GetString());
+            frontendDoc.RootElement.GetProperty("versionType").GetInt32().Should().Be((int)ChecklistVersionType.Complete);
+        }
+    }
 }

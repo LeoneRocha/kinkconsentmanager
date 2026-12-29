@@ -233,16 +233,16 @@ describe('I18nService', () => {
 
   it('should fallback to fallbackLang when key is missing in active language and to ID when absent everywhere', () => {
     // Present in en-US (fallbackLang) but absent in pt-BR
-    expect(service.getScaleLabel('en_only_scale')).toBe('English Fallback Scale');
+    expect(service.getScaleLabel('en_only_scale', SAMPLE_SCHEMA)).toBe('English Fallback Scale');
     expect(service.getItemLabel('en_only_item')).toBe('Fallback Item Label');
 
     // Absent in both languages -> fallback to ID
-    expect(service.getScaleLabel('not_applicable')).toBe('Não se aplica');
+    expect(service.getScaleLabel('not_applicable', SAMPLE_SCHEMA)).toBe('Não se aplica');
     expect(service.getParticipantRoleLabel('submissive')).toBe('Submisso(a)');
     expect(service.getParticipantRoleLabel('unknown_participant_role')).toBe(
       'unknown_participant_role',
     );
-    expect(service.getScaleLabel('unknown_scale')).toBe('unknown_scale');
+    expect(service.getScaleLabel('unknown_scale', SAMPLE_SCHEMA)).toBe('unknown_scale');
     expect(service.getGroupTitle('unknown_group')).toBe('unknown_group');
     expect(service.getItemLabel('unknown_item')).toBe('unknown_item');
     expect(service.getOptionLabel('unknown_option')).toBe('unknown_option');
@@ -270,13 +270,21 @@ describe('I18nService', () => {
       true,
     );
 
-    expect(service.getScaleLabel(ChecklistScaleLevelType.NotApplicable)).toBe('Não se aplica');
-    expect(service.getScaleLabel(ChecklistScaleLevelType.HardLimit)).toBe('Limite Rígido');
-    expect(service.getScaleLabel(ChecklistScaleLevelType.SoftLimit)).toBe('Limite Flexível');
-    expect(service.getScaleLabel(ChecklistScaleLevelType.Curious)).toBe('Curioso');
-    expect(service.getScaleLabel(ChecklistScaleLevelType.Enjoy)).toBe('Gosto');
-    expect(service.getScaleLabel(ChecklistScaleLevelType.Favorite)).toBe('Favorito');
-    expect(service.getScaleLabel(1)).toBe(service.getScaleLabel('hard_limit'));
+    expect(service.getScaleLabel(ChecklistScaleLevelType.NotApplicable, SAMPLE_SCHEMA)).toBe(
+      'Não se aplica',
+    );
+    expect(service.getScaleLabel(ChecklistScaleLevelType.HardLimit, SAMPLE_SCHEMA)).toBe(
+      'Limite Rígido',
+    );
+    expect(service.getScaleLabel(ChecklistScaleLevelType.SoftLimit, SAMPLE_SCHEMA)).toBe(
+      'Limite Flexível',
+    );
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Curious, SAMPLE_SCHEMA)).toBe('Curioso');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Enjoy, SAMPLE_SCHEMA)).toBe('Gosto');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Favorite, SAMPLE_SCHEMA)).toBe('Favorito');
+    expect(service.getScaleLabel(1, SAMPLE_SCHEMA)).toBe(
+      service.getScaleLabel('hard_limit', SAMPLE_SCHEMA),
+    );
 
     expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Top)).toBe('Top');
     expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Bottom)).toBe('Bottom');
@@ -396,10 +404,13 @@ describe('I18nService', () => {
   it.each([
     ['pt-BR', ChecklistVersionType.Minimal, 'Edição Mínima'],
     ['pt-BR', ChecklistVersionType.Complete, 'Edição Completa'],
+    ['pt-BR', ChecklistVersionType.Simplified, 'Edição Simplificada'],
     ['en-US', ChecklistVersionType.Minimal, 'Minimal Edition'],
     ['en-US', ChecklistVersionType.Complete, 'Complete Edition'],
+    ['en-US', ChecklistVersionType.Simplified, 'Simplified Edition'],
     ['es-ES', ChecklistVersionType.Minimal, 'Edición Mínima'],
     ['es-ES', ChecklistVersionType.Complete, 'Edición Completa'],
+    ['es-ES', ChecklistVersionType.Simplified, 'Edición Simplificada'],
   ] as const)('should resolve the %s edition label of version %s', (lang, versionType, label) => {
     service.setLanguage(lang);
 
@@ -663,10 +674,13 @@ describe('I18nService edition label with the real bundles', () => {
   it.each([
     ['pt-BR', ChecklistVersionType.Minimal, 'Edição Mínima'],
     ['pt-BR', ChecklistVersionType.Complete, 'Edição Completa'],
+    ['pt-BR', ChecklistVersionType.Simplified, 'Edição Simplificada'],
     ['en-US', ChecklistVersionType.Minimal, 'Minimal Edition'],
     ['en-US', ChecklistVersionType.Complete, 'Complete Edition'],
+    ['en-US', ChecklistVersionType.Simplified, 'Simplified Edition'],
     ['es-ES', ChecklistVersionType.Minimal, 'Edición Mínima'],
     ['es-ES', ChecklistVersionType.Complete, 'Edición Completa'],
+    ['es-ES', ChecklistVersionType.Simplified, 'Edición Simplificada'],
   ] as const)('should label the %s edition %s from the bundle', (lang, versionType, label) => {
     // Arrange
     TestBed.resetTestingModule();
@@ -688,6 +702,138 @@ describe('I18nService edition label with the real bundles', () => {
     // Assert
     expect(texts.editionLabel).toBe(label);
   });
+
+  // Cenário: bundles reais, as três edições e os três idiomas.
+  // Objetivo: a Simplificada usa Não/Talvez/Sim; Mínima e Completa mantêm os rótulos atuais de `scales`.
+  it.each([
+    [
+      'pt-BR',
+      {
+        hard_limit: 'Limite Rígido (Não)',
+        soft_limit: 'Limite Flexível (Ressalvas)',
+        curious: 'Interesse / Curiosidade',
+        enjoy: 'Gosto',
+        favorite: 'Favorito',
+        not_applicable: 'Não se aplica / Não responder',
+      },
+      {
+        hard_limit: 'Não',
+        curious: 'Talvez',
+        enjoy: 'Sim',
+        not_applicable: 'Não se aplica',
+      },
+    ],
+    [
+      'en-US',
+      {
+        hard_limit: 'Hard Limit (No)',
+        soft_limit: 'Soft Limit (With caveats)',
+        curious: 'Interested / Curious',
+        enjoy: 'Enjoy',
+        favorite: 'Favorite',
+        not_applicable: 'N/A / Prefer not to answer',
+      },
+      {
+        hard_limit: 'No',
+        curious: 'Maybe',
+        enjoy: 'Yes',
+        not_applicable: 'Not applicable',
+      },
+    ],
+    [
+      'es-ES',
+      {
+        hard_limit: 'Límite Rígido (No)',
+        soft_limit: 'Límite Flexible (Con reservas)',
+        curious: 'Interés / Curiosidad',
+        enjoy: 'Me gusta',
+        favorite: 'Favorito',
+        not_applicable: 'No aplica / No responder',
+      },
+      {
+        hard_limit: 'No',
+        curious: 'Tal vez',
+        enjoy: 'Sí',
+        not_applicable: 'No aplica',
+      },
+    ],
+  ] as const)(
+    'should resolve scale labels of the three editions in %s',
+    (lang, currentLabels, simplifiedLabels) => {
+      // Arrange
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideHttpClient(), provideTranslateService({ lang, fallbackLang: lang })],
+      });
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation(lang, loadLocaleBundle(lang).mergedUi as never);
+      translate.use(lang);
+      const service = TestBed.inject(I18nService);
+      service.setLanguage(lang);
+      const simplifiedSchema: ChecklistSchema = {
+        ...SAMPLE_SCHEMA,
+        versionType: ChecklistVersionType.Simplified,
+        scales: [
+          {
+            id: ChecklistScaleLevelType.NotApplicable,
+            order: 0,
+            color: '#9e9e9e',
+            contrastColor: '#111827',
+            icon: 'pi pi-minus',
+          },
+          {
+            id: ChecklistScaleLevelType.HardLimit,
+            order: 1,
+            color: '#d32f2f',
+            contrastColor: '#ffffff',
+            icon: 'pi pi-ban',
+          },
+          {
+            id: ChecklistScaleLevelType.Curious,
+            order: 3,
+            color: '#fbc02d',
+            contrastColor: '#111827',
+            icon: 'pi pi-question-circle',
+          },
+          {
+            id: ChecklistScaleLevelType.Enjoy,
+            order: 4,
+            color: '#388e3c',
+            contrastColor: '#ffffff',
+            icon: 'pi pi-check',
+          },
+        ],
+      };
+      const currentKeys = [
+        'hard_limit',
+        'soft_limit',
+        'curious',
+        'enjoy',
+        'favorite',
+        'not_applicable',
+      ] as const;
+      const simplifiedKeys = ['hard_limit', 'curious', 'enjoy', 'not_applicable'] as const;
+
+      for (const versionType of [
+        ChecklistVersionType.Minimal,
+        ChecklistVersionType.Complete,
+      ] as const) {
+        const schema = { ...SAMPLE_SCHEMA, versionType };
+        const texts = service.buildResolvedPreviewTexts(schema, '27/12/2026');
+        for (const key of currentKeys) {
+          expect(service.getScaleLabel(key, schema)).toBe(currentLabels[key]);
+        }
+        expect(texts.scales['hard_limit']).toBe(currentLabels.hard_limit);
+        expect(texts.scales['enjoy']).toBe(currentLabels.enjoy);
+      }
+
+      const simplifiedTexts = service.buildResolvedPreviewTexts(simplifiedSchema, '27/12/2026');
+      for (const key of simplifiedKeys) {
+        expect(service.getScaleLabel(key, simplifiedSchema)).toBe(simplifiedLabels[key]);
+        expect(simplifiedTexts.scales[key]).toBe(simplifiedLabels[key]);
+      }
+    },
+  );
 
   // Cenário: bundles reais dos pares de papéis nas três culturas.
   // Objetivo: getRoleLabels entrega a frase de cada lado.

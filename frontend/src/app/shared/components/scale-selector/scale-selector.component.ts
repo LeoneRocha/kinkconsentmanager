@@ -15,6 +15,7 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
+import { scaleLevelToLegacyKey } from '../../../core/models/enums';
 import { RoleInfoButtonComponent } from '../role-info-button';
 
 @Component({
@@ -40,6 +41,22 @@ export class ScaleSelectorComponent {
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveOrderedScales(this.scales()),
   );
+
+  /**
+   * Rótulo da seleção quando o valor gravado não está entre os botões (o 0 da Simplificada).
+   * Nas edições em que o 0 é botão, devolve `null`.
+   */
+  protected readonly hiddenSelectionLabel = computed<string | null>(() => {
+    const selected = this.selectedScale();
+    if (selected === undefined) {
+      return null;
+    }
+    if (this.orderedScales().some((scale) => this.getScaleValue(scale) === selected)) {
+      return null;
+    }
+    const legacyKey = scaleLevelToLegacyKey(selected);
+    return this.scaleLabels()[legacyKey] ?? legacyKey;
+  });
 
   protected readonly focusableScaleId = computed<ScaleId | undefined>(() => {
     const ordered = this.orderedScales();

@@ -37,6 +37,7 @@
     "exportStep4Hint": "Available after you complete and save all questions to your online account. Anyone with the link can view your checklist without an account. The link always shows your display name or, if you have no profile, your login nickname.",
     "shareRequiresAuthHint": "Sign in to your account to save online and generate a sharing link.",
     "shareRequiresCompleteHint": "Complete and save all checklist questions to enable sharing.",
+    "shareIncompleteActiveHint": "Some questions are unanswered or have profile answers you have not reviewed yet. The link still works and shows them as \"Not entered\".",
     "sharePendingSaveHint": "Save your recent changes to your account before sharing. This way the link shows your complete checklist.",
     "shareGenerateButton": "Generate share link",
     "shareCopyButton": "Copy link",

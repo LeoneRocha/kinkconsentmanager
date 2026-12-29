@@ -43,6 +43,16 @@ export interface QuickFillLabels {
   readonly dualHintWithoutSame?: string;
   /** Início do nome acessível do ícone informativo. */
   readonly info?: string;
+  /** Dica de atalho das perguntas de um papel na Simplificada. */
+  readonly shortcutHintSimplified?: string;
+  /** Dica de atalho das perguntas de dois papéis na Simplificada. */
+  readonly dualHintSimplified?: string;
+  /** Texto do link Pular. */
+  readonly questionSkip?: string;
+  /** Dica do link Pular. */
+  readonly questionSkipHint?: string;
+  /** Texto do link quando a pergunta já está pulada. */
+  readonly questionSkipped?: string;
 }
 
 /** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
@@ -86,4 +96,11 @@ export const DEFAULT_QUICK_FILL_LABELS: Required<
   dualHintWithoutSame:
     'Atalhos: 1–6 respondem "{primary}" e Q W E R T Y respondem "{secondary}", em qualquer ordem. Repetir a tecla desmarca, 0 limpa os dois e ↑/↓ trocam de pergunta.',
   info: 'Informação',
+  shortcutHintSimplified:
+    'Atalhos: 1–3 respondem e avançam. S pula e avança, 0 limpa e ↑/↓ trocam de pergunta.',
+  dualHintSimplified:
+    'Atalhos: 1–3 respondem "{primary}" e Q W E respondem "{secondary}". S pula e avança, 0 limpa e ↑/↓ trocam de pergunta.',
+  questionSkip: 'Pular',
+  questionSkipHint: 'Marca "Não se aplica" em toda a pergunta',
+  questionSkipped: 'Pulada: não se aplica',
 };

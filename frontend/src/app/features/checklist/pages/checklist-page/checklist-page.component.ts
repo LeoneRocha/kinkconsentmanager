@@ -62,6 +62,7 @@ import {
 } from '../../components/checklist-view-section';
 import { ScrollPositionDirective } from '../../../../shared/directives';
 import { isDualRoleScaleItem } from '../../utils/checklist-view.helpers';
+import { SkipQuestionLinkTexts } from '../../../../shared/components';
 import {
   ChecklistStepRailComponent,
   ChecklistStepperComponent,
@@ -76,6 +77,8 @@ import {
   QuickFillLabels,
   QuickFillWizardModalComponent,
 } from '../../components/quick-fill-wizard-modal';
+import { ChecklistVersionType } from '../../../../core/models/enums';
+import { ItemAnswerChange } from '../../utils/group-skip';
 
 /** Contêiner inteligente da página de checklist: carrega o schema, alterna os modos stepper/clássico/completo, aplica a localização e coordena a navegação. */
 @Component({
@@ -158,6 +161,8 @@ export class ChecklistPageComponent implements OnInit {
   private stepperSessionMode: ChecklistViewMode | null = null;
   /** Conjunto vazio de passos inválidos repassado à trilha de passos. */
   protected readonly emptyInvalidStepIds: ReadonlySet<string> = new Set();
+  /** Edição de um catálogo sem `versionType`, para o template. */
+  protected readonly minimalVersion = ChecklistVersionType.Minimal;
 
   /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
@@ -320,7 +325,13 @@ export class ChecklistPageComponent implements OnInit {
       title: this.i18n.translateUi('legendTitle'),
       showLabel: this.translateWithFallback('legendShow', 'Expandir legenda'),
       hideLabel: this.translateWithFallback('legendHide', 'Ocultar legenda'),
-      curiousHint: this.translateWithFallback('legendCuriousHint', ''),
+      // Na Simplificada o nível 3 se chama "Talvez".
+      curiousHint: this.translateWithFallback(
+        this.checklistState.versionType() === ChecklistVersionType.Simplified
+          ? 'legendSimplifiedCuriousHint'
+          : 'legendCuriousHint',
+        '',
+      ),
     };
   });
 
@@ -357,7 +368,6 @@ export class ChecklistPageComponent implements OnInit {
       stepOfLabel: this.translateWithFallback('stepOfLabel', 'de'),
       prevStep: this.translateWithFallback('prevStep', 'Passo Anterior'),
       nextStep: this.translateWithFallback('nextStep', 'Próximo Passo'),
-      goToReview: this.translateWithFallback('goToReview', 'Ir para Revisão'),
       reviewTitle: this.translateWithFallback('reviewStepTitle', 'Revisão Final'),
       reviewSubtitle: this.translateWithFallback(
         'reviewStepSubtitle',
@@ -399,6 +409,26 @@ export class ChecklistPageComponent implements OnInit {
     );
   });
 
+  /** Textos do Pular em grupo do Guiado: o alcance é o passo. */
+  protected readonly stepSkipTexts = computed<SkipQuestionLinkTexts>(() =>
+    this.groupSkipTexts('stepSkipHint'),
+  );
+
+  /** Textos do Pular em grupo do Clássico e da Página Única: o alcance são os grupos abertos. */
+  protected readonly openGroupsSkipTexts = computed<SkipQuestionLinkTexts>(() =>
+    this.groupSkipTexts('openGroupsSkipHint'),
+  );
+
+  /** Botão Pular em grupo com a dica do alcance informado. */
+  private groupSkipTexts(hintKey: string): SkipQuestionLinkTexts {
+    this.i18n.currentLang();
+    return {
+      skip: this.i18n.translateUi('questionSkip'),
+      hint: this.i18n.translateUi(hintKey),
+      skipped: this.i18n.translateUi('groupSkipClear'),
+    };
+  }
+
   /** Rótulos traduzidos de preenchimento rápido. */
   protected readonly quickFillLabels = computed<QuickFillLabels>(() => {
     this.i18n.currentLang();
@@ -432,6 +462,11 @@ export class ChecklistPageComponent implements OnInit {
       roleMissing: this.i18n.translateUi('quickFillRoleMissing'),
       dualHint: this.i18n.translateUi('quickFillDualHint'),
       dualHintWithoutSame: this.i18n.translateUi('quickFillDualHintWithoutSame'),
+      dualHintSimplified: this.i18n.translateUi('quickFillDualHintSimplified'),
+      shortcutHintSimplified: this.i18n.translateUi('quickFillShortcutHintSimplified'),
+      questionSkip: this.i18n.translateUi('questionSkip'),
+      questionSkipHint: this.i18n.translateUi('quickFillSkipHint'),
+      questionSkipped: this.i18n.translateUi('questionSkipped'),
       info: this.i18n.translateUi('notificationTitleInfo'),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
@@ -805,6 +840,19 @@ export class ChecklistPageComponent implements OnInit {
     this.checklistState.markItemsReviewed(itemIds);
   }
 
+  /** Grava o lote do Pular em grupo de uma vez e faz um único anúncio. */
+  protected onAnswersChange(changes: readonly ItemAnswerChange[]): void {
+    this.checklistState.setItemAnswers(changes);
+    if (this.accessibility.audioAssistEnabled() || this.accessibility.visualCaptionsEnabled()) {
+      const isClear = changes.every((change) => change.patch.primaryScale === undefined);
+      this.accessibility.announce(
+        this.i18n.translateUi(isClear ? 'groupSkipCleared' : 'groupSkipApplied', {
+          count: changes.length,
+        }),
+      );
+    }
+  }
+
   /** Grava a resposta do item e anuncia o valor escolhido quando recursos de áudio ou legenda estão ativos. */
   protected onAnswerChange(
     event: { itemId: string; patch: Partial<ItemResponseValue> },
@@ -842,7 +890,7 @@ export class ChecklistPageComponent implements OnInit {
           const value =
             scaleId === undefined
               ? this.translateWithFallback('quickFillPending', 'Falta responder')
-              : this.i18n.getScaleLabel(scaleId);
+              : this.i18n.getScaleLabel(scaleId, this.schema());
           return `${role}: ${value}`;
         })
         .join('. ');
@@ -850,7 +898,7 @@ export class ChecklistPageComponent implements OnInit {
     }
 
     const scaleId = patch.primaryScale ?? patch.secondaryScale;
-    const valueText = scaleId === undefined ? '' : this.i18n.getScaleLabel(scaleId);
+    const valueText = scaleId === undefined ? '' : this.i18n.getScaleLabel(scaleId, this.schema());
     return valueText.length > 0 ? `${label}: ${valueText}` : label;
   }
 
@@ -864,10 +912,10 @@ export class ChecklistPageComponent implements OnInit {
       parts.push(tooltip);
     }
     if (answer?.primaryScale !== undefined) {
-      parts.push(this.i18n.getScaleLabel(answer.primaryScale));
+      parts.push(this.i18n.getScaleLabel(answer.primaryScale, this.schema()));
     }
     if (answer?.secondaryScale !== undefined) {
-      parts.push(this.i18n.getScaleLabel(answer.secondaryScale));
+      parts.push(this.i18n.getScaleLabel(answer.secondaryScale, this.schema()));
     }
     this.accessibility.speak(parts.join('. '), { force: true });
   }

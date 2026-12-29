@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -37,6 +41,30 @@ const MOCK_PROFILE: UserProfileDto = {
 
 const cacheKey = (userId: number): string =>
   resolveScopedStorageKey(USER_PROFILE_ENCRYPTED_CACHE_KEY, userId);
+
+const PROFILE_API_URL = '/api/v1/profile';
+
+/** A descriptografia do cache corre fora do ciclo de ticks: espera o GET aparecer, sem afrouxar o único pedido. */
+const waitForProfileRequest = async (): Promise<TestRequest> => {
+  const http = TestBed.inject(HttpTestingController);
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const pending = http.match(PROFILE_API_URL);
+    if (pending.length > 0) {
+      expect(pending).toHaveLength(1);
+      const request = pending[0];
+      if (!request) {
+        throw new Error(
+          `Expected one matching request for criteria "Match URL: ${PROFILE_API_URL}"`,
+        );
+      }
+      return request;
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve);
+    });
+  }
+  return http.expectOne(PROFILE_API_URL);
+};
 
 describe('UserProfileStateService', () => {
   let persistedStoreKey: CryptoKey | null;
@@ -186,8 +214,7 @@ describe('UserProfileStateService', () => {
     const loadPromise = recoveredService.ensureLoadedAsync();
 
     // Aguarda a tentativa assíncrona de descriptografia antes do fallback HTTP.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const req = http.expectOne('/api/v1/profile');
+    const req = await waitForProfileRequest();
     req.flush({
       isSuccess: true,
       statusCode: 200,
@@ -289,10 +316,12 @@ describe('UserProfileStateService', () => {
         undefined,
         'local',
       );
-    const answerProfile = (displayName: string): void => {
-      TestBed.inject(HttpTestingController)
-        .expectOne('/api/v1/profile')
-        .flush({ isSuccess: true, statusCode: 200, data: profileNamed(displayName) });
+    const answerProfile = async (displayName: string): Promise<void> => {
+      (await waitForProfileRequest()).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: profileNamed(displayName),
+      });
     };
     /** Sessão encerrada sem logout voluntário (expiração). */
     const expire = (): void => {
@@ -333,7 +362,7 @@ describe('UserProfileStateService', () => {
       seedAuthenticatedSession(42, 'user42');
       TestBed.tick();
       const shownDuringLoad = service.profile();
-      answerProfile('FortyTwo');
+      await answerProfile('FortyTwo');
       await service.ensureLoadedAsync();
       await service.updateCachedProfile(profileNamed('FortyTwo'));
 
@@ -369,7 +398,7 @@ describe('UserProfileStateService', () => {
       expect(service.isLoading()).toBe(true);
       expect(localStorage.getItem(cacheKey(19))).toBeNull();
       expect(localStorage.getItem(cacheKey(42))).toBeNull();
-      answerProfile('FortyTwo');
+      await answerProfile('FortyTwo');
     });
 
     // Cenário: boot com cache da conta, antes de o refresh restaurar a sessão.
@@ -456,7 +485,7 @@ describe('UserProfileStateService', () => {
       // Act
       const service = TestBed.inject(UserProfileStateService);
       const loading = service.ensureLoadedAsync();
-      answerProfile('FromApi');
+      await answerProfile('FromApi');
       await loading;
 
       // Assert
@@ -474,9 +503,13 @@ describe('UserProfileStateService', () => {
 
       // Act
       const loading = service.ensureLoadedAsync();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      const request = await waitForProfileRequest();
       const shownBeforeApi = service.profile();
-      answerProfile('Nineteen');
+      request.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: profileNamed('Nineteen'),
+      });
       await loading;
 
       // Assert

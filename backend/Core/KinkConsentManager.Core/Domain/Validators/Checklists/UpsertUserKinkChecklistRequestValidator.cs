@@ -172,7 +172,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         {
             if (itemsByUid.TryGetValue(entry.QuestionUid, out var item))
             {
-                AddEntryViolations(entry, item, document.SourceFormat.IsKeyed(), violations);
+                AddEntryViolations(entry, item, document.SourceFormat.IsKeyed(), schema.ValidScales, violations);
             }
         }
 
@@ -200,29 +200,41 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     }
 
     /// <summary>
-    /// Acumula as violações de escala não mapeada, recusa inválida, origem, status de revisão, uso indevido de "outro" e texto de "outro"
-    /// acima do <c>maxLength</c> da pergunta em uma resposta.
+    /// Acumula as violações de escala não mapeada, escala fora do catálogo da edição, recusa inválida, origem, status de revisão,
+    /// uso indevido de "outro" e texto de "outro" acima do <c>maxLength</c> da pergunta em uma resposta.
     /// Escala fora do mapa é rejeitada só nos formatos chaveados (v2/v3), com a chave <c>InvalidOption</c>; o v1 segue tolerante.
+    /// Escala mapeada fora de <paramref name="validScales"/> é rejeitada em qualquer formato, em cada papel.
     /// </summary>
     private static void AddEntryViolations(
         ChecklistAnswerEntry entry,
         ChecklistSchemaItemDefinition item,
         bool isKeyedFormat,
+        IReadOnlySet<ChecklistScaleLevelType> validScales,
         List<string> violations)
     {
-        AddScaleAndOptOutViolations(entry, item, isKeyedFormat, violations);
+        AddScaleAndOptOutViolations(entry, item, isKeyedFormat, validScales, violations);
         AddOriginAndReviewViolations(entry, item, violations);
         AddOtherOptionViolations(entry, item, violations);
     }
 
-    /// <summary>Acumula as violações de escala não mapeada (só nos formatos chaveados) e de recusa inválida.</summary>
+    /// <summary>
+    /// Acumula as violações de escala não mapeada (só nos formatos chaveados), de escala mapeada fora do catálogo da edição
+    /// (qualquer formato, cada papel) e de recusa inválida. O nível 0 é valor válido e nunca é tratado como ausente.
+    /// </summary>
     private static void AddScaleAndOptOutViolations(
         ChecklistAnswerEntry entry,
         ChecklistSchemaItemDefinition item,
         bool isKeyedFormat,
+        IReadOnlySet<ChecklistScaleLevelType> validScales,
         List<string> violations)
     {
         if (isKeyedFormat && (entry.RawPrimaryScale is not null || entry.RawSecondaryScale is not null))
+        {
+            AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
+        }
+
+        if (IsMappedScaleOutsideCatalog(entry.PrimaryScale, validScales)
+            || IsMappedScaleOutsideCatalog(entry.SecondaryScale, validScales))
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
         }
@@ -232,6 +244,14 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
         }
+    }
+
+    /// <summary>Indica se a escala mapeada existe e não pertence ao conjunto válido do catálogo da edição.</summary>
+    private static bool IsMappedScaleOutsideCatalog(
+        ChecklistScaleLevelType? scale,
+        IReadOnlySet<ChecklistScaleLevelType> validScales)
+    {
+        return scale.HasValue && !validScales.Contains(scale.Value);
     }
 
     /// <summary>Acumula as violações de origem e de status de revisão.</summary>

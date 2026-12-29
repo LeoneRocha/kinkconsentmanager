@@ -28,4 +28,26 @@ export class CompletionBannerComponent {
 
   readonly secondaryAction = output<void>();
   readonly primaryAction = output<void>();
+
+  /** Repassa a ação secundária. */
+  protected onSecondaryAction(event: MouseEvent): void {
+    if (!this.isRepeatedClick(event)) {
+      this.secondaryAction.emit();
+    }
+  }
+
+  /** Repassa a ação principal. */
+  protected onPrimaryAction(event: MouseEvent): void {
+    if (!this.isRepeatedClick(event)) {
+      this.primaryAction.emit();
+    }
+  }
+
+  /**
+   * O aviso surge sob o cursor de quem acabou de responder: o segundo clique de um duplo clique não pode acioná-lo.
+   * Teclado e leitor de tela chegam com `detail` 0.
+   */
+  private isRepeatedClick(event: MouseEvent): boolean {
+    return event.detail > 1;
+  }
 }

@@ -12,6 +12,8 @@ export enum ChecklistVersionType {
   UserCustom = 2,
   /** Checklist personalizado a partir de modelo. */
   TemplateCustom = 3,
+  /** Edição Simplificada: projeção da Completa, só com perguntas de escala. */
+  Simplified = 4,
 }
 
 /** Indica se o valor é um `ChecklistVersionType` conhecido (o 0 é válido). */
@@ -21,6 +23,7 @@ export function isChecklistVersionType(raw: unknown): raw is ChecklistVersionTyp
     (raw === ChecklistVersionType.Minimal ||
       raw === ChecklistVersionType.Complete ||
       raw === ChecklistVersionType.UserCustom ||
-      raw === ChecklistVersionType.TemplateCustom)
+      raw === ChecklistVersionType.TemplateCustom ||
+      raw === ChecklistVersionType.Simplified)
   );
 }

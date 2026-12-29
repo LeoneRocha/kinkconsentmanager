@@ -269,7 +269,10 @@ public sealed class ChecklistAnswersDocument
         return Write(includeInternalFields: true);
     }
 
-    /// <summary>Visão pública (D-21): v3 numérico determinístico, sem <c>origin</c>, <c>reviewStatus</c> e modo de preenchimento.</summary>
+    /// <summary>
+    /// Visão pública (D-21): v3 numérico determinístico, sem <c>origin</c>, <c>reviewStatus</c> e modo de preenchimento.
+    /// Resposta pré-preenchida pelo perfil e ainda não confirmada fica de fora e aparece como não respondida.
+    /// </summary>
     public string ToPublicJson()
     {
         return Write(includeInternalFields: false);
@@ -299,7 +302,7 @@ public sealed class ChecklistAnswersDocument
         throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnknownFormatVersion);
     }
 
-    /// <summary>Serializa as respostas em v3 (numérico) determinístico, na ordem do schema; <c>origin</c> e <c>reviewStatus</c> só saem quando solicitados.</summary>
+    /// <summary>Serializa as respostas em v3 (numérico) determinístico, na ordem do schema; <c>origin</c>, <c>reviewStatus</c> e as pré-preenchidas não confirmadas só saem quando solicitados.</summary>
     private string Write(bool includeInternalFields)
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -311,7 +314,8 @@ public sealed class ChecklistAnswersDocument
 
             foreach (var item in _schema.Items)
             {
-                if (!_answers.TryGetValue(item.QuestionUid, out var entry))
+                if (!_answers.TryGetValue(item.QuestionUid, out var entry)
+                    || (!includeInternalFields && entry.ReviewStatus == ChecklistReviewStatusType.Prefilled))
                 {
                     continue;
                 }

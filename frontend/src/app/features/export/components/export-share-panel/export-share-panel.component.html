@@ -175,6 +175,16 @@
       </button>
     </div>
   } @else {
+    @if (showIncompleteActiveHint()) {
+      <p
+        class="export-share__message"
+        data-testid="share-incomplete-active-hint"
+        [attr.title]="shareIncompleteActiveHint()"
+        role="status"
+      >
+        {{ shareIncompleteActiveHint() }}
+      </p>
+    }
     <label
       class="export-share__url-label"
       [attr.title]="urlInputLabel()"

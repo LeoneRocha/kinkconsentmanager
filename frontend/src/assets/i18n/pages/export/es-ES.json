@@ -37,6 +37,7 @@
     "exportStep4Hint": "Disponible después de completar y guardar todas las preguntas en tu cuenta en línea. Quien tenga el enlace podrá ver tu checklist sin necesitar una cuenta. El enlace siempre muestra tu nombre para mostrar o, si no tienes perfil, tu apodo de inicio de sesión.",
     "shareRequiresAuthHint": "Inicia sesión en tu cuenta para guardar en línea y generar un enlace para compartir.",
     "shareRequiresCompleteHint": "Completa y guarda todas las preguntas del checklist para habilitar el uso compartido.",
+    "shareIncompleteActiveHint": "Hay preguntas sin responder o respuestas del perfil que aún no revisaste. El enlace sigue funcionando y las muestra como \"Sin respuesta\".",
     "sharePendingSaveHint": "Guarda tus cambios recientes en tu cuenta antes de compartir. Así el enlace muestra tu checklist completo.",
     "shareGenerateButton": "Generar enlace para compartir",
     "shareCopyButton": "Copiar enlace",

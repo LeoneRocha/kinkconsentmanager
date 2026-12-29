@@ -1,5 +1,4 @@
 using KinkConsentManager.Core.Domain.Entities;
-using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +101,6 @@ public sealed class UserKinkChecklistRepository
             .Include(c => c.Shares)
             .FirstOrDefaultAsync(
                 c => c.IsActive
-                     && c.Status == ChecklistCompletionStatusType.Completed
                      && c.Shares.Any(s =>
                          s.ShareToken == shareToken
                          && s.IsActive

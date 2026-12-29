@@ -841,6 +841,30 @@
           "order": 14,
           "origin": 0,
           "profileEligible": false
+        },
+        {
+          "questionUid": "question_ac46abd3-5511-46ce-af43-0ddff4cd3a33",
+          "groupUid": "group_4b52e79b-0206-49d5-89c6-4be6beb34999",
+          "id": "item_manicures",
+          "groupId": "grp_affection_general",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_manicures",
+          "order": 15,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_cc93e76a-b020-495f-b4fc-f3ecceef5ca7",
+          "groupUid": "group_4b52e79b-0206-49d5-89c6-4be6beb34999",
+          "id": "item_trust_building",
+          "groupId": "grp_affection_general",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_trust_building",
+          "order": 16,
+          "origin": 0,
+          "profileEligible": false
         }
       ]
     },
@@ -1033,6 +1057,54 @@
           "type": 3,
           "languageStringKey": "item_masturbation_instructions",
           "order": 15,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_630244c0-c5b6-46b2-99d1-9d6d1795024e",
+          "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
+          "id": "item_phone_sex_others",
+          "groupId": "grp_sexual_acts",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_phone_sex_others",
+          "order": 16,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_f70ab8e7-a6dc-4d04-b022-800fca250f0d",
+          "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
+          "id": "item_phone_sex_partner",
+          "groupId": "grp_sexual_acts",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_phone_sex_partner",
+          "order": 17,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_1cbdc085-f70a-4fa4-83e7-f8ccd1c6fc26",
+          "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
+          "id": "item_prostate_stimulation",
+          "groupId": "grp_sexual_acts",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_prostate_stimulation",
+          "order": 18,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_b69b6875-e934-463e-92a5-66998cdb197e",
+          "groupUid": "group_6ebc1e2b-fe11-4391-9f2f-8658d87ed429",
+          "id": "item_triple_penetration",
+          "groupId": "grp_sexual_acts",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_triple_penetration",
+          "order": 19,
           "origin": 0,
           "profileEligible": false
         }
@@ -1682,6 +1754,90 @@
           "order": 17,
           "origin": 0,
           "profileEligible": false
+        },
+        {
+          "questionUid": "question_4f2e22fb-014c-4381-84da-c1c205b7a03f",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_chains",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_chains",
+          "order": 18,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_c3abbcf3-0166-4fce-b384-d3112f49685e",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_hair_bondage",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_hair_bondage",
+          "order": 19,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_98400987-2bc7-4c58-a670-d20fb5c7356f",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_predicament_bondage",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_predicament_bondage",
+          "order": 20,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_c6822cab-260a-4507-9c37-72a857b80340",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_public_visible_bondage",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_public_visible_bondage",
+          "order": 21,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_6852267a-304b-4d03-bda1-832f0adb17a9",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_tape_bondage",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_tape_bondage",
+          "order": 22,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_eaca04bf-aed9-4e77-a2f6-54c31fe7ab6c",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_zip_ties",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_zip_ties",
+          "order": 23,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_ae969f9d-7de7-4329-b01c-9b6e68058584",
+          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
+          "id": "item_bondage_escape",
+          "groupId": "grp_bondage_restraint",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_bondage_escape",
+          "order": 24,
+          "origin": 0,
+          "profileEligible": false
         }
       ]
     },
@@ -1862,6 +2018,78 @@
           "type": 3,
           "languageStringKey": "item_rp_raceplay",
           "order": 14,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_632b7de6-e4fb-43e6-998f-84e5b04c1b60",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_tail_plugs",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_tail_plugs",
+          "order": 15,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_754c03a2-bb8d-4c20-bff2-cab3dc1d3b46",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_name_change",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_name_change",
+          "order": 16,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_0359ec49-6aac-4952-83dc-abef4333eb3c",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_other_roleplay",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_other_roleplay",
+          "order": 17,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_430be63f-304e-413d-82b8-a6191b0802f5",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_psych_ward_play",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_psych_ward_play",
+          "order": 18,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_4c25ed1d-7870-4d44-a0ab-00fe432507a5",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_light_roleplay",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_light_roleplay",
+          "order": 19,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_ea4ebb8f-7854-4769-9b95-02f7221dc0dd",
+          "groupUid": "group_f33d2f23-ddca-46a5-a487-238a8ae2abac",
+          "id": "item_switching_roles",
+          "groupId": "grp_roleplay_scenes",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_switching_roles",
+          "order": 20,
           "origin": 0,
           "profileEligible": false
         }
@@ -2157,6 +2385,234 @@
           "order": 23,
           "origin": 0,
           "profileEligible": false
+        },
+        {
+          "questionUid": "question_eafba682-c014-475f-a05c-4b3ff0f724ba",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_sex_toy_objectification",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_sex_toy_objectification",
+          "order": 24,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_dc0b4b91-8c25-420d-b734-a06338d2a823",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_burping_control",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_burping_control",
+          "order": 25,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_bb78f2a5-60ba-47ba-9488-12c01bb696e4",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_emasculation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_emasculation",
+          "order": 26,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_7feac3fb-89c9-435c-af56-83b7ba6774ea",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_isolation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_isolation",
+          "order": 27,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_e1ddd04d-998b-4d0d-bc76-0acb9632cdf2",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_objectification",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_objectification",
+          "order": 28,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_02b80f4e-71f9-4d82-8ddc-10e1666edc5f",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_exposure_poses",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_exposure_poses",
+          "order": 29,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_5bdb8966-88f1-40f7-b0f5-c922899afb4a",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_public_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_public_humiliation",
+          "order": 30,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_858b89eb-cce4-4a06-be8d-0f5d24df5161",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_privacy_removal",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_privacy_removal",
+          "order": 31,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_d7058578-d6b2-4d8e-a8d1-b085c9e36666",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_ruined_orgasms",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_ruined_orgasms",
+          "order": 32,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_b6e15604-7869-47b6-9348-018b3cd1f090",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_sexual_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_sexual_humiliation",
+          "order": 33,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_efad7dda-3016-46c1-b168-d4ea84ea8987",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_sexual_inadequacy_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_sexual_inadequacy_humiliation",
+          "order": 34,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_c4896b65-653b-48d5-8673-efc0041b08df",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_slut_training",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_slut_training",
+          "order": 35,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_f257715b-f75c-4da3-9f22-442fc58c7fad",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_small_penis_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_small_penis_humiliation",
+          "order": 36,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_678dd98e-f404-4909-9b5a-c6d8f92cf987",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_subspace",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_subspace",
+          "order": 37,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_370247fb-6cb5-40df-b157-56c5e33254ed",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_public_verbal_humiliation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_public_verbal_humiliation",
+          "order": 38,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_edd8cfb7-5bfb-44f2-966c-25959f16758b",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_soap_mouth_washing",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_soap_mouth_washing",
+          "order": 39,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_b3499df3-5d95-40f0-b8fc-0130750b516a",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_harem_service",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_harem_service",
+          "order": 40,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_8915fd05-99e1-40e5-8adc-2cd13310df67",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_mantra_meditation",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_mantra_meditation",
+          "order": 41,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_0b91e98c-99de-4deb-9230-61fa5678b946",
+          "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
+          "id": "item_personality_modification",
+          "groupId": "grp_domination_power",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_personality_modification",
+          "order": 42,
+          "origin": 0,
+          "profileEligible": false
         }
       ]
     },
@@ -2279,6 +2735,78 @@
           "order": 9,
           "origin": 0,
           "profileEligible": false
+        },
+        {
+          "questionUid": "question_f314bed0-29ac-47f4-9f55-5c6957d34a28",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_chamber_pot",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_chamber_pot",
+          "order": 10,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_8b89589b-3265-4190-9939-23a4f60111c3",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_human_toilet",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_human_toilet",
+          "order": 11,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_e3a50294-4e95-4c74-a8e3-db4a58e761cf",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_urine_drinking",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_urine_drinking",
+          "order": 12,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_6b1aa6f7-7598-4db6-a06c-d885fa7ee809",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_forced_bedwetting",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_forced_bedwetting",
+          "order": 13,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_c7866234-6bd4-499d-8d50-695d2410f5e2",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_forced_pants_wetting",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_forced_pants_wetting",
+          "order": 14,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_d8bd8792-2f56-43f3-adb8-cf6a48105d35",
+          "groupUid": "group_dedf36ad-48c5-4894-84a1-eea2c8b9d907",
+          "id": "item_watching_bathroom",
+          "groupId": "grp_body_fluids",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_watching_bathroom",
+          "order": 15,
+          "origin": 0,
+          "profileEligible": false
         }
       ]
     },
@@ -2388,6 +2916,78 @@
           "type": 3,
           "languageStringKey": "item_bukkake",
           "order": 8,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_d52fb884-159c-41ba-921d-1de76c9ce1af",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_mono_poly_arrangement",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_mono_poly_arrangement",
+          "order": 9,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_384b6cab-e963-4d20-9c0f-b6c801357b7d",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_play_with_other_subs",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_play_with_other_subs",
+          "order": 10,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_bb1913a8-903d-4877-bf5c-256ec1b928c2",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_put_on_display",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_put_on_display",
+          "order": 11,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_0557f0d2-55c8-407a-878e-c0fd260bdf0f",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_partner_swapping",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_partner_swapping",
+          "order": 12,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_d8e52645-7e50-4a56-92b2-ea452de472a3",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_swinging",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_swinging",
+          "order": 13,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_5951f514-5e33-4d1b-8cfd-7eecfd081c02",
+          "groupUid": "group_bfb9575a-df06-4bcd-992d-3dc3abda57da",
+          "id": "item_outdoor_sex",
+          "groupId": "grp_group_exhibition",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_outdoor_sex",
+          "order": 14,
           "origin": 0,
           "profileEligible": false
         }
@@ -2560,6 +3160,18 @@
           "order": 13,
           "origin": 0,
           "profileEligible": false
+        },
+        {
+          "questionUid": "question_46605c48-5083-4551-92bb-fd6aaf5c4a8b",
+          "groupUid": "group_ff3c0fdb-c5e4-4495-9c7f-6abdade5b7d0",
+          "id": "item_belt_impact",
+          "groupId": "grp_impact_play",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_belt_impact",
+          "order": 14,
+          "origin": 0,
+          "profileEligible": false
         }
       ]
     },
@@ -2728,6 +3340,18 @@
           "type": 3,
           "languageStringKey": "item_human_ashtray",
           "order": 13,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_1921af69-deb3-49d9-8049-73c67d4d499e",
+          "groupUid": "group_a6f30b2a-9079-4730-b485-6138e615c81f",
+          "id": "item_catheterization",
+          "groupId": "grp_breath_edge",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_catheterization",
+          "order": 14,
           "origin": 0,
           "profileEligible": false
         }
@@ -2970,6 +3594,18 @@
           "type": 3,
           "languageStringKey": "item_enemas",
           "order": 19,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_b799cadf-15c5-454d-a9d0-6ab0e9fcbf9b",
+          "groupUid": "group_fbeabb39-5fe2-46dc-af5c-65e1a95416fd",
+          "id": "item_temporary_marking",
+          "groupId": "grp_sensation_pain",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_temporary_marking",
+          "order": 20,
           "origin": 0,
           "profileEligible": false
         }
@@ -3236,6 +3872,54 @@
           "type": 3,
           "languageStringKey": "item_diapers",
           "order": 21,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_5ed1860b-76d9-4565-8077-6c2883746249",
+          "groupUid": "group_d4d3e38d-dcaf-484d-adc6-e076827a242a",
+          "id": "item_bimbofication",
+          "groupId": "grp_roleplay_gear",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_bimbofication",
+          "order": 22,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_a8bb14d2-06d7-42c8-ab7e-e1328cda7b2d",
+          "groupUid": "group_d4d3e38d-dcaf-484d-adc6-e076827a242a",
+          "id": "item_revealing_clothing_public",
+          "groupId": "grp_roleplay_gear",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_revealing_clothing_public",
+          "order": 23,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_fb1f07ae-a31e-46d1-9a0f-942a609d59ff",
+          "groupUid": "group_d4d3e38d-dcaf-484d-adc6-e076827a242a",
+          "id": "item_spandex",
+          "groupId": "grp_roleplay_gear",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_spandex",
+          "order": 24,
+          "origin": 0,
+          "profileEligible": false
+        },
+        {
+          "questionUid": "question_f2574cad-5a15-4cbe-b56c-d94eb11447fc",
+          "groupUid": "group_d4d3e38d-dcaf-484d-adc6-e076827a242a",
+          "id": "item_underwear_fetish",
+          "groupId": "grp_roleplay_gear",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 3,
+          "languageStringKey": "item_underwear_fetish",
+          "order": 25,
           "origin": 0,
           "profileEligible": false
         }

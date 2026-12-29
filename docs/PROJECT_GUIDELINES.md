@@ -48,16 +48,16 @@ Quando houver divergência entre documentos:
 
 ### 1.4 Governança de Schemas e Contratos (R-GOV-SCHEMA)
 
-- Os arquivos [checklist-v1.json](../frontend/src/assets/schemas/checklist-v1.json) (edição Mínima, `versionType` 0) e [checklist-v1-complete.json](../frontend/src/assets/schemas/checklist-v1-complete.json) (edição Completa, `versionType` 1) definem o contrato estrutural (`schemaVersion`, escalas, grupos, papéis e itens). Pergunta comum às duas é idêntica nos dois, com o mesmo UID (conferido por `npm.cmd run catalog:uids -- --check`).
+- Os arquivos [checklist-v1.json](../frontend/src/assets/schemas/checklist-v1.json) (edição Mínima, `versionType` 0) e [checklist-v1-complete.json](../frontend/src/assets/schemas/checklist-v1-complete.json) (edição Completa, `versionType` 1) definem o contrato estrutural (`schemaVersion`, escalas, grupos, papéis e itens). A Simplificada (`versionType` 4) não tem arquivo próprio: é a projeção da Completa, só com perguntas de escala. Pergunta comum à Mínima e à Completa é idêntica nos dois, com o mesmo UID (conferido por `npm.cmd run catalog:uids -- --check`).
 - Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
 - **UIDs congelados (D-03, D-11):** grupos, perguntas e opções têm UID `group_<guid>`, `question_<guid>` e `option_<guid>`, gerado uma única vez por `npm.cmd run catalog:uids` e gravado no catálogo. Nunca gere UID em tempo de execução. No golden [checklist-uid-golden.json](../frontend/src/app/core/models/__tests__/checklist-uid-golden.json) (`id -> uid`), entrada existente nunca muda, exceto a de id em `RETIRED_IDS`; só entram novas. Ao remover pergunta ou opção, o id entra em `RETIRED_IDS` de `frontend/scripts/generate-checklist-uids.mjs`, o seu UID nunca é reutilizado, e a API e o app descartam o que não existe mais no catálogo. A elegibilidade ao perfil (`profileEligible`) é declarada no próprio catálogo, e o script não tem quantidades fixas.
 - **Ordem dos grupos:** todo grupo do catálogo declara `orderGroup` (0 escolha e texto, 1 escala), que ordena antes do `orderLanguage` e do `order`. Não misturar escala com escolha no mesmo grupo das edições base.
 - **Ícones do catálogo:** todo grupo declara `icons` (nomes de `CHECKLIST_ICON_NAMES`, ou `null` em escolha e texto); a pergunta só declara o seu quando difere do grupo (ex.: `{ "id": "item_safeword_system", "icons": { "primary": "shield" } }`), e sem ícone próprio omite o campo, nunca `null`. Só escala de dois papéis usa `secondary`. Para mudar um ícone, edite o JSON (nos dois catálogos, se a pergunta ou o grupo existir em ambos) e rode `npm.cmd run catalog:uids`; não é preciso alterar testes. Cor nunca vai no JSON nem fixa no SVG: vem do tema.
-- **Ordem das perguntas:** nas edições base (Mínima e Completa) a tela ordena as perguntas de cada grupo pelo rótulo do idioma, e o `order` é só desempate e fallback de pergunta sem tradução; no `UserCustom` e no `TemplateCustom` o `order` é a ordem exibida.
+- **Ordem das perguntas:** nas edições base (Mínima, Completa e Simplificada) a tela ordena as perguntas de cada grupo pelo rótulo do idioma, e o `order` é só desempate e fallback de pergunta sem tradução; no `UserCustom` e no `TemplateCustom` o `order` é a ordem exibida.
 - **Catálogo (D-18):** a versão atual é `"3.1"`, com enumeradores numéricos. `3.0`, `2.0`, `1.0.0` e `1.1.0` seguem aceitas. Regex aceito: `^\d+\.\d+(\.\d+)?$`.
 - **Enums congelados (EN):** os enumeradores do checklist (`ChecklistQuestionType`, `ChecklistItemOriginType`, `ChecklistRolePairType`, `ChecklistParticipantRoleType`, `ChecklistScaleLevelType`, `ChecklistReviewStatusType`, `ChecklistOptOutType`) começam em 0 e são congelados. Nunca reordene, renumere ou reutilize um valor; valor novo entra só no fim. Os enums C# (`Domain/Enums/`) e TypeScript (`core/models/enums/`) devem ter os mesmos valores. Valor não mapeado: a leitura ignora e preserva o bruto; a entrada rejeita.
-- **Edição do checklist:** `ChecklistVersionType` (`Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3) segue as mesmas regras de enum congelado e vale para o checklist inteiro. O checklist base aceita só 0 e 1; a edição sobe (0 para 1), nunca desce.
+- **Edição do checklist:** `ChecklistVersionType` (`Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3, `Simplified` 4) segue as mesmas regras de enum congelado e vale para o checklist inteiro. O checklist base aceita 0, 1 e 4; a edição sobe (0→1 e 4→1), nunca desce. O número da edição não indica ordem.
 - **Regra do 0 (EN):** 0 é valor válido em todos os enums e nunca pode ser tratado como falsy ou ausente. No TS use `value !== null && value !== undefined`, nunca `if (value)`. No C# compare com `null` explícito (`HasValue`), nunca com `default`.
 
 ### 1.5 Governança de Controle de Versão e Git (R-GOV-GIT)
@@ -363,13 +363,13 @@ npm.cmd audit --omit=dev
 
 ### 5.3 Baseline Verificado (V1 Checklist)
 
-Verificado em `2026-12-26`.
+Verificado em `2026-12-27`.
 
-- **Suíte:** `279 passed, 279 total` arquivos `.spec.ts` · `2854 passed, 2854 total` testes unitários (`0` falhas).
-- **Backend (NUnit):** `1180` em `KinkConsentManager.Core.Tests` · `154` em `KinkConsentManager.API.Tests`.
-- **i18n:** `944` chaves sincronizadas nos 3 idiomas.
-- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `287` UIDs (14 grupos, 185 perguntas, 88 opções).
-- **Cobertura Global Jest:** Statements **`93,32%`** · Branches **`82,40%`** · Functions **`93,70%`** · Lines **`93,21%`**.
+- **Suíte:** `310 passed, 310 total` arquivos `.spec.ts` · `3303 passed, 3303 total` testes unitários (`0` falhas).
+- **Backend (NUnit):** `1477` em `KinkConsentManager.Core.Tests` · `189` em `KinkConsentManager.API.Tests`.
+- **i18n:** `1145` chaves sincronizadas nos 3 idiomas.
+- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `344` UIDs (14 grupos, 242 perguntas, 88 opções). A Simplificada projeta a Completa e não tem UIDs próprios.
+- **Cobertura Global Jest:** Statements **`93,35%`** · Branches **`82,65%`** · Functions **`93,65%`** · Lines **`93,26%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
@@ -412,7 +412,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**301/301 suítes · 3114/3114 testes** · **1116** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**310/310 suítes · 3303/3303 testes** · **1145** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

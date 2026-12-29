@@ -73,4 +73,27 @@ describe('CompletionBannerComponent', () => {
     expect(hostEl.querySelector('button[data-action="review-checklist"]')).toBeNull();
     expect(hostEl.querySelector('button[data-action="export-checklist"]')).not.toBeNull();
   });
+
+  // Cenário: o aviso surge sob o cursor no meio de um duplo clique.
+  // Objetivo: o segundo clique não aciona nada; clique simples e leitor de tela (detail 0) acionam.
+  it('should ignore the second click of a double click on both actions', async () => {
+    // Arrange
+    fixture.componentRef.setInput('secondaryActionLabel', 'Review');
+    fixture.componentRef.setInput('primaryActionLabel', 'Export');
+    await fixture.whenStable();
+    let secondary = 0;
+    let primary = 0;
+    component.secondaryAction.subscribe(() => (secondary += 1));
+    component.primaryAction.subscribe(() => (primary += 1));
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('button');
+
+    // Act
+    buttons.forEach((button) => {
+      [0, 1, 2].forEach((detail) => button.dispatchEvent(new MouseEvent('click', { detail })));
+    });
+
+    // Assert
+    expect(secondary).toBe(2);
+    expect(primary).toBe(2);
+  });
 });

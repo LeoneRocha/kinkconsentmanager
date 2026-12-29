@@ -21,15 +21,33 @@ function context(
 
 describe('question order helpers', () => {
   // Cenário: cada edição do enum e um schema sem edição.
-  // Objetivo: Mínima (0) e Completa alfabéticas; as personalizadas numéricas.
+  // Objetivo: Mínima (0), Completa e Simplificada (4) alfabéticas; as personalizadas numéricas.
   it.each<[ChecklistVersionType | undefined, string]>([
     [undefined, 'alphabetical'],
     [ChecklistVersionType.Minimal, 'alphabetical'],
     [ChecklistVersionType.Complete, 'alphabetical'],
+    [ChecklistVersionType.Simplified, 'alphabetical'],
     [ChecklistVersionType.UserCustom, 'numeric'],
     [ChecklistVersionType.TemplateCustom, 'numeric'],
   ])('should resolve the sort mode of edition %s', (versionType, mode) => {
     expect(resolveQuestionSortMode({ versionType })).toBe(mode);
+  });
+
+  // Cenário: schema da Simplificada com rótulos fora da ordem do catálogo.
+  // Objetivo: as perguntas seguem o rótulo do idioma, como nas outras edições base.
+  it('should sort Simplified questions alphabetically like the other base editions', () => {
+    // Arrange
+    const schema = buildSchema({
+      versionType: ChecklistVersionType.Simplified,
+      groups: [buildGroup({ id: 'g', items: [{ id: 'one' }, { id: 'two' }] })],
+    });
+
+    // Act
+    const sorted = sortSchemaItemsForLanguage(schema, context({ one: 'Beta', two: 'Alfa' }));
+
+    // Assert
+    expect(resolveQuestionSortMode(schema)).toBe('alphabetical');
+    expect(ids(sorted.groups[0].items)).toEqual(['two', 'one']);
   });
 
   // Cenário: rótulos com acento, caixa e números.

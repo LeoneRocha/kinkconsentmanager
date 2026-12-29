@@ -14,6 +14,8 @@ import {
   buildSchema,
   EDITION_COMPLETE_ONLY_ITEM_ID,
 } from '../../../../core/testing/checklist-schema.fixtures';
+import { loadCompleteSchema } from '../../../../core/testing/complete-catalog.fixtures';
+import { projectSimplifiedCatalog } from '../../../../core/utils/simplified-catalog.helper';
 import {
   ChecklistQuestionType,
   ChecklistRolePairType,
@@ -44,6 +46,10 @@ const MOCK_SCHEMA = buildSchema({
 });
 
 const COMPLETE_SCHEMA = buildCompleteEditionSchema();
+const REAL_COMPLETE_SCHEMA = loadCompleteSchema();
+const SIMPLIFIED_SCHEMA = projectSimplifiedCatalog(REAL_COMPLETE_SCHEMA);
+/** Pergunta incluída na Completa depois do catálogo original; no link antigo aparece sem resposta. */
+const NEW_COMPLETE_ITEM_ID = 'item_small_penis_humiliation';
 
 describe('SharedChecklistPageComponent', () => {
   let fixture: ComponentFixture<SharedChecklistPageComponent>;
@@ -288,6 +294,106 @@ describe('SharedChecklistPageComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="preview-edition"]')?.textContent,
     ).toContain('Edição Completa');
+  });
+
+  // Cenário: link da Completa publicado antes da pergunta nova; o catálogo atual já a inclui.
+  // Objetivo: a pergunta nova aparece como "não respondido", sem derrubar o link.
+  it('should show not answered for a new Complete question missing from the shared answers', () => {
+    // Arrange
+    loadMock.mockReturnValue(of(REAL_COMPLETE_SCHEMA));
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    TestBed.inject(TranslateService).use('pt-BR');
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        language: 'pt-BR',
+        answersJson: JSON.stringify({ formatVersion: 2, answers: {} }),
+        updatedAt: '2026-12-27T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const row = hostEl.querySelector(`[data-item-id="${NEW_COMPLETE_ITEM_ID}"]`);
+    expect(row).not.toBeNull();
+    const unansweredDot = row?.querySelector(
+      '.classic-preview__dot:not(.classic-preview__dot--filled)',
+    );
+    expect(unansweredDot?.getAttribute('title')).toContain('Não respondido');
+    expect(fixture.componentInstance['answers']()[NEW_COMPLETE_ITEM_ID]).toBeUndefined();
+  });
+
+  // Cenário: link da edição Simplificada (versionType 4).
+  // Objetivo: carregar a projeção, mostrar só os quatro rótulos e o atalho "Só Não".
+  it('should load the Simplified projection and show only the four scale labels', () => {
+    // Arrange
+    loadMock.mockReturnValue(of(SIMPLIFIED_SCHEMA));
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    TestBed.inject(TranslateService).use('pt-BR');
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Simplified,
+        language: 'pt-BR',
+        answersJson: JSON.stringify({ formatVersion: 2, answers: {} }),
+        updatedAt: '2026-12-27T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="shared-filters-step-toggle"]')!
+      .click();
+    fixture.detectChanges();
+
+    // Assert
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(loadMock.mock.calls[0][0]?.versionType).toBe(ChecklistVersionType.Simplified);
+    expect(activateMock).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['schema']()?.versionType).toBe(
+      ChecklistVersionType.Simplified,
+    );
+    expect(fixture.componentInstance['schema']()?.scales).toHaveLength(4);
+
+    const chipLabels = Array.from(
+      hostEl.querySelectorAll<HTMLElement>('.shared-filters__chip-label'),
+    ).map((element) => element.textContent?.trim());
+    expect(chipLabels).toEqual(['Não se aplica', 'Não', 'Talvez', 'Sim', 'Não respondido']);
+    expect(
+      hostEl.querySelector('[data-testid="shared-filters-hard-limits-btn"]')?.textContent,
+    ).toContain('Só "Não"');
+
+    const legendLabels = Array.from(
+      hostEl.querySelectorAll<HTMLElement>(
+        '.shared-page__preview-scroll .classic-preview__legend-item',
+      ),
+    ).map((element) => element.textContent?.trim());
+    expect(legendLabels).toEqual(['Não respondido', 'Não se aplica', 'Não', 'Talvez', 'Sim']);
+    const captureLegend = Array.from(
+      hostEl.querySelectorAll<HTMLElement>('#pngCaptureContainer .classic-preview__legend-item'),
+    ).map((element) => element.textContent?.trim());
+    expect(captureLegend).toEqual(['Não respondido', 'Não se aplica', 'Não', 'Talvez', 'Sim']);
   });
 
   // Cenário: link sem `versionType` (resposta antiga) e link explícito da Mínima.

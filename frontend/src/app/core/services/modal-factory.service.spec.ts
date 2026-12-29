@@ -78,6 +78,32 @@ describe('ModalFactoryService', () => {
     );
   });
 
+  // Cenário: confirmação em que fechar sem escolher não pode valer, nos dois motores.
+  // Objetivo: Esc, clique fora e navegação ficam bloqueados.
+  it('should block dismissal when disableClose is requested', async () => {
+    // Arrange
+    matDialogMock.open.mockReturnValueOnce({ afterClosed: () => of(true) });
+
+    // Act
+    await firstValueFrom(factory.confirm({ message: 'x', disableClose: true }));
+    await firstValueFrom(
+      factory.confirm({ message: 'x', disableClose: true, provider: 'sweetalert' }),
+    );
+
+    // Assert
+    expect(matDialogMock.open).toHaveBeenCalledWith(
+      ConfirmDialogComponent,
+      expect.objectContaining({
+        disableClose: true,
+        closeOnNavigation: false,
+        autoFocus: '.confirm-dialog__accept-btn',
+      }),
+    );
+    expect(sweetAlertMock.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ disableClose: true }),
+    );
+  });
+
   it('should support sweetalert engine for confirm() and alert()', async () => {
     const restore = factory.setDefaultEngine('sweetalert');
 

@@ -739,6 +739,234 @@
     "item_fantasy_vore": {
       "label": "Vore",
       "tooltip": "Fantasia de engolir ou ser engolido(a) por um ser. Só ficção."
+    },
+    "item_chamber_pot": {
+      "label": "Uso de penico (Chamber pot use)",
+      "tooltip": "Usar um penico em cena, com ou sem humilhação combinada. Lave bem o recipiente e as mãos."
+    },
+    "item_human_toilet": {
+      "label": "Banheiro humano (Human toilet)",
+      "tooltip": "ALERTA RACK (Alto Risco): ser usado como vaso sanitário, por prévio acordo. Combine o que pode ou não (urina, fezes); há risco de infecção."
+    },
+    "item_urine_drinking": {
+      "label": "Beber urina (Urine drinking)",
+      "tooltip": "Ingerir urina durante a cena. Há risco de infecção; combine testes de ISTs antes e evite se houver remédios ou doença renal."
+    },
+    "item_forced_bedwetting": {
+      "label": "Urinar na cama por ordem (Agreed bedwetting)",
+      "tooltip": "Urinar na cama a pedido, como cena combinada entre adultos, sem nenhuma referência a menores. Proteja o colchão."
+    },
+    "item_forced_pants_wetting": {
+      "label": "Urinar na roupa por ordem (Agreed pants wetting)",
+      "tooltip": "Urinar na roupa a pedido, como cena combinada entre adultos, em local privado. Não segure a urina até sentir dor."
+    },
+    "item_watching_bathroom": {
+      "label": "Observar o uso do banheiro (Watching bathroom use)",
+      "tooltip": "Ver ou ser visto(a) usando o banheiro, sempre com conhecimento e acordo de quem é observado. Nunca às escondidas."
+    },
+    "item_chains": {
+      "label": "Correntes (Chains)",
+      "tooltip": "Contenção com correntes, pelo peso, som e aparência. Proteja a pele e as articulações e tenha como soltar rápido."
+    },
+    "item_hair_bondage": {
+      "label": "Bondage pelo cabelo (Hair bondage)",
+      "tooltip": "Prender o cabelo a uma corda ou ponto fixo para limitar a cabeça. Nunca sustente o peso do corpo nem dê trancos no pescoço."
+    },
+    "item_predicament_bondage": {
+      "label": "Bondage de dilema (Predicament bondage)",
+      "tooltip": "Amarração em que aliviar um desconforto aumenta outro. Combine tempo máximo, pausas e sinal de parada."
+    },
+    "item_public_visible_bondage": {
+      "label": "Bondage visível para outras pessoas (Visible bondage in front of others)",
+      "tooltip": "Estar contido(a) à vista de outras pessoas em evento ou espaço onde todas concordam. Sem envolver quem não consentiu."
+    },
+    "item_tape_bondage": {
+      "label": "Bondage com fita (Tape bondage)",
+      "tooltip": "Prender com fita própria para bondage. Não cubra nariz e boca, evite cabelo e pele sensível e tenha tesoura de ponta romba."
+    },
+    "item_zip_ties": {
+      "label": "Abraçadeiras plásticas (Zip ties)",
+      "tooltip": "Contenção com abraçadeiras plásticas. Não afrouxam e podem cortar pele e circulação; tenha alicate de corte ao alcance."
+    },
+    "item_bondage_escape": {
+      "label": "Desafio de escapar (Escape challenge)",
+      "tooltip": "Tentar se soltar da contenção como jogo, com tempo combinado. Pare se houver dormência, dor aguda ou falta de ar."
+    },
+    "item_sex_toy_objectification": {
+      "label": "Ser usado(a) como brinquedo sexual (Being used as a sex toy)",
+      "tooltip": "Uma pessoa é tratada como brinquedo para o prazer da outra, dentro do combinado. O safeword continua valendo o tempo todo."
+    },
+    "item_burping_control": {
+      "label": "Controle de arrotos (Burping control)",
+      "tooltip": "Regras de etiqueta sobre arrotar, com provocação ou correção combinada."
+    },
+    "item_emasculation": {
+      "label": "Emasculação (Emasculation)",
+      "tooltip": "Humilhação combinada sobre a masculinidade, só com palavras e encenação. Evite os gatilhos informados."
+    },
+    "item_isolation": {
+      "label": "Isolamento (Isolation)",
+      "tooltip": "Ficar separado(a) em um cômodo por tempo combinado. Defina o tempo máximo, um meio de pedir ajuda e a saída livre."
+    },
+    "item_objectification": {
+      "label": "Objetificação (Objectification)",
+      "tooltip": "Ser tratado(a) como objeto ou posse na cena, sem foco sexual obrigatório. Servir de móvel tem pergunta própria."
+    },
+    "item_exposure_poses": {
+      "label": "Poses de exposição ou constrangimento (Exposing or embarrassing poses)",
+      "tooltip": "Manter poses reveladoras ou embaraçosas a pedido. Fotos e vídeos exigem acordo à parte."
+    },
+    "item_public_humiliation": {
+      "label": "Humilhação em público (Public humiliation)",
+      "tooltip": "Tarefas embaraçosas diante de outras pessoas, sem nudez nem ato sexual à vista de quem não consentiu."
+    },
+    "item_privacy_removal": {
+      "label": "Abrir mão da privacidade (Giving up privacy)",
+      "tooltip": "Permitir acesso combinado a celular, localização ou rotina. O acordo é revogável a qualquer momento e nunca inclui dados de terceiros."
+    },
+    "item_ruined_orgasms": {
+      "label": "Orgasmo arruinado (Ruined orgasms)",
+      "tooltip": "Interromper o estímulo no momento do orgasmo, para reduzir o prazer. Combine antes e cheque como a pessoa fica depois."
+    },
+    "item_sexual_humiliation": {
+      "label": "Humilhação sexual (Sexual humiliation)",
+      "tooltip": "Humilhação combinada sobre desejos, corpo ou atos sexuais. Defina os temas proibidos e cuide do pós-cena."
+    },
+    "item_sexual_inadequacy_humiliation": {
+      "label": "Humilhação por desempenho sexual (Sexual inadequacy humiliation)",
+      "tooltip": "Provocações combinadas sobre desempenho ou habilidade sexual. Só na cena; não vale como opinião real."
+    },
+    "item_slut_training": {
+      "label": "Treino de ousadia sexual (Slut training)",
+      "tooltip": "Tarefas graduais, entre adultos, para explorar uma postura sexual mais ousada. Cada tarefa precisa de acordo e pode ser recusada."
+    },
+    "item_small_penis_humiliation": {
+      "label": "Humilhação sobre o tamanho do pênis (Small penis humiliation, SPH)",
+      "tooltip": "Provocações combinadas sobre o tamanho do pênis. Pode tocar inseguranças reais: combine palavras e limites antes."
+    },
+    "item_subspace": {
+      "label": "Exploração do subspace (Subspace exploration)",
+      "tooltip": "Buscar o estado alterado de entrega durante a cena. A pessoa pode não perceber dor ou limites: não negocie nada novo e faça checagens."
+    },
+    "item_public_verbal_humiliation": {
+      "label": "Humilhação verbal diante de outras pessoas (Verbal humiliation in front of others)",
+      "tooltip": "Palavras degradantes combinadas, ouvidas por pessoas que concordam em presenciar."
+    },
+    "item_soap_mouth_washing": {
+      "label": "Sabão na boca (Mouth soaping)",
+      "tooltip": "Punição combinada entre adultos com sabão na boca. Use pouca quantidade de sabão suave, não engula e enxágue logo."
+    },
+    "item_harem_service": {
+      "label": "Servir em harém (Harem service)",
+      "tooltip": "Várias pessoas submissas servem a mesma pessoa dominante, com acordo de todas."
+    },
+    "item_mantra_meditation": {
+      "label": "Mantras e meditação (Mantras and meditation)",
+      "tooltip": "Repetir frases ou meditar para foco, calma ou entrega na dinâmica."
+    },
+    "item_personality_modification": {
+      "label": "Mudança de comportamento (Behavior shaping)",
+      "tooltip": "Treinar hábitos ou modos de agir escolhidos em comum. O acordo é revogável e não pode afastar a pessoa de amigos, família ou trabalho."
+    },
+    "item_manicures": {
+      "label": "Manicure e cuidado das unhas (Manicure and nail care)",
+      "tooltip": "Cuidar das unhas da outra pessoa, como mimo ou serviço. Use instrumentos limpos."
+    },
+    "item_trust_building": {
+      "label": "Exercícios de confiança (Trust-building exercises)",
+      "tooltip": "Atividades para fortalecer a confiança e a conexão, com ou sem conteúdo sexual."
+    },
+    "item_bimbofication": {
+      "label": "Bimboficação (Bimbofication)",
+      "tooltip": "Adotar visual e comportamento do estereótipo \"bimbo\", como fantasia entre adultos. Combine o que é só da cena."
+    },
+    "item_revealing_clothing_public": {
+      "label": "Roupa provocante em público (Revealing clothing in public)",
+      "tooltip": "Usar roupa sensual fora de casa, dentro do que o local permite e sem expor partes íntimas."
+    },
+    "item_spandex": {
+      "label": "Roupas de lycra (Spandex)",
+      "tooltip": "Atração por roupas justas e lisas de elastano. O traje que cobre o rosto está em zentai."
+    },
+    "item_underwear_fetish": {
+      "label": "Fetiche por roupa íntima (Underwear fetish)",
+      "tooltip": "Atração por usar, ver, tocar, cheirar ou guardar roupa íntima, sempre com acordo de quem a usou."
+    },
+    "item_tail_plugs": {
+      "label": "Plug com cauda (Tail plugs)",
+      "tooltip": "Plug anal com cauda decorativa, comum no pet play entre pessoas. Só com base larga, lubrificante e pausas."
+    },
+    "item_name_change": {
+      "label": "Nome ou persona de cena (Scene name or persona)",
+      "tooltip": "Receber ou dar outro nome ou persona durante a cena. O uso do nome real tem pergunta própria."
+    },
+    "item_other_roleplay": {
+      "label": "Outras encenações (Other roleplay)",
+      "tooltip": "Abertura para cenas que não estão nesta lista. Marcar aqui não autoriza nenhuma: cada uma precisa de acordo próprio."
+    },
+    "item_psych_ward_play": {
+      "label": "Cena em ala psiquiátrica (Psychiatric ward scene)",
+      "tooltip": "Encenação de internação, com controle e jogo psicológico. Pode reviver experiências reais: confira os gatilhos antes."
+    },
+    "item_light_roleplay": {
+      "label": "Encenação leve (Light roleplay)",
+      "tooltip": "Personagens e situações simples, sem dor nem humilhação, bons para começar."
+    },
+    "item_switching_roles": {
+      "label": "Troca de papéis (Switching roles)",
+      "tooltip": "Inverter quem domina e quem se submete, na mesma cena ou em outra. Combine quando e como trocar."
+    },
+    "item_mono_poly_arrangement": {
+      "label": "Acordo mono/poli (Mono/poly arrangement)",
+      "tooltip": "Relação em que uma ou mais pessoas podem ter outros vínculos, com regras claras e acordo de todas."
+    },
+    "item_play_with_other_subs": {
+      "label": "Cena com outras pessoas submissas (Playing with other submissives)",
+      "tooltip": "Participar de uma cena com mais de uma pessoa submissa. Combine contato, limites e proteção entre todas."
+    },
+    "item_put_on_display": {
+      "label": "Ser colocado(a) em exibição (Being put on display)",
+      "tooltip": "Ser exibido(a) por outra pessoa, em particular ou para quem concorda em ver. Fotos exigem acordo à parte."
+    },
+    "item_partner_swapping": {
+      "label": "Troca de casais (Partner swapping)",
+      "tooltip": "Dois casais trocam de parceiros, com acordo das quatro pessoas. Combinem proteção e testes antes."
+    },
+    "item_swinging": {
+      "label": "Swing com vários casais (Swinging)",
+      "tooltip": "Encontros sexuais entre vários casais, em festa ou clube. Combinem limites, proteção e testes antes."
+    },
+    "item_outdoor_sex": {
+      "label": "Sexo e cenas ao ar livre (Outdoor sex and scenes)",
+      "tooltip": "Práticas ao ar livre em local privado ou permitido, sem ninguém que não tenha consentido por perto."
+    },
+    "item_belt_impact": {
+      "label": "Cinto (Belt)",
+      "tooltip": "Golpes com cinto em áreas musculosas, como nádegas e coxas. Dobre o cinto, mantenha a fivela na mão e evite rins e coluna."
+    },
+    "item_temporary_marking": {
+      "label": "Marcas temporárias (Temporary marking)",
+      "tooltip": "Escrever ou desenhar na pele com batom ou caneta própria para a pele. Combine o que escrever e onde."
+    },
+    "item_catheterization": {
+      "label": "Cateterismo uretral (Catheterization)",
+      "tooltip": "ALERTA RACK (Alto Risco): inserir cateter na uretra. Procedimento médico com risco de infecção e lesão; exige treino e material estéril de uso único."
+    },
+    "item_phone_sex_others": {
+      "label": "Sexo por telefone com outras pessoas (Phone sex with others)",
+      "tooltip": "Conversa erótica por telefone ou vídeo com pessoas adultas de fora da relação, com acordo de todas. Não grave sem permissão."
+    },
+    "item_phone_sex_partner": {
+      "label": "Sexo por telefone na parceria (Phone sex with your partner)",
+      "tooltip": "Conversa erótica por telefone ou vídeo com sua parceria. Não grave sem permissão."
+    },
+    "item_prostate_stimulation": {
+      "label": "Estimulação da próstata (Prostate stimulation)",
+      "tooltip": "Estimular a próstata com dedo ou brinquedo de base larga. Use lubrificante e vá devagar."
+    },
+    "item_triple_penetration": {
+      "label": "Tripla penetração (Triple penetration)",
+      "tooltip": "Três penetrações ao mesmo tempo, com pessoas ou brinquedos. Use lubrificante, vá devagar e combine sinal de parada sem fala."
     }
   },
   "options": {

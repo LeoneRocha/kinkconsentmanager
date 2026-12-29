@@ -76,6 +76,7 @@
                 <app-dynamic-question-item
                   [item]="item"
                   [scales]="scales()"
+                  [versionType]="versionType()"
                   [isDualRole]="isDualRole(group, item)"
                   [roleLabels]="roleLabels(group, item)"
                   [itemLabel]="itemLabel(item)"
@@ -114,6 +115,17 @@
     }
 
     <div class="full-view__footer">
+      @if (groupSkip(); as skip) {
+        @if (skipTexts(); as buttonTexts) {
+          <app-skip-question-link
+            [skipped]="skip.allSkipped"
+            [texts]="buttonTexts"
+            [nameWithHint]="true"
+            [disabled]="!skip.hasTargets"
+            (skipToggled)="answersChange.emit(skip.changes)"
+          />
+        }
+      }
       <button
         mat-flat-button
         type="button"

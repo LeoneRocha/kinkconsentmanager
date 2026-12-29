@@ -23,6 +23,7 @@ Os roteiros desta pasta descrevem cenários de teste de interface. O agente `qa`
 | ------- | ---- | --------------- |
 | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | Checklist: preenchimento, persistência, import e export | Obrigatório em mudanças do checklist, formato, import/export ou persistência |
 | `ROTEIRO_PERFIL_CONTAS_VINCULADAS.md` | Perfil: contas vinculadas, MSAL e exclusão pelo último vínculo; checklist: "Próximo" bloqueado; texto das respostas padrão | Obrigatório em mudanças de contas vinculadas, reautenticação externa, `external-logins` ou do botão "Próximo" do checklist |
+| `ROTEIRO_CHECKLIST_EDICAO_SIMPLIFICADA.md` | Checklist: edição Simplificada (Não, Talvez e Sim), Pular nos quatro modos, troca de edição, conflito 0/4, import/export e link com respostas pré-preenchidas | Obrigatório em mudanças do painel de edição, da escala da Simplificada, do Pular, da troca de edição, do link compartilhado ou das exportações da Simplificada |
 
 **Relatórios:** [QA_2026-12-15_SIMPLIFICACAO_FORMATO.md](../relatorios/QA_2026-12-15_SIMPLIFICACAO_FORMATO.md) · [QA_2026-12-15_PEND01_TELA_PRETA.md](../relatorios/QA_2026-12-15_PEND01_TELA_PRETA.md) · [QA_2026-12-16_CONTAS_VINCULADAS_E_PROXIMO_BLOQUEADO.md](../relatorios/QA_2026-12-16_CONTAS_VINCULADAS_E_PROXIMO_BLOQUEADO.md)
 

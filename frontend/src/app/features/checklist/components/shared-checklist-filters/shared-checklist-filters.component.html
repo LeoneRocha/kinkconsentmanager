@@ -17,11 +17,11 @@
         [class.shared-filters__shortcut--active]="onlyHardLimitsActive()"
         [attr.aria-pressed]="onlyHardLimitsActive()"
         [disabled]="hardLimitsCount() === 0 && !onlyHardLimitsActive()"
-        [attr.title]="'sharedFiltersOnlyHardLimits' | schemaTranslate: 'ui'"
+        [attr.title]="shortcutLabelKey() | schemaTranslate: 'ui'"
         (click)="onlyHardLimitsToggle.emit()"
       >
         <i class="fa-solid fa-ban shared-filters__shortcut-icon" aria-hidden="true"></i>
-        <span>{{ 'sharedFiltersOnlyHardLimits' | schemaTranslate: 'ui' }}</span>
+        <span>{{ shortcutLabelKey() | schemaTranslate: 'ui' }}</span>
       </button>
 
       <button

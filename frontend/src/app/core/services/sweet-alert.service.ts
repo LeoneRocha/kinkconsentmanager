@@ -16,6 +16,8 @@ export interface SweetAlertConfirmOptions {
   readonly icon?: SweetAlertIcon;
   readonly confirmButtonText?: string;
   readonly cancelButtonText?: string;
+  /** Impede fechar por Esc ou clique fora. */
+  readonly disableClose?: boolean;
 }
 
 /**
@@ -56,6 +58,14 @@ export class SweetAlertService {
       text: options.text,
       icon: options.icon ?? 'question',
       showCancelButton: true,
+      ...(options.disableClose
+        ? {
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            focusConfirm: true,
+            focusCancel: false,
+          }
+        : {}),
       confirmButtonText: options.confirmButtonText ?? this.i18n.translateUi('dialogConfirmAction'),
       cancelButtonText: options.cancelButtonText ?? this.i18n.translateUi('dialogCancelAction'),
       reverseButtons: true,

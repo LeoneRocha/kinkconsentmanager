@@ -50,6 +50,14 @@
           @if (isDual()) {
             <span class="qf-scales__answer">{{ role.answerLabel ?? view.texts.pending }}</span>
           }
+          @if (isHiddenNotApplicable(role) && role.answerLabel) {
+            <span
+              class="qf-scales__not-applicable"
+              [class.qf-scales__not-applicable--open-only]="isDual()"
+              [attr.title]="role.answerLabel"
+              >{{ role.answerLabel }}</span
+            >
+          }
         </span>
         <span class="qf-scales__state" [class.qf-scales__state--answered]="answered">
           <i
@@ -76,7 +84,7 @@
         }
       </div>
 
-      <div class="qf-scales__options" [id]="scalesId">
+      <div class="qf-scales__options" [class.qf-scales__options--trio]="view.trio" [id]="scalesId">
         @for (scale of view.scales; track scale.value; let index = $index) {
           @let selected = role.selected === scale.value;
           <button

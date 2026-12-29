@@ -341,6 +341,13 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return selected.size === 1 && selected.has(ChecklistScaleLevelType.HardLimit);
   });
 
+  /** Chave do atalho de filtro: "Só Não" na Simplificada; "Só limites rígidos" nas demais. */
+  protected readonly onlyHardLimitsShortcutKey = computed<string>(() =>
+    this.schema()?.versionType === ChecklistVersionType.Simplified
+      ? 'sharedFiltersOnlyNo'
+      : 'sharedFiltersOnlyHardLimits',
+  );
+
   /** Contagem atual de itens com Limite Rígido considerando a busca. */
   protected readonly hardLimitsCount = computed<number>(
     () => this.scaleCounts().get(ChecklistScaleLevelType.HardLimit) ?? 0,

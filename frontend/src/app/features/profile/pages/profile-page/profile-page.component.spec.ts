@@ -316,6 +316,8 @@ describe('ProfilePageComponent', () => {
     expect(el.textContent).toContain('Could not load your profile.');
   });
 
+  // Cenário: PUT /profile bem-sucedido após o usuário alterar nick e papéis.
+  // Objetivo: Atualizar memória e cache AES-GCM e desabilitar Salvar; a cifra é assíncrona e o teste espera a Promise.
   it('should call upsert on save, update memory and encrypted caches, and disable save after success', async () => {
     profileApi.getProfile.mockReturnValue(of(null));
     const fixture = await renderLoadedProfilePage();
@@ -333,10 +335,14 @@ describe('ProfilePageComponent', () => {
     fixture.detectChanges();
     expect(saveBtn.disabled).toBe(false);
 
+    const profileState = TestBed.inject(UserProfileStateService);
+    const updateCachedProfile = jest.spyOn(profileState, 'updateCachedProfile');
+
     saveBtn.click();
     fixture.detectChanges();
     await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(updateCachedProfile).toHaveBeenCalledTimes(1);
+    await updateCachedProfile.mock.results[0]?.value;
     fixture.detectChanges();
 
     expect(profileApi.upsertProfile).toHaveBeenCalled();
@@ -345,7 +351,6 @@ describe('ProfilePageComponent', () => {
     expect(payload.roles).toEqual(['top']);
     expect(payload.includeProfileInShareByDefault).toBe(false);
 
-    const profileState = TestBed.inject(UserProfileStateService);
     expect(profileState.profile()?.displayName).toBe('NewNick');
     expect(
       TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).get(

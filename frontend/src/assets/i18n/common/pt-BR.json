@@ -136,20 +136,24 @@
     "footerAboutLink": "Sobre nós",
     "checklistUpgradeConfirmTitle": "Migrar para a edição {{edition}}?",
     "checklistUpgradeConfirm": "Sim, migrar para a {{edition}}",
-    "checklistUpgradeRefused": "Só um checklist da Edição Mínima pode migrar para a Completa.",
+    "checklistUpgradeRefused": "Só um checklist da Edição Mínima ou da Edição Simplificada pode migrar para a Completa.",
     "checklistEditionMinimal": "Edição Mínima",
     "checklistEditionComplete": "Edição Completa",
+    "checklistEditionSimplified": "Edição Simplificada",
     "checklistEditionShortMinimal": "Mínima",
     "checklistEditionShortComplete": "Completa",
+    "checklistEditionShortSimplified": "Simplificada",
     "checklistStartNewSyncError": "Não foi possível sincronizar com sua conta. Recarregue a página antes de iniciar um novo preenchimento.",
     "checklistStartNewConfirmTitle": "Iniciar um novo checklist?",
     "checklistStartNewConfirmYes": "Sim, iniciar novo",
-    "checklistImportDowngradeRefused": "Este arquivo é da Edição Mínima, e seu checklist já está na Completa. Não é possível voltar para a Mínima.",
+    "checklistImportDowngradeRefused": "Este arquivo é de outra edição. Com respostas neste checklist, não é possível importá-lo. Nada foi importado.",
     "checklistImportEditionUnsupported": "Este arquivo é de uma edição que o app ainda não abre. Nada foi importado.",
-    "checklistImportUpgradeConfirmMessage": "Este arquivo é da Edição Completa. Ao importar, as respostas atuais serão trocadas pelas do arquivo e não será possível voltar para a Mínima.",
+    "checklistImportUpgradeConfirmMessage": "Este arquivo é da Edição Completa. Ao importar, as respostas atuais serão trocadas pelas do arquivo e não será possível voltar para a {{sourceEdition}}.",
     "checklistStartNewConfirmMessage": "O preenchimento atual será apagado deste aparelho. Se você estiver conectado à sua conta, a cópia salva on-line também será apagada, e o link compartilhado deixará de funcionar. Para guardar uma cópia, baixe um backup (JSON) antes de continuar.",
     "checklistStartNewUnseenMessage": "Sua conta tem respostas salvas que não aparecem nesta tela. Se você iniciar um novo preenchimento, elas serão apagadas e o link compartilhado deixará de funcionar. Para vê-las antes, cancele e recarregue a página.",
-    "checklistUpgradeConfirmMessage": "Respostas mantidas: {{answered}}. Perguntas novas, ainda sem resposta: {{newCount}}. Depois não será possível voltar para a Mínima.",
+    "checklistUpgradeConfirmMessage": "Respostas mantidas: {{answered}}. Perguntas novas, ainda sem resposta: {{newCount}}. Depois não será possível voltar para a {{sourceEdition}}.",
+    "checklistEditionConflictReplaceHint": "O checklist deste aparelho é de outra edição. Se escolher mantê-lo, ele substitui o da conta, e o link compartilhado pode deixar de funcionar.",
+    "checklistEditionReplaceFailed": "A troca não foi feita. Suas respostas continuam neste aparelho.",
     "checklistUpgradeSuccess": "Edição {{edition}} ativada. Suas respostas foram mantidas.",
     "checklistUpgradeError": "Não foi possível mudar a edição. Tente novamente.",
     "checklistEditionStartNewConfirmMessage": "O preenchimento atual será apagado deste aparelho e um novo começa na edição {{edition}}. Se você estiver conectado à sua conta, a cópia salva on-line também será apagada, e o link compartilhado deixará de funcionar. Para guardar uma cópia, baixe um backup (JSON) antes de continuar."
@@ -204,5 +208,11 @@
     "enjoy": "Gosto",
     "favorite": "Favorito",
     "not_applicable": "Não se aplica / Não responder"
+  },
+  "scalesSimplified": {
+    "hard_limit": "Não",
+    "curious": "Talvez",
+    "enjoy": "Sim",
+    "not_applicable": "Não se aplica"
   }
 }

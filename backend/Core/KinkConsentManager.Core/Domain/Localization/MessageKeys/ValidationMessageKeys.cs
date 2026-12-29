@@ -99,7 +99,7 @@ public static class ValidationMessageKeys
     /// <summary>Versão do checklist inválida ou sem catálogo registrado.</summary>
     public const string ChecklistVersionTypeInvalid = "Validation.Checklist.VersionType.Invalid";
 
-    /// <summary>Tentativa de voltar um checklist Completo para a versão Mínima.</summary>
+    /// <summary>Tentativa de mudar o checklist salvo para uma edição que a matriz de troca não permite.</summary>
     public const string ChecklistVersionTypeDowngrade = "Validation.Checklist.VersionType.Downgrade";
 
     /// <summary>Aceite explícito dos Termos de Uso é obrigatório.</summary>

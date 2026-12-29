@@ -706,20 +706,25 @@ public sealed class UserKinkChecklistServiceTests
     public async Task UpsertCurrentAsync_WhenLegacyClientAndExistingIsNotMinimal_ShouldMergeButExplicitVersionTypeShouldReplace()
     {
         // Cenário: checklist de edição reservada (UserCustom) com resposta fora da Mínima; PUT sem versionType e depois com Minimal explícito.
-        // Objetivo: isolar a condição "VersionType is not null": nulo mescla, explícito substitui.
+        // Objetivo: nulo mescla; Minimal explícito é troca não permitida e o salvo permanece.
         var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.UserCustom);
+        var storedAfterSeed = existing.AnswersJsonProtected;
 
         var legacy = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
         var afterLegacy = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        var storedAfterLegacy = existing.AnswersJsonProtected;
         var explicitResponse = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Minimal));
-        var afterExplicit = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
 
         using (Assert.EnterMultipleScope())
         {
             legacy.Success.Should().BeTrue();
             afterLegacy.ContainsKey(ForeignQuestionUid).Should().BeTrue();
-            explicitResponse.Success.Should().BeTrue();
-            afterExplicit.ContainsKey(ForeignQuestionUid).Should().BeFalse();
+            storedAfterLegacy.Should().NotBe(storedAfterSeed);
+            explicitResponse.Success.Should().BeFalse();
+            explicitResponse.StatusCode.Should().Be(400);
+            explicitResponse.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            existing.AnswersJsonProtected.Should().Be(storedAfterLegacy);
+            existing.VersionType.Should().Be(ChecklistVersionType.UserCustom);
         }
     }
 
@@ -833,6 +838,132 @@ public sealed class UserKinkChecklistServiceTests
         _repositoryMock.Verify(
             r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [TestCase(ChecklistVersionType.Complete, ChecklistVersionType.Minimal)]
+    [TestCase(ChecklistVersionType.Complete, ChecklistVersionType.Simplified)]
+    [TestCase(ChecklistVersionType.Simplified, ChecklistVersionType.Minimal)]
+    [TestCase(ChecklistVersionType.Minimal, ChecklistVersionType.Simplified)]
+    public async Task UpsertCurrentAsync_WhenTransitionIsNotAllowed_ShouldReturn400AndKeepStored(
+        ChecklistVersionType from,
+        ChecklistVersionType to)
+    {
+        // Cenário: PUT pedindo uma edição que a matriz não permite (1→0, 1→4, 4→0 e 0→4).
+        // Objetivo: Recusar com 400 e a chave de troca, sem gravar e sem alterar o registro salvo.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(from);
+        var storedBefore = existing.AnswersJsonProtected;
+        var versionBefore = existing.Version;
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(to));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            existing.VersionType.Should().Be(from);
+            existing.Version.Should().Be(versionBefore);
+            existing.AnswersJsonProtected.Should().Be(storedBefore);
+        }
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingFromSimplified_ShouldKeepAllAnswers()
+    {
+        // Cenário: Checklist Simplificado com uma resposta de nível 0 e outra de escala; PUT pedindo a Completa.
+        // Objetivo: Aceitar a subida 4→1, gravar a Completa e manter todas as respostas, inclusive o nível 0.
+        // Arrange
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var simplified = catalog.GetSchema(ChecklistVersionType.Simplified, FormatSchemaVersion)!;
+        var skipped = simplified.Items.Single(i => i.LegacyId == EdgingLegacyId);
+        var other = simplified.Items.First(i => i.QuestionUid != skipped.QuestionUid);
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Simplified);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + skipped.QuestionUid + "\":{\"questionUid\":\"" + skipped.QuestionUid
+            + "\",\"legacyId\":\"" + skipped.LegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.NotApplicable + "},\""
+            + other.QuestionUid + "\":{\"questionUid\":\"" + other.QuestionUid + "\",\"legacyId\":\"" + other.LegacyId
+            + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Enjoy + "}}}";
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, stored);
+        ArrangeGetAndUpdate(existing);
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion,
+            "pt-BR",
+            stored,
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers[skipped.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.NotApplicable);
+            answers[other.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Enjoy);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientTargetsSimplified_ShouldReturn400AndKeepStored()
+    {
+        // Cenário: App antigo (PUT sem versionType) sobre um checklist salvo como Simplificada.
+        // Objetivo: Recusar com 400 e a chave de troca, deixando o registro intacto.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Simplified);
+        var storedBefore = existing.AnswersJsonProtected;
+        var versionBefore = existing.Version;
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            existing.VersionType.Should().Be(ChecklistVersionType.Simplified);
+            existing.Version.Should().Be(versionBefore);
+            existing.AnswersJsonProtected.Should().Be(storedBefore);
+        }
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientTargetsComplete_ShouldStillMerge()
+    {
+        // Cenário: App antigo (sem versionType) faz PUT em checklist Completo que tem resposta fora da Mínima.
+        // Objetivo: A mescla do app antigo sobre a Completa continua: preserva a resposta fora da Mínima e aplica a enviada.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers.ContainsKey(ForeignQuestionUid).Should().BeTrue();
+            answers[ForeignQuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+            answers.Count.Should().Be(2);
+            answers.Single(a => a.Key != ForeignQuestionUid).Value!["primaryScale"]!.GetValue<int>()
+                .Should().Be((int)ChecklistScaleLevelType.Favorite);
+        }
     }
 
     [TestCase(ChecklistVersionType.UserCustom)]
@@ -2015,6 +2146,124 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
+    public async Task ApplyUpgradePrefill_WhenComingFromSimplified_ShouldFillQuestionsAlsoInMinimal()
+    {
+        // Cenário: Checklist Simplificado sobe para Completa; o perfil tem padrão para item_safeword_system
+        // (existe na Mínima, mas não na Simplificada) e o PUT já traz uma resposta de escala.
+        // Objetivo: O padrão da safeword entra como prefilled; a resposta de escala enviada permanece intacta.
+        // Arrange
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var simplified = catalog.GetSchema(ChecklistVersionType.Simplified, FormatSchemaVersion)!;
+        var scale = simplified.Items.Single(i => i.LegacyId == EdgingLegacyId);
+        var safeword = catalog.GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == "item_safeword_system");
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Simplified);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + scale.QuestionUid + "\":{\"questionUid\":\"" + scale.QuestionUid
+            + "\",\"legacyId\":\"" + scale.LegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Enjoy + "}}}";
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, stored);
+        ArrangeGetAndUpdate(existing);
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [safeword.QuestionUid] = new() { SelectedOptionUids = [safeword.Options[0].OptionUid] }
+        });
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion,
+            "pt-BR",
+            stored,
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers[scale.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Enjoy);
+            answers[scale.QuestionUid]!["reviewStatus"].Should().BeNull();
+            answers[safeword.QuestionUid]!["selectedOptionUids"]![0]!.GetValue<string>().Should().Be(safeword.Options[0].OptionUid);
+            answers[safeword.QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatusType.Prefilled);
+        }
+    }
+
+    [Test]
+    public async Task ApplyUpgradePrefill_WhenComingFromMinimal_ShouldNotFillQuestionsAlreadyInMinimal()
+    {
+        // Cenário: Checklist Mínimo sobe para Completa; o perfil tem padrão para item_safeword_system, que já está na Mínima.
+        // Objetivo: A regressão 0→1 desconta os UIDs da Mínima: a safeword não é pré-preenchida.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+        var safeword = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(ChecklistVersionType.Minimal, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == "item_safeword_system");
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [safeword.QuestionUid] = new() { SelectedOptionUids = [safeword.Options[0].OptionUid] }
+        });
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        // Assert
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers.ContainsKey(safeword.QuestionUid).Should().BeFalse();
+        }
+    }
+
+    [Test]
+    public async Task ApplyUpgradePrefill_WhenComingFromSimplifiedAndQuestionAlreadyAnswered_ShouldNotOverwrite()
+    {
+        // Cenário: Subida Simplificada para Completa em que o PUT já traz resposta em item_safeword_system
+        // e o perfil tem outro padrão para a mesma pergunta.
+        // Objetivo: A resposta existente nunca é sobrescrita pelo pré-preenchimento.
+        // Arrange
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var simplified = catalog.GetSchema(ChecklistVersionType.Simplified, FormatSchemaVersion)!;
+        var scale = simplified.Items.Single(i => i.LegacyId == EdgingLegacyId);
+        var safeword = catalog.GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == "item_safeword_system");
+        var existingOptionUid = safeword.Options[1].OptionUid;
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Simplified);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + scale.QuestionUid + "\":{\"questionUid\":\"" + scale.QuestionUid
+            + "\",\"legacyId\":\"" + scale.LegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Enjoy + "}}}";
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, stored);
+        ArrangeGetAndUpdate(existing);
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [safeword.QuestionUid] = new() { SelectedOptionUids = [safeword.Options[0].OptionUid] }
+        });
+        var incoming = "{\"formatVersion\":3,\"answers\":{\"" + scale.QuestionUid + "\":{\"questionUid\":\"" + scale.QuestionUid
+            + "\",\"legacyId\":\"" + scale.LegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Enjoy + "},\""
+            + safeword.QuestionUid + "\":{\"questionUid\":\"" + safeword.QuestionUid + "\",\"legacyId\":\"" + safeword.LegacyId
+            + "\",\"selectedOptionUids\":[\"" + existingOptionUid + "\"]}}}";
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion,
+            "pt-BR",
+            incoming,
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        var answer = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]![safeword.QuestionUid]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answer["selectedOptionUids"]![0]!.GetValue<string>().Should().Be(existingOptionUid);
+            answer["reviewStatus"].Should().BeNull();
+        }
+    }
+
+    [Test]
     public async Task UpsertCurrentAsync_WhenUpgradingAndProfileAnswersSaferSexBarriers_ShouldPrefillOnlyThatEmptyQuestionAndKeepExistingAnswers()
     {
         // Cenário: Subida Mínima para Completa; o perfil tem padrão para item_safer_sex_barriers (nova, vazia) e para uma pergunta da Mínima.
@@ -2251,6 +2500,78 @@ public sealed class UserKinkChecklistServiceTests
         _repositoryMock.Verify(
             r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenUpgradedWithActiveLink_ShouldShowPrefilledAnswersOnlyAfterConfirmation()
+    {
+        // Cenário: subida para a Completa com link ativo; o perfil pré-preenche a safeword, depois confirmada.
+        // Objetivo: a pré-preenchida sai como não respondida no link e aparece só depois da confirmação do dono.
+        // Arrange
+        var token = Guid.NewGuid();
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var scale = catalog.GetSchema(ChecklistVersionType.Simplified, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == EdgingLegacyId);
+        var safeword = catalog.GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == "item_safeword_system");
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Simplified);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + scale.QuestionUid + "\":{\"questionUid\":\"" + scale.QuestionUid
+            + "\",\"legacyId\":\"" + scale.LegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Enjoy + "}}}";
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, stored);
+        ArrangeGetAndUpdate(existing);
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [safeword.QuestionUid] = new() { SelectedOptionUids = [safeword.Options[0].OptionUid] }
+        });
+        _sharedChecklistCacheMock
+            .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        var share = new UserKinkChecklistShare { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = existing.Id };
+        await _sut.UpsertCurrentAsync(7, new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", stored, DateTime.UtcNow, VersionType: ChecklistVersionType.Complete));
+        existing.Shares = new List<UserKinkChecklistShare> { share };
+
+        // Act
+        var before = await _sut.GetSharedByTokenAsync(token);
+        var confirmed = ReadStoredPlain(existing).Replace("\"reviewStatus\":0", "\"reviewStatus\":1", StringComparison.Ordinal);
+        await _sut.UpsertCurrentAsync(7, new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", confirmed, DateTime.UtcNow, VersionType: ChecklistVersionType.Complete));
+        existing.Shares = new List<UserKinkChecklistShare> { share };
+        var after = await _sut.GetSharedByTokenAsync(token);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            before.Success.Should().BeTrue();
+            before.Data!.AnswersJson.Should().Contain(scale.QuestionUid).And.NotContain(safeword.QuestionUid);
+            after.Success.Should().BeTrue();
+            after.Data!.AnswersJson.Should().Contain(safeword.QuestionUid).And.NotContain("reviewStatus");
+        }
+    }
+
+    [TestCase("0")]
+    [TestCase("\"prefilled\"")]
+    public async Task GetSharedByTokenAsync_WhenOnlyUnconfirmedPrefilledAnswers_ShouldReturn404(string reviewStatus)
+    {
+        // Cenário: link ativo de checklist em que todas as respostas são pré-preenchidas não confirmadas.
+        // Objetivo: conta como link sem respostas (404 uniforme).
+        var token = Guid.NewGuid();
+        var uid = CompleteOnlyQuestionUid();
+        var entity = CreateStoredChecklist(
+            42,
+            "{\"formatVersion\":3,\"answers\":{\"" + uid + "\":{\"primaryScale\":3,\"reviewStatus\":" + reviewStatus + "}}}");
+        entity.VersionType = ChecklistVersionType.Complete;
+        entity.Shares = new List<UserKinkChecklistShare>
+        {
+            new() { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = entity.Id }
+        };
+        _sharedChecklistCacheMock
+            .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        response.StatusCode.Should().Be(404);
     }
 
     [Test]

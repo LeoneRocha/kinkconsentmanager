@@ -481,12 +481,13 @@ public sealed class ChecklistSchemaCatalogTests
 
     [TestCase(2)]
     [TestCase(3)]
+    [TestCase(4)]
     [TestCase(99)]
     [TestCase(-1)]
     public void GetSchema_WhenRootVersionTypeIsNotBaseVersion_ShouldRejectWithoutEchoingContent(int versionType)
     {
-        // Cenário: Raiz do arquivo base com versionType UserCustom (2), TemplateCustom (3) ou fora do enum.
-        // Objetivo: Nos arquivos base só Minimal e Complete são aceitos; a falha não ecoa o valor.
+        // Cenário: Raiz do arquivo base com versionType UserCustom (2), TemplateCustom (3), Simplified (4) ou fora do enum.
+        // Objetivo: Nos arquivos base só Minimal e Complete são aceitos; nenhum arquivo pode se declarar 4; a falha não ecoa o valor.
         var json = Mutate(root => root["versionType"] = versionType);
 
         var act = () => LoadWithEmbeddedKindProvider(json);
@@ -510,11 +511,12 @@ public sealed class ChecklistSchemaCatalogTests
 
     [TestCase(ChecklistVersionType.Minimal, true)]
     [TestCase(ChecklistVersionType.Complete, true)]
+    [TestCase(ChecklistVersionType.Simplified, true)]
     [TestCase(ChecklistVersionType.UserCustom, false)]
     [TestCase((ChecklistVersionType)99, false)]
     public void GetSchema_WhenRequestVersionTypeHasNoCatalog_ShouldReturnSameResultAsOtherOverload(ChecklistVersionType versionType, bool expected)
     {
-        // Cenário: Pedido com ChecklistCatalogRequest para versão com e sem arquivo de catálogo.
+        // Cenário: Pedido com ChecklistCatalogRequest para versão com e sem catálogo (Simplificada reutiliza o arquivo da Completa).
         // Objetivo: A sobrecarga por pedido aplica a mesma guarda HasCatalog (sem catálogo => null).
         var sut = ChecklistCatalogTestFactory.Create();
 
@@ -530,13 +532,14 @@ public sealed class ChecklistSchemaCatalogTests
 
     [TestCase(ChecklistVersionType.Minimal, true)]
     [TestCase(ChecklistVersionType.Complete, true)]
+    [TestCase(ChecklistVersionType.Simplified, true)]
     [TestCase(ChecklistVersionType.UserCustom, false)]
     [TestCase(ChecklistVersionType.TemplateCustom, false)]
     [TestCase((ChecklistVersionType)99, false)]
     public void HasCatalog_ShouldBeTrueOnlyForRegisteredVersionTypes(ChecklistVersionType versionType, bool expected)
     {
-        // Cenário: Registro versão -> catálogo embutido, hoje com a Mínima (0) e a Completa (1).
-        // Objetivo: Minimal e Complete existem; reservados e valor fora do enum não existem e não têm schema.
+        // Cenário: Registro versão -> catálogo embutido, com a Mínima (0), a Completa (1) e a Simplificada (4, mesmo arquivo da Completa).
+        // Objetivo: Minimal, Complete e Simplified existem; reservados e valor fora do enum não existem e não têm schema.
         var sut = ChecklistCatalogTestFactory.Create();
 
         var has = sut.HasCatalog(versionType);
@@ -582,22 +585,156 @@ public sealed class ChecklistSchemaCatalogTests
     }
 
     [Test]
+    public void GetSchema_WhenSimplified_ShouldExposeOnlyScaleQuestionsOfComplete()
+    {
+        // Cenário: Catálogo da Completa projetado na edição Simplificada.
+        // Objetivo: A Simplificada expõe exatamente as perguntas de escala da Completa, com os mesmos UIDs, sem quantidade fixa.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var complete = sut.GetSchema(ChecklistVersionType.Complete, "3.1");
+        var simplified = sut.GetSchema(ChecklistVersionType.Simplified, "3.1");
+
+        complete.Should().NotBeNull();
+        simplified.Should().NotBeNull();
+        var completeScaleUids = complete!.Items
+            .Where(i => i.Type == ChecklistQuestionType.ScaleMatrix)
+            .Select(i => i.QuestionUid)
+            .ToArray();
+        using (Assert.EnterMultipleScope())
+        {
+            simplified!.VersionType.Should().Be(ChecklistVersionType.Simplified);
+            simplified.Items.Should().OnlyContain(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+            simplified.Items.Select(i => i.QuestionUid).Should().Equal(completeScaleUids);
+            simplified.Items.Select(i => (i.QuestionUid, i.LegacyId, i.GroupUid, i.Order, i.RolePairId))
+                .Should().Equal(complete.Items
+                    .Where(i => i.Type == ChecklistQuestionType.ScaleMatrix)
+                    .Select(i => (i.QuestionUid, i.LegacyId, i.GroupUid, i.Order, i.RolePairId)));
+        }
+    }
+
+    [Test]
+    public void GetSchema_WhenSimplified_ShouldDropGroupsWithoutQuestions()
+    {
+        // Cenário: A Completa tem grupos só de escolha ou texto; a Simplificada fica só com perguntas de escala.
+        // Objetivo: Grupo sem pergunta restante sai da Simplificada; os grupos que ainda têm escala permanecem.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var complete = sut.GetSchema(ChecklistVersionType.Complete, "3.1")!;
+        var simplified = sut.GetSchema(ChecklistVersionType.Simplified, "3.1")!;
+
+        var remainingGroupUids = simplified.Items.Select(i => i.GroupUid).ToHashSet(StringComparer.Ordinal);
+        var droppedGroupUids = complete.Groups
+            .Where(g => complete.Items.Where(i => i.GroupUid == g.GroupUid).All(i => i.Type != ChecklistQuestionType.ScaleMatrix))
+            .Select(g => g.GroupUid)
+            .ToArray();
+        using (Assert.EnterMultipleScope())
+        {
+            droppedGroupUids.Should().NotBeEmpty();
+            simplified.Groups.Select(g => g.GroupUid).Should().BeEquivalentTo(remainingGroupUids);
+            simplified.Groups.Select(g => g.GroupUid).Should().NotContain(droppedGroupUids);
+            simplified.Groups.Count.Should().BeLessThan(complete.Groups.Count);
+        }
+    }
+
+    [Test]
+    public void GetSchema_WhenSimplified_ShouldAllowOnlyFourScaleLevels()
+    {
+        // Cenário: Completa com os seis níveis de escala; Simplificada com Não, Talvez, Sim e Pular.
+        // Objetivo: ValidScales fica só com 0, 1, 3 e 4; o 0 permanece porque o link Pular o grava.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var simplified = sut.GetSchema(ChecklistVersionType.Simplified, "3.1")!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            simplified.ValidScales.Should().BeEquivalentTo(
+            [
+                ChecklistScaleLevelType.NotApplicable,
+                ChecklistScaleLevelType.HardLimit,
+                ChecklistScaleLevelType.Curious,
+                ChecklistScaleLevelType.Enjoy,
+            ]);
+            simplified.ValidScales.Should().Contain(ChecklistScaleLevelType.NotApplicable);
+            simplified.ValidScales.Should().NotContain(ChecklistScaleLevelType.SoftLimit);
+            simplified.ValidScales.Should().NotContain(ChecklistScaleLevelType.Favorite);
+        }
+    }
+
+    [Test]
+    public void TryResolveItem_WhenQuestionIsNotScale_ShouldNotResolveInSimplified()
+    {
+        // Cenário: Pergunta de escolha (safeword) existe na Completa e não é de escala.
+        // Objetivo: A Simplificada não resolve essa pergunta por ID legado nem por UID; a Completa continua resolvendo.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var resolvedInSimplifiedByLegacy = sut.TryResolveItem(
+            ChecklistVersionType.Simplified, "3.1", SafewordLegacyId, out _);
+        var resolvedInSimplifiedByUid = sut.TryResolveItem(
+            ChecklistVersionType.Simplified, "3.1", SafewordQuestionUid, out _);
+        var resolvedInComplete = sut.TryResolveItem(
+            ChecklistVersionType.Complete, "3.1", SafewordLegacyId, out var completeItem);
+
+        using (Assert.EnterMultipleScope())
+        {
+            resolvedInSimplifiedByLegacy.Should().BeFalse();
+            resolvedInSimplifiedByUid.Should().BeFalse();
+            resolvedInComplete.Should().BeTrue();
+            completeItem.Should().NotBeNull();
+            completeItem!.Type.Should().NotBe(ChecklistQuestionType.ScaleMatrix);
+        }
+    }
+
+    [Test]
+    public void GetSchema_WhenSimplifiedIsLoaded_ShouldNotChangeComplete()
+    {
+        // Cenário: Completa carregada, depois a Simplificada (mesmo arquivo projetado) e de novo a Completa.
+        // Objetivo: A projeção não altera o cache nem a definição da Completa (perguntas, escalas e versionType).
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var completeBefore = sut.GetSchema(ChecklistVersionType.Complete, "3.1")!;
+        var completeItemUids = completeBefore.Items.Select(i => i.QuestionUid).ToArray();
+        var completeScales = completeBefore.ValidScales.ToArray();
+        var completeGroupUids = completeBefore.Groups.Select(g => g.GroupUid).ToArray();
+
+        var simplified = sut.GetSchema(ChecklistVersionType.Simplified, "3.1");
+        var completeAfter = sut.GetSchema(ChecklistVersionType.Complete, "3.1")!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            simplified.Should().NotBeNull();
+            completeAfter.VersionType.Should().Be(ChecklistVersionType.Complete);
+            completeAfter.Items.Select(i => i.QuestionUid).Should().Equal(completeItemUids);
+            completeAfter.Groups.Select(g => g.GroupUid).Should().Equal(completeGroupUids);
+            completeAfter.ValidScales.Should().BeEquivalentTo(completeScales);
+            completeAfter.ValidScales.Should().HaveCount(6);
+            completeAfter.Items.Should().Contain(i => i.Type != ChecklistQuestionType.ScaleMatrix);
+            completeAfter.Should().BeSameAs(completeBefore);
+        }
+    }
+
+    [Test]
     public void EmbeddedProvider_WhenVersionTypeIsCompleteOrUserCustom_ShouldSupportOnlyTheRegisteredOne()
     {
-        // Cenário: Provider embutido consultado para Complete (arquivo registrado) e UserCustom (sem arquivo).
-        // Objetivo: Suportar Complete, carregar o recurso que declara versionType 1 e recusar UserCustom.
+        // Cenário: Provider embutido consultado para Complete e Simplified (mesmo arquivo) e UserCustom (sem arquivo).
+        // Objetivo: Suportar Complete e Simplified, carregar o recurso que declara versionType 1 e recusar UserCustom.
         var provider = new EmbeddedChecklistCatalogProvider();
         var complete = new ChecklistCatalogRequest("3.1", null, ChecklistVersionType.Complete);
+        var simplified = new ChecklistCatalogRequest("3.1", null, ChecklistVersionType.Simplified);
         var userCustom = new ChecklistCatalogRequest("3.1", null, ChecklistVersionType.UserCustom);
 
         var raw = provider.LoadAsync(complete, CancellationToken.None).GetAwaiter().GetResult();
+        var simplifiedRaw = provider.LoadAsync(simplified, CancellationToken.None).GetAwaiter().GetResult();
         using var document = JsonDocument.Parse(raw.Content);
+        using var simplifiedDocument = JsonDocument.Parse(simplifiedRaw.Content);
 
         using (Assert.EnterMultipleScope())
         {
             provider.Supports(complete).Should().BeTrue();
+            provider.Supports(simplified).Should().BeTrue();
             provider.Supports(userCustom).Should().BeFalse();
             document.RootElement.GetProperty("versionType").GetInt32().Should().Be((int)ChecklistVersionType.Complete);
+            simplifiedDocument.RootElement.GetProperty("versionType").GetInt32().Should().Be((int)ChecklistVersionType.Complete);
+            simplifiedRaw.Content.Should().Be(raw.Content);
         }
     }
 

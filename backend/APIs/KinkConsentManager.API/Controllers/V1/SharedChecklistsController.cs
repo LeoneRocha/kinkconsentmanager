@@ -30,13 +30,13 @@ public sealed class SharedChecklistsController : BaseApiController
     }
 
     /// <summary>
-    /// Recupera o checklist completo e compartilhado correspondente ao token público informado.
+    /// Recupera o checklist compartilhado correspondente ao token público informado, inclusive quando o preenchimento está incompleto.
     /// </summary>
     /// <param name="token">Token GUID opaco de compartilhamento.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope Zero-PII com as respostas descriptografadas ou 404 uniforme.</returns>
     /// <response code="200">Checklist compartilhado recuperado com sucesso.</response>
-    /// <response code="404">Link inválido, revogado, incompleto ou inexistente.</response>
+    /// <response code="404">Link inválido, revogado, expirado, sem respostas ou inexistente.</response>
     /// <response code="429">Limite de consultas excedido.</response>
     [EnableRateLimiting(ApiRateLimitPolicies.SharedPublic)]
     [HttpGet("{token:guid}")]

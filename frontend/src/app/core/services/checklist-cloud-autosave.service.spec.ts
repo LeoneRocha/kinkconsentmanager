@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -24,6 +25,7 @@ import {
   ChecklistCloudAutosaveService,
 } from './checklist-cloud-autosave.service';
 import { AuthService } from './auth.service';
+import { ChecklistAutosaveService } from './checklist-autosave.service';
 import {
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   ChecklistLocalAutosaveService,
@@ -1577,6 +1579,17 @@ describe('ChecklistCloudAutosaveService', () => {
       // Objetivo: Não resolver em silêncio e manter o diálogo de conflito.
       it('should keep the conflict dialog when the remote edition differs', async () => {
         // Arrange
+        const catalog = TestBed.inject(ChecklistCatalogService);
+        jest.spyOn(catalog, 'ensureEditionActive').mockImplementation(() => {
+          catalog['currentSignal'].set(
+            buildSchema({
+              versionType: ChecklistVersionType.Complete,
+              groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+            }),
+          );
+          catalog.activate(ChecklistVersionType.Complete);
+          return Promise.resolve();
+        });
         const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
         const remote = {
           ...dto(answersJson(ChecklistScaleLevelType.Enjoy, 3, olderAt), 16),
@@ -1597,6 +1610,7 @@ describe('ChecklistCloudAutosaveService', () => {
         // Assert
         expect(confirmSpy).toHaveBeenCalledTimes(1);
         expect(overwrite.request.body.expectedVersion).toBeNull();
+        expect(overwrite.request.body.versionType).toBe(ChecklistVersionType.Complete);
       });
 
       // Cenário: O reenvio também recebe 409.
@@ -1919,6 +1933,535 @@ describe('ChecklistCloudAutosaveService', () => {
 
       // Assert
       expect(put.request.body.expectedVersion).toBeNull();
+    });
+  });
+
+  describe('edition sync matrix', () => {
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const COLLECTION_URL = 'https://api.example.test/api/v1/checklists';
+    const ROPE = '{"item_rope":{"primaryScale":"favorite"}}';
+
+    beforeEach(() => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      jest.spyOn(catalog, 'ensureEditionActive').mockImplementation((versionType) => {
+        catalog['currentSignal'].set(editionSchema(versionType));
+        catalog.activate(versionType);
+        return Promise.resolve();
+      });
+    });
+
+    function editionSchema(versionType: ChecklistVersionType) {
+      if (versionType === ChecklistVersionType.Complete) {
+        return buildCompleteEditionSchema();
+      }
+      if (versionType === ChecklistVersionType.Simplified) {
+        return { ...buildCompleteEditionSchema(), versionType: ChecklistVersionType.Simplified };
+      }
+      return buildMinimalEditionSchema();
+    }
+
+    async function openEdition(versionType: ChecklistVersionType): Promise<void> {
+      await TestBed.inject(ChecklistCatalogService).ensureEditionActive(versionType);
+      checklistState.initializeSchema(editionSchema(versionType));
+      checklistState.setVersionType(versionType);
+    }
+
+    async function storeDraft(versionType: ChecklistVersionType): Promise<void> {
+      await openEdition(versionType);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      await localAutosave.save();
+      checklistState.resetAllAnswers();
+      await openEdition(ChecklistVersionType.Minimal);
+      enterAccount();
+    }
+
+    function flushRemote(versionType: ChecklistVersionType, answersJson = ROPE): void {
+      httpMock.expectOne(CURRENT_URL).flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion: '3.1',
+          versionType,
+          language: 'pt-BR',
+          answersJson,
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 6,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+    }
+
+    async function restoreRemote(versionType: ChecklistVersionType): Promise<void> {
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      flushRemote(versionType);
+      await restorePromise;
+    }
+
+    // Cenário: rascunho 0 ou 4 e conta na Completa, mesmas respostas.
+    // Objetivo: adota a edição da conta, como hoje em 0 e 1.
+    it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Simplified])(
+      'should adopt the Complete account edition over a draft in %s',
+      async (draftEdition) => {
+        // Arrange
+        await storeDraft(draftEdition);
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+        // Act
+        await restoreRemote(ChecklistVersionType.Complete);
+
+        // Assert
+        expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+        expect(confirmSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    // Cenário: rascunho na Completa e conta em 0 ou 4, mesmas respostas.
+    // Objetivo: a migração pendente continua valendo; a conta em 4 não rebaixa o rascunho em 1.
+    it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Simplified])(
+      'should keep a Complete draft when the account is still %s',
+      async (accountEdition) => {
+        // Arrange
+        await storeDraft(ChecklistVersionType.Complete);
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+        // Act
+        await restoreRemote(accountEdition);
+
+        // Assert
+        expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+        expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+        expect(confirmSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    // Cenário: rascunho 0 e conta 4, ou o inverso, mesmo com respostas iguais.
+    // Objetivo: abre o diálogo de conflito com o aviso de substituição.
+    it.each([
+      [ChecklistVersionType.Minimal, ChecklistVersionType.Simplified],
+      [ChecklistVersionType.Simplified, ChecklistVersionType.Minimal],
+    ])(
+      'should open the conflict dialog for incompatible editions %s and %s',
+      async (draftEdition, accountEdition) => {
+        // Arrange
+        await storeDraft(draftEdition);
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(true));
+
+        // Act
+        await restoreRemote(accountEdition);
+
+        // Assert
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(confirmSpy.mock.calls[0][0].message).toContain(
+          'checklistEditionConflictReplaceHint',
+        );
+        // Esc ou clique fora não podem valer como "manter deste aparelho".
+        expect(confirmSpy.mock.calls[0][0].disableClose).toBe(true);
+        expect(checklistState.versionType()).toBe(accountEdition);
+      },
+    );
+
+    // Cenário: conflito 0 vs 4 e a pessoa mantém o deste aparelho.
+    // Objetivo: start-new na edição do rascunho e só então o PUT; se o start-new falhar, o rascunho fica.
+    it('should start a new checklist in the draft edition before uploading the kept local copy', async () => {
+      // Arrange
+      await storeDraft(ChecklistVersionType.Simplified);
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      flushRemote(ChecklistVersionType.Minimal);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+
+      // Act
+      const created = httpMock.expectOne(COLLECTION_URL);
+      created.flush({
+        isSuccess: true,
+        statusCode: 201,
+        data: {
+          id: 9,
+          schemaVersion: '3.1',
+          versionType: ChecklistVersionType.Simplified,
+          language: 'pt-BR',
+          answersJson: '{}',
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 1,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 9,
+          schemaVersion: '3.1',
+          versionType: ChecklistVersionType.Simplified,
+          language: 'pt-BR',
+          answersJson: ROPE,
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 2,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      await restorePromise;
+
+      // Assert
+      expect(created.request.method).toBe('POST');
+      expect(created.request.body.versionType).toBe(ChecklistVersionType.Simplified);
+      expect(put.request.body.versionType).toBe(ChecklistVersionType.Simplified);
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Simplified);
+    });
+
+    it('should keep the stored draft when start-new fails on an incompatible conflict', async () => {
+      // Arrange
+      await storeDraft(ChecklistVersionType.Minimal);
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      flushRemote(ChecklistVersionType.Simplified);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+
+      // Act
+      httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await restorePromise;
+
+      // Assert
+      expect(localAutosave.hasStoredDraft()).toBe(true);
+      expect(service.syncError()).toBe(true);
+      expect(warningSpy.mock.calls).toEqual([['ui.checklistEditionReplaceFailed']]);
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: conflito 0 vs 4 com respostas em memória e falha do start-new.
+    // Objetivo: erro sinalizado, respostas mantidas e edição, schema e catálogo na edição do aparelho.
+    it('should keep edition and catalog coherent when start-new fails with answers in memory', async () => {
+      // Arrange
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      enterAccount();
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+      const restorePromise = service.restore({ force: true });
+      await settle();
+      flushRemote(ChecklistVersionType.Simplified, '{"item_rope":{"primaryScale":"enjoy"}}');
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+
+      // Act
+      httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await restorePromise;
+
+      // Assert
+      expect(service.syncError()).toBe(true);
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Minimal);
+      expect(TestBed.inject(ChecklistCatalogService).current()?.versionType).toBe(
+        ChecklistVersionType.Minimal,
+      );
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(
+        ChecklistScaleLevelType.Favorite,
+      );
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    function flushSaved(versionType: ChecklistVersionType): number | undefined {
+      const put = httpMock.expectOne(CURRENT_URL);
+      put.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion: '3.1',
+          versionType,
+          language: 'pt-BR',
+          answersJson: ROPE,
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 7,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+      return put.request.body.versionType;
+    }
+
+    // Cenário: rascunho 0 ou 4, conta na Completa com respostas diferentes e a pessoa mantém o deste aparelho.
+    // Objetivo: o PUT leva a edição da conta, sem rebaixar.
+    it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Simplified])(
+      'should upload a kept %s draft in the Complete account edition',
+      async (draftEdition) => {
+        // Arrange
+        await storeDraft(draftEdition);
+        jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+        const restorePromise = service.restore({ force: true });
+        await settle();
+        flushRemote(ChecklistVersionType.Complete, '{"item_rope":{"primaryScale":"enjoy"}}');
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await settle();
+        }
+
+        // Act
+        const sentEdition = flushSaved(ChecklistVersionType.Complete);
+        await restorePromise;
+
+        // Assert
+        expect(sentEdition).toBe(ChecklistVersionType.Complete);
+        expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+        expect(TestBed.inject(ChecklistCatalogService).current()?.versionType).toBe(
+          ChecklistVersionType.Complete,
+        );
+      },
+    );
+
+    // Cenário: o PUT volta 400 por troca de edição, há conflito e o envio da versão deste aparelho dá certo.
+    // Objetivo: o salvamento é informado como feito.
+    it('should report saved when the upload after an edition change succeeds', async () => {
+      // Arrange
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+      const savePromise = service.save();
+      await settle();
+      httpMock
+        .expectOne(CURRENT_URL)
+        .flush(
+          { isSuccess: false, messageKey: 'Validation.Checklist.VersionType.Downgrade' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await settle();
+      flushRemote(ChecklistVersionType.Complete, '{"item_rope":{"primaryScale":"enjoy"}}');
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+
+      // Act
+      flushSaved(ChecklistVersionType.Complete);
+      const result = await savePromise;
+
+      // Assert
+      expect(result).toEqual({ saved: true, savedAt: '2026-12-20T12:00:00.000Z' });
+    });
+
+    // Cenário: 409 no salvamento, aparelho em 0 ou 4, conta na Completa e a pessoa mantém o deste aparelho.
+    // Objetivo: o reenvio vai na edição da conta, com todas as respostas do aparelho.
+    it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Simplified])(
+      'should overwrite after a 409 in the Complete account edition from %s',
+      async (localEdition) => {
+        // Arrange
+        await openEdition(localEdition);
+        checklistState.setItemAnswer('item_rope', {
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+        });
+        if (localEdition === ChecklistVersionType.Simplified) {
+          checklistState.setItemAnswer('item_complete_only', {
+            primaryScale: ChecklistScaleLevelType.HardLimit,
+          });
+        }
+        const localAnswers = checklistState.answers();
+        jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+        const savePromise = service.save();
+        await settle();
+        httpMock.expectOne(CURRENT_URL).flush({}, { status: 409, statusText: 'Conflict' });
+        await settle();
+        flushRemote(ChecklistVersionType.Complete);
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await settle();
+        }
+
+        // Act
+        const put = httpMock.expectOne(CURRENT_URL);
+        put.flush({}, { status: 500, statusText: 'Server Error' });
+        await savePromise;
+
+        // Assert
+        expect(put.request.body.versionType).toBe(ChecklistVersionType.Complete);
+        expect(checklistState.answers()).toEqual(localAnswers);
+        const sent = JSON.parse(put.request.body.answersJson) as { answers: object };
+        expect(Object.keys(sent.answers)).toHaveLength(Object.keys(localAnswers).length);
+      },
+    );
+
+    // Cenário: conflito 0 vs 4, "manter deste aparelho" e falha do start-new; o autosave automático roda em seguida.
+    // Objetivo: nada é reenviado sozinho até uma ação da pessoa (nova resposta ou salvar).
+    it.each(['new answer', 'manual save'])(
+      'should suspend the automatic resend after start-new fails until a %s',
+      async (action) => {
+        // Arrange
+        Object.defineProperty(TestBed.inject(AuthService), 'isAuthenticated', {
+          value: signal(true),
+        });
+        const autosave = TestBed.inject(ChecklistAutosaveService);
+        service.setEnabled(true);
+        await storeDraft(ChecklistVersionType.Minimal);
+        jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+        const restorePromise = service.restore({ force: true });
+        await settle();
+        flushRemote(ChecklistVersionType.Simplified);
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await settle();
+        }
+        httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+        await restorePromise;
+
+        // Act
+        const automatic = await autosave.saveIfDirty();
+        await settle();
+        httpMock.expectNone(CURRENT_URL);
+        if (action === 'new answer') {
+          checklistState.setItemAnswer('item_rope', {
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+          });
+        }
+        const resumed = action === 'new answer' ? autosave.saveIfDirty() : autosave.saveNow();
+        await settle();
+
+        // Assert
+        expect(automatic).toBe(false);
+        expect(service.syncError()).toBe(true);
+        httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+        await resumed;
+      },
+    );
+
+    // Cenário: falha comum de rede no envio.
+    // Objetivo: o autosave automático continua tentando sozinho.
+    it('should keep retrying automatically after an ordinary failure', async () => {
+      // Arrange
+      Object.defineProperty(TestBed.inject(AuthService), 'isAuthenticated', {
+        value: signal(true),
+      });
+      const autosave = TestBed.inject(ChecklistAutosaveService);
+      service.setEnabled(true);
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+      });
+      const first = autosave.saveIfDirty();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await first;
+
+      // Act
+      const second = autosave.saveIfDirty();
+      await settle();
+
+      // Assert
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      expect(await second).toBe(false);
+    });
+
+    // Cenário: 409 entre 0 e 4, "manter deste aparelho" e falha do start-new.
+    // Objetivo: avisa na hora, uma única vez.
+    it('should warn once when start-new fails after a 409', async () => {
+      // Arrange
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+      });
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      const savePromise = service.save();
+      await settle();
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 409, statusText: 'Conflict' });
+      await settle();
+      flushRemote(ChecklistVersionType.Simplified);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await settle();
+      }
+
+      // Act
+      httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      await savePromise;
+
+      // Assert
+      expect(warningSpy.mock.calls).toEqual([['ui.checklistEditionReplaceFailed']]);
+    });
+
+    // Cenário: a sessão termina com o start-new em voo, na restauração ou depois de um 409.
+    // Objetivo: a sessão seguinte não recebe o erro nem o aviso da anterior.
+    it.each(['restore', '409'])(
+      'should not flag or warn when the session ends during start-new (%s)',
+      async (path) => {
+        // Arrange
+        jest.spyOn(feedbackHost, 'confirm').mockReturnValue(of(false));
+        const warningSpy = jest.spyOn(feedbackHost, 'warning');
+        let pending: Promise<unknown>;
+        if (path === 'restore') {
+          await storeDraft(ChecklistVersionType.Minimal);
+          pending = service.restore({ force: true });
+          await settle();
+        } else {
+          await openEdition(ChecklistVersionType.Minimal);
+          checklistState.setItemAnswer('item_rope', {
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+          });
+          pending = service.save();
+          await settle();
+          httpMock.expectOne(CURRENT_URL).flush({}, { status: 409, statusText: 'Conflict' });
+          await settle();
+        }
+        flushRemote(ChecklistVersionType.Simplified);
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await settle();
+        }
+        const startNew = httpMock.expectOne(COLLECTION_URL);
+
+        // Act
+        TestBed.inject(AuthService).clearSession();
+        startNew.flush({}, { status: 500, statusText: 'Server Error' });
+        await pending;
+
+        // Assert
+        expect(service.syncError()).toBe(false);
+        expect(warningSpy).not.toHaveBeenCalled();
+        httpMock.expectNone(CURRENT_URL);
+      },
+    );
+
+    // Cenário: o PUT volta 400 porque outro aparelho mudou a edição da conta.
+    // Objetivo: relê a conta e segue a tabela, sem repetir o envio.
+    it('should reread the account after a 400 edition change without retrying the PUT', async () => {
+      // Arrange
+      await openEdition(ChecklistVersionType.Minimal);
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+      // Act
+      const savePromise = service.save();
+      await settle();
+      httpMock
+        .expectOne(CURRENT_URL)
+        .flush(
+          { isSuccess: false, messageKey: 'Validation.Checklist.VersionType.Downgrade' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await settle();
+      flushRemote(ChecklistVersionType.Complete);
+      const result = await savePromise;
+
+      // Assert
+      expect(result.saved).toBe(false);
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+      expect(confirmSpy).not.toHaveBeenCalled();
+      httpMock.expectNone(CURRENT_URL);
     });
   });
 });

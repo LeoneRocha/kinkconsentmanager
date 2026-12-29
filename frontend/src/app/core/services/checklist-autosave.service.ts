@@ -320,6 +320,10 @@ export class ChecklistAutosaveService {
     if (!this.isEnabled() || (this.isOnlineMode() && isAccountUnknown)) {
       return false;
     }
+    // Conflito 0/4 sem resolução: só uma ação da pessoa volta a enviar.
+    if (this.isOnlineMode() && this.cloudAutosave.isAutoUploadSuspended()) {
+      return false;
+    }
 
     const currentFingerprint = this.computeStateFingerprint();
     if (currentFingerprint === this.lastSavedFingerprintSignal()) {

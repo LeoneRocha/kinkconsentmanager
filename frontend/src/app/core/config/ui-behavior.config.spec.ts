@@ -100,4 +100,10 @@ describe('UI_BEHAVIOR_CONFIG', () => {
       maxDimensionPx: 1600,
     });
   });
+
+  // Cenário: edições oferecidas no JSON publicado.
+  // Objetivo: o painel oferece Mínima, Simplificada e Completa, nessa ordem.
+  it('should offer Minimal, Simplified and Complete checklist versions', () => {
+    expect(TestBed.inject(UI_BEHAVIOR_CONFIG).checklistVersions.offered).toEqual([0, 4, 1]);
+  });
 });

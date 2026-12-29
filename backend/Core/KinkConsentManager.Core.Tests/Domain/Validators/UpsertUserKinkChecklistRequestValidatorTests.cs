@@ -760,6 +760,78 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
     }
 
+    [TestCase(2)]
+    [TestCase(5)]
+    public async Task ValidateAsync_WhenSimplifiedUsesDisallowedScale_ShouldFailWithInvalidOption(int scale)
+    {
+        // Cenário: PUT da Simplificada (4) com nível mapeado 2 ou 5, que o catálogo da edição não aceita.
+        // Objetivo: Recusar com Validation.Checklist.InvalidOption em v1, v2 e v3.
+        var item = SimplifiedScaleItem();
+
+        foreach (var formatVersion in new[] { 1, 2, 3 })
+        {
+            var result = await _validator.ValidateAsync(
+                CreateEditionScaleRequest(ChecklistVersionType.Simplified, formatVersion, item, new JsonObject { ["primaryScale"] = scale }));
+
+            AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+        }
+    }
+
+    [TestCase(2)]
+    [TestCase(5)]
+    public async Task ValidateAsync_WhenCompleteUsesScaleTwoOrFive_ShouldSucceed(int scale)
+    {
+        // Cenário: PUT da Completa (1) com os níveis 2 e 5, que o catálogo da edição aceita.
+        // Objetivo: Manter o comportamento atual: os seis níveis mapeados passam.
+        var item = CompleteScaleItem();
+        var request = CreateEditionScaleRequest(
+            ChecklistVersionType.Complete,
+            3,
+            item,
+            new JsonObject { ["primaryScale"] = scale });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(3)]
+    [TestCase(4)]
+    public async Task ValidateAsync_WhenSimplifiedUsesAllowedScale_ShouldSucceed(int scale)
+    {
+        // Cenário: PUT da Simplificada (4) com nível 0, 1, 3 ou 4, inclusive o 0 do link Pular.
+        // Objetivo: Aceitar só os níveis de ValidScales; o 0 nunca é tratado como ausente.
+        var item = SimplifiedScaleItem();
+        var request = CreateEditionScaleRequest(
+            ChecklistVersionType.Simplified,
+            3,
+            item,
+            new JsonObject { ["primaryScale"] = scale });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenSimplifiedHasDisallowedScaleOnlyOnSecondary_ShouldFailWithInvalidOption()
+    {
+        // Cenário: Simplificada com o papel primário em nível permitido (1) e o secundário em nível 2.
+        // Objetivo: Recusar o nível inválido mesmo quando só o segundo papel o traz.
+        var item = SimplifiedDualRoleScaleItem();
+        var request = CreateEditionScaleRequest(
+            ChecklistVersionType.Simplified,
+            3,
+            item,
+            new JsonObject { ["primaryScale"] = 1, ["secondaryScale"] = 2 });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
     [TestCase("[123]")]
     [TestCase("[\"\"]")]
     public async Task ValidateAsync_WhenOptionListItemHasNoIdentifier_ShouldFailWithInvalidOption(string list)
@@ -782,6 +854,38 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
 
     private ChecklistSchemaItemDefinition CompleteItem(string legacyId) =>
         _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.Single(i => i.LegacyId == legacyId);
+
+    private ChecklistSchemaItemDefinition SimplifiedScaleItem() =>
+        _catalog.GetSchema(ChecklistVersionType.Simplified, "3.1")!.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+
+    private ChecklistSchemaItemDefinition CompleteScaleItem() =>
+        _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+
+    private ChecklistSchemaItemDefinition SimplifiedDualRoleScaleItem()
+    {
+        var schema = _catalog.GetSchema(ChecklistVersionType.Simplified, "3.1")!;
+        var dualGroupUids = schema.Groups
+            .Where(g => g.RolePairId is { } pair && pair != ChecklistRolePairType.General)
+            .Select(g => g.GroupUid)
+            .ToHashSet(StringComparer.Ordinal);
+        return schema.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix && dualGroupUids.Contains(i.GroupUid));
+    }
+
+    private static UpsertUserKinkChecklistRequestDto CreateEditionScaleRequest(
+        ChecklistVersionType versionType,
+        int formatVersion,
+        ChecklistSchemaItemDefinition item,
+        JsonObject entry)
+    {
+        var answersJson = formatVersion == 1
+            ? new JsonObject { [item.LegacyId] = entry }.ToJsonString()
+            : new JsonObject
+            {
+                ["formatVersion"] = formatVersion,
+                ["answers"] = new JsonObject { [item.QuestionUid] = entry }
+            }.ToJsonString();
+        return CreateRequest(answersJson, "3.1") with { VersionType = versionType };
+    }
 
     private static UpsertUserKinkChecklistRequestDto CreateCompleteRequest(ChecklistSchemaItemDefinition item, JsonObject entry)
     {

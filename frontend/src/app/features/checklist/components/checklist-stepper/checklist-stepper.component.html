@@ -93,6 +93,7 @@
               <app-dynamic-question-item
                 [item]="item"
                 [scales]="scales()"
+                [versionType]="versionType()"
                 [isDualRole]="isDualRole(group, item)"
                 [roleLabels]="roleLabels(group, item)"
                 [itemLabel]="itemLabel(item)"
@@ -142,23 +143,16 @@
           </button>
 
           <div class="stepper__footer-right">
-            @if (safeStep() < groups().length - 1) {
-              <button
-                mat-flat-button
-                type="button"
-                class="stepper__review-jump-btn"
-                [class.stepper__ready-btn]="areAllGroupsCompleted()"
-                [disabled]="!areAllGroupsCompleted()"
-                [attr.title]="labels().goToReview"
-                (click)="goToReviewStep()"
-              >
-                <i
-                  class="fa-solid fa-list-check"
-                  [attr.title]="labels().goToReview"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ labels().goToReview }}</span>
-              </button>
+            @if (groupSkip(); as skip) {
+              @if (skipTexts(); as buttonTexts) {
+                <app-skip-question-link
+                  [skipped]="skip.allSkipped"
+                  [texts]="buttonTexts"
+                  [nameWithHint]="true"
+                  [disabled]="!skip.hasTargets"
+                  (skipToggled)="onGroupSkip(skip)"
+                />
+              }
             }
             <button
               mat-flat-button
@@ -348,6 +342,7 @@
                     <app-dynamic-question-item
                       [item]="item"
                       [scales]="scales()"
+                      [versionType]="versionType()"
                       [isDualRole]="isDualRole(group, item)"
                       [roleLabels]="roleLabels(group, item)"
                       [itemLabel]="itemLabel(item)"

@@ -241,8 +241,11 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
         // O catálogo é carregado uma única vez por origem e fica em cache; a espera síncrona não se repete.
         var raw = provider.LoadAsync(request, CancellationToken.None).GetAwaiter().GetResult();
         var parsed = ChecklistCatalogParser.Parse(raw.Content);
+        var definition = versionType == ChecklistVersionType.Simplified
+            ? SimplifiedCatalogProjection.Apply(parsed.Definition)
+            : parsed.Definition;
 
-        if (parsed.Definition.VersionType != versionType)
+        if (definition.VersionType != versionType)
         {
             throw new InvalidOperationException(
                 "Checklist catalog validation failed: the declared versionType does not match the requested checklist version.");
@@ -257,16 +260,16 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
                 parsed.UnmappedValueCount);
         }
 
-        var index = CatalogIndex.Build(parsed.Definition);
+        var index = CatalogIndex.Build(definition);
         var entries = new Dictionary<string, CatalogEntry>(StringComparer.Ordinal)
         {
-            [parsed.DeclaredVersion] = new CatalogEntry(parsed.Definition, index),
+            [parsed.DeclaredVersion] = new CatalogEntry(definition, index),
         };
 
         // Visão de compatibilidade: mesmas perguntas, mapeadas por id, sob a versão antiga.
         foreach (var superseded in parsed.Supersedes)
         {
-            entries[superseded] = new CatalogEntry(parsed.Definition with { SchemaVersion = superseded }, index);
+            entries[superseded] = new CatalogEntry(definition with { SchemaVersion = superseded }, index);
         }
 
         return new CatalogSet(entries);

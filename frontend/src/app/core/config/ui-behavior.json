@@ -38,7 +38,7 @@
     "intervalMs": 1200000
   },
   "checklistVersions": {
-    "offered": [0, 1]
+    "offered": [0, 4, 1]
   },
   "quickFill": {
     "sameAnswerEnabled": false

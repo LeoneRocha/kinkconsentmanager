@@ -7,14 +7,14 @@
 
 São duas entregas ligadas:
 
-1. **Edição Simplificada:** terceira edição do checklist, só com as perguntas de escala da Completa. Cada papel mostra três respostas, **Não / Talvez / Sim**, e a pergunta tem um link **Pular**.
+1. **Edição Simplificada:** terceira edição do checklist, só com as perguntas de escala da Completa. Cada papel mostra três respostas, **Não / Talvez / Sim**, com um botão **Pular** (por pergunta no Rápido; no rodapé, em grupo, nos demais modos).
 2. **Edição Completa maior:** 57 perguntas novas de escala, vindas da comparação com a referência externa.
 
 | Edição | Perguntas hoje | Depois | Respostas de escala |
 |---|---:|---:|---|
 | Mínima (0) | 51 | 51 | seis níveis, sem mudança |
 | Completa (1) | 185 | 242 | seis níveis, sem mudança |
-| **Simplificada (4)** | — | **223** (166 com o catálogo atual) | Não, Talvez, Sim e link Pular |
+| **Simplificada (4)** | — | **223** (166 com o catálogo atual) | Não, Talvez, Sim e botão Pular |
 
 ## 2. Decisões do PO
 
@@ -26,7 +26,7 @@ São duas entregas ligadas:
 | D4 | Nome do cartão | "Edição Simplificada", com o subtítulo "Sim / Talvez / Não". |
 | D5 | "Mais opções" e notas | **Descartadas.** |
 | D6 | Termos novos | Entram todos, menos o que fuja de consentimento, envolva menor de idade ou animais. Fezes e urina podem ficar. |
-| D7 | Pular | É um link. Marca `not_applicable` (0) em todos os papéis da pergunta e **não avança** para a próxima. |
+| D7 | Pular (revisto em 27/12/2026) | É um botão. Marca `not_applicable` (0) em todos os papéis. No Rápido, age na pergunta atual e **avança**. No Guiado, no Clássico e na Página Única, é um só botão no rodapé, que age em **todas as perguntas visíveis, inclusive as respondidas**; no Guiado, também avança. |
 | D8 | Modos de preenchimento | Rápido, Guiado, Clássico e Página Única ficam como estão. Nenhum modo ou tela nova. |
 | D9 | Quem já preencheu a Completa | As perguntas novas ficam faltando e a pessoa completa depois. |
 | D10 | Link compartilhado | Continua abrindo. As perguntas novas aparecem como "não respondido" até o dono responder. |
@@ -43,9 +43,14 @@ São duas entregas ligadas:
 - **RN-02.** Os `questionUid`, papéis, ícones e textos das perguntas são os mesmos da Completa.
 - **RN-03.** Na Simplificada só se gravam os níveis 0, 1, 3 e 4. A API recusa 2 e 5.
 - **RN-04.** Em cada papel aparecem três botões, na ordem Não, Talvez, Sim. O nível 0 **nunca** vira um quarto botão.
-- **RN-05. Pular** grava 0 em todos os papéis da pergunta, substitui o que estava marcado e mantém a pergunta na tela.
+- **RN-05. Pular** grava 0 em todos os papéis e substitui o que estava marcado.
+  - Rápido: age na pergunta atual e avança pelo mesmo caminho do Próximo, inclusive a conclusão.
+  - Guiado: age em todas as perguntas do passo atual e avança.
+  - Clássico e Página Única: age em todas as perguntas dos grupos abertos e permanece na página.
+  - "Visível" é o que está na tela: pergunta escondida por busca, filtro ou grupo recolhido não muda. Sem nada visível, o botão fica desabilitado.
+  - A revisão final não tem Pular.
 - **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica".
-- **RN-07.** Com a pergunta pulada, clicar em Pular de novo limpa todos os papéis. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
+- **RN-07.** Se a pergunta (no Rápido) ou tudo o que é visível (nos demais modos) já estiver pulado, Pular limpa e não avança. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
 - **RN-08.** Escolher Não, Talvez ou Sim mantém o comportamento atual de cada modo, inclusive o avanço automático do Rápido quando todos os papéis têm resposta.
 - **RN-09.** Na Simplificada, legenda, prévia, exportações, link e leitura em voz alta dizem "Não", "Talvez", "Sim" e "Não se aplica". Nas outras edições os rótulos não mudam.
 
@@ -55,6 +60,8 @@ São duas entregas ligadas:
 - **RN-11.** Link **já publicado** continua abrindo com o checklist incompleto, enquanto não for revogado, não expirar e o checklist tiver alguma resposta.
 - **RN-12.** Com link ativo, o dono pode mudar as opções, copiar, regenerar e revogar mesmo com perguntas faltando.
 - **RN-13.** O **primeiro** link continua exigindo o checklist completo.
+
+- **RN-19.** No link público, resposta pré-preenchida pelo perfil e ainda não confirmada aparece como não respondida. Link só com essas respostas conta como link sem respostas. A visão do dono não muda.
 
 > **Efeito de RN-11.** A regra vale para todo link ativo, não só para as 57 perguntas. Se o dono apagar uma resposta, o link também segue aberto e mostra "não respondido". Hoje ele sairia do ar.
 
@@ -80,13 +87,13 @@ Bondage com fita (Tape bondage)                    (i)  (som)
 Dar        [ Não ]  [ Talvez ]  [ Sim ]
 Receber    [ Não ]  [ Talvez ]  [ Sim ]
 
-Pular
+                                [ Pular ]  [ Próximo ]     (rodapé)
 ```
 
-- É o desenho atual de cada modo, com três botões no lugar de seis e o link abaixo.
-- Pulada: nenhum botão marcado; o link mostra "Pulada: não se aplica".
-- O link é um `<button type="button">` com aparência de link, `aria-pressed`, foco visível e área de toque de 44 px.
-- No Rápido: `1` a `3` respondem o primeiro papel, `Q` `W` `E` o segundo e `S` pula. `0` continua limpando.
+- É o desenho atual de cada modo, com três botões na mesma linha no lugar de seis. No Clássico, são três bolinhas em linha.
+- Pulada: nenhum botão de resposta marcado; o botão de Pular mostra o estado pulado.
+- O Pular é um `<button type="button">` no estilo do "Entrar" do cabeçalho, com o estado dito pela troca do rótulo, foco visível e área de toque de 44 px. Tecla mantida pressionada e o segundo clique de um duplo clique são ignorados. Nos modos em grupo, `title` e `aria-label` dizem o alcance (passo ou grupos abertos) e que as respostas dadas serão trocadas.
+- No Rápido: `1` a `3` respondem o primeiro papel, `Q` `W` `E` o segundo e `S` pula e avança. `0` continua limpando.
 
 ## 5. O que o código atual exige mudar
 
@@ -114,8 +121,8 @@ Pular
 ## 7. Critérios de aceite
 
 1. O seletor mostra Mínima, Simplificada e Completa, com as contagens lidas do catálogo (51, 223 e 242).
-2. Nos quatro modos, cada papel da Simplificada mostra só Não, Talvez e Sim, e a pergunta tem um único link Pular.
-3. Pular grava 0 nos dois papéis (ou no único) e a tela não avança em nenhum modo.
+2. Nos quatro modos, cada papel da Simplificada mostra só Não, Talvez e Sim, sem Pular dentro da pergunta no Guiado, no Clássico e na Página Única (botão único no rodapé).
+3. Pular grava 0 nos dois papéis (ou no único), conforme RN-05 e RN-07: avança no Rápido e no Guiado; no Clássico e na Página Única permanece na página.
 4. Mínima e Completa mantêm seis níveis, rótulos e atalhos atuais.
 5. Migrar da Simplificada para a Completa mantém todas as respostas. Se o salvamento falhar, o app volta à Simplificada.
 6. A API recusa as trocas não permitidas e os níveis 2 e 5 na Simplificada.

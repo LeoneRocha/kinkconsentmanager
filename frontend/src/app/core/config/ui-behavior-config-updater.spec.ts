@@ -24,9 +24,9 @@ describe('ui-behavior-config-updater checklist versions', () => {
     expect(() => updater.validateUiBehaviorConfig()).not.toThrow();
   });
 
-  // Cenário: offered só com Mínima (0), só com Completa ou com as duas.
-  // Objetivo: aceitar (0 é valor válido).
-  it.each([[[0]], [[1]], [[0, 1]]])('should accept offered %j', (offered) => {
+  // Cenário: offered só com Mínima (0), Completa, Simplificada (4) ou combinações delas.
+  // Objetivo: aceitar (0 é valor válido; 4 é oferecível mesmo fora do JSON publicado).
+  it.each([[[0]], [[1]], [[4]], [[0, 1]], [[0, 4, 1]]])('should accept offered %j', (offered) => {
     expect(() =>
       updater.assertOfferedChecklistVersions({ checklistVersions: { offered } }),
     ).not.toThrow();
@@ -34,7 +34,7 @@ describe('ui-behavior-config-updater checklist versions', () => {
 
   // Cenário: UserCustom, TemplateCustom, valor fora do enum, texto, repetido, vazio ou ausente.
   // Objetivo: falhar o build.
-  it.each([[[2]], [[0, 3]], [[9]], [['0']], [[0, 0]], [[]], [undefined]])(
+  it.each([[[2]], [[0, 3]], [[9]], [['0']], [[0, 0]], [[4, 4]], [[]], [undefined]])(
     'should reject offered %j',
     (offered) => {
       expect(() =>

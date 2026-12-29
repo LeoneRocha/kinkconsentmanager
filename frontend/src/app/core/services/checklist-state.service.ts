@@ -8,6 +8,7 @@ import {
   ChecklistViewMode,
   ChecklistViewModePreference,
   collectValidScaleValues,
+  ScaleId,
   GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
@@ -32,6 +33,7 @@ import { shouldAdoptRemoteViewMode, toTimestamp } from '../utils/checklist-view-
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
 import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
 import { sortSchemaItemsForLanguage } from '../utils/question-order.helpers';
+import { SIMPLIFIED_LEVELS } from '../utils/simplified-catalog.helper';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -467,16 +469,29 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
    * Resposta que fica sem conteúdo é removida do estado.
    */
   setItemAnswer(itemId: string, patch: Partial<ItemResponseValue>): void {
-    const currentAnswers = this.stateSignal().answers;
-    const existing = hasOwn(currentAnswers, itemId) ? currentAnswers[itemId] : {};
-    const merged: ItemResponseValue = dropStaleOptionUids(dropStaleOptOut(existing, patch), patch);
-    const normalized = this.normalizeResponse(merged);
+    this.setItemAnswers([{ itemId, patch }]);
+  }
 
-    const nextAnswers: Record<string, ItemResponseValue> = { ...currentAnswers };
-    if (normalized === null) {
-      delete nextAnswers[itemId];
-    } else {
-      nextAnswers[itemId] = normalized;
+  /** Aplica um lote de patches numa única atualização do estado (Pular em grupo). */
+  setItemAnswers(
+    changes: readonly { readonly itemId: string; readonly patch: Partial<ItemResponseValue> }[],
+  ): void {
+    if (changes.length === 0) {
+      return;
+    }
+    const nextAnswers: Record<string, ItemResponseValue> = { ...this.stateSignal().answers };
+    for (const { itemId, patch } of changes) {
+      const existing = hasOwn(nextAnswers, itemId) ? nextAnswers[itemId] : {};
+      const merged: ItemResponseValue = dropStaleOptionUids(
+        dropStaleOptOut(existing, patch),
+        patch,
+      );
+      const normalized = this.normalizeResponse(merged);
+      if (normalized === null) {
+        delete nextAnswers[itemId];
+      } else {
+        nextAnswers[itemId] = normalized;
+      }
     }
 
     this.setState({
@@ -588,8 +603,8 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     }
     // Mesma leitura do snapshot: pergunta ou opção que não existe mais no catálogo é descartada.
     const nextAnswers = Object.fromEntries(
-      Object.entries(this.normalizeSnapshotAnswers(draft.answers)).filter(([, answer]) =>
-        hasAnswerContent(answer),
+      Object.entries(this.normalizeSnapshotAnswers(draft.answers, resolvedVersionType)).filter(
+        ([, answer]) => hasAnswerContent(answer),
       ),
     );
 
@@ -611,7 +626,12 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       return;
     }
 
-    const restoredAnswers = this.normalizeSnapshotAnswers(snapshot.answers, snapshot.formatVersion);
+    const edition = this.resolveRestoredVersionType(snapshot.versionType);
+    const restoredAnswers = this.normalizeSnapshotAnswers(
+      snapshot.answers,
+      edition,
+      snapshot.formatVersion,
+    );
     const nextViewMode = this.resolveSnapshotViewMode(snapshot.viewMode);
     if (isChecklistViewMode(snapshot.viewMode)) {
       this.viewModeSavedSignal.set(true);
@@ -628,7 +648,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       activeGroupUid: nextCategory.groupUid,
       lastUpdatedAt: nextLastUpdatedAt,
     });
-    this.versionTypeSignal.set(this.resolveRestoredVersionType(snapshot.versionType));
+    this.versionTypeSignal.set(edition);
     this.hasPersistedStateSignal.set(true);
     this.persistCurrentState();
   }
@@ -648,6 +668,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Converte as respostas brutas do snapshot em respostas válidas por ID legado, descartando as vazias. */
   private normalizeSnapshotAnswers(
     rawAnswers: unknown,
+    edition: ChecklistVersionType,
     formatVersion?: AnswersFormatVersion,
   ): Record<string, ItemResponseValue> {
     const restoredAnswers: Record<string, ItemResponseValue> = {};
@@ -660,7 +681,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
         : rawAnswers,
     );
     for (const [itemId, rawValue] of Object.entries(byLegacyId)) {
-      const normalized = this.normalizeResponse(rawValue);
+      const normalized = this.normalizeResponse(rawValue, edition);
       if (normalized !== null) {
         restoredAnswers[itemId] = normalized;
       }
@@ -1027,13 +1048,34 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     return Math.max(0, Math.min(safeIndex, schema.groups.length - 1));
   }
 
-  /** Sanitiza uma resposta bruta pelas escalas válidas; devolve `null` quando só restam metadados. */
-  private normalizeResponse(raw: unknown): ItemResponseValue | null {
+  /**
+   * Níveis aceitos. Para o que é respondido na tela (sem edição), valem os do catálogo carregado. Para conteúdo que
+   * chega (nuvem, rascunho, importação), valem os da edição dele: validar uma resposta da Mínima ou da Completa pelas
+   * escalas da Simplificada apagaria os níveis 2 e 5.
+   */
+  private validScalesFor(edition: ChecklistVersionType | undefined): ReadonlySet<ScaleId> {
+    const schema = this.schemaSignal();
+    if (
+      edition === undefined ||
+      (schema !== null && (schema.versionType ?? ChecklistVersionType.Minimal) === edition)
+    ) {
+      return collectValidScaleValues(schema);
+    }
+    return edition === ChecklistVersionType.Simplified
+      ? SIMPLIFIED_LEVELS
+      : collectValidScaleValues(null);
+  }
+
+  /** Sanitiza uma resposta bruta pelas escalas da edição; devolve `null` quando só restam metadados. */
+  private normalizeResponse(
+    raw: unknown,
+    edition?: ChecklistVersionType,
+  ): ItemResponseValue | null {
     if (!isPlainObject(raw)) {
       return null;
     }
 
-    const validScales = collectValidScaleValues(this.schemaSignal());
+    const validScales = this.validScalesFor(edition);
     const cleaned = sanitizeResponseFields(raw, (scale) => validScales.has(scale));
     return hasAnswerContent(cleaned) ? cleaned : null;
   }

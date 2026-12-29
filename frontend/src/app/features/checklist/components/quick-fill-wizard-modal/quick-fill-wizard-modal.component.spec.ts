@@ -23,6 +23,7 @@ import {
   ChecklistReviewStatusType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 import { buildQuickFillSteps } from '../../utils/quick-fill-steps';
 import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
@@ -2707,6 +2708,297 @@ describe('QuickFillWizardModalComponent', () => {
       // Assert
       expect(scroll).toHaveBeenCalledTimes(1);
       expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+    });
+  });
+
+  describe('simplified edition skip', () => {
+    const SIMPLIFIED_SCALES: readonly ScaleOption[] = [
+      {
+        id: ChecklistScaleLevelType.NotApplicable,
+        order: 1,
+        color: '#546E7A',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-circle-minus',
+      },
+      {
+        id: ChecklistScaleLevelType.HardLimit,
+        order: 2,
+        color: '#D32F2F',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-ban',
+      },
+      {
+        id: ChecklistScaleLevelType.Curious,
+        order: 4,
+        color: '#FBC02D',
+        contrastColor: '#111827',
+        icon: 'fa-solid fa-compass',
+      },
+      {
+        id: ChecklistScaleLevelType.Enjoy,
+        order: 5,
+        color: '#388E3C',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-thumbs-up',
+      },
+    ];
+    const SCALE_GROUPS: readonly GroupDefinition[] = [
+      buildGroup({
+        id: 'grp_bondage',
+        order: 1,
+        defaultDualRole: true,
+        rolePairId: ChecklistRolePairType.GivingReceiving,
+        items: [
+          { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
+          { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
+        ],
+      }),
+    ];
+
+    const renderSimplified = async (
+      answers: Readonly<Record<string, ItemResponseValue>> = {},
+    ): Promise<void> => {
+      fixture.componentRef.setInput('groups', SCALE_GROUPS);
+      fixture.componentRef.setInput('scales', SIMPLIFIED_SCALES);
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      fixture.componentRef.setInput('answers', answers);
+      fixture.componentRef.setInput('texts', {
+        ...MOCK_TEXTS,
+        scales: {
+          hard_limit: 'No',
+          curious: 'Maybe',
+          enjoy: 'Yes',
+          not_applicable: 'Not applicable',
+        },
+      });
+      await fixture.whenStable();
+    };
+
+    const counter = (): string =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.quick-fill__counter')
+        ?.textContent?.trim() ?? '';
+
+    // Cenário: primeira pergunta de dois papéis na Simplificada.
+    // Objetivo: três botões por papel, botão Pular ao lado do Próximo e dica de atalho própria.
+    it('should render three buttons per role, the skip button and the simplified hint', async () => {
+      // Arrange / Act
+      await renderSimplified();
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      // Assert
+      expect(
+        hostEl.querySelectorAll('.qf-scales__panel')[0].querySelectorAll('.qf-scales__scale'),
+      ).toHaveLength(3);
+      expect(
+        hostEl.querySelector('.quick-fill__nav-end app-skip-question-link + .quick-fill__next-btn'),
+      ).not.toBeNull();
+      expect(hostEl.querySelector('.qf-scales__options--trio')).not.toBeNull();
+      expect(hostEl.textContent).toContain('S pula e avança');
+    });
+
+    // Cenário: Pular na pergunta atual.
+    // Objetivo: grava 0 nos dois papéis e avança como o Próximo.
+    it('should skip both roles and advance', async () => {
+      // Arrange
+      await renderSimplified();
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('app-skip-question-link button')!
+        .click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toEqual([
+        {
+          itemId: 'item_rope',
+          patch: {
+            primaryScale: ChecklistScaleLevelType.NotApplicable,
+            secondaryScale: ChecklistScaleLevelType.NotApplicable,
+          },
+        },
+      ]);
+      expect(counter()).toBe('2 / 2');
+    });
+
+    // Cenário: segundo clique em Pular.
+    // Objetivo: limpa os dois papéis e permanece na pergunta.
+    it('should clear both roles on the second skip click', async () => {
+      // Arrange
+      await renderSimplified();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      await renderSimplified({
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: ChecklistScaleLevelType.NotApplicable,
+        },
+      });
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('app-skip-question-link button')!
+        .click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toEqual([
+        { itemId: 'item_rope', patch: { primaryScale: undefined, secondaryScale: undefined } },
+      ]);
+      expect(counter()).toBe('1 / 2');
+    });
+
+    // Cenário: pergunta de um papel.
+    // Objetivo: Pular grava 0 nesse papel.
+    it('should skip a single-role quick fill question with 0', async () => {
+      // Arrange
+      await renderSimplified();
+      component['currentIndex'].set(1);
+      await fixture.whenStable();
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('app-skip-question-link button')!
+        .click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toEqual([
+        { itemId: 'item_cuffs', patch: { primaryScale: ChecklistScaleLevelType.NotApplicable } },
+      ]);
+    });
+
+    // Cenário: pergunta pulada; tecla 1 responde Não no primeiro papel.
+    // Objetivo: o outro papel continua 0 e, com os dois respondidos, o índice avança.
+    it('should keep the other role at 0 and advance after answering a skipped question', async () => {
+      // Arrange
+      await renderSimplified();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      await renderSimplified({
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: ChecklistScaleLevelType.NotApplicable,
+        },
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(
+        Array.from(hostEl.querySelectorAll('.qf-scales__scale')).every(
+          (button) => button.getAttribute('aria-pressed') === 'false',
+        ),
+      ).toBe(true);
+      expect(
+        Array.from(hostEl.querySelectorAll('.qf-scales__answer')).map((node) =>
+          node.textContent?.trim(),
+        ),
+      ).toEqual(['Not applicable', 'Not applicable']);
+      expect(
+        Array.from(hostEl.querySelectorAll('.qf-scales__not-applicable')).map((node) =>
+          node.textContent?.trim(),
+        ),
+      ).toEqual(['Not applicable', 'Not applicable']);
+      const skip = hostEl.querySelector<HTMLButtonElement>('app-skip-question-link button')!;
+      expect(skip.getAttribute('aria-label')).toContain('Rope Bondage');
+      expect(skip.getAttribute('title')).toContain('Rope Bondage');
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+      await fixture.whenStable();
+      fixture.componentRef.setInput('answers', {
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.HardLimit,
+          secondaryScale: ChecklistScaleLevelType.NotApplicable,
+        },
+      });
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted[0]).toEqual({
+        itemId: 'item_rope',
+        patch: { primaryScale: ChecklistScaleLevelType.HardLimit },
+      });
+      expect(counter()).toBe('2 / 2');
+    });
+
+    // Cenário: atalhos 1–3, 4–6, R/T/Y e S.
+    // Objetivo: 1 é Não; 4 e R não fazem nada; S pula e avança; S repetido é ignorado.
+    it('should map 1-3 to No Maybe Yes and ignore 4-6, R T Y', async () => {
+      // Arrange
+      await renderSimplified();
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', repeat: true }));
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toEqual([
+        { itemId: 'item_rope', patch: { primaryScale: ChecklistScaleLevelType.HardLimit } },
+        {
+          itemId: 'item_rope',
+          patch: {
+            primaryScale: ChecklistScaleLevelType.NotApplicable,
+            secondaryScale: ChecklistScaleLevelType.NotApplicable,
+          },
+        },
+      ]);
+      expect(counter()).toBe('2 / 2');
+    });
+
+    // Cenário: Mínima com os cinco níveis do mock.
+    // Objetivo: sem o link Pular e S não pula.
+    it('should hide skip and ignore S outside the Simplified edition', async () => {
+      // Arrange
+      await setBaseInputs({ groups: SCALE_GROUPS });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+      await fixture.whenStable();
+
+      // Assert
+      expect(hostEl.querySelector('app-skip-question-link')).toBeNull();
+      expect(hostEl.querySelectorAll('.qf-scales__scale').length).toBeGreaterThan(3);
+      expect(hostEl.querySelector('.qf-scales__options--trio')).toBeNull();
+      expect(emitted).toEqual([]);
+    });
+
+    // Cenário: Pular na última pergunta, com as demais respondidas.
+    // Objetivo: segue o mesmo caminho do Próximo e abre a conclusão.
+    it('should open the completion screen when skipping the last pending question', async () => {
+      // Arrange
+      await renderSimplified();
+      component['currentIndex'].set(1);
+      fixture.componentRef.setInput('answers', {
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.Enjoy,
+        },
+      });
+      await fixture.whenStable();
+
+      // Act
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+      await fixture.whenStable();
+
+      // Assert
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.quick-fill--completed'),
+      ).not.toBeNull();
     });
   });
 });

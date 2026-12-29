@@ -23,6 +23,8 @@ public sealed class ChecklistCompletionServiceTests
 
     private int CompleteCount => _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.Count;
 
+    private int SimplifiedCount => _catalog.GetSchema(ChecklistVersionType.Simplified, "3.1")!.Items.Count;
+
     [SetUp]
     public void SetUp()
     {
@@ -144,6 +146,32 @@ public sealed class ChecklistCompletionServiceTests
         {
             result.IsComplete.Should().BeTrue();
             result.TotalQuestions.Should().Be(MinimalCount);
+        }
+    }
+
+    [Test]
+    public async Task EvaluateAsync_WhenSimplifiedIsFullySkipped_ShouldBeComplete()
+    {
+        // Cenário: Checklist Simplificado (4) com todas as perguntas de escala no nível 0 (link Pular).
+        // Objetivo: O nível 0 conta como respondido; o catálogo da edição marca o checklist como completo.
+        var schema = _catalog.GetSchema(ChecklistVersionType.Simplified, "3.1")!;
+        var answers = new JsonObject();
+        foreach (var item in schema.Items)
+        {
+            answers[item.QuestionUid] = new JsonObject { ["primaryScale"] = 0 };
+        }
+
+        var json = new JsonObject { ["formatVersion"] = 3, ["answers"] = answers }.ToJsonString();
+
+        var result = await _sut.EvaluateAsync("3.1", json, ChecklistVersionType.Simplified);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.IsComplete.Should().BeTrue();
+            result.TotalQuestions.Should().Be(SimplifiedCount);
+            result.AnsweredQuestions.Should().Be(SimplifiedCount);
+            result.MissingItemIds.Should().BeEmpty();
+            result.ValidationFailures.Should().BeEmpty();
         }
     }
 

@@ -18,10 +18,12 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
-import { ChecklistReviewStatusType } from '../../../../core/models/enums';
+import { ChecklistReviewStatusType, ChecklistVersionType } from '../../../../core/models/enums';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
+  SkipQuestionLinkComponent,
+  SkipQuestionLinkTexts,
 } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
@@ -35,6 +37,7 @@ import {
   isDualRoleScaleItem,
 } from '../../utils/checklist-view.helpers';
 import { FullViewCategoryNavComponent } from './full-view-category-nav.component';
+import { buildGroupSkip, GroupSkip, ItemAnswerChange } from '../../utils/group-skip';
 
 /** Layout vertical de página inteira com todas as categorias expandidas e navegação rápida entre elas. */
 @Component({
@@ -44,6 +47,7 @@ import { FullViewCategoryNavComponent } from './full-view-category-nav.component
     MatTooltipModule,
     CompletionBannerComponent,
     DynamicQuestionItemComponent,
+    SkipQuestionLinkComponent,
     ReviewOnVisibleDirective,
     FullViewCategoryNavComponent,
   ],
@@ -58,6 +62,10 @@ export class FullViewContainerComponent {
   readonly groups = input.required<readonly GroupDefinition[]>();
   /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo, repassada a cada pergunta. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
+  /** Textos do botão Pular em grupo; `null` oculta o botão. */
+  readonly skipTexts = input<SkipQuestionLinkTexts | null>(null);
   /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
   /** Textos resolvidos (já traduzidos) usados nos títulos, descrições e rótulos. */
@@ -101,6 +109,8 @@ export class FullViewContainerComponent {
 
   /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o lote do Pular em grupo, para uma única atualização do estado. */
+  readonly answersChange = output<readonly ItemAnswerChange[]>();
   /** Emite o item cuja leitura em voz alta foi solicitada. */
   readonly readItemAloud = output<ItemDefinition>();
   /** Emite os IDs dos itens pré-preenchidos marcados como revisados. */
@@ -185,6 +195,15 @@ export class FullViewContainerComponent {
         : this.document.querySelector('.app-shell__sticky-top');
     return pinned?.getBoundingClientRect().bottom ?? 0;
   }
+
+  /** Pular em grupo sobre os grupos abertos; `null` fora da Simplificada. */
+  protected readonly groupSkip = computed<GroupSkip | null>(() => {
+    if (this.versionType() !== ChecklistVersionType.Simplified || this.skipTexts() === null) {
+      return null;
+    }
+    const open = this.groups().filter((group) => !this.isGroupCollapsed(group.id));
+    return buildGroupSkip(open, this.answers());
+  });
 
   /** Indica se o grupo está recolhido. */
   protected isGroupCollapsed(groupId: string): boolean {

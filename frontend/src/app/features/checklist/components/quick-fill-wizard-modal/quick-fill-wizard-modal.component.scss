@@ -422,6 +422,16 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     padding-top: 0.25rem;
   }
 
+  // Pular e Próximo andam juntos, também quando a linha quebra.
+  &__nav-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+
   &__empty {
     @extend %qf-col;
     align-items: center;

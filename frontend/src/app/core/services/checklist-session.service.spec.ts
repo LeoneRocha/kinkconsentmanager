@@ -447,6 +447,22 @@ describe('ChecklistSessionService', () => {
       httpMock.expectNone(CURRENT_URL);
     });
 
+    /** Ativa a Simplificada (4) com o catálogo projetado. */
+    const openSimplified = async (): Promise<void> => {
+      await catalog.ensureEditionActive(ChecklistVersionType.Simplified);
+      state.initializeSchema(catalog.current()!);
+      state.setVersionType(ChecklistVersionType.Simplified);
+    };
+
+    const expectStillSimplified = (): void => {
+      expect(state.versionType()).toBe(ChecklistVersionType.Simplified);
+      expect(state.schema()?.versionType).toBe(ChecklistVersionType.Simplified);
+      expect(catalog.current()?.versionType).toBe(ChecklistVersionType.Simplified);
+      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+        ChecklistScaleLevelType.Enjoy,
+      );
+    };
+
     // Cenário: upgradeVersion chamado a partir da Completa ou para a Mínima (0).
     // Objetivo: qualquer origem diferente da Mínima é recusada, sem diálogo nem HTTP (regra do 0).
     it('should refuse the upgrade from Complete and to Minimal', async () => {
@@ -463,6 +479,66 @@ describe('ChecklistSessionService', () => {
       expect(toMinimal).toBe('refused');
       expect(confirmSpy).not.toHaveBeenCalled();
       expect(errorSpy).toHaveBeenCalledTimes(2);
+    });
+
+    // Cenário: Simplificada (4) com respostas sobe para a Completa.
+    // Objetivo: a subida 4→1 é aceita, o PUT leva versionType 1 e as respostas ficam.
+    it('should upgrade Simplified to Complete and keep the answers', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      answerRope();
+      const saveSpy = jest
+        .spyOn(TestBed.inject(ChecklistLocalAutosaveService), 'save')
+        .mockResolvedValue({ saved: true, savedAt: '2026-12-22T12:00:00.000Z' });
+
+      // Act
+      const result = await service.upgradeVersion(ChecklistVersionType.Complete);
+
+      // Assert
+      expect(result).toBe('upgraded');
+      expect(state.versionType()).toBe(ChecklistVersionType.Complete);
+      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+        ChecklistScaleLevelType.Enjoy,
+      );
+      expect(saveSpy).toHaveBeenCalled();
+      expect(confirmSpy.mock.calls[0][0].message).toContain('checklistUpgradeConfirmMessage');
+    });
+
+    // Cenário: a subida 4→1 falha ao salvar.
+    // Objetivo: volta à Simplificada com as respostas intactas.
+    it('should revert to Simplified with the answers when the 4 to 1 save fails', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      answerRope();
+      jest
+        .spyOn(TestBed.inject(ChecklistLocalAutosaveService), 'save')
+        .mockResolvedValue({ saved: false, savedAt: null });
+
+      // Act
+      const result = await service.upgradeVersion(ChecklistVersionType.Complete);
+
+      // Assert
+      expect(result).toBe('failed');
+      expectStillSimplified();
+    });
+
+    // Cenário: a pessoa cancela a confirmação da subida 4→1.
+    // Objetivo: nada muda.
+    it('should keep the Simplified edition when the 4 to 1 upgrade is cancelled', async () => {
+      // Arrange
+      await openSimplified();
+      answerRope();
+      confirmSpy.mockReturnValue(of(false));
+
+      // Act
+      const result = await service.upgradeVersion(ChecklistVersionType.Complete);
+
+      // Assert
+      expect(result).toBe('cancelled');
+      expectStillSimplified();
+      httpMock.expectNone(CURRENT_URL);
     });
 
     // Cenário: usuário cancela a confirmação "não poderá voltar".
@@ -1521,5 +1597,148 @@ describe('ChecklistSessionService', () => {
         expectStillMinimal();
       },
     );
+
+    const simplifiedDraft = (): ChecklistDraft => ({
+      ...completeDraft(),
+      versionType: ChecklistVersionType.Simplified,
+      answers: {
+        [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      },
+    });
+
+    // Cenário: arquivo da mesma edição Simplificada.
+    // Objetivo: importa como hoje, sem diálogo de troca.
+    it('should import a draft of the same Simplified edition', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      answerRope();
+      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+
+      // Act
+      const result = await service.importDraft(simplifiedDraft());
+
+      // Assert
+      expect(result).toBe('imported');
+      expect(state.versionType()).toBe(ChecklistVersionType.Simplified);
+      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+        ChecklistScaleLevelType.Enjoy,
+      );
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    // Cenário: arquivo da Simplificada com um nível que ela não tem (5).
+    // Objetivo: o nível é recusado na importação (RN-03).
+    it('should refuse level 5 from a Simplified draft', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+
+      // Act
+      await service.importDraft({
+        ...simplifiedDraft(),
+        answers: {
+          [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Favorite },
+        },
+      });
+
+      // Assert
+      expect(state.answers()[EDITION_SHARED_ITEM_ID]).toBeUndefined();
+    });
+
+    // Cenário: JSON da Completa sobre a Simplificada com respostas.
+    // Objetivo: pede confirmação, migra e cancelar não muda nada.
+    it('should confirm before importing a Complete draft over Simplified', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      answerRope();
+      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+      confirmSpy.mockReturnValueOnce(of(false));
+
+      // Act
+      const cancelled = await service.importDraft(completeDraft());
+      const afterCancel = state.versionType();
+      const imported = await service.importDraft(completeDraft());
+
+      // Assert
+      expect(cancelled).toBe('cancelled');
+      expect(afterCancel).toBe(ChecklistVersionType.Simplified);
+      expect(imported).toBe('imported');
+      expect(state.versionType()).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: troca que não é subida, com respostas da pessoa.
+    // Objetivo: recusa com aviso, sem enviar nada.
+    it.each([
+      ['Simplified over Minimal', ChecklistVersionType.Minimal, ChecklistVersionType.Simplified],
+      ['Minimal over Simplified', ChecklistVersionType.Simplified, ChecklistVersionType.Minimal],
+      ['Simplified over Complete', ChecklistVersionType.Complete, ChecklistVersionType.Simplified],
+    ])('should refuse %s when the checklist has answers', async (_label, current, fileEdition) => {
+      // Arrange
+      isAuthenticated = false;
+      if (current === ChecklistVersionType.Simplified) {
+        await openSimplified();
+      } else if (current === ChecklistVersionType.Complete) {
+        await catalog.ensureEditionActive(ChecklistVersionType.Complete);
+        state.initializeSchema(catalog.current()!);
+        state.setVersionType(ChecklistVersionType.Complete);
+      }
+      answerRope();
+      const saveSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+
+      // Act
+      const result = await service.importDraft({
+        ...completeDraft(),
+        versionType: fileEdition,
+      });
+
+      // Assert
+      expect(result).toBe('refused');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(state.versionType()).toBe(current);
+      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+        ChecklistScaleLevelType.Enjoy,
+      );
+      httpMock.expectNone(CURRENT_URL);
+    });
+
+    // Cenário: Simplificada vazia importa um JSON da Completa.
+    // Objetivo: 4→1 sem respostas segue a subida, sem confirmação.
+    it('should upgrade without confirm when importing Complete over empty Simplified', async () => {
+      // Arrange
+      isAuthenticated = false;
+      await openSimplified();
+      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+
+      // Act
+      const result = await service.importDraft(completeDraft());
+
+      // Assert
+      expect(result).toBe('imported');
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(state.versionType()).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: Mínima vazia importa um JSON da Simplificada.
+    // Objetivo: começa um novo na edição do arquivo e importa.
+    it('should start a new Simplified checklist when importing it over an empty Minimal', async () => {
+      // Arrange
+      isAuthenticated = false;
+      jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
+
+      // Act
+      const result = await service.importDraft(simplifiedDraft());
+
+      // Assert
+      expect(result).toBe('imported');
+      expect(state.versionType()).toBe(ChecklistVersionType.Simplified);
+      expect(state.answers()[EDITION_SHARED_ITEM_ID].primaryScale).toBe(
+        ChecklistScaleLevelType.Enjoy,
+      );
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
   });
 });

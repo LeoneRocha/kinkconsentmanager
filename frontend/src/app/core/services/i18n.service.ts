@@ -31,6 +31,11 @@ import { QuestionTextService } from './question-text.service';
  */
 export const I18N_INIT_TIMEOUT_MS = 4000;
 
+/** Namespace i18n dos rótulos da escala nas edições Mínima e Completa. */
+const SCALES_I18N_NAMESPACE = 'scales';
+/** Namespace i18n dos rótulos da escala na edição Simplificada. */
+const SCALES_SIMPLIFIED_I18N_NAMESPACE = 'scalesSimplified';
+
 export { PREF_LANGUAGE_KEY as LANGUAGE_STORAGE_KEY } from '../repositories/user-preferences.repository';
 
 /**
@@ -223,11 +228,14 @@ export class I18nService {
 
   /**
    * Rótulo localizado da escala. Aceita o nível numérico (o 0 é válido, resolvido por `scaleLevelToLegacyKey`) ou a
-   * chave legada; sem tradução, devolve a chave legada.
+   * chave legada. O schema escolhe o bloco i18n (`scales` ou `scalesSimplified`); sem tradução, devolve a chave legada.
    */
-  getScaleLabel(scaleId: ChecklistScaleLevelType | string): string {
+  getScaleLabel(
+    scaleId: ChecklistScaleLevelType | string,
+    schema: Pick<ChecklistSchema, 'versionType'> | null,
+  ): string {
     const key = typeof scaleId === 'number' ? scaleLevelToLegacyKey(scaleId) : scaleId;
-    return this.resolveRaw(`scales.${key}`) ?? key;
+    return this.resolveScaleTranslation(key, this.resolveScaleI18nNamespace(schema)) ?? key;
   }
 
   /**
@@ -349,13 +357,14 @@ export class I18nService {
     previewOptions?: BuildResolvedPreviewTextsOptions,
   ): ResolvedPreviewTexts {
     const scales: Record<string, string> = {};
+    const scaleNamespace = this.resolveScaleI18nNamespace(schema);
     const registerScaleLabels = (list: readonly ScaleOption[] | undefined): void => {
       if (!list) {
         return;
       }
       for (const scale of list) {
         const legacyKey = scaleLevelToLegacyKey(scale.id);
-        const translated = this.resolveRaw(`scales.${legacyKey}`);
+        const translated = this.resolveScaleTranslation(legacyKey, scaleNamespace);
         const resolved = translated ?? scale.label ?? legacyKey;
         // Os textos são indexados pela chave legada (respostas v1/v2 e i18n).
         scales[legacyKey] = resolved;
@@ -472,7 +481,29 @@ export class I18nService {
     };
   }
 
-  /** Nome da edição do catálogo (`?? Minimal`); só Mínima e Completa têm nome público, as demais não geram o campo. */
+  /** Namespace i18n dos rótulos da escala: a Simplificada usa `scalesSimplified`; as demais, `scales`. */
+  private resolveScaleI18nNamespace(schema: Pick<ChecklistSchema, 'versionType'> | null): string {
+    return schema !== null && schema.versionType === ChecklistVersionType.Simplified
+      ? SCALES_SIMPLIFIED_I18N_NAMESPACE
+      : SCALES_I18N_NAMESPACE;
+  }
+
+  /**
+   * Tradução do nível no namespace pedido. Na Simplificada, chave ausente cai no bloco `scales`,
+   * para não devolver a chave crua se o dicionário ainda não tiver o bloco novo.
+   */
+  private resolveScaleTranslation(legacyKey: string, namespace: string): string | null {
+    const translated = this.resolveRaw(`${namespace}.${legacyKey}`);
+    if (translated !== null) {
+      return translated;
+    }
+    if (namespace !== SCALES_I18N_NAMESPACE) {
+      return this.resolveRaw(`${SCALES_I18N_NAMESPACE}.${legacyKey}`);
+    }
+    return null;
+  }
+
+  /** Nome da edição do catálogo (`?? Minimal`); só Mínima, Completa e Simplificada têm nome público. */
   private buildEditionLabelField(
     schema: ChecklistSchema,
     lang: SupportedLanguage,
@@ -486,6 +517,18 @@ export class I18nService {
             'pt-BR': 'Edição Completa',
             'es-ES': 'Edición Completa',
             'en-US': 'Complete Edition',
+          }),
+        ),
+      };
+    }
+    if (versionType === ChecklistVersionType.Simplified) {
+      return {
+        editionLabel: this.resolveFirstUiKey(
+          ['checklistEditionSimplified'],
+          this.pickLocalizedFallback(lang, {
+            'pt-BR': 'Edição Simplificada',
+            'es-ES': 'Edición Simplificada',
+            'en-US': 'Simplified Edition',
           }),
         ),
       };

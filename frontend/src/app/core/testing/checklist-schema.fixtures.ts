@@ -15,6 +15,7 @@ import {
   ChecklistQuestionType,
   ChecklistVersionType,
   ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../models/enums';
 
 /** Tipos de entidade com UID. Os builders deste arquivo (somente specs) geram UIDs válidos e determinísticos a partir do `id`. */
@@ -135,10 +136,28 @@ export const EDITION_COMPLETE_ONLY_ITEM_ID = 'item_complete_only';
 /** Pergunta de escolha múltipla que só existe na Completa. */
 export const EDITION_COMPLETE_ONLY_CHOICE_ID = 'item_complete_choice';
 
+/** Os seis níveis do catálogo real (0 a 5): sem eles a validação cairia nas escalas nativas e esconderia perdas. */
+export const EDITION_SCALES: ChecklistSchema['scales'] = [
+  ChecklistScaleLevelType.NotApplicable,
+  ChecklistScaleLevelType.HardLimit,
+  ChecklistScaleLevelType.SoftLimit,
+  ChecklistScaleLevelType.Curious,
+  ChecklistScaleLevelType.Enjoy,
+  ChecklistScaleLevelType.Favorite,
+].map((level) => ({
+  id: level,
+  value: level,
+  order: level + 1,
+  color: '#546E7A',
+  contrastColor: '#FFFFFF',
+  icon: 'fa-solid fa-circle',
+}));
+
 /** Catálogo Mínimo das fixtures de edição: só a pergunta compartilhada. */
 export function buildMinimalEditionSchema(): ChecklistSchema {
   return buildSchema({
     versionType: ChecklistVersionType.Minimal,
+    scales: EDITION_SCALES,
     groups: [buildGroup({ id: 'group_rope', items: [{ id: EDITION_SHARED_ITEM_ID }] })],
   });
 }
@@ -150,6 +169,7 @@ export function buildMinimalEditionSchema(): ChecklistSchema {
 export function buildCompleteEditionSchema(): ChecklistSchema {
   return buildSchema({
     versionType: ChecklistVersionType.Complete,
+    scales: EDITION_SCALES,
     groups: [
       buildGroup({
         id: 'group_rope',
@@ -174,14 +194,18 @@ export function buildCompleteEditionSchema(): ChecklistSchema {
 
 /**
  * Adapter estático de teste que devolve o catálogo da edição pedida (`versionType` ausente = Mínima) e falha para
- * edições sem catálogo, como o adapter real. Registrar com `CHECKLIST_CATALOG_ADAPTERS` (`multi: true`).
+ * edições sem catálogo, como o adapter real. A Simplificada (4) devolve o catálogo da Completa, para a projeção
+ * aplicar no carregamento. Registrar com `CHECKLIST_CATALOG_ADAPTERS` (`multi: true`).
  */
 export function buildEditionCatalogAdapter(): ChecklistCatalogAdapter {
   return {
     kind: 'static',
     load(request: ChecklistCatalogRequest): Observable<RawChecklistCatalog> {
       const versionType = request.versionType ?? ChecklistVersionType.Minimal;
-      if (versionType === ChecklistVersionType.Complete) {
+      if (
+        versionType === ChecklistVersionType.Complete ||
+        versionType === ChecklistVersionType.Simplified
+      ) {
         return of(buildCompleteEditionSchema() as unknown as RawChecklistCatalog);
       }
       if (versionType === ChecklistVersionType.Minimal) {

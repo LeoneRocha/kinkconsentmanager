@@ -18,6 +18,7 @@ import {
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
@@ -785,6 +786,130 @@ describe('DynamicQuestionItemComponent', () => {
       expect(emitted[0]).toEqual(optOutPatch(ChecklistOptOutType.PreferNotToAnswer));
       expect(disabled).toBe(true);
       expect(emitted[1]).toEqual({ ...optOutPatch(undefined), customText: 'secret' });
+    });
+  });
+
+  describe('simplified edition skip', () => {
+    const SIMPLIFIED_SCALES: readonly ScaleOption[] = [
+      {
+        id: ChecklistScaleLevelType.NotApplicable,
+        order: 1,
+        color: '#546E7A',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-circle-minus',
+      },
+      {
+        id: ChecklistScaleLevelType.HardLimit,
+        order: 2,
+        color: '#D32F2F',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-ban',
+      },
+      {
+        id: ChecklistScaleLevelType.Curious,
+        order: 4,
+        color: '#FBC02D',
+        contrastColor: '#111827',
+        icon: 'fa-solid fa-compass',
+      },
+      {
+        id: ChecklistScaleLevelType.Enjoy,
+        order: 5,
+        color: '#388E3C',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-thumbs-up',
+      },
+    ];
+    const SIMPLIFIED_LABELS: Readonly<Record<string, string>> = {
+      hard_limit: 'No',
+      curious: 'Maybe',
+      enjoy: 'Yes',
+      not_applicable: 'Not applicable',
+    };
+
+    const renderSimplified = async (dual: boolean, answer?: ItemResponseValue): Promise<void> => {
+      await setBaseInputs(
+        buildItem({
+          id: dual ? 'rope_bondage' : 'roleplay_public',
+          type: ChecklistQuestionType.ScaleMatrix,
+          dualRole: dual,
+        }),
+        {
+          isDualRole: dual,
+          roleLabels: dual ? DUAL_ROLE_LABELS : SINGLE_ROLE_LABELS,
+          answer,
+        },
+      );
+      fixture.componentRef.setInput('scales', SIMPLIFIED_SCALES);
+      fixture.componentRef.setInput('scaleLabels', SIMPLIFIED_LABELS);
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      await fixture.whenStable();
+    };
+
+    // Cenário: pergunta de dois papéis na Simplificada.
+    // Objetivo: três botões por papel, sem o 0, e sem botão Pular na pergunta.
+    it('should render three buttons per role and no per-question skip', async () => {
+      // Arrange / Act
+      await renderSimplified(true);
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const selectors = hostEl.querySelectorAll('app-scale-selector');
+
+      // Assert
+      expect(selectors).toHaveLength(2);
+      expect(selectors[0].querySelectorAll('button[role="radio"]')).toHaveLength(3);
+      expect(selectors[1].querySelectorAll('button[role="radio"]')).toHaveLength(3);
+      expect(hostEl.querySelector('app-skip-question-link')).toBeNull();
+    });
+
+    // Cenário: pergunta pulada; a pessoa escolhe Não só no papel primário.
+    // Objetivo: nenhum botão marcado enquanto pulada; o outro papel continua 0.
+    it('should keep the other role at 0 after answering one skipped role', async () => {
+      // Arrange
+      await renderSimplified(true, {
+        primaryScale: ChecklistScaleLevelType.NotApplicable,
+        secondaryScale: ChecklistScaleLevelType.NotApplicable,
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const pressed = Array.from(
+        hostEl.querySelectorAll('app-scale-selector button[role="radio"]'),
+      ).map((button) => button.getAttribute('aria-checked'));
+
+      // Act
+      const emitted: Partial<ItemResponseValue>[] = [];
+      component.answerChange.subscribe((value) => emitted.push(value));
+      hostEl
+        .querySelectorAll('app-scale-selector')[0]
+        .querySelectorAll<HTMLButtonElement>('button[role="radio"]')[0]
+        .click();
+
+      // Assert
+      expect(pressed.every((value) => value === 'false')).toBe(true);
+      expect(
+        Array.from(hostEl.querySelectorAll('.scale-selector__not-applicable'), (node) =>
+          node.textContent?.trim(),
+        ),
+      ).toEqual(['Not applicable', 'Not applicable']);
+      expect(emitted).toEqual([{ primaryScale: ChecklistScaleLevelType.HardLimit }]);
+    });
+
+    // Cenário: pergunta pulada; Não só no papel primário.
+    // Objetivo: o papel secundário continua com o texto "Não se aplica".
+    it('should keep the not applicable text on the role that stays at 0', async () => {
+      // Arrange / Act
+      await renderSimplified(true, {
+        primaryScale: ChecklistScaleLevelType.HardLimit,
+        secondaryScale: ChecklistScaleLevelType.NotApplicable,
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const selectors = hostEl.querySelectorAll('app-scale-selector');
+
+      // Assert
+      expect(selectors[0].querySelector('.scale-selector__not-applicable')).toBeNull();
+      expect(
+        selectors[1].querySelector('.scale-selector__not-applicable')?.textContent?.trim(),
+      ).toBe('Not applicable');
+      expect(selectors[0].querySelectorAll('button[role="radio"]')).toHaveLength(3);
+      expect(selectors[1].querySelectorAll('button[role="radio"]')).toHaveLength(3);
     });
   });
 });

@@ -244,15 +244,13 @@ public sealed class UserKinkChecklistRepositoryTests
         }
     }
 
-    [TestCase(ChecklistCompletionStatusType.InProgress, true, true)]
-    [TestCase(ChecklistCompletionStatusType.Completed, false, true)]
-    [TestCase(ChecklistCompletionStatusType.Completed, true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
     public async Task GetByShareTokenAsync_WhenNotEligible_ShouldReturnNull(
-        ChecklistCompletionStatusType status,
         bool shareActive,
         bool isActive)
     {
-        // Cenário: Token na tabela de shares, mas checklist incompleto, link inativo ou checklist inativo.
+        // Cenário: Token na tabela de shares, mas link inativo ou checklist inativo.
         // Objetivo: Garantir que GetByShareTokenAsync nunca exponha checklists inelegíveis.
         var token = Guid.NewGuid();
         var entity = new UserKinkCheclist
@@ -263,7 +261,7 @@ public sealed class UserKinkChecklistRepositoryTests
             AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
-            Status = status,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = isActive
         };
 

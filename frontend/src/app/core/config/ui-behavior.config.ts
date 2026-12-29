@@ -98,7 +98,7 @@ export interface AppApiWarmupConfig {
 
 /** Edições do checklist oferecidas no painel. */
 export interface AppChecklistVersionsConfig {
-  /** Um cartão por edição, na ordem informada; só Mínima (0) e Completa (1), conferido no build. */
+  /** Um cartão por edição, na ordem informada; só Mínima (0), Completa (1) e Simplificada (4), conferido no build. */
   readonly offered: readonly ChecklistVersionType[];
 }
 

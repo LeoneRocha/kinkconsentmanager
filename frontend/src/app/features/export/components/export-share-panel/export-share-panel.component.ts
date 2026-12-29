@@ -57,6 +57,7 @@ export class ExportSharePanelComponent {
   readonly sectionHint = input.required<string>();
   readonly requiresAuthHint = input.required<string>();
   readonly requiresCompleteHint = input.required<string>();
+  readonly shareIncompleteActiveHint = input.required<string>();
   readonly pendingSaveHint = input.required<string>();
   readonly generateLabel = input.required<string>();
   readonly copyLabel = input.required<string>();
@@ -138,7 +139,20 @@ export class ExportSharePanelComponent {
   );
 
   protected readonly showIncomplete = computed<boolean>(
-    () => this.isAuthenticated() && !this.hasUnsavedChanges() && !this.isServerCompleted(),
+    () =>
+      this.isAuthenticated() &&
+      !this.hasUnsavedChanges() &&
+      !this.isServerCompleted() &&
+      !this.hasActiveShare(),
+  );
+
+  /** Link ativo com perguntas em aberto: o painel permanece e o aviso substitui a dica de completar. */
+  protected readonly showIncompleteActiveHint = computed<boolean>(
+    () =>
+      this.hasActiveShare() &&
+      this.isAuthenticated() &&
+      !this.hasUnsavedChanges() &&
+      !this.isServerCompleted(),
   );
 
   protected readonly canSaveMetadata = computed<boolean>(() => {

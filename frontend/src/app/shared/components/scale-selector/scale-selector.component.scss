@@ -18,11 +18,22 @@
     color: v.$text-secondary;
   }
 
+  &__not-applicable {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: v.$text-primary;
+  }
+
   &__group {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+
+    // Simplificada: os três botões nunca quebram de linha.
+    &--trio {
+      flex-wrap: nowrap;
+    }
   }
 
   &__btn {

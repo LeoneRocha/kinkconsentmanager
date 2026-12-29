@@ -46,7 +46,7 @@ public interface IUserKinkChecklistService
     Task<ServiceResponse<bool>> DeleteCurrentAsync(long userKinkId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo.
+    /// Habilita, obtém ou regenera o token GUID de compartilhamento. O primeiro link exige checklist completo; com link ativo, opções e regeneração seguem mesmo com perguntas faltando.
     /// </summary>
     Task<ServiceResponse<ChecklistShareDto>> GenerateShareTokenAsync(
         long userKinkId,

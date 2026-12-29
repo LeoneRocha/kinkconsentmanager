@@ -6,6 +6,7 @@ import {
   ItemResponseValue,
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
+  ScaleField,
 } from '../../../core/models';
 import { ChecklistQuestionType, ChecklistRolePairType } from '../../../core/models/enums';
 import {
@@ -17,9 +18,6 @@ import {
   isDualRoleScaleItem,
   isQuestionAnswered,
 } from './checklist-view.helpers';
-
-/** Campo da resposta que guarda a escala de um papel. */
-export type ScaleField = 'primaryScale' | 'secondaryScale';
 
 /** Um papel de uma pergunta de escala, com os textos já traduzidos. */
 export interface QuickFillStepRole {

@@ -37,7 +37,7 @@ export class SchemaTranslatePipe implements PipeTransform {
       case 'profile':
         return this.i18nService.translateProfile(id, params);
       case 'scale':
-        return this.i18nService.getScaleLabel(id);
+        return this.i18nService.getScaleLabel(id, this.catalog.current());
       case 'groupTitle':
         return this.questionText.groupTitle(this.resolveGroupKey(id));
       case 'groupDesc':

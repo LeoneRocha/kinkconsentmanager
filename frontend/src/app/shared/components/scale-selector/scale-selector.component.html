@@ -1,22 +1,30 @@
 <div class="scale-selector" [class.scale-selector--compact]="compact()">
-  @if (roleTitle().trim().length > 0) {
+  @if (roleTitle().trim().length > 0 || hiddenSelectionLabel() !== null) {
     <div class="scale-selector__role-row">
-      <span
-        class="scale-selector__role"
-        [matTooltip]="roleTooltip() ?? ''"
-        [matTooltipDisabled]="!roleTooltip()"
-        matTooltipPosition="above"
-        [attr.title]="roleTooltip() || roleTitle()"
-        >{{ roleTitle() }}</span
-      >
-      @if (roleTooltip(); as explanation) {
-        <app-role-info-button [roleName]="roleTitle()" [explanation]="explanation" />
+      @if (roleTitle().trim().length > 0) {
+        <span
+          class="scale-selector__role"
+          [matTooltip]="roleTooltip() ?? ''"
+          [matTooltipDisabled]="!roleTooltip()"
+          matTooltipPosition="above"
+          [attr.title]="roleTooltip() || roleTitle()"
+          >{{ roleTitle() }}</span
+        >
+        @if (roleTooltip(); as explanation) {
+          <app-role-info-button [roleName]="roleTitle()" [explanation]="explanation" />
+        }
+      }
+      @if (hiddenSelectionLabel(); as notApplicable) {
+        <span class="scale-selector__not-applicable" [attr.title]="notApplicable">{{
+          notApplicable
+        }}</span>
       }
     </div>
   }
 
   <div
     class="scale-selector__group"
+    [class.scale-selector__group--trio]="orderedScales().length === 3"
     role="radiogroup"
     [attr.aria-label]="roleTitle()"
     [attr.aria-disabled]="disabled() ? 'true' : null"

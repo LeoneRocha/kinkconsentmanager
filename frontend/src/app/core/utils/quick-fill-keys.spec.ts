@@ -52,6 +52,16 @@ describe('resolveQuickFillKey', () => {
     ]);
   });
 
+  // Cenário: S, com e sem Shift.
+  // Objetivo: vira a ação de pular; o assistente ignora fora da Simplificada.
+  it.each(['s', 'S'])('should map %s to skip', (key) => {
+    // Arrange / Act
+    const result = resolve(key);
+
+    // Assert
+    expect(result).toEqual({ kind: 'skip' });
+  });
+
   // Cenário: "=" (inclusive quando sai da tecla do zero) e "0".
   // Objetivo: repetir a resposta e limpar.
   it('should recognize the same answer and clear shortcuts', () => {

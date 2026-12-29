@@ -42,6 +42,7 @@ import { clearBrowserStorage } from '../../../../core/testing/clear-browser-stor
 
 const MINIMAL = ChecklistVersionType.Minimal;
 const COMPLETE = ChecklistVersionType.Complete;
+const SIMPLIFIED = ChecklistVersionType.Simplified;
 
 describe('ChecklistStartPageComponent editions', () => {
   let fixture: ComponentFixture<ChecklistStartPageComponent>;
@@ -70,7 +71,7 @@ describe('ChecklistStartPageComponent editions', () => {
   }
 
   async function setup(options: SetupOptions = {}): Promise<void> {
-    const offered = options.offered ?? [0, 1];
+    const offered = options.offered ?? [0, 4, 1];
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [ChecklistStartPageComponent],
@@ -138,6 +139,15 @@ describe('ChecklistStartPageComponent editions', () => {
     await render();
   }
 
+  async function useSimplified(): Promise<void> {
+    await TestBed.inject(ChecklistSessionService).startNew(SIMPLIFIED);
+    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    checklistState.setViewMode('classic');
+    await render();
+  }
+
   async function select(edition: ChecklistVersionType): Promise<void> {
     card(edition)!.click();
     await render();
@@ -171,7 +181,7 @@ describe('ChecklistStartPageComponent editions', () => {
   // Objetivo: nada marcado; o passo 2 mostra só o título e a dica, e o backup continua visível.
   it('should keep step 2 closed until a checklist is chosen', () => {
     // Assert
-    expect(host().querySelectorAll('button[data-edition]')).toHaveLength(2);
+    expect(host().querySelectorAll('button[data-edition]')).toHaveLength(3);
     expect(host().querySelector('[aria-pressed="true"]')).toBeNull();
     expect(card(MINIMAL)!.textContent).toContain(
       '1 perguntas sobre o essencial. Bom para começar.',
@@ -508,6 +518,102 @@ describe('ChecklistStartPageComponent editions', () => {
     });
   });
 
+  // Cenário: offered [0, 1], sem preenchimento da Simplificada.
+  // Objetivo: o cartão da edição 4 não aparece.
+  it('should hide the Simplified edition when offered is [0, 1]', async () => {
+    // Arrange
+    await setup({ offered: [0, 1] });
+
+    // Assert
+    expect(card(SIMPLIFIED)).toBeNull();
+    expect(host().querySelectorAll('button[data-edition]')).toHaveLength(2);
+  });
+
+  // Cenário: offered de teste [0, 4, 1], sem preenchimento.
+  // Objetivo: três cartões na ordem configurada, com título e subtítulo da Simplificada.
+  it('should show three edition cards in the configured order', async () => {
+    // Act
+    await setup({ offered: [0, 4, 1] });
+
+    // Assert
+    const editions = [...host().querySelectorAll('button[data-edition]')].map((button) =>
+      button.getAttribute('data-edition'),
+    );
+    expect(editions).toEqual([String(MINIMAL), String(SIMPLIFIED), String(COMPLETE)]);
+    expect(card(SIMPLIFIED)!.textContent).toContain('Edição Simplificada');
+    expect(card(SIMPLIFIED)!.textContent).toContain('Sim / Talvez / Não');
+  });
+
+  // Cenário: Simplificada marcada, catálogo de teste com duas perguntas de escala.
+  // Objetivo: a apresentação lê a contagem do catálogo projetado, sem número fixo no código da tela.
+  it('should introduce the Simplified edition with the catalog count', async () => {
+    // Arrange
+    await setup({ offered: [0, 4, 1] });
+
+    // Act
+    await select(SIMPLIFIED);
+
+    // Assert
+    const lead = host().querySelector('[data-testid="mode-selector-lead"]');
+    expect(lead?.textContent).toContain('A Edição Simplificada tem 2 práticas');
+    expect(host().textContent).not.toContain('A migração é só de ida');
+  });
+
+  // Cenário: offered [0, 1] e Simplificada em uso com resposta.
+  // Objetivo: o cartão da edição em uso continua visível e marcado.
+  it('should keep the Simplified edition visible when it is in use and not offered', async () => {
+    // Arrange
+    await setup({ offered: [0, 1] });
+
+    // Act
+    await useSimplified();
+
+    // Assert
+    expect(card(SIMPLIFIED)).not.toBeNull();
+    expect(card(SIMPLIFIED)!.getAttribute('aria-pressed')).toBe('true');
+    expect(card(SIMPLIFIED)!.textContent).toContain('Em uso');
+  });
+
+  // Cenário: Simplificada em uso e Completa marcada.
+  // Objetivo: oferecer migração, como na subida 0→1.
+  it('should offer migration from Simplified only to Complete', async () => {
+    // Arrange
+    await setup({ offered: [0, 4, 1] });
+    await useSimplified();
+
+    // Act
+    await select(COMPLETE);
+
+    // Assert
+    expect(express().textContent?.trim()).toBe('Migrar e continuar no Modo Clássico');
+    expect(host().querySelector('[data-action="start-new-checklist"]')).not.toBeNull();
+    expect(host().textContent).toContain('A migração é só de ida');
+  });
+
+  // Cenário: Simplificada em uso e Mínima marcada; depois Completa em uso e Simplificada marcada.
+  // Objetivo: essas trocas não oferecem migração.
+  it.each<[() => Promise<void>, ChecklistVersionType]>([
+    [() => useSimplified(), MINIMAL],
+    [() => useComplete(), SIMPLIFIED],
+  ])(
+    'should not offer migration when switching to a non-upgrade edition',
+    async (start, target) => {
+      // Arrange
+      await setup({ offered: [0, 4, 1] });
+      await start();
+
+      // Act
+      await select(target);
+
+      // Assert
+      expect(express().textContent?.trim()).not.toContain('Migrar');
+      expect(host().textContent).not.toContain('A migração é só de ida');
+      expect(card(target)!.textContent).toContain(
+        'Para usar esta edição, é preciso iniciar um novo preenchimento. Pedimos sua confirmação antes.',
+      );
+    },
+  );
+
   // Cenário: `checklistVersions.offered` só com a Mínima (0).
   // Objetivo: a Completa não aparece no passo 1.
   it('should hide the Complete edition when offered is [0]', async () => {
@@ -568,7 +674,7 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(text).toContain('Em uso');
     expect(text).toContain('1 / 3 (33%)');
     expect(card(MINIMAL)!.textContent).toContain(
-      'Para usar a Mínima, é preciso iniciar um novo preenchimento. Pedimos sua confirmação antes.',
+      'Para usar esta edição, é preciso iniciar um novo preenchimento. Pedimos sua confirmação antes.',
     );
     expect(checklistState.versionType()).toBe(COMPLETE);
     expect(confirmSpy).not.toHaveBeenCalled();

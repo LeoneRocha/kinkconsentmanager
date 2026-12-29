@@ -14,6 +14,7 @@ import {
   ChecklistReviewStatusType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
@@ -394,6 +395,61 @@ describe('FullViewContainerComponent', () => {
       });
 
       expect(FakeIntersectionObserver.activeCount).toBe(0);
+    });
+  });
+
+  describe('group skip in the footer', () => {
+    const zero = ChecklistScaleLevelType.NotApplicable;
+    const SKIP_TEXTS = { skip: 'Skip', hint: 'Answers are replaced', skipped: 'Undo skip' };
+    const footerSkip = (): HTMLButtonElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'app-skip-question-link button',
+      );
+    const enableSkip = async (): Promise<void> => {
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      fixture.componentRef.setInput('skipTexts', SKIP_TEXTS);
+      await fixture.whenStable();
+    };
+
+    // Cenário: um grupo visível após o filtro.
+    // Objetivo: só as perguntas na tela entram no lote.
+    it('should skip only the visible questions', async () => {
+      // Arrange
+      await setBaseInputs({ groups: [MOCK_GROUPS[1]] });
+      await enableSkip();
+      const emitSpy = jest.fn();
+      component.answersChange.subscribe(emitSpy);
+
+      // Act
+      footerSkip()!.click();
+
+      // Assert
+      expect(emitSpy.mock.calls).toEqual([
+        [[{ itemId: 'item_rope', patch: { primaryScale: zero, secondaryScale: zero } }]],
+      ]);
+    });
+
+    // Cenário: todos os grupos recolhidos.
+    // Objetivo: o botão fica desabilitado.
+    it('should disable the skip when every group is collapsed', async () => {
+      // Arrange
+      await enableSkip();
+
+      // Act
+      (fixture.nativeElement as HTMLElement)
+        .querySelectorAll<HTMLElement>('.full-view__section-header')
+        .forEach((header) => header.click());
+      await fixture.whenStable();
+
+      // Assert
+      expect(footerSkip()!.disabled).toBe(true);
+    });
+
+    // Cenário: edição diferente da Simplificada.
+    // Objetivo: sem o botão no rodapé.
+    it('should not render the skip outside Simplified', () => {
+      // Assert
+      expect(footerSkip()).toBeNull();
     });
   });
 });

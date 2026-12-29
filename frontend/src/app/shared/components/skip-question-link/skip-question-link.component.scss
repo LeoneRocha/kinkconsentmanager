@@ -1,0 +1,42 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: inline-flex;
+}
+
+// Mesmo desenho do "Entrar" do cabeçalho: contorno e cores do tema.
+.skip-question-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: v.$min-touch-target;
+  min-width: v.$min-touch-target;
+  padding: 0.45rem 1rem;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-sm;
+  background-color: transparent;
+  color: v.$text-primary;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+
+  &:hover,
+  &--skipped {
+    border-color: v.$accent-primary;
+    background-color: v.$accent-soft;
+    color: v.$accent-text;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}

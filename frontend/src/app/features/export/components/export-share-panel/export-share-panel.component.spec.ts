@@ -16,6 +16,7 @@ describe('ExportSharePanelComponent', () => {
     fixture.componentRef.setInput('sectionHint', 'Hint');
     fixture.componentRef.setInput('requiresAuthHint', 'Auth required');
     fixture.componentRef.setInput('requiresCompleteHint', 'Complete required');
+    fixture.componentRef.setInput('shareIncompleteActiveHint', 'Incomplete active hint');
     fixture.componentRef.setInput('pendingSaveHint', 'Save pending');
     fixture.componentRef.setInput('generateLabel', 'Generate');
     fixture.componentRef.setInput('copyLabel', 'Copy');
@@ -31,6 +32,70 @@ describe('ExportSharePanelComponent', () => {
     fixture.componentRef.setInput('isAuthenticated', false);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Auth required');
+  });
+
+  // Cenário: checklist incompleto, autenticado, sem alterações pendentes e sem link.
+  // Objetivo: o primeiro link continua exigindo o checklist completo.
+  it('should keep the complete hint and hide generate when incomplete without an active share', () => {
+    // Arrange
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', false);
+    fixture.componentRef.setInput('hasUnsavedChanges', false);
+    fixture.componentRef.setInput('isShareEnabled', false);
+    fixture.componentRef.setInput('shareUrl', null);
+
+    // Act
+    fixture.detectChanges();
+
+    // Assert
+    expect(fixture.nativeElement.textContent).toContain('Complete required');
+    expect(fixture.nativeElement.querySelector('[data-action="generate"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="share-incomplete-active-hint"]'),
+    ).toBeNull();
+  });
+
+  // Cenário: link ativo e checklist que deixou de estar completo (RN-12).
+  // Objetivo: copiar, regenerar, mudar opção e revogar continuam visíveis, com o aviso de perguntas sem resposta.
+  it('should keep share actions and allow option change and revoke when the active link is incomplete', async () => {
+    // Arrange
+    const revokeSpy = jest.fn();
+    const updateSpy = jest.fn();
+    component.revokeShare.subscribe(revokeSpy);
+    component.updateAllowPartnerExport.subscribe(updateSpy);
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', false);
+    fixture.componentRef.setInput('hasUnsavedChanges', false);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.componentRef.setInput('shareAllowPartnerExport', true);
+    fixture.componentRef.setInput('allowPartnerExportLabel', 'Allow export');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Act
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const toggle = hostEl.querySelector(
+      '[data-testid="share-allow-partner-export-toggle"]',
+    ) as HTMLInputElement;
+    toggle.click();
+    fixture.detectChanges();
+    hostEl.querySelector<HTMLButtonElement>('[data-action="revoke"]')!.click();
+
+    // Assert
+    expect(
+      hostEl.querySelector('[data-testid="share-incomplete-active-hint"]')?.textContent,
+    ).toContain('Incomplete active hint');
+    expect(hostEl.textContent).not.toContain('Complete required');
+    expect(hostEl.querySelector('[data-action="copy"]')).toBeTruthy();
+    expect(hostEl.querySelector('[data-action="regenerate"]')).toBeTruthy();
+    expect(hostEl.querySelector('[data-action="revoke"]')).toBeTruthy();
+    expect(toggle).toBeTruthy();
+    expect(updateSpy).toHaveBeenCalledWith(false);
+    expect(revokeSpy).toHaveBeenCalledTimes(1);
   });
 
   it('should show only generate when complete without token', () => {

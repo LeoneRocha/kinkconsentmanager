@@ -17,6 +17,7 @@ import { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY } from '../storage/storage-keys.c
 import { StorageScopeService } from '../storage/storage-scope.service';
 import {
   CHECKLIST_FILLABLE_VERSIONS,
+  isEditionUpgrade,
   isFillableVersion,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
@@ -41,6 +42,9 @@ export { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY };
 /** Espera máxima, em milissegundos, por cada chamada à conta feita numa restauração ou antes de substituir o registro. */
 export const ACCOUNT_WAIT_MS = 15_000;
 
+/** Chave 400 da API quando o PUT tenta uma troca de edição que a conta não aceita. */
+const EDITION_TRANSITION_MESSAGE_KEY = 'Validation.Checklist.VersionType.Downgrade';
+
 /** Interrompe uma restauração iniciada em uma sessão que já terminou. */
 class StaleSessionError extends Error {}
 
@@ -55,6 +59,8 @@ export interface ChecklistCloudSaveResult {
 export interface ChecklistCloudRestoreResult {
   readonly restored: boolean;
   readonly savedAt: string | null;
+  /** O preenchimento deste aparelho foi enviado e aceito pela conta nesta restauração. */
+  readonly uploaded?: boolean;
   /** A conta já tinha sido consultada: nada foi lido agora e o que está em memória pode ainda não estar salvo. */
   readonly fromMemory?: boolean;
   /** Quando houve envio ou comparação: o que ficou sincronizado, mesmo que o estado já tenha mudado depois. */
@@ -127,6 +133,8 @@ export class ChecklistCloudAutosaveService {
   } | null = null;
   /** Número da consulta mais recente; só ela mexe nos sinais de restauração. */
   private restoreCount = 0;
+  /** Respostas de um conflito 0/4 cujo `start-new` falhou; enquanto forem as atuais, não há reenvio automático. */
+  private suspendedAnswers: Readonly<Record<string, ItemResponseValue>> | null = null;
 
   /** Autosave on-line habilitado (somente leitura). */
   readonly isEnabled = this.enabledSignal.asReadonly();
@@ -180,11 +188,24 @@ export class ChecklistCloudAutosaveService {
   }
 
   /**
+   * Indica que o reenvio automático está suspenso: o `start-new` de um conflito 0/4 falhou e as respostas não mudaram
+   * desde então. Reenviar sozinho só reabriria o mesmo diálogo.
+   */
+  isAutoUploadSuspended(): boolean {
+    return (
+      this.suspendedAnswers !== null &&
+      this.hasSameAnswers(this.suspendedAnswers, this.checklistState.answers())
+    );
+  }
+
+  /**
    * Envia o preenchimento atual para `PUT /api/v1/checklists/current` com concorrência otimista.
    */
   async save(options?: { readonly forceOverwrite?: boolean }): Promise<ChecklistCloudSaveResult> {
     const expectedVersion = options?.forceOverwrite ? null : this.remoteVersionSignal();
     const session = this.auth.sessionVersion;
+    // O autosave automático não chega aqui suspenso: esta chamada é ação da pessoa ou resposta nova.
+    this.suspendedAnswers = null;
 
     try {
       return await this.uploadPayloadToCloud(expectedVersion);
@@ -207,6 +228,9 @@ export class ChecklistCloudAutosaveService {
     if (error instanceof HttpErrorResponse && error.status === 409) {
       return await this.resolveSaveConflict(session);
     }
+    if (this.isEditionTransitionError(error)) {
+      return await this.reconcileAfterEditionChange(session);
+    }
     return this.failSave();
   }
 
@@ -215,21 +239,25 @@ export class ChecklistCloudAutosaveService {
    * A sessão é conferida depois de cada espera.
    */
   private async resolveSaveConflict(session: number): Promise<ChecklistCloudSaveResult> {
-    const sameAnswersResult = await this.resolveSameAnswersConflict();
+    const comparison = await this.resolveSameAnswersConflict();
     if (this.isStale(session)) {
       return this.notSavedResult();
     }
-    if (sameAnswersResult !== null) {
-      return sameAnswersResult;
+    if (comparison.handled !== null) {
+      return comparison.handled;
     }
 
-    const useOnline = await this.promptSyncConflictChoice();
+    const remoteEdition = comparison.remoteEdition;
+    const incompatible =
+      remoteEdition !== null &&
+      this.editionsAreIncompatible(this.checklistState.versionType(), remoteEdition);
+    const useOnline = await this.promptSyncConflictChoice(incompatible);
     if (this.isStale(session)) {
       return this.notSavedResult();
     }
     return useOnline
       ? await this.reloadAfterConflict(session)
-      : await this.overwriteAfterConflict();
+      : await this.overwriteAfterConflict(incompatible, remoteEdition);
   }
 
   /** Recarrega a versão on-line escolhida no conflito. */
@@ -241,13 +269,53 @@ export class ChecklistCloudAutosaveService {
     return { saved: false, savedAt: reloadedAt, reloadedFromCloud: true };
   }
 
-  /** Mantém a versão local: reenvia uma única vez, sem versão esperada. */
-  private async overwriteAfterConflict(): Promise<ChecklistCloudSaveResult> {
+  /**
+   * Mantém a versão local: reenvia uma única vez, sem versão esperada. Em edições incompatíveis (0 e 4), cria antes um
+   * registro novo na edição do aparelho; se o `start-new` falhar, o rascunho continua guardado e nada é reenviado.
+   */
+  private async overwriteAfterConflict(
+    incompatible: boolean,
+    remoteEdition: ChecklistVersionType | null,
+  ): Promise<ChecklistCloudSaveResult> {
+    const session = this.auth.sessionVersion;
     try {
+      if (incompatible) {
+        const createdVersion = await this.replaceAccountWithLocalEdition(
+          this.checklistState.versionType(),
+          session,
+        );
+        if (createdVersion === null) {
+          // Sessão encerrada com o start-new em voo: nem aviso nem erro para a sessão seguinte.
+          if (this.isStale(session)) {
+            return this.notSavedResult();
+          }
+          this.reportReplaceFailure();
+          return this.failSave();
+        }
+        const localEdition = this.checklistState.versionType();
+        await this.ensureEditionActive(localEdition);
+        this.applySchemaOfEdition(localEdition);
+        return await this.uploadPayloadToCloud(createdVersion);
+      }
+      const deviceEdition = this.checklistState.versionType();
+      if (remoteEdition !== null && isEditionUpgrade(deviceEdition, remoteEdition)) {
+        // Conta já acima (0 ou 4 para 1): reenviar na edição do aparelho seria recusado com 400.
+        await this.ensureEditionActive(remoteEdition);
+        this.adoptHigherRemoteEdition(remoteEdition, deviceEdition);
+      }
       return await this.uploadPayloadToCloud(null);
     } catch {
-      return this.failSave();
+      return this.isStale(session) ? this.notSavedResult() : this.failSave();
     }
+  }
+
+  /**
+   * `start-new` de um conflito 0/4 falhou: avisa na hora (o erro da barra só aparece com os detalhes abertos) e guarda
+   * as respostas, para o autosave automático não reenviá-las sozinho.
+   */
+  private reportReplaceFailure(): void {
+    this.suspendedAnswers = this.checklistState.answers();
+    this.feedbackHost.warning(this.i18n.translateUi('checklistEditionReplaceFailed'));
   }
 
   /** Marca o erro de sincronização e devolve o resultado sem gravação. */
@@ -264,32 +332,38 @@ export class ChecklistCloudAutosaveService {
   /**
    * `409` sem divergência de respostas (só a versão ou o modo mudaram em outro aparelho): adota a versão remota sem
    * diálogo, vale o modo mais recente e, só se o local for o mais novo, reenvia uma única vez com a versão nova.
-   * Devolve `null` quando as respostas diferem ou o remoto não pôde ser lido, para o chamador perguntar ao usuário.
+   * `handled` é `null` quando as respostas diferem, a edição diverge ou o remoto não pôde ser lido, para o chamador
+   * perguntar ao usuário. `remoteEdition` vem da mesma consulta, para não reler a conta.
    */
-  private async resolveSameAnswersConflict(): Promise<ChecklistCloudSaveResult | null> {
+  private async resolveSameAnswersConflict(): Promise<{
+    readonly handled: ChecklistCloudSaveResult | null;
+    readonly remoteEdition: ChecklistVersionType | null;
+  }> {
     let remote: CloudChecklistDto | null;
     let remoteAnswers: Record<string, ItemResponseValue>;
     const session = this.auth.sessionVersion;
+    let remoteEdition: ChecklistVersionType | null = null;
     try {
       remote = await firstValueFrom(this.cloudApi.getCurrentChecklist());
+      remoteEdition =
+        remote === null
+          ? null
+          : (resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal);
       const edition = this.checklistState.versionType();
-      if (
-        !remote ||
-        (resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal) !== edition
-      ) {
-        return null;
+      if (!remote || remoteEdition !== edition) {
+        return { handled: null, remoteEdition };
       }
       await this.ensureEditionActive(remote.versionType);
       remoteAnswers = this.answersPayload.parse(remote.answersJson);
     } catch {
-      return null;
+      return { handled: null, remoteEdition: null };
     }
 
     if (
       this.isStale(session) ||
       !this.hasSameAnswers(this.checklistState.answers(), remoteAnswers)
     ) {
-      return null;
+      return { handled: null, remoteEdition };
     }
 
     this.remoteVersionSignal.set(remote.version);
@@ -298,14 +372,17 @@ export class ChecklistCloudAutosaveService {
     this.applyRemoteViewMode(remote, remoteAnswers);
 
     if (!this.isLocalViewModeNewer(remote)) {
-      return { saved: true, savedAt: remote.updatedAt || remote.clientUpdatedAtUtc || null };
+      return {
+        handled: { saved: true, savedAt: remote.updatedAt || remote.clientUpdatedAtUtc || null },
+        remoteEdition,
+      };
     }
 
     try {
-      return await this.uploadPayloadToCloud(remote.version);
+      return { handled: await this.uploadPayloadToCloud(remote.version), remoteEdition };
     } catch {
       this.syncErrorSignal.set(true);
-      return { saved: false, savedAt: null };
+      return { handled: { saved: false, savedAt: null }, remoteEdition };
     }
   }
 
@@ -458,6 +535,7 @@ export class ChecklistCloudAutosaveService {
    */
   resetSessionState(): void {
     this.accountKnownSession = null;
+    this.suspendedAnswers = null;
     this.remoteVersionSignal.set(null);
     this.syncErrorSignal.set(false);
     this.isRestoringSignal.set(false);
@@ -472,6 +550,7 @@ export class ChecklistCloudAutosaveService {
    * consultada: uma nova restauração compararia o registro recém-criado com o que ainda está sendo enviado.
    */
   adoptStartedVersion(version: number): void {
+    this.suspendedAnswers = null;
     this.accountKnownSession = this.auth.sessionVersion;
     this.remoteVersionSignal.set(version);
     this.hasAttemptedRestoreSignal.set(true);
@@ -486,6 +565,7 @@ export class ChecklistCloudAutosaveService {
    */
   private async executeRestore(session: number): Promise<ChecklistCloudRestoreResult> {
     const restoreNumber = ++this.restoreCount;
+    this.suspendedAnswers = null;
     // Uma falha anterior marcou o envio como recusado: a nova consulta começa sem esse erro.
     if (this.hasRestoreFailedSignal()) {
       this.syncErrorSignal.set(false);
@@ -603,15 +683,36 @@ export class ChecklistCloudAutosaveService {
     localDraft: ChecklistEncryptedAutosavePayload | null,
     session: number,
   ): Promise<ChecklistCloudRestoreResult> {
+    const localEdition = this.resolveLocalEdition(localDraft);
+    const remoteEdition = resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal;
+    const incompatible =
+      localDraft !== null &&
+      Object.keys(localDraft.answers).length > 0 &&
+      this.editionsAreIncompatible(localEdition, remoteEdition);
+
     // Edição primeiro: o catálogo certo precisa estar ativo antes do parse, senão as respostas só da Completa se perdem.
     await this.ensureEditionActive(remote.versionType);
     this.assertSameSession(session);
-    this.adoptHigherRemoteEdition(remote);
+    if (!incompatible) {
+      this.adoptHigherRemoteEdition(remote.versionType, localEdition);
+    }
     const remoteAnswers = this.answersPayload.parse(remote.answersJson);
     const remoteTimestamp = remote.updatedAt || remote.clientUpdatedAtUtc;
 
     if (!localDraft || Object.keys(localDraft.answers).length === 0) {
       return this.restoreFromRemoteOnly(remote, remoteAnswers, remoteTimestamp);
+    }
+
+    // Edições 0 e 4 nunca se misturam: o diálogo abre mesmo com as mesmas respostas.
+    if (incompatible) {
+      return await this.resolveConflict(
+        remote,
+        remoteAnswers,
+        localDraft,
+        remoteTimestamp,
+        session,
+        true,
+      );
     }
 
     // Só conflito real de conteúdo abre o diálogo: a comparação ignora forma (v1/v2) e UIDs derivados.
@@ -625,24 +726,28 @@ export class ChecklistCloudAutosaveService {
       );
     }
 
-    return await this.resolveConflict(remote, remoteAnswers, localDraft, remoteTimestamp, session);
+    return await this.resolveConflict(
+      remote,
+      remoteAnswers,
+      localDraft,
+      remoteTimestamp,
+      session,
+      false,
+    );
   }
 
   /**
-   * Servidor já na edição maior (ex.: a subida gravou, mas a resposta se perdeu e o app voltou à Mínima): o state adota a
-   * edição do servidor antes de qualquer comparação ou envio, para nunca mandar um PUT que rebaixa a edição.
+   * Servidor já na Completa e o aparelho ainda na origem da subida (0 ou 4): o state adota a edição do servidor antes
+   * de qualquer comparação ou envio, para nunca mandar um PUT que rebaixa a edição. O número 4 não é maior que 1.
    */
-  private adoptHigherRemoteEdition(remote: CloudChecklistDto): void {
-    const remoteEdition = resolveVersionType(remote.versionType);
-    if (remoteEdition !== null && remoteEdition > this.checklistState.versionType()) {
+  private adoptHigherRemoteEdition(
+    rawRemoteEdition: unknown,
+    localEdition: ChecklistVersionType,
+  ): void {
+    const remoteEdition = resolveVersionType(rawRemoteEdition);
+    if (remoteEdition !== null && isEditionUpgrade(localEdition, remoteEdition)) {
       this.checklistState.setVersionType(remoteEdition);
-      const schema = this.catalog.current();
-      if (
-        schema !== null &&
-        (schema.versionType ?? ChecklistVersionType.Minimal) === remoteEdition
-      ) {
-        this.checklistState.initializeSchema(schema);
-      }
+      this.applySchemaOfEdition(remoteEdition);
     }
   }
 
@@ -690,7 +795,10 @@ export class ChecklistCloudAutosaveService {
     return { restored, savedAt: remoteTimestamp ?? null, synced };
   }
 
-  /** Aplica o registro remoto ao estado vazio; o rascunho só prevalece quando é de uma edição maior, para não rebaixar. */
+  /**
+   * Aplica o registro remoto ao estado vazio; o rascunho só prevalece quando é uma migração pendente para a Completa
+   * (conta em 0 ou 4), para não rebaixar. O número da edição não indica ordem.
+   */
   private async applyEqualContent(
     remote: CloudChecklistDto,
     remoteAnswers: Readonly<Record<string, ItemResponseValue>>,
@@ -699,7 +807,7 @@ export class ChecklistCloudAutosaveService {
   ): Promise<void> {
     const draftEdition = resolveVersionType(localDraft.versionType) ?? ChecklistVersionType.Minimal;
     const remoteEdition = resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal;
-    if (draftEdition > remoteEdition) {
+    if (isEditionUpgrade(remoteEdition, draftEdition)) {
       await this.ensureDraftAppliedToState(localDraft, session);
       this.applyRemoteViewMode(remote, remoteAnswers);
       return;
@@ -719,11 +827,14 @@ export class ChecklistCloudAutosaveService {
     localDraft: ChecklistEncryptedAutosavePayload,
     remoteTimestamp: string | null | undefined,
     session: number,
+    incompatible: boolean,
   ): Promise<ChecklistCloudRestoreResult> {
-    const useOnline = await this.promptSyncConflictChoice();
+    const useOnline = await this.promptSyncConflictChoice(incompatible);
     this.assertSameSession(session);
     let finalSavedAt: string | null = remoteTimestamp ?? null;
     let synced: ChecklistCloudRestoreResult['synced'];
+    let uploaded = false;
+    const remoteEdition = resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal;
 
     if (useOnline) {
       await this.ensureEditionActive(remote.versionType);
@@ -731,10 +842,46 @@ export class ChecklistCloudAutosaveService {
       this.applyRemoteChecklist(remote, remoteAnswers);
     } else {
       await this.ensureDraftAppliedToState(localDraft, session);
+      // O rascunho devolve o estado à edição dele: com a conta já acima (0 ou 4 para 1), o PUT rebaixaria.
+      const localEdition = this.resolveLocalEdition(localDraft);
+      if (isEditionUpgrade(localEdition, remoteEdition)) {
+        await this.ensureEditionActive(remote.versionType);
+        this.assertSameSession(session);
+        this.adoptHigherRemoteEdition(remote.versionType, localEdition);
+      }
       // Antes do envio, para o PUT já levar o modo mais recente.
       this.applyRemoteViewMode(remote, remoteAnswers);
       synced = this.captureSynced();
-      const uploadResult = await this.uploadPayloadToCloud(remote.version, ACCOUNT_WAIT_MS);
+      let expectedVersion = remote.version;
+      if (incompatible) {
+        const createdVersion = await this.replaceAccountWithLocalEdition(
+          resolveVersionType(localDraft.versionType) ?? ChecklistVersionType.Minimal,
+          session,
+        );
+        if (createdVersion === null) {
+          // start-new falhou: o rascunho continua guardado, nada é enviado e o erro fica sinalizado para o mesmo
+          // diálogo não ser tratado como salvamento. A edição do aparelho volta a valer no catálogo.
+          this.assertSameSession(session);
+          this.syncErrorSignal.set(true);
+          const keptEdition = this.resolveLocalEdition(localDraft);
+          await this.ensureEditionActive(keptEdition);
+          this.assertSameSession(session);
+          this.applySchemaOfEdition(keptEdition);
+          this.reportReplaceFailure();
+          return {
+            restored: Object.keys(this.checklistState.answers()).length > 0,
+            savedAt: null,
+            fromMemory: true,
+          };
+        }
+        expectedVersion = createdVersion;
+        const draftEdition =
+          resolveVersionType(localDraft.versionType) ?? ChecklistVersionType.Minimal;
+        await this.ensureEditionActive(draftEdition);
+        this.assertSameSession(session);
+        this.applySchemaOfEdition(draftEdition);
+      }
+      const uploadResult = await this.uploadPayloadToCloud(expectedVersion, ACCOUNT_WAIT_MS);
       if (!uploadResult.saved) {
         // Envio bloqueado ou falho: o rascunho local não subiu, continua guardado e nada é dado como salvo.
         return {
@@ -744,6 +891,7 @@ export class ChecklistCloudAutosaveService {
         };
       }
       finalSavedAt = uploadResult.savedAt;
+      uploaded = true;
     }
 
     this.clearAccountDraft();
@@ -751,6 +899,7 @@ export class ChecklistCloudAutosaveService {
       restored: Object.keys(this.checklistState.answers()).length > 0,
       savedAt: finalSavedAt,
       synced,
+      uploaded,
     };
   }
 
@@ -911,6 +1060,7 @@ export class ChecklistCloudAutosaveService {
   /** Recarrega o registro remoto para o estado local após conflito; devolve a data usada ou `null`. */
   private async reloadRemoteChecklist(): Promise<string | null> {
     const session = this.auth.sessionVersion;
+    this.suspendedAnswers = null;
     try {
       const remote = await firstValueFrom(this.cloudApi.getCurrentChecklist());
       if (remote) {
@@ -969,6 +1119,17 @@ export class ChecklistCloudAutosaveService {
       activeGroupUid: draft.activeGroupUid ?? null,
       savedAt: draft.savedAt,
     });
+    this.applySchemaOfEdition(
+      resolveVersionType(draft.versionType) ?? ChecklistVersionType.Minimal,
+    );
+  }
+
+  /** Entrega o schema ao estado quando o catálogo ativo é o da edição pedida. */
+  private applySchemaOfEdition(edition: ChecklistVersionType): void {
+    const schema = this.catalog.current();
+    if (schema !== null && (schema.versionType ?? ChecklistVersionType.Minimal) === edition) {
+      this.checklistState.initializeSchema(schema);
+    }
   }
 
   /** Copia os dados de compartilhamento e conclusão do registro remoto para os sinais locais. */
@@ -1060,21 +1221,138 @@ export class ChecklistCloudAutosaveService {
   }
 
   /** Pergunta ao usuário se mantém a versão on-line ou a local; em falha do diálogo, assume a on-line. */
-  private async promptSyncConflictChoice(): Promise<boolean> {
+  private async promptSyncConflictChoice(incompatible = false): Promise<boolean> {
+    const baseMessage = this.i18n.translateUi('cloudSyncConflictMessage');
+    const message = incompatible
+      ? `${baseMessage} ${this.i18n.translateUi('checklistEditionConflictReplaceHint')}`
+      : baseMessage;
     try {
       return await firstValueFrom(
         this.feedbackHost
           .confirm({
             title: this.i18n.translateUi('cloudSyncConflictTitle'),
-            message: this.i18n.translateUi('cloudSyncConflictMessage'),
+            message,
             icon: 'fa-solid fa-cloud-arrow-up',
             confirmLabel: this.i18n.translateUi('cloudSyncConflictUseOnline'),
             cancelLabel: this.i18n.translateUi('cloudSyncConflictUseLocal'),
+            // Entre 0 e 4 "manter deste aparelho" substitui a conta: fechar sem escolher não pode valer.
+            disableClose: incompatible,
           })
           .pipe(take(1)),
       );
     } catch {
       return true;
+    }
+  }
+
+  /** Só 0 e 4 são incompatíveis entre si. O 0 é valor válido; outras edições seguem o conflito de conteúdo. */
+  private editionsAreIncompatible(
+    local: ChecklistVersionType,
+    remote: ChecklistVersionType,
+  ): boolean {
+    return (
+      (local === ChecklistVersionType.Minimal && remote === ChecklistVersionType.Simplified) ||
+      (local === ChecklistVersionType.Simplified && remote === ChecklistVersionType.Minimal)
+    );
+  }
+
+  /** Edição do rascunho quando o estado ainda está vazio; senão, a edição em memória. */
+  private resolveLocalEdition(
+    localDraft: ChecklistEncryptedAutosavePayload | null,
+  ): ChecklistVersionType {
+    if (this.hasAnswersInState()) {
+      return this.checklistState.versionType();
+    }
+    if (localDraft !== null) {
+      return resolveVersionType(localDraft.versionType) ?? ChecklistVersionType.Minimal;
+    }
+    return this.checklistState.versionType();
+  }
+
+  /**
+   * Cria um registro novo na edição do aparelho, substituindo o da conta. Devolve a versão criada ou `null` em falha.
+   * Não aplica o pré-preenchimento: as respostas locais serão enviadas em seguida.
+   */
+  private async replaceAccountWithLocalEdition(
+    edition: ChecklistVersionType,
+    session: number,
+  ): Promise<number | null> {
+    try {
+      const created = await firstValueFrom(
+        this.cloudApi
+          .startNewChecklist({ versionType: edition })
+          .pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+      );
+      this.assertSameSession(session);
+      this.adoptStartedVersion(created.version);
+      return created.version;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Indica 400 de troca de edição recusada pela conta. */
+  private isEditionTransitionError(error: unknown): boolean {
+    if (!(error instanceof HttpErrorResponse) || error.status !== 400) {
+      return false;
+    }
+    const body: unknown = error.error;
+    return (
+      body !== null &&
+      typeof body === 'object' &&
+      'messageKey' in body &&
+      (body as { readonly messageKey?: unknown }).messageKey === EDITION_TRANSITION_MESSAGE_KEY
+    );
+  }
+
+  /**
+   * Relê a conta depois de um 400 de troca de edição e segue a mesma tabela de reconciliação, sem repetir o PUT que
+   * falhou. A escolha da pessoa no diálogo ainda pode criar um registro novo e enviar.
+   */
+  private async reconcileAfterEditionChange(session: number): Promise<ChecklistCloudSaveResult> {
+    try {
+      const remote = await firstValueFrom(
+        this.cloudApi.getCurrentChecklist().pipe(timeout({ first: ACCOUNT_WAIT_MS })),
+      );
+      this.assertSameSession(session);
+      if (remote === null) {
+        return this.failSave();
+      }
+      const snapshot = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
+      const localDraft: ChecklistEncryptedAutosavePayload = {
+        schemaVersion: snapshot.schemaVersion,
+        versionType: snapshot.versionType,
+        savedAt: snapshot.exportedAt,
+        language: snapshot.language,
+        activeCategoryIndex: this.checklistState.activeCategoryIndex(),
+        activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
+        answers: snapshot.answers,
+      };
+      const reconciled = await this.reconcileRemoteChecklist(remote, localDraft, session);
+      this.assertSameSession(session);
+      if (reconciled.uploaded) {
+        return { saved: true, savedAt: reconciled.savedAt };
+      }
+      const remoteEdition = resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal;
+      const appliedRemote =
+        this.checklistState.versionType() === remoteEdition &&
+        this.hasSameAnswers(
+          this.checklistState.answers(),
+          this.answersPayload.parse(remote.answersJson),
+        );
+      if (appliedRemote) {
+        return {
+          saved: false,
+          savedAt: remote.updatedAt || remote.clientUpdatedAtUtc || null,
+          reloadedFromCloud: true,
+        };
+      }
+      return this.notSavedResult();
+    } catch {
+      if (this.isStale(session)) {
+        return this.notSavedResult();
+      }
+      return this.failSave();
     }
   }
 

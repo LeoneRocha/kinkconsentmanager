@@ -237,11 +237,11 @@
       "properties": {
         "offered": {
           "type": "array",
-          "description": "Um cartão por edição, na ordem informada: 0 = Mínima, 1 = Completa. UserCustom (2) e TemplateCustom (3) são recusados no build.",
-          "default": [0, 1],
+          "description": "Um cartão por edição, na ordem informada: 0 = Mínima, 1 = Completa, 4 = Simplificada. UserCustom (2) e TemplateCustom (3) são recusados no build.",
+          "default": [0, 4, 1],
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "integer", "enum": [0, 1] }
+          "items": { "type": "integer", "enum": [0, 1, 4] }
         }
       }
     },

@@ -209,6 +209,7 @@
                       <div class="classic-row__role-col">
                         <div
                           class="classic-row__dot-group"
+                          [class.classic-row__dot-group--trio]="itemScales(item).length === 3"
                           role="radiogroup"
                           [attr.aria-label]="itemLabel(item) + ' - ' + itemRoles.primary"
                         >
@@ -246,6 +247,13 @@
                             </button>
                           }
                         </div>
+                        @if (isRoleHiddenNotApplicable(item, 'primaryScale')) {
+                          <span
+                            class="classic-row__not-applicable"
+                            [attr.title]="notApplicableLabel()"
+                            >{{ notApplicableLabel() }}</span
+                          >
+                        }
                       </div>
 
                       @if (isDualRole(group, item)) {
@@ -253,6 +261,7 @@
                         <div class="classic-row__role-col">
                           <div
                             class="classic-row__dot-group"
+                            [class.classic-row__dot-group--trio]="itemScales(item).length === 3"
                             role="radiogroup"
                             [attr.aria-label]="
                               itemLabel(item) + ' - ' + (itemRoles.secondary ?? '')
@@ -300,6 +309,13 @@
                               </button>
                             }
                           </div>
+                          @if (isRoleHiddenNotApplicable(item, 'secondaryScale')) {
+                            <span
+                              class="classic-row__not-applicable"
+                              [attr.title]="notApplicableLabel()"
+                              >{{ notApplicableLabel() }}</span
+                            >
+                          }
                         </div>
                       }
                     </div>
@@ -314,6 +330,7 @@
                     <app-dynamic-question-item
                       [item]="item"
                       [scales]="scales()"
+                      [versionType]="versionType()"
                       [isDualRole]="isDualRole(group, item)"
                       [roleLabels]="roleLabels(group, item)"
                       [itemLabel]="itemLabel(item)"
@@ -351,6 +368,17 @@
     }
 
     <div class="classic-sheet__footer">
+      @if (groupSkip(); as skip) {
+        @if (skipTexts(); as buttonTexts) {
+          <app-skip-question-link
+            [skipped]="skip.allSkipped"
+            [texts]="buttonTexts"
+            [nameWithHint]="true"
+            [disabled]="!skip.hasTargets"
+            (skipToggled)="answersChange.emit(skip.changes)"
+          />
+        }
+      }
       <button
         mat-flat-button
         type="button"

@@ -40,6 +40,7 @@ import {
   resolveOptOutChoices,
   resolveOrderedChoiceOptions,
   resolveScaleLabel,
+  ScaleField,
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';
@@ -51,8 +52,13 @@ import {
   isQuickFillStepAnswered,
   missingStepRoles,
   QuickFillStep,
-  ScaleField,
 } from '../../utils/quick-fill-steps';
+import {
+  buildSkipPatch,
+  isSkipped,
+  resolvePresentedItemScales,
+  resolveScalePresentation,
+} from '../../../../core/utils/scale-presentation.helper';
 import {
   QuickFillRoleModel,
   QuickFillScaleChoice,
@@ -64,10 +70,15 @@ import {
   ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
+  ChecklistVersionType,
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
 import { OptOutTextDrafts } from '../../../../core/utils/opt-out-text-drafts';
 import { RoleIconComponent } from '../role-icon';
+import {
+  SkipQuestionLinkComponent,
+  SkipQuestionLinkTexts,
+} from '../../../../shared/components/skip-question-link';
 import {
   QUICK_FILL_PRIMARY_KEYS,
   QUICK_FILL_SECONDARY_KEYS,
@@ -129,6 +140,7 @@ function resolveRadioIndex(key: string, index: number, total: number): number | 
     QuickFillScalePanelsComponent,
     ReviewOnVisibleDirective,
     RoleIconComponent,
+    SkipQuestionLinkComponent,
   ],
   templateUrl: './quick-fill-wizard-modal.component.html',
   styleUrl: './quick-fill-wizard-modal.component.scss',
@@ -159,6 +171,8 @@ export class QuickFillWizardModalComponent {
   readonly groups = input.required<readonly GroupDefinition[]>();
   /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo; a Simplificada usa três botões, o botão Pular e o atalho S. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
   /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
   /** Textos resolvidos (já traduzidos) usados nos títulos, descrições e rótulos. */
@@ -222,7 +236,25 @@ export class QuickFillWizardModalComponent {
   /** Última tela desenhada (chave da pergunta, ou vazio na conclusão), para reconhecer a troca de pergunta. */
   private renderedKey: string | undefined;
 
-  /** Escalas aplicáveis ao item do passo atual, na ordem de exibição. */
+  /** Botões e Pular da edição atual. */
+  protected readonly presentation = computed(() =>
+    resolveScalePresentation({
+      schemaVersion: '',
+      versionType: this.versionType(),
+      scales: this.scales(),
+      groups: [],
+    }),
+  );
+
+  /** Escalas do item atual, recortadas aos botões (sem o 0 na Simplificada). */
+  protected readonly buttonScales = computed<readonly ScaleOption[]>(() =>
+    resolvePresentedItemScales(
+      this.presentation(),
+      resolveItemScales(this.scales(), this.currentStep()?.item),
+    ),
+  );
+
+  /** Todas as escalas do item, inclusive o 0, para o rótulo do papel pulado. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveItemScales(this.scales(), this.currentStep()?.item),
   );
@@ -315,7 +347,7 @@ export class QuickFillWizardModalComponent {
     return {
       idPrefix: `quick-fill-${this.uid}-${step.itemId}`,
       questionLabel: step.itemLabel,
-      scales: this.orderedScales().map((scale) => ({
+      scales: this.buttonScales().map((scale) => ({
         value: getScaleAnswerValue(scale),
         label: resolveScaleLabel(scale, this.texts().scales),
         icon: scale.icon,
@@ -324,10 +356,11 @@ export class QuickFillWizardModalComponent {
       })),
       roles: step.roles.map((role, index) => {
         const selected = answer?.[role.field];
+        const keys = index === 0 ? QUICK_FILL_PRIMARY_KEYS : QUICK_FILL_SECONDARY_KEYS;
         return {
           ...role,
           infoLabel: this.roleInfoLabel(role.label),
-          keys: index === 0 ? QUICK_FILL_PRIMARY_KEYS : QUICK_FILL_SECONDARY_KEYS,
+          keys: keys.slice(0, this.buttonScales().length),
           selected,
           answerLabel: selected === undefined ? undefined : this.getScaleLabel(selected),
         };
@@ -342,6 +375,31 @@ export class QuickFillWizardModalComponent {
         same: this.label('sameAnswer'),
         clear: this.label('clear'),
         clearTitle: this.labels().clearKey,
+      },
+      trio: this.presentation().skip !== null,
+    };
+  });
+
+  /** Botão Pular ao lado do Próximo; `null` fora da Simplificada e fora das perguntas de escala. */
+  protected readonly skipModel = computed<{
+    readonly skipped: boolean;
+    readonly questionTitle: string;
+    readonly texts: SkipQuestionLinkTexts;
+  } | null>(() => {
+    const step = this.currentStep();
+    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix || this.presentation().skip === null) {
+      return null;
+    }
+    return {
+      skipped: isSkipped(
+        this.currentAnswer(),
+        step.roles.map((role) => role.field),
+      ),
+      questionTitle: step.itemLabel,
+      texts: {
+        skip: this.label('questionSkip'),
+        hint: this.label('questionSkipHint'),
+        skipped: this.label('questionSkipped'),
       },
     };
   });
@@ -423,16 +481,26 @@ export class QuickFillWizardModalComponent {
         return labels.textHint ?? DEFAULT_QUICK_FILL_LABELS.textHint;
       default: {
         const [primary, secondary] = this.currentStep()?.roles ?? [];
+        const simplified = this.presentation().skip !== null;
         if (!secondary) {
-          return labels.shortcutHint;
+          return simplified ? this.label('shortcutHintSimplified') : labels.shortcutHint;
         }
-        const dualHintKey = this.sameAnswerEnabled ? 'dualHint' : 'dualHintWithoutSame';
-        return this.label(dualHintKey)
+        return this.label(this.dualHintKey(simplified))
           .replace('{primary}', primary.label)
           .replace('{secondary}', secondary.label);
       }
     }
   });
+
+  /** Chave da dica das perguntas de dois papéis, conforme a edição e o "mesma resposta". */
+  private dualHintKey(
+    simplified: boolean,
+  ): 'dualHintSimplified' | 'dualHint' | 'dualHintWithoutSame' {
+    if (simplified) {
+      return 'dualHintSimplified';
+    }
+    return this.sameAnswerEnabled ? 'dualHint' : 'dualHintWithoutSame';
+  }
 
   /** Última opção que recebeu o foco, para o `tabindex` itinerante do grupo de rádio. */
   private readonly focusedOptionId = linkedSignal<string | undefined, string | null>({
@@ -699,7 +767,12 @@ export class QuickFillWizardModalComponent {
 
     const action = resolveQuickFillKey(event);
     // Desligada, a tecla `=` segue como uma tecla sem atalho, inclusive quando mantida pressionada.
-    if (action === null || (action.kind === 'same' && !this.sameAnswerEnabled)) {
+    // Fora da Simplificada, S também não é atalho.
+    if (
+      action === null ||
+      (action.kind === 'same' && !this.sameAnswerEnabled) ||
+      (action.kind === 'skip' && this.presentation().skip === null)
+    ) {
       this.applyArrowNavigation(event);
       return;
     }
@@ -721,6 +794,10 @@ export class QuickFillWizardModalComponent {
       case 'clear':
         event.preventDefault();
         this.clearCurrentStep();
+        break;
+      case 'skip':
+        event.preventDefault();
+        this.toggleSkip();
         break;
       case 'same':
         if (step.roles.length === 2) {
@@ -760,7 +837,7 @@ export class QuickFillWizardModalComponent {
     position: number,
   ): void {
     const role = step.roles[roleIndex];
-    const scale = this.orderedScales()[position];
+    const scale = this.buttonScales()[position];
     if (!role || !scale) {
       return;
     }
@@ -846,6 +923,24 @@ export class QuickFillWizardModalComponent {
     this.hasUserInteracted = true;
     this.showIncompleteAlert.set(false);
     this.currentIndex.set(index);
+  }
+
+  /**
+   * Pular marca "Não se aplica" em todos os papéis e avança pelo mesmo caminho do Próximo; numa pergunta já pulada,
+   * limpa e permanece (RN-05).
+   */
+  protected toggleSkip(): void {
+    const step = this.currentStep();
+    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix || this.presentation().skip === null) {
+      return;
+    }
+    this.hasUserInteracted = true;
+    const fields = step.roles.map((role) => role.field);
+    const wasSkipped = isSkipped(this.currentAnswer(), fields);
+    this.emitScales(step, buildSkipPatch(this.currentAnswer(), fields));
+    if (!wasSkipped) {
+      this.onNextClick();
+    }
   }
 
   /** Registra a escala de um papel e avança quando todos os papéis da pergunta têm resposta. */
@@ -1263,11 +1358,15 @@ export class QuickFillWizardModalComponent {
     );
   }
 
-  /** Resolve o rótulo traduzido a partir do identificador da escala. */
+  /** Resolve o rótulo traduzido a partir do identificador da escala, inclusive o 0 do papel pulado. */
   private getScaleLabel(scaleId: ScaleId): string {
-    const matched = this.orderedScales().find(
-      (scale) => scale.id === scaleId || getScaleAnswerValue(scale) === scaleId,
-    );
+    const matched =
+      this.scales().find(
+        (scale) => scale.id === scaleId || getScaleAnswerValue(scale) === scaleId,
+      ) ??
+      this.orderedScales().find(
+        (scale) => scale.id === scaleId || getScaleAnswerValue(scale) === scaleId,
+      );
     if (matched) {
       return resolveScaleLabel(matched, this.texts().scales);
     }

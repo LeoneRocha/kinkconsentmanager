@@ -92,8 +92,8 @@ function resolveOverrideValue(envVars, env, parse = parseNonNegativeMs) {
   return null;
 }
 
-/** Edições que o painel pode oferecer: Mínima (0) e Completa (1). Custom (2 e 3) não entram. */
-const OFFERABLE_CHECKLIST_VERSIONS = [0, 1];
+/** Edições que o painel pode oferecer: Mínima (0), Completa (1) e Simplificada (4). Custom (2 e 3) não entram. */
+const OFFERABLE_CHECKLIST_VERSIONS = [0, 1, 4];
 
 /** Falha o build quando `checklistVersions.offered` está vazio, repetido ou traz uma edição não oferecível. */
 function assertOfferedChecklistVersions(config) {

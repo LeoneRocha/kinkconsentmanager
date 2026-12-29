@@ -130,7 +130,7 @@ public sealed class ChecklistsController : BaseApiController
     }
 
     /// <summary>
-    /// Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo do usuário autenticado.
+    /// Habilita, obtém ou regenera o token GUID de compartilhamento do usuário autenticado. O primeiro link exige checklist completo; com link ativo, opções e regeneração seguem mesmo com perguntas faltando.
     /// </summary>
     /// <param name="request">Opções de geração; quando <c>Regenerate</c> for true, invalida o token anterior. Também permite alternar <c>IncludeProfile</c> e <c>AllowPartnerExport</c> sem trocar o token.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
@@ -138,7 +138,7 @@ public sealed class ChecklistsController : BaseApiController
     /// <response code="200">Token de compartilhamento gerado ou retornado com sucesso.</response>
     /// <response code="401">Token de autenticação ausente ou inválido.</response>
     /// <response code="404">Nenhum checklist salvo on-line foi encontrado para este usuário.</response>
-    /// <response code="422">Checklist incompleto para habilitar o compartilhamento.</response>
+    /// <response code="422">Checklist incompleto para criar o primeiro link de compartilhamento.</response>
     [HttpPost("current/share")]
     [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status401Unauthorized)]

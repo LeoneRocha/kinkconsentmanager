@@ -34,8 +34,10 @@ export class SharedChecklistFiltersComponent {
   readonly showingCountText = input.required<string>();
   /** Indica se há algum filtro (escala ou busca) ativo. */
   readonly isFiltered = input<boolean>(false);
-  /** Indica se o atalho "Só limites rígidos" está ativo. */
+  /** Indica se o atalho "Só limites rígidos" (ou "Só Não" na Simplificada) está ativo. */
   readonly onlyHardLimitsActive = input<boolean>(false);
+  /** Chave i18n do atalho de limite rígido; a Simplificada usa `sharedFiltersOnlyNo`. */
+  readonly shortcutLabelKey = input<string>('sharedFiltersOnlyHardLimits');
   /** Quantidade de itens com limite rígido considerando a busca atual. */
   readonly hardLimitsCount = input<number>(0);
 

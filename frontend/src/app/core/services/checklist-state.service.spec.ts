@@ -99,6 +99,7 @@ const TEST_SCHEMA: ChecklistSchema = {
   ],
 };
 import { ChecklistVersionType } from '../models/enums';
+import { projectSimplifiedCatalog } from '../utils/simplified-catalog.helper';
 
 const GUEST_STATE_KEY = resolveScopedStorageKey(CHECKLIST_STORAGE_KEY, null);
 
@@ -1418,6 +1419,104 @@ describe('ChecklistStateService', () => {
       // Assert
       expect(service.versionType()).toBe(MINIMAL);
       expect(stored()?.['versionType']).toBe(MINIMAL);
+    });
+  });
+
+  // Cenário: lote do Pular em grupo com duas perguntas.
+  // Objetivo: uma única atualização de estado aplica todas as respostas.
+  it('should apply a batch of answers in a single state update', () => {
+    // Arrange
+    service.initializeSchema(TEST_SCHEMA);
+    const save = jest.spyOn(persistence, 'save');
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.HardLimit });
+    const savesPerUpdate = save.mock.calls.length;
+    save.mockClear();
+
+    // Act
+    service.setItemAnswers([
+      { itemId: 'cuffs', patch: { primaryScale: ChecklistScaleLevelType.Enjoy } },
+      {
+        itemId: 'rope_bondage',
+        patch: {
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.Enjoy,
+        },
+      },
+    ]);
+
+    // Assert
+    expect(save).toHaveBeenCalledTimes(savesPerUpdate);
+    expect(service.answers()['cuffs']).toEqual({
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    expect(service.answers()['rope_bondage']).toEqual({
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+  });
+
+  describe('scales of the incoming edition', () => {
+    const { SoftLimit, Favorite, Enjoy } = ChecklistScaleLevelType;
+    const completeAnswers = {
+      [EDITION_SHARED_ITEM_ID]: { primaryScale: SoftLimit, secondaryScale: Favorite },
+    };
+    const loadSimplified = (): void => {
+      service.initializeSchema(projectSimplifiedCatalog(buildCompleteEditionSchema()));
+    };
+
+    // Cenário: Simplificada carregada e chega um rascunho ou registro da Mínima ou da Completa com os níveis 2 e 5.
+    // Objetivo: os níveis são validados pela edição que chega e nada se perde.
+    it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Complete])(
+      'should keep levels 2 and 5 when restoring edition %s over Simplified',
+      (versionType) => {
+        // Arrange
+        loadSimplified();
+
+        // Act
+        service.restoreFromEncryptedAutosave({ versionType, answers: completeAnswers });
+
+        // Assert
+        expect(service.answers()).toEqual(completeAnswers);
+      },
+    );
+
+    // Cenário: importação de um JSON da Completa com a Simplificada carregada.
+    // Objetivo: os níveis 2 e 5 chegam ao estado.
+    it('should keep levels 2 and 5 when importing a Complete draft over Simplified', () => {
+      // Arrange
+      loadSimplified();
+
+      // Act
+      service.importDraft({
+        schemaVersion: '2.0',
+        versionType: ChecklistVersionType.Complete,
+        language: 'pt-BR',
+        answers: completeAnswers,
+      } as unknown as ChecklistDraft);
+
+      // Assert
+      expect(service.answers()).toEqual(completeAnswers);
+    });
+
+    // Cenário: Completa carregada e chega conteúdo da Simplificada com os níveis 2 e 5.
+    // Objetivo: a Simplificada continua recusando-os (RN-03).
+    it('should still refuse levels 2 and 5 for an incoming Simplified snapshot', () => {
+      // Arrange
+      service.initializeSchema(buildCompleteEditionSchema());
+
+      // Act
+      service.restoreFromEncryptedAutosave({
+        versionType: ChecklistVersionType.Simplified,
+        answers: {
+          [EDITION_SHARED_ITEM_ID]: { primaryScale: SoftLimit, secondaryScale: Favorite },
+          [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: Enjoy },
+        },
+      });
+
+      // Assert
+      expect(service.answers()).toEqual({
+        [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: Enjoy },
+      });
     });
   });
 });

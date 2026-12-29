@@ -136,7 +136,7 @@ describe('enum parity FE x BE', () => {
 describe('enum parity FE x BE (versionType, numeric only)', () => {
   it('should have the same member names and numbers as ChecklistVersionType.cs', () => {
     // Cenário: o enum de versão do checklist não tem string legada; só o contrato numérico congelado.
-    // Objetivo: nomes e valores idênticos ao backend (Minimal 0, Complete 1, UserCustom 2, TemplateCustom 3).
+    // Objetivo: nomes e valores idênticos ao backend (Minimal 0, Complete 1, UserCustom 2, TemplateCustom 3, Simplified 4).
     // Arrange
     const csMembers = readCsMembers('ChecklistVersionType.cs');
 
@@ -144,7 +144,13 @@ describe('enum parity FE x BE (versionType, numeric only)', () => {
     const tsMembers = readTsMembers(ChecklistVersionType);
 
     // Assert
-    expect(csMembers).toEqual({ Minimal: 0, Complete: 1, UserCustom: 2, TemplateCustom: 3 });
+    expect(csMembers).toEqual({
+      Minimal: 0,
+      Complete: 1,
+      UserCustom: 2,
+      TemplateCustom: 3,
+      Simplified: 4,
+    });
     expect(tsMembers).toEqual(csMembers);
   });
 });

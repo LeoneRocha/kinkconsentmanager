@@ -42,6 +42,7 @@ const MODEL: QuickFillScalePanelsModel = {
     clear: 'Clear',
     clearTitle: 'Clear (0)',
   },
+  trio: false,
 };
 
 describe('QuickFillScalePanelsComponent', () => {
@@ -288,5 +289,74 @@ describe('QuickFillScalePanelsComponent', () => {
     expect(infoEvents[0].label).toBe('Top');
     expect(infoEvents[0].tooltip).toBe(tooltip);
     expect(roleChanges).toEqual([]);
+  });
+
+  // Cenário: Simplificada; Não só no primeiro papel, o segundo continua 0.
+  // Objetivo: o painel aberto do papel com 0 mostra "Não se aplica" junto ao nome, sem quarto botão.
+  it('should show not applicable next to the open role that stays at 0', async () => {
+    // Arrange / Act
+    await setModel({
+      scales: [
+        {
+          value: ChecklistScaleLevelType.HardLimit,
+          label: 'No',
+          icon: 'fa-solid',
+          color: '#000',
+          contrastColor: '#fff',
+        },
+        {
+          value: ChecklistScaleLevelType.Curious,
+          label: 'Maybe',
+          icon: 'fa-solid',
+          color: '#111',
+          contrastColor: '#fff',
+        },
+        {
+          value: ChecklistScaleLevelType.Enjoy,
+          label: 'Yes',
+          icon: 'fa-solid',
+          color: '#222',
+          contrastColor: '#fff',
+        },
+      ],
+      roles: [
+        {
+          ...PRIMARY,
+          selected: ChecklistScaleLevelType.HardLimit,
+          answerLabel: 'No',
+          keys: ['1', '2', '3'],
+        },
+        {
+          ...SECONDARY,
+          selected: NotApplicable,
+          answerLabel: 'Not applicable',
+          keys: ['Q', 'W', 'E'],
+        },
+      ],
+    });
+
+    // Assert
+    expect(panels()[0].querySelector('.qf-scales__not-applicable')).toBeNull();
+    expect(panels()[1].querySelector('.qf-scales__not-applicable')?.textContent?.trim()).toBe(
+      'Not applicable',
+    );
+    expect(scales(0)).toHaveLength(3);
+    expect(scales(1)).toHaveLength(3);
+  });
+
+  // Cenário: Simplificada e edições de seis níveis.
+  // Objetivo: só a Simplificada põe as respostas em três colunas; o Pular não fica no painel.
+  it.each([
+    [true, true],
+    [false, false],
+  ])('should lay the answers in three columns only when trio is %s', async (trio, expected) => {
+    // Arrange / Act
+    await setModel({ trio });
+
+    // Assert
+    expect(
+      host().querySelector('.qf-scales__options')?.classList.contains('qf-scales__options--trio'),
+    ).toBe(expected);
+    expect(host().querySelector('app-skip-question-link')).toBeNull();
   });
 });

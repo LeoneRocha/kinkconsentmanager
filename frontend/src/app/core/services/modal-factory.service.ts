@@ -21,6 +21,8 @@ export interface ConfirmModalRequest {
   readonly confirmLabel?: string;
   readonly cancelLabel?: string;
   readonly danger?: boolean;
+  /** Impede fechar por Esc, clique fora ou navegação: só os botões decidem. */
+  readonly disableClose?: boolean;
   readonly width?: string;
   readonly provider?: ModalProvider;
   /** @deprecated Prefira `provider`. Mantido por compatibilidade. */
@@ -47,6 +49,7 @@ export interface ResolvedConfirmModalRequest {
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly danger?: boolean;
+  readonly disableClose?: boolean;
   readonly width: string;
 }
 
@@ -107,6 +110,7 @@ export class ModalFactoryService {
       confirmLabel: request.confirmLabel || this.i18n.translateUi('dialogConfirmAction'),
       cancelLabel: request.cancelLabel || this.i18n.translateUi('dialogCancelAction'),
       danger: request.danger,
+      disableClose: request.disableClose,
       width: request.width ?? 'min(92vw, 28rem)',
     });
   }
@@ -155,6 +159,14 @@ export class ModalFactoryService {
           ConfirmDialogComponent,
           {
             width: resolved.width,
+            // Sem fechar sem escolha, o foco inicial sai do cancelar: Enter não pode escolhê-lo por engano.
+            ...(resolved.disableClose
+              ? {
+                  disableClose: true,
+                  closeOnNavigation: false,
+                  autoFocus: '.confirm-dialog__accept-btn',
+                }
+              : {}),
             data: {
               header: resolved.title,
               message: resolved.message,
@@ -198,6 +210,7 @@ export class ModalFactoryService {
             icon: resolved.sweetAlertIcon,
             confirmButtonText: resolved.confirmLabel,
             cancelButtonText: resolved.cancelLabel,
+            disableClose: resolved.disableClose,
           }),
         ),
       alert: (resolved) =>

@@ -5,6 +5,7 @@ import {
   resolveCatalogPath,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
+import { projectSimplifiedCatalog } from '../utils/simplified-catalog.helper';
 import {
   RawChecklistCatalog,
   RawChoiceOptionDefinition,
@@ -574,12 +575,24 @@ export class ChecklistCatalogService {
     );
   }
 
-  /** Lê o catálogo cru do adapter, normaliza e congela o resultado. */
+  /**
+   * Lê o catálogo cru do adapter, normaliza, projeta a Simplificada quando o pedido é da edição 4
+   * e congela o resultado. O fallback estático passa por aqui, então também projeta.
+   */
   private loadFromAdapter(
     adapter: ChecklistCatalogAdapter,
     request: ChecklistCatalogRequest,
   ): Observable<ChecklistSchema> {
-    return adapter.load(request).pipe(map((raw) => deepFreeze(normalizeChecklistCatalog(raw))));
+    return adapter.load(request).pipe(
+      map((raw) => {
+        const normalized = normalizeChecklistCatalog(raw);
+        const catalog =
+          request.versionType === ChecklistVersionType.Simplified
+            ? projectSimplifiedCatalog(normalized)
+            : normalized;
+        return deepFreeze(catalog);
+      }),
+    );
   }
 
   /** Tenta a origem estática quando outra origem falha; propaga o erro se ela mesma falhou ou não existe. */

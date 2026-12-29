@@ -8,10 +8,12 @@ export const QUICK_FILL_SECONDARY_KEYS: readonly string[] = ['Q', 'W', 'E', 'R',
 export type QuickFillKeyAction =
   | { readonly kind: 'answer'; readonly roleIndex: 0 | 1; readonly position: number }
   | { readonly kind: 'same' }
-  | { readonly kind: 'clear' };
+  | { readonly kind: 'clear' }
+  | { readonly kind: 'skip' };
 
 const SAME_ANSWER_KEY = '=';
 const CLEAR_KEY = '0';
+const SKIP_KEY = 'S';
 const DIGIT_CODE = /^(?:Digit|Numpad)(\d)$/;
 
 /**
@@ -51,6 +53,10 @@ export function resolveQuickFillKey(
 ): QuickFillKeyAction | null {
   if (event.key === SAME_ANSWER_KEY) {
     return { kind: 'same' };
+  }
+
+  if (event.key.toUpperCase() === SKIP_KEY) {
+    return { kind: 'skip' };
   }
 
   const letter = QUICK_FILL_SECONDARY_KEYS.indexOf(event.key.toUpperCase());

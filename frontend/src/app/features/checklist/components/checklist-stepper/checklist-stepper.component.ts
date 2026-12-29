@@ -26,10 +26,12 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
-import { ChecklistReviewStatusType } from '../../../../core/models/enums';
+import { ChecklistReviewStatusType, ChecklistVersionType } from '../../../../core/models/enums';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
+  SkipQuestionLinkComponent,
+  SkipQuestionLinkTexts,
 } from '../../../../shared/components';
 import {
   countGroupAnsweredItems,
@@ -43,6 +45,7 @@ import {
   isGroupFilled,
 } from '../../utils/checklist-view.helpers';
 import { ChecklistStepRailComponent } from './checklist-step-rail.component';
+import { buildGroupSkip, GroupSkip, ItemAnswerChange } from '../../utils/group-skip';
 
 /** Rótulos textuais exibidos pelo stepper do checklist. */
 export interface ChecklistStepperLabels {
@@ -51,7 +54,6 @@ export interface ChecklistStepperLabels {
   readonly stepOfLabel: string;
   readonly prevStep: string;
   readonly nextStep: string;
-  readonly goToReview: string;
   readonly reviewTitle: string;
   readonly reviewSubtitle: string;
   readonly expandAll: string;
@@ -76,7 +78,6 @@ export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
   stepOfLabel: 'de',
   prevStep: 'Passo Anterior',
   nextStep: 'Próximo Passo',
-  goToReview: 'Ir para Revisão',
   reviewTitle: 'Revisão Final',
   reviewSubtitle:
     'Todas as categorias estão abertas abaixo para revisão rápida. Você pode recolher ou expandir cada bloco e ajustar qualquer resposta antes de exportar.',
@@ -119,6 +120,7 @@ function isPlainStepArrow(event: KeyboardEvent): boolean {
     MatTooltipModule,
     CompletionBannerComponent,
     DynamicQuestionItemComponent,
+    SkipQuestionLinkComponent,
     ChecklistStepRailComponent,
   ],
   templateUrl: './checklist-stepper.component.html',
@@ -130,6 +132,10 @@ export class ChecklistStepperComponent {
   readonly groups = input.required<readonly GroupDefinition[]>();
   /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo, repassada a cada pergunta; a Simplificada tem o Pular em grupo. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
+  /** Textos do botão Pular em grupo; `null` oculta o botão. */
+  readonly skipTexts = input<SkipQuestionLinkTexts | null>(null);
   /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
   /** Índice do passo ativo (o último índice é a revisão). */
@@ -167,6 +173,8 @@ export class ChecklistStepperComponent {
   readonly itemsReviewed = output<readonly string[]>();
   /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o lote do Pular em grupo, para uma única atualização do estado. */
+  readonly answersChange = output<readonly ItemAnswerChange[]>();
   /** Emite o item cuja leitura em voz alta foi solicitada. */
   readonly readItemAloud = output<ItemDefinition>();
   /** Emite o grupo cuja leitura em voz alta foi solicitada. */
@@ -190,6 +198,8 @@ export class ChecklistStepperComponent {
   private wasOnReviewStep = false;
   /** Elemento do componente, usado para delimitar os atalhos de teclado. */
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Há um Pular em grupo aguardando as respostas para avançar. */
+  private isAdvancingAfterSkip = false;
   /** Indica que a última interação foi de mouse ou toque: a opção focada não está sendo percorrida pelo teclado. */
   private isPointerInteraction = false;
 
@@ -261,6 +271,14 @@ export class ChecklistStepperComponent {
    */
   constructor() {
     this.listenToArrowKeys();
+
+    effect(() => {
+      this.answers();
+      if (this.isAdvancingAfterSkip) {
+        this.isAdvancingAfterSkip = false;
+        untracked(() => this.goNextStep());
+      }
+    });
 
     effect(() => {
       const groups = this.groups();
@@ -521,6 +539,14 @@ export class ChecklistStepperComponent {
     }
   }
 
+  /**
+   * Aplica o Pular em grupo e avança. O avanço espera as respostas voltarem pela entrada; desfazer não avança.
+   */
+  protected onGroupSkip(skip: GroupSkip): void {
+    this.isAdvancingAfterSkip = !skip.allSkipped;
+    this.answersChange.emit(skip.changes);
+  }
+
   /** Navega para o passo de revisão. */
   goToReviewStep(): void {
     this.selectStep(this.reviewStepIndex());
@@ -574,6 +600,16 @@ export class ChecklistStepperComponent {
   protected onItemAnswerChange(itemId: string, patch: Partial<ItemResponseValue>): void {
     this.answerChange.emit({ itemId, patch });
   }
+
+  /** Pular em grupo sobre o passo atual; `null` fora da Simplificada. */
+  protected readonly groupSkip = computed<GroupSkip | null>(() => {
+    if (this.versionType() !== ChecklistVersionType.Simplified || this.skipTexts() === null) {
+      return null;
+    }
+    const group = this.currentGroup();
+    const open = group && !this.isGroupCollapsed(group.id) ? [group] : [];
+    return buildGroupSkip(open, this.answers());
+  });
 
   /** Indica se o grupo está recolhido. */
   protected isGroupCollapsed(groupId: string): boolean {

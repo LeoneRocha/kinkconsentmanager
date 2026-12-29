@@ -1,5 +1,4 @@
 using KinkConsentManager.Core.Domain.Entities;
-using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -116,8 +115,7 @@ public sealed class UserKinkChecklistShareRepository
                      && s.IsActive
                      && s.RevokedAtUtc == null
                      && (s.ExpiresAtUtc == null || s.ExpiresAtUtc > now)
-                     && s.UserKinkCheclist.IsActive
-                     && s.UserKinkCheclist.Status == ChecklistCompletionStatusType.Completed,
+                     && s.UserKinkCheclist.IsActive,
                 cancellationToken);
 
         if (share is null)

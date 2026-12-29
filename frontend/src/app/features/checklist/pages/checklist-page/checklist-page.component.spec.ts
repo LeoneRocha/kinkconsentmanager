@@ -134,6 +134,7 @@ const PT_BR_TRANSLATIONS = {
     privacyNotice: 'Privacidade local.',
     legendTitle: 'Legenda',
     legendCuriousHint: 'Não é um sim',
+    legendSimplifiedCuriousHint: 'Talvez não é um sim',
     quickNavTitle: 'Categorias',
     clearSelection: 'Limpar seleção',
     importJson: 'Importar JSON',
@@ -1076,6 +1077,69 @@ describe('ChecklistPageComponent', () => {
       // Assert
       expect(announce).toHaveBeenCalledWith('Passivo: Limite Rígido');
     });
+  });
+
+  // Cenário: Pular em grupo com legendas ativas.
+  // Objetivo: o lote grava todas as respostas e faz um único anúncio.
+  it('should announce a group skip only once', async () => {
+    // Arrange
+    await createTestModule(() => of(MOCK_SCHEMA));
+    await startInMode('stepper');
+    const accessibility = TestBed.inject(AccessibilityService);
+    jest.spyOn(accessibility, 'visualCaptionsEnabled').mockReturnValue(true);
+    const announce = jest.spyOn(accessibility, 'announce').mockImplementation(() => undefined);
+    const level = ChecklistScaleLevelType.Enjoy;
+
+    // Act
+    fixture.componentInstance['onAnswersChange']([
+      { itemId: 'item_rope', patch: { primaryScale: level, secondaryScale: level } },
+    ]);
+
+    // Assert
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(checklistState.answers()['item_rope']).toEqual({
+      primaryScale: level,
+      secondaryScale: level,
+    });
+  });
+
+  // Cenário: limpar o grupo com legendas ativas.
+  // Objetivo: um único anúncio, o de limpeza, com a quantidade.
+  it('should announce a group clear once with its own message', async () => {
+    // Arrange
+    await createTestModule(() => of(MOCK_SCHEMA));
+    await startInMode('stepper');
+    const accessibility = TestBed.inject(AccessibilityService);
+    jest.spyOn(accessibility, 'visualCaptionsEnabled').mockReturnValue(true);
+    const announce = jest.spyOn(accessibility, 'announce').mockImplementation(() => undefined);
+    const translateUi = jest.spyOn(TestBed.inject(I18nService), 'translateUi');
+
+    // Act
+    fixture.componentInstance['onAnswersChange']([
+      { itemId: 'item_rope', patch: { primaryScale: undefined, secondaryScale: undefined } },
+    ]);
+
+    // Assert
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(translateUi).toHaveBeenCalledWith('groupSkipCleared', { count: 1 });
+  });
+
+  // Cenário: legenda na Simplificada.
+  // Objetivo: a frase cita "Talvez"; as outras edições mantêm a frase de curiosidade.
+  it('should use the Simplified legend hint only in the Simplified edition', async () => {
+    // Arrange
+    await createTestModule(() => of(MOCK_SCHEMA));
+    await startInMode('stepper');
+    const hint = (): string | undefined =>
+      fixture.componentInstance['legendSectionLabels']().curiousHint;
+    const minimalHint = hint();
+
+    // Act
+    checklistState.setVersionType(ChecklistVersionType.Simplified);
+
+    // Assert
+    expect(minimalHint).toBe('Não é um sim');
+    expect(hint()).toBe('Talvez não é um sim');
   });
 
   describe('position on the progress bar', () => {

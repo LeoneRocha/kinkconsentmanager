@@ -36,7 +36,7 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtém o checklist completo e compartilhado correspondente ao token público informado (somente banco).
+    /// Obtém o checklist ativo e compartilhado correspondente ao token público informado (somente banco). A completude não é requisito de leitura.
     /// </summary>
     Task<UserKinkCheclist?> GetByShareTokenAsync(Guid shareToken, CancellationToken cancellationToken = default);
 

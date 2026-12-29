@@ -25,3 +25,4 @@ export * from './mascot-checklist';
 export * from './brand-mark';
 export * from './back-to-top';
 export * from './opt-out-choices';
+export * from './skip-question-link';

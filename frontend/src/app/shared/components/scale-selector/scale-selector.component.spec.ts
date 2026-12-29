@@ -272,4 +272,68 @@ describe('ScaleSelectorComponent', () => {
     expect(emitted).toHaveBeenCalledTimes(1);
     expect(modalSpy).not.toHaveBeenCalled();
   });
+
+  // Cenário: Simplificada com três botões e o papel gravado em 0.
+  // Objetivo: sem quarto botão, o texto "Não se aplica" aparece junto ao papel.
+  it('should show the not applicable label next to the role when 0 is not a button', async () => {
+    // Arrange
+    fixture.componentRef.setInput('scaleLabels', {
+      ...MOCK_LABELS,
+      not_applicable: 'Not applicable',
+    });
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevelType.NotApplicable);
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Assert
+    expect(hostEl.querySelectorAll('button[role="radio"]')).toHaveLength(5);
+    expect(hostEl.querySelector('.scale-selector__not-applicable')?.textContent?.trim()).toBe(
+      'Not applicable',
+    );
+  });
+
+  // Cenário: o 0 é botão, como na Mínima e na Completa.
+  // Objetivo: o texto extra não aparece; o botão do 0 permanece.
+  it('should keep 0 as a button and hide the extra not applicable text', async () => {
+    // Arrange
+    const withZero: readonly ScaleOption[] = [
+      {
+        id: ChecklistScaleLevelType.NotApplicable,
+        order: 0,
+        color: '#9E9E9E',
+        contrastColor: '#111827',
+        icon: 'pi pi-minus',
+      },
+      ...MOCK_SCALES,
+    ];
+    fixture.componentRef.setInput('scales', withZero);
+    fixture.componentRef.setInput('scaleLabels', {
+      ...MOCK_LABELS,
+      not_applicable: 'N/A',
+    });
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevelType.NotApplicable);
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Assert
+    expect(hostEl.querySelectorAll('button[role="radio"]')).toHaveLength(6);
+    expect(hostEl.querySelector('.scale-selector__not-applicable')).toBeNull();
+  });
+
+  // Cenário: Simplificada com três botões e edições com mais níveis.
+  // Objetivo: só o trio fica preso numa linha.
+  it.each([
+    [3, true],
+    [5, false],
+  ])('should keep %s options on one line: %s', async (count, expected) => {
+    // Arrange
+    fixture.componentRef.setInput('scales', fixture.componentInstance.scales().slice(0, count));
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    const group = (fixture.nativeElement as HTMLElement).querySelector('.scale-selector__group');
+    expect(group?.classList.contains('scale-selector__group--trio')).toBe(expected);
+  });
 });

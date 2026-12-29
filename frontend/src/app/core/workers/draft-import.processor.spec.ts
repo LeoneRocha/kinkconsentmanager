@@ -223,6 +223,7 @@ describe('draft-import.processor', () => {
     it.each([
       ['0', true, 0],
       ['1 (Complete)', true, 1],
+      ['4 (Simplified)', true, 4],
       ['absent', false, undefined],
     ])('should accept versionType %s', (_label, hasVersion, value) => {
       const result = parseAndValidateDraftContent(buildDraftWithVersion(hasVersion, value), '3.0');

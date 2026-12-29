@@ -9,6 +9,7 @@ using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,9 +28,19 @@ public sealed class ChecklistsApiIntegrationTests
     };
 
     private const string SchemaVersion = "1.0.0";
+    private const string CurrentSchemaVersion = "3.1";
     private const string ChecklistCurrentUri = "/api/v1/checklists/current";
+    private const string ChecklistStartUri = "/api/v1/checklists";
     private const string ChecklistShareUri = "/api/v1/checklists/current/share";
     private const string StrongPassword = "Str0ng!Password1";
+    private const string SafetyNote = "Safety note";
+    private static readonly int[] SimplifiedAllowedScales =
+    [
+        (int)ChecklistScaleLevelType.NotApplicable,
+        (int)ChecklistScaleLevelType.HardLimit,
+        (int)ChecklistScaleLevelType.Curious,
+        (int)ChecklistScaleLevelType.Enjoy
+    ];
 
     private CustomWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
@@ -37,7 +48,9 @@ public sealed class ChecklistsApiIntegrationTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        _factory = new CustomWebApplicationFactory();
+        _factory = new CustomWebApplicationFactory(
+            configureSettings: settings =>
+                settings["PerformanceTuning:RateLimiting:PermitLimit"] = "10000");
         _client = _factory.CreateClient();
     }
 
@@ -651,6 +664,253 @@ public sealed class ChecklistsApiIntegrationTests
         shareBody!.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistIncompleteForShare);
     }
 
+    [Test]
+    public async Task SimplifiedLifecycle_StartNewCompletePutShareAndOpenLink_ShouldExposeVersionType4()
+    {
+        // Cenário: start-new com versionType 4, PUT completo com os níveis 0, 1, 3 e 4, geração do link e abertura pública.
+        // Objetivo: A Simplificada conclui, o link abre e o GET público devolve versionType 4.
+        // Arrange
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"smp_{suffix}", $"smp_{suffix}@example.com", StrongPassword);
+        var completeAnswers = BuildEditionAnswersJson(ChecklistVersionType.Simplified, SimplifiedAllowedScales);
+
+        // Act
+        var startNew = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistStartUri,
+            tokens.AccessToken,
+            new StartNewUserKinkChecklistRequestDto(CurrentSchemaVersion, "pt-BR", ChecklistVersionType.Simplified));
+        var startBody = await startNew.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var completePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                completeAnswers,
+                DateTime.UtcNow,
+                ExpectedVersion: startBody!.Data!.Version,
+                VersionType: ChecklistVersionType.Simplified));
+        var putBody = await completePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var share = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistShareUri,
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        var shareBody = await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        var publicResponse = await GetPublicAsync(shareBody!.Data!.ShareToken);
+        var publicRaw = await publicResponse.Content.ReadAsStringAsync();
+        var publicBody = JsonSerializer.Deserialize<ServiceResponse<SharedChecklistPublicDto>>(publicRaw, JsonOptions);
+        var publicAnswers = JsonNode.Parse(publicBody!.Data!.AnswersJson)!["answers"]!.AsObject();
+        var usedScales = publicAnswers
+            .Select(kv => kv.Value!["primaryScale"]!.GetValue<int>())
+            .Distinct()
+            .ToArray();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            startNew.StatusCode.Should().Be(HttpStatusCode.OK);
+            startBody.Data.VersionType.Should().Be(ChecklistVersionType.Simplified);
+            completePut.StatusCode.Should().Be(HttpStatusCode.OK);
+            putBody!.Data!.IsComplete.Should().BeTrue();
+            putBody.Data.VersionType.Should().Be(ChecklistVersionType.Simplified);
+            share.StatusCode.Should().Be(HttpStatusCode.OK);
+            publicResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            publicBody.Data.VersionType.Should().Be(ChecklistVersionType.Simplified);
+            publicRaw.Should().Contain("\"versionType\":4");
+            usedScales.Should().BeEquivalentTo(SimplifiedAllowedScales);
+            publicRaw.Should().NotContain($"smp_{suffix}@example.com");
+            publicRaw.Should().NotContain("userKinkId");
+        }
+    }
+
+    [Test]
+    public async Task SimplifiedUpgrade_PutComplete_ShouldKeepAnswersIncludingLevelZero()
+    {
+        // Cenário: Checklist Simplificado com nível 0 e demais níveis permitidos; PUT pedindo a Completa (1).
+        // Objetivo: Aceitar a subida 4→1 e manter todas as respostas, inclusive o nível 0.
+        // Arrange
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"upg_{suffix}", $"upg_{suffix}@example.com", StrongPassword);
+        var simplifiedAnswers = BuildEditionAnswersJson(ChecklistVersionType.Simplified, SimplifiedAllowedScales);
+        var startNew = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistStartUri,
+            tokens.AccessToken,
+            new StartNewUserKinkChecklistRequestDto(CurrentSchemaVersion, "pt-BR", ChecklistVersionType.Simplified));
+        var startBody = await startNew.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var simplifiedPut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                simplifiedAnswers,
+                DateTime.UtcNow,
+                ExpectedVersion: startBody!.Data!.Version,
+                VersionType: ChecklistVersionType.Simplified));
+        simplifiedPut.StatusCode.Should().Be(HttpStatusCode.OK);
+        var beforeUpgrade = await GetCurrentAsync(tokens.AccessToken);
+        var storedBefore = JsonNode.Parse(beforeUpgrade.AnswersJson)!["answers"]!.AsObject();
+        var skippedUid = storedBefore
+            .First(kv => kv.Value!["primaryScale"]!.GetValue<int>() == (int)ChecklistScaleLevelType.NotApplicable)
+            .Key;
+
+        // Act
+        var upgradePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                beforeUpgrade.AnswersJson,
+                DateTime.UtcNow,
+                ExpectedVersion: beforeUpgrade.Version,
+                VersionType: ChecklistVersionType.Complete));
+        var upgradeBody = await upgradePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var afterUpgrade = await GetCurrentAsync(tokens.AccessToken);
+        var storedAfter = JsonNode.Parse(afterUpgrade.AnswersJson)!["answers"]!.AsObject();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            upgradePut.StatusCode.Should().Be(HttpStatusCode.OK);
+            upgradeBody!.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
+            afterUpgrade.VersionType.Should().Be(ChecklistVersionType.Complete);
+            storedAfter[skippedUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.NotApplicable);
+            foreach (var (uid, entry) in storedBefore)
+            {
+                storedAfter.ContainsKey(uid).Should().BeTrue();
+                storedAfter[uid]!["primaryScale"]!.GetValue<int>().Should().Be(entry!["primaryScale"]!.GetValue<int>());
+            }
+        }
+    }
+
+    [Test]
+    public async Task CompleteShare_WhenPutRemovesOneAnswer_ShouldKeepLinkOpenAndAllowExportToggle()
+    {
+        // Cenário: Completa concluída com link ativo; PUT sem uma resposta; o link continua aberto e a opção de exportação muda.
+        // Objetivo: Checklist incompleto com respostas restantes mantém o link em 200 e permite alterar allowPartnerExport.
+        // Arrange
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"inc_{suffix}", $"inc_{suffix}@example.com", StrongPassword);
+        var completeAnswers = BuildEditionAnswersJson(ChecklistVersionType.Complete);
+        var completePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                completeAnswers,
+                DateTime.UtcNow,
+                VersionType: ChecklistVersionType.Complete));
+        var completeBody = await completePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        completePut.StatusCode.Should().Be(HttpStatusCode.OK);
+        completeBody!.Data!.IsComplete.Should().BeTrue();
+        var share = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistShareUri,
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        var shareBody = await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        share.StatusCode.Should().Be(HttpStatusCode.OK);
+        var token = shareBody!.Data!.ShareToken;
+        var incompleteAnswers = RemoveOneAnswer(completeBody.Data.AnswersJson);
+
+        // Act
+        var incompletePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                incompleteAnswers,
+                DateTime.UtcNow,
+                ExpectedVersion: completeBody.Data.Version,
+                VersionType: ChecklistVersionType.Complete));
+        var incompleteBody = await incompletePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var publicAfterPut = await GetPublicAsync(token);
+        var toggleExport = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistShareUri,
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(Regenerate: false, AllowPartnerExport: false));
+        var toggleBody = await toggleExport.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        var publicAfterToggle = await GetPublicAsync(token);
+        var publicToggleBody = await ReadPublicAsync(publicAfterToggle);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            incompletePut.StatusCode.Should().Be(HttpStatusCode.OK);
+            incompleteBody!.Data!.IsComplete.Should().BeFalse();
+            incompleteBody.Data.Status.Should().Be(ChecklistCompletionStatusType.InProgress);
+            publicAfterPut.StatusCode.Should().Be(HttpStatusCode.OK);
+            toggleExport.StatusCode.Should().Be(HttpStatusCode.OK);
+            toggleBody!.Data!.ShareToken.Should().Be(token);
+            toggleBody.Data.AllowPartnerExport.Should().BeFalse();
+            publicAfterToggle.StatusCode.Should().Be(HttpStatusCode.OK);
+            publicToggleBody.AllowPartnerExport.Should().BeFalse();
+        }
+    }
+
+    [Test]
+    public async Task PutCurrent_WhenSimplifiedOverMinimal_ShouldReturn400AndKeepStored()
+    {
+        // Cenário: Conta com checklist na Mínima recebe PUT pedindo a Simplificada (4).
+        // Objetivo: Recusar com 400 e deixar o registro da Mínima intacto.
+        // Arrange
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"dn_{suffix}", $"dn_{suffix}@example.com", StrongPassword);
+        var minimalPut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                SchemaVersion,
+                "pt-BR",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}",
+                DateTime.UtcNow,
+                VersionType: ChecklistVersionType.Minimal));
+        var minimalBody = await minimalPut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        minimalPut.StatusCode.Should().Be(HttpStatusCode.OK);
+        var storedId = minimalBody!.Data!.Id;
+        var storedVersion = minimalBody.Data.Version;
+
+        // Act
+        var disallowedPut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                CurrentSchemaVersion,
+                "pt-BR",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}",
+                DateTime.UtcNow,
+                ExpectedVersion: storedVersion,
+                VersionType: ChecklistVersionType.Simplified));
+        var disallowedBody = await disallowedPut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var afterReject = await GetCurrentAsync(tokens.AccessToken);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            disallowedPut.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            disallowedBody!.Success.Should().BeFalse();
+            disallowedBody.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            afterReject.Id.Should().Be(storedId);
+            afterReject.Version.Should().Be(storedVersion);
+            afterReject.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            afterReject.AnswersJson.Should().Contain("item_rope_shibari");
+        }
+    }
+
     private async Task<UserKinkChecklistDto> GetCurrentAsync(string accessToken)
     {
         var response = await SendAuthorizedAsync(
@@ -693,6 +953,82 @@ public sealed class ChecklistsApiIntegrationTests
         }
 
         return JsonSerializer.Serialize(map);
+    }
+
+    private string BuildEditionAnswersJson(ChecklistVersionType versionType, IReadOnlyList<int>? scaleCycle = null)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var catalog = scope.ServiceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var schema = catalog.GetSchema(versionType, CurrentSchemaVersion)!;
+        var answers = new JsonObject();
+        var index = 0;
+        foreach (var item in schema.Items)
+        {
+            answers[item.QuestionUid] = BuildAnswerEntry(item, schema, scaleCycle, index);
+            index++;
+        }
+
+        return new JsonObject { ["formatVersion"] = 3, ["answers"] = answers }.ToJsonString();
+    }
+
+    private static JsonObject BuildAnswerEntry(
+        ChecklistSchemaItemDefinition item,
+        ChecklistSchemaDefinition schema,
+        IReadOnlyList<int>? scaleCycle,
+        int index)
+    {
+        return item.Type switch
+        {
+            ChecklistQuestionType.ScaleMatrix => BuildScaleAnswer(item, schema, scaleCycle, index),
+            ChecklistQuestionType.SingleChoice => new JsonObject { ["selectedOption"] = FirstRegularOption(item) },
+            ChecklistQuestionType.MultipleChoice => new JsonObject
+            {
+                ["selectedOptions"] = new JsonArray { FirstRegularOption(item) }
+            },
+            ChecklistQuestionType.RestrictedText => new JsonObject { ["customText"] = SafetyNote },
+            _ => new JsonObject { ["primaryScale"] = (int)ChecklistScaleLevelType.Enjoy }
+        };
+    }
+
+    private static JsonObject BuildScaleAnswer(
+        ChecklistSchemaItemDefinition item,
+        ChecklistSchemaDefinition schema,
+        IReadOnlyList<int>? scaleCycle,
+        int index)
+    {
+        var scale = scaleCycle is { Count: > 0 }
+            ? scaleCycle[index % scaleCycle.Count]
+            : (int)ChecklistScaleLevelType.Enjoy;
+        var entry = new JsonObject { ["primaryScale"] = scale };
+        if (IsDualRole(item, schema))
+        {
+            entry["secondaryScale"] = scale;
+        }
+
+        return entry;
+    }
+
+    private static bool IsDualRole(ChecklistSchemaItemDefinition item, ChecklistSchemaDefinition schema)
+    {
+        var pair = item.RolePairId
+            ?? schema.Groups.FirstOrDefault(g => g.GroupUid == item.GroupUid)?.RolePairId;
+        return pair is { } rolePair && rolePair != ChecklistRolePairType.General;
+    }
+
+    private static string FirstRegularOption(ChecklistSchemaItemDefinition item)
+    {
+        var option = item.Options.FirstOrDefault(o =>
+            !ChecklistAnswersDocument.IsOtherSentinel(o.LegacyId)
+            && !string.Equals(o.LegacyId, "other", StringComparison.Ordinal));
+        return option?.LegacyId ?? item.Options[0].LegacyId;
+    }
+
+    private static string RemoveOneAnswer(string answersJson)
+    {
+        var root = JsonNode.Parse(answersJson)!.AsObject();
+        var answers = root["answers"]!.AsObject();
+        answers.Remove(answers.First().Key);
+        return root.ToJsonString();
     }
 
     private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)

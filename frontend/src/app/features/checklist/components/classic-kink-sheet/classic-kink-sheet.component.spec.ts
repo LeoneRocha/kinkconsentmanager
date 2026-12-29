@@ -18,6 +18,7 @@ import {
   ChecklistReviewStatusType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
@@ -435,5 +436,201 @@ describe('ClassicKinkSheetComponent', () => {
     expect(modalSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'Explica o outro.' }));
     expect(emitted).not.toHaveBeenCalled();
     expect(hostEl.querySelector('.classic-block--collapsed')).toBeNull();
+  });
+
+  describe('simplified edition skip', () => {
+    const SIMPLIFIED_SCALES: readonly ScaleOption[] = [
+      {
+        id: ChecklistScaleLevelType.NotApplicable,
+        order: 1,
+        color: '#546E7A',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-circle-minus',
+      },
+      {
+        id: ChecklistScaleLevelType.HardLimit,
+        order: 2,
+        color: '#D32F2F',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-ban',
+      },
+      {
+        id: ChecklistScaleLevelType.Curious,
+        order: 4,
+        color: '#FBC02D',
+        contrastColor: '#111827',
+        icon: 'fa-solid fa-compass',
+      },
+      {
+        id: ChecklistScaleLevelType.Enjoy,
+        order: 5,
+        color: '#388E3C',
+        contrastColor: '#FFFFFF',
+        icon: 'fa-solid fa-thumbs-up',
+      },
+    ];
+
+    const renderSimplified = async (
+      answers: Readonly<Record<string, ItemResponseValue>> = {},
+    ): Promise<void> => {
+      fixture.componentRef.setInput('scales', SIMPLIFIED_SCALES);
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      fixture.componentRef.setInput('answers', answers);
+      fixture.componentRef.setInput('texts', {
+        ...MOCK_TEXTS,
+        scales: {
+          ...MOCK_TEXTS.scales,
+          hard_limit: 'No',
+          curious: 'Maybe',
+          enjoy: 'Yes',
+          not_applicable: 'Not applicable',
+        },
+      });
+      await fixture.whenStable();
+    };
+
+    // Cenário: modo Clássico na Simplificada.
+    // Objetivo: três bolinhas por papel e nenhum Pular dentro das linhas.
+    it('should render three dots per role and no per-question skip', async () => {
+      // Arrange / Act
+      await renderSimplified();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const dualDots = hostEl
+        .querySelectorAll('.classic-row__dot-group')[0]
+        .querySelectorAll('.classic-row__dot');
+
+      // Assert
+      expect(dualDots).toHaveLength(3);
+      expect(
+        hostEl
+          .querySelector('.classic-row__dot-group')
+          ?.classList.contains('classic-row__dot-group--trio'),
+      ).toBe(true);
+      expect(hostEl.querySelector('.classic-row app-skip-question-link')).toBeNull();
+    });
+
+    // Cenário: pergunta pulada; Não no papel primário.
+    // Objetivo: nenhuma bolinha marcada; o outro papel continua 0.
+    it('should keep the other classic role at 0 after answering one skipped role', async () => {
+      // Arrange
+      await renderSimplified({
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: ChecklistScaleLevelType.NotApplicable,
+        },
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const selected = hostEl.querySelectorAll('.classic-row__dot--selected');
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      hostEl
+        .querySelectorAll('.classic-row__dot-group')[0]
+        .querySelectorAll<HTMLButtonElement>('.classic-row__dot')[0]
+        .click();
+
+      // Assert
+      expect(selected).toHaveLength(0);
+      expect(
+        Array.from(hostEl.querySelectorAll('.classic-row__not-applicable'), (node) =>
+          node.textContent?.trim(),
+        ),
+      ).toEqual(['Not applicable', 'Not applicable']);
+      expect(emitted).toEqual([
+        { itemId: 'item_rope', patch: { primaryScale: ChecklistScaleLevelType.HardLimit } },
+      ]);
+    });
+
+    // Cenário: pergunta pulada; Não só no papel primário.
+    // Objetivo: o outro papel mostra "Não se aplica" junto às bolinhas, sem quarto botão.
+    it('should show not applicable next to the classic role that stays at 0', async () => {
+      // Arrange / Act
+      await renderSimplified({
+        item_rope: {
+          primaryScale: ChecklistScaleLevelType.HardLimit,
+          secondaryScale: ChecklistScaleLevelType.NotApplicable,
+        },
+      });
+      const row = (fixture.nativeElement as HTMLElement).querySelector(
+        '.classic-row:not(.classic-row--complex)',
+      )!;
+      const cols = row.querySelectorAll('.classic-row__role-col');
+
+      // Assert
+      expect(cols[0].querySelector('.classic-row__not-applicable')).toBeNull();
+      expect(cols[1].querySelector('.classic-row__not-applicable')?.textContent?.trim()).toBe(
+        'Not applicable',
+      );
+      expect(cols[0].querySelectorAll('.classic-row__dot')).toHaveLength(3);
+      expect(cols[1].querySelectorAll('.classic-row__dot')).toHaveLength(3);
+    });
+
+    // Cenário: edição atual sem versionType Simplificada.
+    // Objetivo: cinco bolinhas do mock e nenhum link Pular.
+    it('should keep the current dots and hide skip outside Simplified', () => {
+      // Arrange
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      // Assert
+      expect(
+        hostEl.querySelectorAll('.classic-row__dot-group')[0].querySelectorAll('.classic-row__dot'),
+      ).toHaveLength(5);
+      expect(hostEl.querySelector('app-skip-question-link')).toBeNull();
+    });
+  });
+
+  describe('group skip in the footer', () => {
+    const zero = ChecklistScaleLevelType.NotApplicable;
+    const SKIP_TEXTS = {
+      skip: 'Skip',
+      hint: 'Open groups; answers are replaced',
+      skipped: 'Undo skip',
+    };
+    const footerSkip = (): HTMLButtonElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'app-skip-question-link button',
+      );
+
+    // Cenário: Simplificada com todos os grupos abertos.
+    // Objetivo: um só botão que grava 0 em todas as perguntas em um único evento.
+    it('should skip every visible question with a single event', async () => {
+      // Arrange
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      fixture.componentRef.setInput('skipTexts', SKIP_TEXTS);
+      await fixture.whenStable();
+      const emitSpy = jest.fn();
+      component.answersChange.subscribe(emitSpy);
+
+      // Act
+      footerSkip()!.click();
+
+      // Assert
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-skip-question-link'),
+      ).toHaveLength(1);
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+      expect(emitSpy.mock.calls[0][0].length).toBeGreaterThan(0);
+      for (const change of emitSpy.mock.calls[0][0]) {
+        expect(change.patch.primaryScale).toBe(zero);
+      }
+      expect(footerSkip()!.getAttribute('title')).toBe(SKIP_TEXTS.hint);
+      expect(footerSkip()!.getAttribute('aria-label')).toBe(
+        `${SKIP_TEXTS.skip}. ${SKIP_TEXTS.hint}`,
+      );
+    });
+
+    // Cenário: edição diferente da Simplificada.
+    // Objetivo: sem o botão no rodapé.
+    it('should not render the footer skip outside Simplified', async () => {
+      // Arrange
+      fixture.componentRef.setInput('skipTexts', SKIP_TEXTS);
+
+      // Act
+      await fixture.whenStable();
+
+      // Assert
+      expect(footerSkip()).toBeNull();
+    });
   });
 });

@@ -36,7 +36,7 @@ public interface IUserKinkChecklistShareRepository : IGenericRepository<UserKink
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Resolve share ativo + checklist completo pelo token público.
+    /// Resolve share ativo + checklist ativo pelo token público. A completude não é requisito de leitura.
     /// </summary>
     Task<(UserKinkChecklistShare Share, UserKinkCheclist Checklist)?> GetActiveWithChecklistByTokenAsync(
         Guid shareToken,

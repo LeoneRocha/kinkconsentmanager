@@ -33,6 +33,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private const string VersionConflictFallbackMessage =
         "A newer version of this checklist already exists online. Reload before saving.";
 
+    /// <summary>Mensagem padrão (fallback) quando a troca de edição não é permitida.</summary>
+    private const string VersionTransitionFallbackMessage =
+        "This checklist can't be changed to that edition. To use it, start a new one.";
+
     /// <summary>Mensagem padrão (fallback) quando o link compartilhado não está disponível.</summary>
     private const string SharedChecklistUnavailableMessage =
         "The shared checklist link is invalid, expired, or no longer available.";
@@ -42,6 +46,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     /// <summary>Propriedade das respostas no <c>AnswersJson</c> v3.</summary>
     private const string AnswersProperty = "answers";
+    /// <summary>Nome da propriedade JSON do status de revisão da resposta.</summary>
+    private const string ReviewStatusProperty = "reviewStatus";
 
     /// <summary>Versão de schema usada quando o cliente não informa uma.</summary>
     private const string DefaultSchemaVersion = "3.1";
@@ -158,18 +164,19 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            // A descida Complete -> Minimal é recusada antes da validação das perguntas: o corpo da Completa,
-            // lido pelo catálogo da Mínima, responderia UnknownQuestion.
-            var requestsMinimal = request.VersionType == ChecklistVersionType.Minimal;
-            var existing = requestsMinimal
-                ? await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken)
-                : null;
-            if (requestsMinimal && existing is { VersionType: ChecklistVersionType.Complete })
+            // A troca de edição é recusada antes da validação das perguntas: o corpo lido pelo catálogo da edição
+            // pedida responderia UnknownQuestion. Só edições com catálogo entram na matriz; as demais seguem ao validador.
+            UserKinkCheclist? existing = null;
+            var existingLoaded = false;
+            if (request.VersionType is { } requestedVersion && _schemaCatalog.HasCatalog(requestedVersion))
             {
-                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
-                    ValidationMessageKeys.ChecklistVersionTypeDowngrade,
-                    "A Complete checklist can't be changed back to the Minimal version.",
-                    400);
+                existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+                existingLoaded = true;
+                if (existing is not null
+                    && !ChecklistVersionTransitions.IsAllowed(existing.VersionType, requestedVersion))
+                {
+                    return RejectDisallowedVersionTransition();
+                }
             }
 
             var validationResult = await _validator.ValidateAsync(request, cancellationToken);
@@ -193,12 +200,18 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 return rejection;
             }
 
-            if (!requestsMinimal)
+            if (!existingLoaded)
             {
                 existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             }
 
-            // Nulo preserva a versão salva; no primeiro save vale a Mínima. Complete -> Minimal já foi recusado acima.
+            // App antigo (PUT sem versionType) sobre a Simplificada: recusa, para não gravar níveis 2 e 5.
+            if (request.VersionType is null && existing is { VersionType: ChecklistVersionType.Simplified })
+            {
+                return RejectDisallowedVersionTransition();
+            }
+
+            // Nulo preserva a versão salva; no primeiro save vale a Mínima. Troca não permitida já foi recusada acima.
             var versionType = request.VersionType ?? existing?.VersionType ?? ChecklistVersionType.Minimal;
 
             LogDiscardedCounters(userKinkId, document!);
@@ -209,9 +222,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 return mergeRejection;
             }
 
-            if (existing is { VersionType: ChecklistVersionType.Minimal } && versionType == ChecklistVersionType.Complete)
+            if (existing is not null && ChecklistVersionTransitions.IsUpgrade(existing.VersionType, versionType))
             {
-                storedAnswersJson = await ApplyUpgradePrefillAsync(userKinkId, document, cancellationToken);
+                storedAnswersJson = await ApplyUpgradePrefillAsync(
+                    userKinkId,
+                    document,
+                    existing.VersionType,
+                    cancellationToken);
             }
 
             var completion = await _completionService.EvaluateAsync(
@@ -288,19 +305,20 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Subida Mínima para Completa: preenche com o perfil só as perguntas novas da Completa que ainda não têm resposta,
-    /// marcadas como <c>prefilled</c>. Respostas existentes nunca mudam; sem nada novo devolve o JSON original.
+    /// Subida para a Completa: preenche com o perfil só as perguntas da Completa que não estavam no catálogo de origem
+    /// e ainda não têm resposta, marcadas como <c>prefilled</c>. Respostas existentes nunca mudam; sem nada novo devolve o JSON original.
     /// </summary>
     private async Task<string> ApplyUpgradePrefillAsync(
         long userKinkId,
         ChecklistAnswersDocument document,
+        ChecklistVersionType sourceVersion,
         CancellationToken cancellationToken)
     {
         var answersJson = document.ToJson();
         var schemaVersion = document.SchemaVersion;
         var complete = _schemaCatalog.GetSchema(ChecklistVersionType.Complete, schemaVersion);
-        var minimal = _schemaCatalog.GetSchema(ChecklistVersionType.Minimal, schemaVersion);
-        if (complete is null || minimal is null)
+        var source = _schemaCatalog.GetSchema(sourceVersion, schemaVersion);
+        if (complete is null || source is null)
         {
             return answersJson;
         }
@@ -311,9 +329,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             return answersJson;
         }
 
-        var minimalUids = minimal.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
+        var sourceUids = source.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
         var additions = prefill.Entries
-            .Where(e => !minimalUids.Contains(e.QuestionUid) && !document.Answers.ContainsKey(e.QuestionUid))
+            .Where(e => !sourceUids.Contains(e.QuestionUid) && !document.Answers.ContainsKey(e.QuestionUid))
             .ToList();
         if (additions.Count == 0)
         {
@@ -336,6 +354,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             return answersJson;
         }
     }
+
+    /// <summary>Recusa 400 da troca de edição, com a chave que o app já conhece.</summary>
+    private ServiceResponse<UserKinkChecklistDto> RejectDisallowedVersionTransition() =>
+        BuildLocalizedFailResponse<UserKinkChecklistDto>(
+            ValidationMessageKeys.ChecklistVersionTypeDowngrade,
+            VersionTransitionFallbackMessage,
+            400);
 
     /// <summary>
     /// App antigo (PUT sem <c>versionType</c>) em checklist de edição maior que a Mínima: preserva as respostas salvas
@@ -583,15 +608,49 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
-    /// Indica se o JSON v3 gravado não tem nenhuma resposta. Lê o texto gravado, e não o documento enviado, porque a
+    /// Indica se o JSON gravado não tem nenhuma resposta confirmada: pré-preenchida pelo perfil e não revisada não conta.
+    /// Lê o texto gravado, e não o documento enviado, porque a
     /// mesclagem de app antigo e o prefill acrescentam respostas que o documento não tem.
+    /// JSON ilegível devolve <c>false</c> para a leitura pública seguir o 404 uniforme, sem registrar o conteúdo.
     /// </summary>
     private static bool HasNoAnswers(string storedAnswersJson)
     {
-        using var parsed = JsonDocument.Parse(storedAnswersJson);
-        return parsed.RootElement.TryGetProperty(AnswersProperty, out var answers)
-            && !answers.EnumerateObject().Any();
+        try
+        {
+            using var parsed = JsonDocument.Parse(storedAnswersJson);
+            if (parsed.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+
+            if (parsed.RootElement.TryGetProperty(AnswersProperty, out var answers))
+            {
+                return answers.ValueKind == JsonValueKind.Object
+                    && answers.EnumerateObject().All(IsUnconfirmedPrefill);
+            }
+
+            // Formato legado v1: o mapa de respostas fica na raiz.
+            return parsed.RootElement.EnumerateObject().All(IsUnconfirmedPrefill);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
+
+    /// <summary>Indica se a entrada gravada ainda é um pré-preenchimento não confirmado (número 0 ou texto <c>prefilled</c>).</summary>
+    private static bool IsUnconfirmedPrefill(JsonProperty answer)
+        => answer.Value.ValueKind == JsonValueKind.Object
+            && answer.Value.TryGetProperty(ReviewStatusProperty, out var property)
+            && ChecklistEnumWire.TryReadReviewStatus(property, out var status, out _)
+            && status == ChecklistReviewStatusType.Prefilled;
+
+    /// <summary>
+    /// Lê o JSON decifrado só para decidir se o link público deve responder 404 por checklist sem respostas.
+    /// Não registra o conteúdo.
+    /// </summary>
+    private bool HasNoShareableAnswers(UserKinkCheclist entity)
+        => HasNoAnswers(_payloadProtector.ReadAnswers(entity));
 
     /// <inheritdoc />
     public async Task<ServiceResponse<UserKinkChecklistDto>> StartNewAsync(
@@ -794,12 +853,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            var incompleteError = await EnsureChecklistReadyForShareAsync(existing, cancellationToken);
-            if (incompleteError is not null)
-            {
-                return incompleteError;
-            }
-
+            // Link ativo: opções e regeneração não dependem de completude (RN-12).
             var existingShareResult = await TryHandleExistingShareAsync(
                 existing,
                 request,
@@ -809,6 +863,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             if (existingShareResult is not null)
             {
                 return existingShareResult;
+            }
+
+            // Primeiro link: exige checklist completo (RN-13).
+            var incompleteError = await EnsureChecklistReadyForShareAsync(existing, cancellationToken);
+            if (incompleteError is not null)
+            {
+                return incompleteError;
             }
 
             return await CreateShareUnderPlanLimitsAsync(
@@ -1408,6 +1469,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             }
 
             var existing = await _sharedChecklistCache.TryGetAsync(shareToken, cancellationToken);
+            var loadedFromDatabase = false;
             if (existing is null)
             {
                 var resolved = await _shareRepository.GetActiveWithChecklistByTokenAsync(
@@ -1418,18 +1480,23 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     existing = resolved.Value.Checklist;
                     // Cada token tem a própria chave. Plano pago pode manter vários links ativos no mesmo checklist.
                     existing.Shares = new List<UserKinkChecklistShare> { resolved.Value.Share };
-                    await _sharedChecklistCache.SetAsync(existing, shareToken, cancellationToken);
+                    loadedFromDatabase = true;
                 }
             }
 
             if (existing is null
                 || !existing.IsActive
-                || existing.Status != ChecklistCompletionStatusType.Completed)
+                || HasNoShareableAnswers(existing))
             {
                 return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
                     ChecklistMessageKeys.ChecklistSharedNotFound,
                     SharedChecklistUnavailableMessage,
                     404);
+            }
+
+            if (loadedFromDatabase)
+            {
+                await _sharedChecklistCache.SetAsync(existing, shareToken, cancellationToken);
             }
 
             var activeShare = existing.Shares.FirstOrDefault(s => s.ShareToken == shareToken);

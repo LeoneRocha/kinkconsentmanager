@@ -48,6 +48,7 @@ describe('SharedChecklistFiltersComponent', () => {
         sharedFiltersTitle: 'Filtrar práticas',
         sharedFiltersScalesLabel: 'Filtrar por escala',
         sharedFiltersOnlyHardLimits: 'Só limites rígidos',
+        sharedFiltersOnlyNo: 'Só "Não"',
         sharedFiltersClearAll: 'Limpar filtros',
         sharedFiltersSearchLabel: 'Buscar prática',
         sharedFiltersSearchPlaceholder: 'Digite o nome da prática',
@@ -85,6 +86,23 @@ describe('SharedChecklistFiltersComponent', () => {
     expect(hostEl.querySelector('[data-testid="shared-filters-count"]')?.textContent?.trim()).toBe(
       'Exibindo 2 de 5 itens',
     );
+  });
+
+  // Cenário: atalho da Simplificada.
+  // Objetivo: o rótulo vem da chave `sharedFiltersOnlyNo`, sem alterar o clique.
+  it('should render the Simplified shortcut label when shortcutLabelKey is sharedFiltersOnlyNo', () => {
+    // Arrange
+    fixture.componentRef.setInput('shortcutLabelKey', 'sharedFiltersOnlyNo');
+    fixture.detectChanges();
+
+    // Act
+    const shortcut = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="shared-filters-hard-limits-btn"]',
+    );
+
+    // Assert
+    expect(shortcut?.textContent).toContain('Só "Não"');
+    expect(shortcut?.getAttribute('title')).toBe('Só "Não"');
   });
 
   // Cenário: cliques nos chips e no atalho Só limites rígidos.

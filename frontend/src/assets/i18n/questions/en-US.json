@@ -736,6 +736,234 @@
     "item_fantasy_vore": {
       "label": "Vore",
       "tooltip": "Fantasy of swallowing or being swallowed by a creature. Fiction only."
+    },
+    "item_chamber_pot": {
+      "label": "Chamber pot use",
+      "tooltip": "Using a chamber pot in a scene, with or without agreed humiliation. Clean the pot and your hands well."
+    },
+    "item_human_toilet": {
+      "label": "Human toilet",
+      "tooltip": "RACK WARNING (High Risk): being used as a toilet, by prior agreement. Agree on what is and isn't okay (urine, feces); there is a risk of infection."
+    },
+    "item_urine_drinking": {
+      "label": "Urine drinking",
+      "tooltip": "Swallowing urine during the scene. There is a risk of infection; agree on STI testing beforehand and avoid it with medication or kidney disease."
+    },
+    "item_forced_bedwetting": {
+      "label": "Agreed bedwetting",
+      "tooltip": "Wetting the bed on command, as an agreed scene between adults, with no reference whatsoever to minors. Protect the mattress."
+    },
+    "item_forced_pants_wetting": {
+      "label": "Agreed pants wetting",
+      "tooltip": "Wetting your clothes on command, as an agreed scene between adults, in a private place. Don't hold urine until it hurts."
+    },
+    "item_watching_bathroom": {
+      "label": "Watching bathroom use",
+      "tooltip": "Watching or being watched using the bathroom, always with the knowledge and agreement of the person observed. Never in secret."
+    },
+    "item_chains": {
+      "label": "Chains",
+      "tooltip": "Restraint with chains, for their weight, sound and look. Protect skin and joints and have a way to release quickly."
+    },
+    "item_hair_bondage": {
+      "label": "Hair bondage",
+      "tooltip": "Tying the hair to a rope or fixed point to limit head movement. Never support body weight or jerk the neck."
+    },
+    "item_predicament_bondage": {
+      "label": "Predicament bondage",
+      "tooltip": "A tie in which easing one discomfort increases another. Agree on a maximum time, breaks and a stop signal."
+    },
+    "item_public_visible_bondage": {
+      "label": "Visible bondage in front of others",
+      "tooltip": "Being restrained in view of others at an event or space where everyone agrees. Never involve people who haven't consented."
+    },
+    "item_tape_bondage": {
+      "label": "Tape bondage",
+      "tooltip": "Restraining with bondage tape. Don't cover the nose and mouth, avoid hair and sensitive skin, and keep safety shears at hand."
+    },
+    "item_zip_ties": {
+      "label": "Zip ties",
+      "tooltip": "Restraint with plastic cable ties. They don't loosen and can cut skin and circulation; keep cutters within reach."
+    },
+    "item_bondage_escape": {
+      "label": "Escape challenge",
+      "tooltip": "Trying to get free from restraint as a game, with an agreed time. Stop if there is numbness, sharp pain or shortness of breath."
+    },
+    "item_sex_toy_objectification": {
+      "label": "Being used as a sex toy",
+      "tooltip": "One person is treated as a toy for the other's pleasure, within what was agreed. The safeword applies at all times."
+    },
+    "item_burping_control": {
+      "label": "Burping control",
+      "tooltip": "Etiquette rules about burping, with agreed teasing or correction."
+    },
+    "item_emasculation": {
+      "label": "Emasculation",
+      "tooltip": "Agreed humiliation about masculinity, with words and roleplay only. Avoid the listed triggers."
+    },
+    "item_isolation": {
+      "label": "Isolation",
+      "tooltip": "Staying apart in a room for an agreed time. Set a maximum time, a way to call for help and a free exit."
+    },
+    "item_objectification": {
+      "label": "Objectification",
+      "tooltip": "Being treated as an object or possession in the scene, not necessarily sexual. Serving as furniture has its own question."
+    },
+    "item_exposure_poses": {
+      "label": "Exposing or embarrassing poses",
+      "tooltip": "Holding revealing or embarrassing poses on command. Photos and videos need a separate agreement."
+    },
+    "item_public_humiliation": {
+      "label": "Public humiliation",
+      "tooltip": "Embarrassing tasks in front of others, with no nudity or sexual acts in view of people who haven't consented."
+    },
+    "item_privacy_removal": {
+      "label": "Giving up privacy",
+      "tooltip": "Allowing agreed access to your phone, location or routine. The agreement can be withdrawn at any time and never includes other people's data."
+    },
+    "item_ruined_orgasms": {
+      "label": "Ruined orgasms",
+      "tooltip": "Stopping stimulation at the moment of orgasm to lessen the pleasure. Agree beforehand and check in afterward."
+    },
+    "item_sexual_humiliation": {
+      "label": "Sexual humiliation",
+      "tooltip": "Agreed humiliation about desires, body or sexual acts. Set off-limits topics and plan aftercare."
+    },
+    "item_sexual_inadequacy_humiliation": {
+      "label": "Sexual inadequacy humiliation",
+      "tooltip": "Agreed taunts about sexual performance or skill. Scene only; not a real opinion."
+    },
+    "item_slut_training": {
+      "label": "Slut training",
+      "tooltip": "Gradual tasks, between adults, to explore a bolder sexual attitude. Each task needs agreement and can be refused."
+    },
+    "item_small_penis_humiliation": {
+      "label": "Small penis humiliation (SPH)",
+      "tooltip": "Agreed taunts about penis size. It can touch real insecurities: agree on words and limits beforehand."
+    },
+    "item_subspace": {
+      "label": "Subspace exploration",
+      "tooltip": "Seeking the altered state of surrender during a scene. The person may not notice pain or limits: negotiate nothing new and check in often."
+    },
+    "item_public_verbal_humiliation": {
+      "label": "Verbal humiliation in front of others",
+      "tooltip": "Agreed degrading words, heard by people who agree to witness it."
+    },
+    "item_soap_mouth_washing": {
+      "label": "Mouth soaping",
+      "tooltip": "Agreed punishment between adults using soap in the mouth. Use a little mild soap, don't swallow and rinse right away."
+    },
+    "item_harem_service": {
+      "label": "Harem service",
+      "tooltip": "Several submissives serve the same dominant, with everyone's agreement."
+    },
+    "item_mantra_meditation": {
+      "label": "Mantras and meditation",
+      "tooltip": "Repeating phrases or meditating for focus, calm or surrender in the dynamic."
+    },
+    "item_personality_modification": {
+      "label": "Behavior shaping",
+      "tooltip": "Training habits or ways of acting chosen together. The agreement can be withdrawn and must not cut the person off from friends, family or work."
+    },
+    "item_manicures": {
+      "label": "Manicure and nail care",
+      "tooltip": "Caring for the other person's nails, as pampering or service. Use clean tools."
+    },
+    "item_trust_building": {
+      "label": "Trust-building exercises",
+      "tooltip": "Activities to strengthen trust and connection, with or without sexual content."
+    },
+    "item_bimbofication": {
+      "label": "Bimbofication",
+      "tooltip": "Taking on the look and behavior of the \"bimbo\" stereotype, as a fantasy between adults. Agree on what stays in the scene."
+    },
+    "item_revealing_clothing_public": {
+      "label": "Revealing clothing in public",
+      "tooltip": "Wearing sexy clothes outside the home, within what the place allows and without exposing private parts."
+    },
+    "item_spandex": {
+      "label": "Spandex",
+      "tooltip": "Attraction to tight, smooth stretch clothing. The suit that covers the face is under zentai."
+    },
+    "item_underwear_fetish": {
+      "label": "Underwear fetish",
+      "tooltip": "Attraction to wearing, seeing, touching, smelling or keeping underwear, always with the agreement of whoever wore it."
+    },
+    "item_tail_plugs": {
+      "label": "Tail plugs",
+      "tooltip": "Anal plug with a decorative tail, common in pet play between people. Only with a wide base, lubricant and breaks."
+    },
+    "item_name_change": {
+      "label": "Scene name or persona",
+      "tooltip": "Taking or giving another name or persona during the scene. Use of real names has its own question."
+    },
+    "item_other_roleplay": {
+      "label": "Other roleplay",
+      "tooltip": "Openness to scenes not on this list. Marking it doesn't authorize any: each one needs its own agreement."
+    },
+    "item_psych_ward_play": {
+      "label": "Psychiatric ward scene",
+      "tooltip": "Staged hospitalization, with control and mind games. It can bring back real experiences: check triggers beforehand."
+    },
+    "item_light_roleplay": {
+      "label": "Light roleplay",
+      "tooltip": "Simple characters and situations, with no pain or humiliation, good for beginners."
+    },
+    "item_switching_roles": {
+      "label": "Switching roles",
+      "tooltip": "Swapping who dominates and who submits, in the same scene or another. Agree on when and how to switch."
+    },
+    "item_mono_poly_arrangement": {
+      "label": "Mono/poly arrangement",
+      "tooltip": "A relationship in which one or more people may have other partners, with clear rules and everyone's agreement."
+    },
+    "item_play_with_other_subs": {
+      "label": "Playing with other submissives",
+      "tooltip": "Taking part in a scene with more than one submissive. Agree on contact, limits and protection among everyone."
+    },
+    "item_put_on_display": {
+      "label": "Being put on display",
+      "tooltip": "Being shown off by someone else, in private or to people who agree to watch. Photos need a separate agreement."
+    },
+    "item_partner_swapping": {
+      "label": "Partner swapping",
+      "tooltip": "Two couples swap partners, with the agreement of all four people. Agree on protection and testing beforehand."
+    },
+    "item_swinging": {
+      "label": "Swinging",
+      "tooltip": "Sexual encounters among several couples, at a party or club. Agree on limits, protection and testing beforehand."
+    },
+    "item_outdoor_sex": {
+      "label": "Outdoor sex and scenes",
+      "tooltip": "Outdoor play in a private or permitted place, with no one nearby who hasn't consented."
+    },
+    "item_belt_impact": {
+      "label": "Belt",
+      "tooltip": "Strikes with a belt on fleshy areas such as buttocks and thighs. Fold the belt, keep the buckle in your hand and avoid kidneys and spine."
+    },
+    "item_temporary_marking": {
+      "label": "Temporary marking",
+      "tooltip": "Writing or drawing on the skin with lipstick or a skin-safe pen. Agree on what to write and where."
+    },
+    "item_catheterization": {
+      "label": "Catheterization",
+      "tooltip": "RACK WARNING (High Risk): inserting a catheter into the urethra. A medical procedure with risk of infection and injury; requires training and sterile single-use supplies."
+    },
+    "item_phone_sex_others": {
+      "label": "Phone sex with others",
+      "tooltip": "Erotic phone or video talk with adults outside the relationship, with everyone's agreement. Don't record without permission."
+    },
+    "item_phone_sex_partner": {
+      "label": "Phone sex with your partner",
+      "tooltip": "Erotic phone or video talk with your partner. Don't record without permission."
+    },
+    "item_prostate_stimulation": {
+      "label": "Prostate stimulation",
+      "tooltip": "Stimulating the prostate with a finger or a wide-base toy. Use lubricant and go slowly."
+    },
+    "item_triple_penetration": {
+      "label": "Triple penetration",
+      "tooltip": "Three penetrations at once, with people or toys. Use lubricant, go slowly and agree on a nonverbal stop signal."
     }
   },
   "options": {

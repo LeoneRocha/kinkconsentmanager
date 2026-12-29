@@ -10,6 +10,7 @@ import { APP_ROUTE_COMMANDS } from '../routes';
 import {
   buildCatalogRequestForVersion,
   editionNameKey,
+  isEditionUpgrade,
   isFillableVersion,
 } from '../utils/checklist-version.helper';
 import { AccessibilityService } from './accessibility.service';
@@ -160,12 +161,12 @@ export class ChecklistEditionFlowService {
     }
   }
 
-  /** A edição pedida é uma subida: há respostas na Mínima e ela é a Completa. */
+  /** A edição pedida é uma subida: há respostas e a troca mantém o que já foi respondido (0→1 ou 4→1). */
   isUpgradeTo(edition: ChecklistVersionType | null): boolean {
     return (
+      edition !== null &&
       this.checklistState.hasUserContent() &&
-      this.checklistState.versionType() === ChecklistVersionType.Minimal &&
-      edition === ChecklistVersionType.Complete
+      isEditionUpgrade(this.checklistState.versionType(), edition)
     );
   }
 

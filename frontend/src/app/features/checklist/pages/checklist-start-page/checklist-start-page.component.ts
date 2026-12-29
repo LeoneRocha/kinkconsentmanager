@@ -336,10 +336,14 @@ export class ChecklistStartPageComponent implements OnInit {
     if (this.checklistState.schema() !== null) {
       this.isLoading.set(false);
       this.loadError.set(false);
+      void restored.then(() => this.loadQuestionCounts());
       return;
     }
     // A edição salva só é conhecida depois da restauração.
-    void restored.then(() => this.loadSchema());
+    void restored.then(() => {
+      this.loadQuestionCounts();
+      this.loadSchema();
+    });
   }
 
   /** Carrega o schema do catálogo e inicializa o estado, sinalizando falhas. */
@@ -509,9 +513,12 @@ export class ChecklistStartPageComponent implements OnInit {
     );
   }
 
-  /** Carrega o catálogo de cada edição oferecida (sem ativá-la) só para contar as perguntas. */
+  /** Carrega o catálogo de cada edição visível (sem ativá-la) só para contar as perguntas. */
   private loadQuestionCounts(): void {
-    for (const edition of this.offeredEditions) {
+    for (const edition of this.visibleEditions()) {
+      if (this.questionCounts()[edition] !== undefined) {
+        continue;
+      }
       this.checklistCatalog
         .load(buildCatalogRequestForVersion(this.catalogRequest, edition))
         .pipe(take(1), takeUntilDestroyed(this.destroyRef))
@@ -551,7 +558,10 @@ export class ChecklistStartPageComponent implements OnInit {
         edition,
         title: this.i18n.translateUi(texts.title),
         icon: texts.icon,
-        hint: count === undefined ? null : this.i18n.translateUi(texts.hint, { count }),
+        hint:
+          texts.hintUsesCount && count === undefined
+            ? null
+            : this.i18n.translateUi(texts.hint, count === undefined ? undefined : { count }),
         ...this.flow.cardProgress(hasContent && current === edition),
         note: noteKey === null ? null : this.i18n.translateUi(noteKey),
       },

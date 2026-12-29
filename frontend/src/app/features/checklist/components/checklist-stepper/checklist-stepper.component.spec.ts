@@ -17,6 +17,7 @@ import {
   ChecklistReviewStatusType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
@@ -179,10 +180,9 @@ describe('ChecklistStepperComponent', () => {
     const prevBtn = hostEl.querySelector<HTMLButtonElement>('.stepper__prev-btn');
     expect(prevBtn?.disabled).toBe(true);
 
-    // Attempt advance while Step 1 is incomplete -> blocked & marks Step 1 red/invalid; review jump disabled
-    const reviewJumpBtn = hostEl.querySelector<HTMLButtonElement>('.stepper__review-jump-btn');
+    // Attempt advance while Step 1 is incomplete -> blocked & marks Step 1 red/invalid; no review jump in the footer
     const nextBtn = hostEl.querySelector<HTMLButtonElement>('.stepper__next-btn')!;
-    expect(reviewJumpBtn?.disabled).toBe(true);
+    expect(hostEl.querySelector('.stepper__review-jump-btn')).toBeNull();
     expect(nextBtn.classList.contains('stepper__ready-btn')).toBe(false);
     nextBtn.click();
     await fixture.whenStable();
@@ -625,7 +625,7 @@ describe('ChecklistStepperComponent', () => {
       const footerButtons = Array.from(hostEl.querySelectorAll('.stepper__footer button')).map(
         (button) => button.className.split(' ')[0],
       );
-      expect(footerButtons).toHaveLength(3);
+      expect(footerButtons).toHaveLength(2);
     });
 
     // Cenário: o host informa os textos da marca e a resposta está pré-preenchida.
@@ -637,7 +637,6 @@ describe('ChecklistStepperComponent', () => {
         stepOfLabel: '',
         prevStep: 'Prev',
         nextStep: 'Next',
-        goToReview: '',
         reviewTitle: '',
         reviewSubtitle: '',
         expandAll: '',
@@ -890,6 +889,78 @@ describe('ChecklistStepperComponent', () => {
 
       expect(removed).toHaveBeenCalledWith('keydown', expect.any(Function), true);
       expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe('group skip', () => {
+    const zero = ChecklistScaleLevelType.NotApplicable;
+    const SKIP_TEXTS = { skip: 'Skip', hint: 'Answers are replaced', skipped: 'Undo skip' };
+    const footerSkip = (): HTMLButtonElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'app-skip-question-link button',
+      );
+    const enableSkip = async (): Promise<void> => {
+      fixture.componentRef.setInput('versionType', ChecklistVersionType.Simplified);
+      fixture.componentRef.setInput('skipTexts', SKIP_TEXTS);
+      await fixture.whenStable();
+    };
+    const skipped = { item_rope: { primaryScale: zero, secondaryScale: zero } };
+
+    // Cenário: Pular no passo atual e respostas de volta pela entrada.
+    // Objetivo: um lote só com o passo atual e avanço para o passo seguinte.
+    it('should skip the current step and advance', async () => {
+      // Arrange
+      const safety = { item_safeword: { selectedOption: 'opt_traffic' } };
+      await setBaseInputs({ activeStep: 1, answers: safety });
+      await enableSkip();
+      const batches = jest.fn();
+      const steps: number[] = [];
+      component.answersChange.subscribe(batches);
+      component.activeStepChange.subscribe((step) => steps.push(step));
+
+      // Act
+      footerSkip()!.click();
+      fixture.componentRef.setInput('answers', { ...safety, ...skipped });
+      await fixture.whenStable();
+
+      // Assert
+      expect(batches.mock.calls).toEqual([
+        [[{ itemId: 'item_rope', patch: { primaryScale: zero, secondaryScale: zero } }]],
+      ]);
+      expect(steps).toEqual([2]);
+    });
+
+    // Cenário: passo já todo pulado.
+    // Objetivo: o botão limpa e não avança.
+    it('should clear without advancing when the step is already skipped', async () => {
+      // Arrange
+      await setBaseInputs({ activeStep: 1, answers: skipped });
+      await enableSkip();
+      const batches = jest.fn();
+      const steps: number[] = [];
+      component.answersChange.subscribe(batches);
+      component.activeStepChange.subscribe((step) => steps.push(step));
+
+      // Act
+      footerSkip()!.click();
+      fixture.componentRef.setInput('answers', {});
+      await fixture.whenStable();
+
+      // Assert
+      expect(batches).toHaveBeenCalledWith([
+        { itemId: 'item_rope', patch: { primaryScale: undefined, secondaryScale: undefined } },
+      ]);
+      expect(steps).toEqual([]);
+    });
+
+    // Cenário: edição diferente da Simplificada.
+    // Objetivo: sem o botão no rodapé.
+    it('should not render the group skip outside Simplified', async () => {
+      // Act
+      await setBaseInputs({ activeStep: 1 });
+
+      // Assert
+      expect(footerSkip()).toBeNull();
     });
   });
 });

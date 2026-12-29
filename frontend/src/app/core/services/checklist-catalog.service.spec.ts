@@ -801,4 +801,143 @@ describe('ChecklistCatalogService active edition', () => {
 
     expect(service.current()).toBeNull();
   });
+
+  // Cenário: pedido da Simplificada com o adapter de edição, que devolve o catálogo da Completa.
+  // Objetivo: o load projeta, reescreve versionType para 4 e isEditionReady fica pronto.
+  it('should project the Complete fixture into Simplified and mark the edition ready', async () => {
+    await service.ensureEditionActive(ChecklistVersionType.Simplified);
+
+    expect(service.isEditionReady(ChecklistVersionType.Simplified)).toBe(true);
+    expect(service.current()?.versionType).toBe(ChecklistVersionType.Simplified);
+    expect(service.current()?.groups.every((group) => group.items.length > 0)).toBe(true);
+    expect(
+      service
+        .current()
+        ?.groups.every((group) =>
+          group.items.every((item) => item.type === ChecklistQuestionType.ScaleMatrix),
+        ),
+    ).toBe(true);
+    expect(service.keyIndex()?.items.has(EDITION_COMPLETE_ONLY_ITEM_ID)).toBe(true);
+  });
+
+  // Cenário: Completa carregada depois da Simplificada.
+  // Objetivo: carregar versionType 1 não projeta; a Completa permanece com versionType 1.
+  it('should leave the Complete catalog unchanged when loading versionType 1', async () => {
+    await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Simplified,
+      }),
+    );
+
+    const complete = await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    expect(complete.versionType).toBe(ChecklistVersionType.Complete);
+    expect(
+      complete.groups.some((group) =>
+        group.items.some((item) => item.type !== ChecklistQuestionType.ScaleMatrix),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('ChecklistCatalogService Simplified projection with the real Complete catalog', () => {
+  let service: ChecklistCatalogService;
+  let adapter: FakeAdapter;
+
+  beforeEach(() => {
+    adapter = createAdapter('static', () =>
+      of(rawCompleteCatalog as unknown as RawChecklistCatalog),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: adapter,
+          multi: true,
+        },
+      ],
+    });
+    service = TestBed.inject(ChecklistCatalogService);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: load da Simplificada sobre o arquivo real da Completa.
+  // Objetivo: mesmos itens de escala da Completa, sem fixar o total; quatro níveis; Completa inalterada.
+  it('should project the real Complete catalog when loading Simplified', async () => {
+    // Arrange
+    const complete = normalizeChecklistCatalog(rawCompleteCatalog);
+    const completeScaleUids = complete.groups.flatMap((group) =>
+      group.items
+        .filter((item) => item.type === ChecklistQuestionType.ScaleMatrix)
+        .map((item) => item.questionUid),
+    );
+
+    // Act
+    const simplified = await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Simplified,
+      }),
+    );
+    const loadedComplete = await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    // Assert
+    expect(simplified.versionType).toBe(ChecklistVersionType.Simplified);
+    expect(
+      simplified.groups.flatMap((group) => group.items.map((item) => item.questionUid)),
+    ).toEqual(completeScaleUids);
+    expect(simplified.scales.map((scale) => scale.value ?? scale.id)).toEqual([
+      ChecklistScaleLevelType.NotApplicable,
+      ChecklistScaleLevelType.HardLimit,
+      ChecklistScaleLevelType.Curious,
+      ChecklistScaleLevelType.Enjoy,
+    ]);
+    expect(loadedComplete.versionType).toBe(ChecklistVersionType.Complete);
+    expect(loadedComplete.scales).toHaveLength(complete.scales.length);
+    expect(loadedComplete.groups).toHaveLength(complete.groups.length);
+    expect(adapter.load).toHaveBeenCalledTimes(2);
+  });
+
+  // Cenário: origem api falha e o fallback estático devolve a Completa para um pedido da Simplificada.
+  // Objetivo: o fallback também projeta, porque passa pelo mesmo loadFromAdapter.
+  it('should project Simplified on static fallback', async () => {
+    const apiAdapter = createAdapter('api', () => throwError(() => new Error('down')));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: CHECKLIST_CATALOG_ADAPTERS, useValue: apiAdapter, multi: true },
+        { provide: CHECKLIST_CATALOG_ADAPTERS, useValue: adapter, multi: true },
+      ],
+    });
+    service = TestBed.inject(ChecklistCatalogService);
+
+    const simplified = await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'api',
+        versionType: ChecklistVersionType.Simplified,
+      }),
+    );
+
+    expect(simplified.versionType).toBe(ChecklistVersionType.Simplified);
+    expect(simplified.scales.map((scale) => scale.value ?? scale.id)).toEqual([0, 1, 3, 4]);
+  });
 });

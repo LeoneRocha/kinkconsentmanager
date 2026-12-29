@@ -9,10 +9,10 @@ import {
   output,
 } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ChecklistIconName, ScaleId } from '../../../../core/models';
+import { ChecklistIconName, ScaleField, ScaleId } from '../../../../core/models';
+import { ChecklistScaleLevelType } from '../../../../core/models/enums';
 import { SilentTooltipDescriptionDirective } from '../../../../shared/directives/silent-tooltip-description.directive';
 import { RoleIconComponent } from '../role-icon';
-import { ScaleField } from '../../utils/quick-fill-steps';
 
 /** Opção da escala, já traduzida. */
 export interface QuickFillScaleOptionModel {
@@ -61,6 +61,8 @@ export interface QuickFillScalePanelsModel {
   /** Mostra o botão de usar a mesma resposta nos dois lados. */
   readonly sameAnswerEnabled: boolean;
   readonly texts: QuickFillScalePanelsTexts;
+  /** Três respostas numa linha (Não, Talvez, Sim), na Simplificada. */
+  readonly trio: boolean;
 }
 
 /** Escolha de uma escala num dos lados. */
@@ -108,6 +110,18 @@ export class QuickFillScalePanelsComponent {
 
   /** Com dois lados há lado recolhível e, se ligado, botão de repetir. */
   protected readonly isDual = computed<boolean>(() => this.model().roles.length > 1);
+
+  /**
+   * Papel com 0 quando o 0 não é botão (Simplificada). O texto "Não se aplica" fica junto ao papel.
+   */
+  protected isHiddenNotApplicable(role: QuickFillRoleModel): boolean {
+    if (role.selected !== ChecklistScaleLevelType.NotApplicable) {
+      return false;
+    }
+    return this.model().scales.every(
+      (scale) => scale.value !== ChecklistScaleLevelType.NotApplicable,
+    );
+  }
 
   constructor() {
     afterRenderEffect(() => {

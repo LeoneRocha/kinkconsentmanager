@@ -146,12 +146,33 @@
 
   &__footer {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
     justify-content: flex-end;
     padding-bottom: 1rem;
   }
 }
 
 :host ::ng-deep {
+  // Com o Pular (só na Simplificada), no celular os dois ficam na mesma linha: o Pular na largura do texto e o
+  // principal no resto, quebrando o rótulo se preciso.
+  @media (max-width: (v.$bp-sm - 0.02px)) {
+    .full-view__footer app-skip-question-link {
+      flex: 0 1 auto;
+      max-width: 45%;
+
+      ~ .full-view__finish-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        height: auto;
+        padding: 0.375rem 0.75rem;
+        line-height: 1.25;
+        white-space: normal;
+      }
+    }
+  }
+
   .full-view__finish-btn {
     min-height: v.$min-touch-target;
     width: 100%;

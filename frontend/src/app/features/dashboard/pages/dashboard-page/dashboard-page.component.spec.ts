@@ -140,7 +140,7 @@ describe('DashboardPageComponent', () => {
     expect(host().querySelector('[data-edition]')).toBeNull();
     expect(card().querySelector('h3')?.textContent?.trim()).toBe('Checklist');
     expect(card().textContent).toContain(
-      'Escolha entre a Edição Mínima e a Completa, ou comece já pelo Preenchimento Rápido.',
+      'Escolha entre a Edição Mínima, a Simplificada e a Completa, ou comece já pelo Preenchimento Rápido.',
     );
     expect(button('choose').textContent?.trim()).toBe('Escolher edição');
     expect(button('quick-fill').textContent?.trim()).toBe('Começar no Preenchimento Rápido');

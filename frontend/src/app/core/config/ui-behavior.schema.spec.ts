@@ -157,8 +157,11 @@ describe('ui-behavior.json versus ui-behavior.schema.json', () => {
     const withOffered = (offered: number[]) =>
       validate({ ...uiBehaviorJson, checklistVersions: { offered } }, schema);
 
-    expect(uiBehaviorJson.checklistVersions.offered).toEqual([0, 1]);
+    expect(uiBehaviorJson.checklistVersions.offered).toEqual([0, 4, 1]);
+    expect(withOffered([0, 4, 1])).toEqual([]);
+    expect(withOffered([4])).toEqual([]);
     expect(withOffered([0, 2])).toContain('$.checklistVersions.offered[1]: not in enum');
+    expect(withOffered([0, 3])).toContain('$.checklistVersions.offered[1]: not in enum');
     expect(withOffered([0, 0])).toContain('$.checklistVersions.offered: duplicated items');
     expect(withOffered([])).toContain('$.checklistVersions.offered: too few items');
   });

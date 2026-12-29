@@ -9,6 +9,7 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import {
   countGroupAnsweredItems,
@@ -34,6 +35,8 @@ export class CategoryAccordionComponent {
   readonly groups = input.required<readonly GroupDefinition[]>();
   /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo, repassada a cada pergunta. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
   /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
   /** Índice do painel atualmente aberto. */

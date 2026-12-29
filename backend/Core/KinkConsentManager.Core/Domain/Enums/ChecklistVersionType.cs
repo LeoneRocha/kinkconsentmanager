@@ -16,5 +16,8 @@ public enum ChecklistVersionType : byte
     UserCustom = 2,
 
     /// <summary>Reservado: checklist de um modelo de prática do Admin.</summary>
-    TemplateCustom = 3
+    TemplateCustom = 3,
+
+    /// <summary>Edição Simplificada: projeção da Completa, só com perguntas de escala. Nenhum arquivo de catálogo se declara 4.</summary>
+    Simplified = 4
 }

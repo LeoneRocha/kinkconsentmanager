@@ -280,6 +280,30 @@ public sealed class ChecklistAnswersDocumentTests
         }
     }
 
+    [TestCase(0)]
+    [TestCase("\"prefilled\"")]
+    public void ToPublicJson_ShouldOmitUnconfirmedPrefilledEntries(object prefilled)
+    {
+        // Cenário: uma resposta pré-preenchida não confirmada (número 0 ou texto), uma revisada e uma sem reviewStatus.
+        // Objetivo: só a não confirmada some da visão pública; ToJson mantém as três.
+        var unconfirmed = Question(ScaleLegacyId);
+        var reviewed = Question(OtherScaleLegacyId);
+        var plain = Question(SingleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{unconfirmed.QuestionUid}}}}":{"primaryScale":3,"reviewStatus":{{{{prefilled}}}}},"{{{{reviewed.QuestionUid}}}}":{"primaryScale":0,"reviewStatus":1},"{{{{plain.QuestionUid}}}}":{"customText":"x"}}}""";
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        var publicAnswers = JsonNode.Parse(document.ToPublicJson())!["answers"]!.AsObject();
+        var storedAnswers = JsonNode.Parse(document.ToJson())!["answers"]!.AsObject();
+
+        using (Assert.EnterMultipleScope())
+        {
+            publicAnswers.ContainsKey(unconfirmed.QuestionUid).Should().BeFalse();
+            publicAnswers.ContainsKey(reviewed.QuestionUid).Should().BeTrue();
+            publicAnswers.ContainsKey(plain.QuestionUid).Should().BeTrue();
+            storedAnswers.Count.Should().Be(3);
+        }
+    }
+
     [TestCase("{ not json secret-content")]
     [TestCase("")]
     [TestCase("[1,2]")]

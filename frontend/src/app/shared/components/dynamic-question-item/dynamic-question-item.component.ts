@@ -2,6 +2,7 @@ import {
   ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
+  ChecklistVersionType,
 } from '../../../core/models/enums';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +26,10 @@ import {
 } from '../../../core/models';
 import { UiFeedbackHostService } from '../../../core/services';
 import { OptOutTextDrafts } from '../../../core/utils/opt-out-text-drafts';
+import {
+  resolvePresentedItemScales,
+  resolveScalePresentation,
+} from '../../../core/utils/scale-presentation.helper';
 import { OptOutChoicesComponent } from '../opt-out-choices';
 import { ScaleSelectorComponent } from '../scale-selector';
 
@@ -55,6 +60,8 @@ export class DynamicQuestionItemComponent {
   readonly item = input.required<ItemDefinition>();
   /** Escalas disponíveis para a pergunta. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Edição do catálogo; a Simplificada troca os seis níveis por três botões. */
+  readonly versionType = input<ChecklistVersionType>(ChecklistVersionType.Minimal);
   /** Indica se a pergunta usa dois papéis (primário e secundário). */
   readonly isDualRole = input.required<boolean>();
   /** Rótulos dos papéis da pergunta. */
@@ -152,9 +159,18 @@ export class DynamicQuestionItemComponent {
     (this.answer()?.selectedOptions ?? []).includes(OTHER_OPTION_VALUE),
   );
 
-  /** Escalas aplicáveis à pergunta, na ordem de exibição. */
+  /** Botões e Pular da edição atual. */
+  protected readonly presentation = computed(() =>
+    resolveScalePresentation({
+      schemaVersion: '',
+      versionType: this.versionType(),
+      scales: this.scales(),
+      groups: [],
+    }),
+  );
+  /** Escalas aplicáveis à pergunta, já recortadas aos botões da edição. */
   protected readonly effectiveScales = computed<readonly ScaleOption[]>(() =>
-    resolveItemScales(this.scales(), this.item()),
+    resolvePresentedItemScales(this.presentation(), resolveItemScales(this.scales(), this.item())),
   );
   /** Opções de escolha na ordem de exibição. */
   protected readonly orderedOptions = computed<readonly ChoiceOptionDefinition[]>(() =>

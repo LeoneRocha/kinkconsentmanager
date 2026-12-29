@@ -13,7 +13,7 @@ Conversas sobre desejos, curiosidades, limites rígidos, limites flexíveis, pro
 ### Pilares do Produto
 
 - **Privacidade em primeiro lugar (*Privacy-First*):** o uso principal do checklist funciona **100% no navegador**, sem exigir cadastro nem enviar respostas para servidores externos. A sincronização na nuvem e o compartilhamento por link são totalmente opcionais (*opt-in*).
-- **Comunicação clara e padronizada:** todas as práticas avaliáveis usam a mesma escala de 6 níveis e suportam perspectiva dupla (*Dual-Role*), evitando ambiguidades sobre o que a pessoa quer dar, receber ou evitar.
+- **Comunicação clara e padronizada:** na Mínima e na Completa, as práticas avaliáveis usam a escala de 6 níveis; na Simplificada, Não, Talvez ou Sim. Todas suportam perspectiva dupla (*Dual-Role*), evitando ambiguidades sobre o que a pessoa quer dar, receber ou evitar.
 - **Portabilidade total:** o preenchimento pode ser salvo localmente com criptografia, exportado em múltiplos formatos visuais ou tabulares e restaurado entre aparelhos via arquivo JSON.
 - **Inclusão e alcance global:** interface e questionário disponíveis em 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas visuais e recursos de acessibilidade audiovisual, mantendo as respostas preservadas independentemente do idioma ou tema escolhido.
 
@@ -25,38 +25,39 @@ Conversas sobre desejos, curiosidades, limites rígidos, limites flexíveis, pro
 
 O núcleo do sistema é um questionário dinâmico orientado a metadados estáveis, o que garante consistência entre preenchimento, visualização, exportação e troca de idioma.
 
-- **Escala padronizada de 6 níveis:**
+- **Escala da Mínima e da Completa (6 níveis):**
   1. **Não se aplica / Não responder** (`not_applicable`) — práticas fora do contexto ou papel da pessoa, ou que ela prefere não responder;
   2. **Limite rígido** (`hard_limit`) — inegociável, não deve ser ultrapassado;
   3. **Limite flexível** (`soft_limit`) — exige conversa prévia, cuidado ou condições específicas;
   4. **Interesse / Curiosidade** (`curious`) — vontade de explorar ou conhecer melhor; não é um sim e ainda pede conversa;
   5. **Gosto** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
+- **Escala da Simplificada:** os botões são **Não**, **Talvez** e **Sim** (níveis 1, 3 e 4). O 0 (“Não se aplica”) não aparece como botão de resposta; ele é gravado pelo **Pular**. No Rápido, o botão fica ao lado do Próximo, grava 0 em todos os papéis da pergunta e avança (atalho `S`). No Guiado, no Clássico e na Página Única, há um só botão no rodapé, que grava 0 em **todas as perguntas visíveis, inclusive as já respondidas**: no Guiado, as do passo atual, e avança; no Clássico e na Página Única, as dos grupos abertos, sem sair da página. Com busca ou filtro, só muda o que está na tela. Se tudo o que é visível já estiver pulado, o botão limpa e não avança; sem nada visível, fica desabilitado. A revisão final não tem Pular. Nos quatro modos, Não, Talvez e Sim ficam na mesma linha.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Top* vs. *Bottom*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral. Em todos os modos de preenchimento, o nome do papel tem um botão (ícone de informação ou o ícone do papel) com tooltip e, ao clicar ou tocar, a explicação do papel; *Top* e *Bottom* descrevem quem faz e quem recebe a ação, sem implicar *Dom* ou *Sub*.
-- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (185 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Explore e escolha da edição](#explore-e-escolha-da-edição)).
+- **Três edições:** a **Mínima** (51 perguntas, 9 grupos), a **Simplificada** (223 perguntas de escala, projeção da Completa, 11 grupos) e a **Completa** (242 perguntas, 14 grupos, das quais 223 de escala, com práticas de nicho). A Completa contém as perguntas da Mínima. A Simplificada não tem arquivo próprio: reaproveita o catálogo da Completa e fica só com as perguntas de escala. A escolha é feita no passo 1 da tela do checklist ([Explore e escolha da edição](#explore-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática. Nas perguntas sem escala, a pessoa também pode marcar "Não se aplica" ou "Prefiro não responder" ([OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md)).
 
 #### Grupos temáticos por edição
 
-A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar conforme o idioma.
+A Mínima tem 9 grupos, a Simplificada 11 e a Completa 14. A Simplificada omite os grupos que só têm escolha ou texto. A ordem de exibição pode variar conforme o idioma.
 
-| Grupo | Mínima | Completa |
-| ----- | :----: | :------: |
-| Segurança, Saúde e Aftercare | 4 | 9 |
-| Materiais e instrumentos preferidos | 2 | 2 |
-| Afeto, Preliminares e Geral | 7 | 14 |
-| Atos sexuais | — | 15 |
-| Atração física e fantasia | — | 8 |
-| Bondage e Contenção | 8 | 17 |
-| Cenas de roleplay | — | 14 |
-| Dominação, Submissão e Poder (D/s) | 7 | 23 |
-| Fluidos corporais | — | 9 |
-| Grupo, exibição e voyeurismo | — | 8 |
-| Impact Play | 6 | 13 |
-| Práticas de Borda e Alto Risco (RACK) | 4 | 13 |
-| Sensação e Dor Consensual | 7 | 19 |
-| Vestimenta, Fetiche e Brinquedos | 6 | 21 |
-| **Total de perguntas** | **51** | **185** |
+| Grupo | Mínima | Simplificada | Completa |
+| ----- | :----: | :----------: | :------: |
+| Segurança, Saúde e Aftercare | 4 | — | 9 |
+| Materiais e instrumentos preferidos | 2 | — | 2 |
+| Afeto, Preliminares e Geral | 7 | 16 | 16 |
+| Atos sexuais | — | 19 | 19 |
+| Atração física e fantasia | — | — | 8 |
+| Bondage e Contenção | 8 | 24 | 24 |
+| Cenas de roleplay | — | 20 | 20 |
+| Dominação, Submissão e Poder (D/s) | 7 | 42 | 42 |
+| Fluidos corporais | — | 15 | 15 |
+| Grupo, exibição e voyeurismo | — | 14 | 14 |
+| Impact Play | 6 | 14 | 14 |
+| Práticas de Borda e Alto Risco (RACK) | 4 | 14 | 14 |
+| Sensação e Dor Consensual | 7 | 20 | 20 |
+| Vestimenta, Fetiche e Brinquedos | 6 | 25 | 25 |
+| **Total de perguntas** | **51** | **223** | **242** |
 
 #### Explore e escolha da edição
 
@@ -72,14 +73,14 @@ A tela **Explore** (`/explore`; o endereço antigo `/dashboard` redireciona para
 | -------- | ----------------------- |
 | Nada iniciado | Começar no modo sugerido para o aparelho |
 | Edição marcada é a em uso | Continuar no último modo usado (sem registro, o sugerido para o aparelho), ou Iniciar novo |
-| Mínima em uso e Completa marcada | Migrar e continuar (mantém as respostas, sem volta) ou Iniciar novo |
-| Completa em uso e Mínima marcada | Começar do zero na Mínima, com confirmação |
+| Mínima ou Simplificada em uso e Completa marcada | Migrar e continuar (mantém as respostas, sem volta) ou Iniciar novo |
+| Qualquer outra troca de edição | Começar do zero na edição marcada, com confirmação |
 
 ### 2. Quatro Modos de Preenchimento
 
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
-- **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Top e Bottom), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo e `0` limpa os dois, com confirmação antes. Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez. A resposta que completa o checklist abre a tela "Checklist concluído!", em qualquer pergunta; é só nela que ficam "Revisar respostas" e "Exportar". Na última pergunta, "Próximo" abre a conclusão ou, se faltar alguma, leva à primeira pendente.
+- **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Top e Bottom), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo e `0` limpa os dois, com confirmação antes. Na Simplificada, `1` a `3` e `Q W E` respondem Não, Talvez ou Sim, e `S` pula (grava 0 e avança; se a pergunta já estiver pulada, limpa e não avança). Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez. A resposta que completa o checklist abre a tela "Checklist concluído!", em qualquer pergunta; é só nela que ficam "Revisar respostas" e "Exportar". Na última pergunta, "Próximo" abre a conclusão ou, se faltar alguma, leva à primeira pendente.
 - **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir. No computador, `←` volta e `→` avança como os botões (passo incompleto mostra o aviso); `↑`/`↓` seguem rolando a página. Numa opção percorrida pelo teclado as setas continuam mudando de opção; depois de um clique, mudam de passo sem alterar a resposta.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
 - **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
@@ -99,7 +100,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 - **Cadastro seguro com ativação:** contas novas nascem inativas e exigem confirmação via link enviado por e-mail (com opção de reenvio).
 - **Recuperação de senha:** o fluxo de senha esquecida envia uma senha temporária de uso curto por e-mail para redefinição imediata.
 - **Sincronização na nuvem:** cada conta mantém uma cópia on-line comprimida e cifrada do checklist, que pode ser atualizada ou apagada a qualquer momento sem apagar o rascunho local.
-- **Compartilhamento somente leitura:** a pessoa titular pode gerar um link público temporário (`/checklist/shared/:token`) para leitura por terceiros (sem permissão de edição) e revogá-lo quando quiser.
+- **Compartilhamento somente leitura:** a pessoa titular pode gerar um link público temporário (`/checklist/shared/:token`) para leitura por terceiros (sem permissão de edição) e revogá-lo quando quiser. O primeiro link exige o checklist completo e salvo. Com link ativo, ele continua abrindo se o checklist ficar incompleto e ainda tiver alguma resposta; as perguntas sem resposta aparecem como não respondidas.
 
 ### 5. Idiomas, Temas e Acessibilidade
 
@@ -128,11 +129,11 @@ Página aberta, sem conta, com 242 termos de BDSM, kink, consentimento e seguran
 5. **Plano free: um preenchimento on-line.** A cópia na nuvem é cifrada; **Iniciar novo substitui o atual**. Com plano pago e vaga, iniciar novo **cria** outro checklist e o anterior fica no histórico ([HistoricoChecklists](./Features/done/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
-8. **Link compartilhado é somente leitura.** Um salvamento que deixa o checklist sem nenhuma resposta revoga o link ativo (o checklist vazio continua na conta). Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). O dono também pode desligar, por link, as opções de exportar, imprimir e selecionar/copiar o texto para quem abrir o endereço (proteção de dissuasão; não impede captura de tela nem afeta `/checklist/export` do próprio dono). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/done/LinksCompartilhamento/ROADMAP.md), [PerfilNoShareExport](./Features/done/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) e [ProtecaoCompartilhamentoExportacao](./Features/ProtecaoCompartilhamentoExportacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
-9. **A escala é única para todo item avaliado por escala.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica / não responder*, *limite rígido*, *limite flexível*, *interesse / curiosidade*, *gosto* e *favorito*. Perguntas em que esses níveis não fazem sentido usam escolha única com opções próprias (na Completa, fotos e vídeos, marcas visíveis, nomes reais e as de atração e fantasia); uma resposta antiga em escala é convertida de forma conservadora, sem nunca criar um "sim" ([PerguntasEscolhaUnica](./Features/done/PerguntasEscolhaUnica/README.md)). Nas perguntas sem escala, "Não se aplica" e "Prefiro não responder" substituem a resposta, apagam o texto escrito, contam como respondidas e aparecem no link e nas exportações.
-10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist, inclusive as pré-preenchidas, aparecem no link; só `origin` e `reviewStatus` ficam de fora.
-11. **As perguntas aparecem em ordem alfabética dentro de cada grupo.** Na Edição Mínima e na Completa vale o rótulo no idioma de quem está vendo (inclusive no link compartilhado), em todas as telas e exportações, sem exceção para nenhum grupo. Os grupos de escolha e texto vêm antes dos de escala (campo `orderGroup`) e, dentro de cada parte, mantêm a ordem própria. Checklists personalizados e modelos prontos seguem a ordem definida em `order` ([OrdenacaoAlfabeticaPerguntas](./Features/done/OrdenacaoAlfabeticaPerguntas/README.md)).
-12. **A edição sobe, mas não desce.** Migrar da Mínima para a Completa mantém as respostas, pede confirmação e não tem volta. Iniciar um novo preenchimento em outra edição substitui o atual e pede confirmação. Não há descida: para voltar à Mínima é preciso começar um novo preenchimento.
+8. **Link compartilhado é somente leitura.** O primeiro link exige o checklist completo e salvo. Com link ativo, ele continua abrindo se o checklist ficar incompleto e ainda tiver alguma resposta. No link, resposta pré-preenchida pelo perfil e ainda não confirmada aparece como não respondida; o dono precisa conferir e salvar. Um salvamento que deixa o checklist sem nenhuma resposta confirmada revoga o link ativo (o checklist continua na conta). Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). O dono também pode desligar, por link, as opções de exportar, imprimir e selecionar/copiar o texto para quem abrir o endereço (proteção de dissuasão; não impede captura de tela nem afeta `/checklist/export` do próprio dono). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/done/LinksCompartilhamento/ROADMAP.md), [PerfilNoShareExport](./Features/done/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) e [ProtecaoCompartilhamentoExportacao](./Features/ProtecaoCompartilhamentoExportacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+9. **A escala depende da edição.** Na Mínima e na Completa, as questões de escala seguem os mesmos seis níveis: *não se aplica / não responder*, *limite rígido*, *limite flexível*, *interesse / curiosidade*, *gosto* e *favorito*. Na Simplificada, os botões são *Não*, *Talvez* e *Sim*; *Pular* grava 0 (“Não se aplica”). Perguntas em que esses níveis não fazem sentido usam escolha única com opções próprias (na Completa, fotos e vídeos, marcas visíveis, nomes reais e as de atração e fantasia); uma resposta antiga em escala é convertida de forma conservadora, sem nunca criar um "sim" ([PerguntasEscolhaUnica](./Features/done/PerguntasEscolhaUnica/README.md)). Nas perguntas sem escala, "Não se aplica" e "Prefiro não responder" substituem a resposta, apagam o texto escrito, contam como respondidas e aparecem no link e nas exportações.
+10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist aparecem no link, menos as pré-preenchidas ainda não confirmadas; `origin` e `reviewStatus` ficam de fora.
+11. **As perguntas aparecem em ordem alfabética dentro de cada grupo.** Na Edição Mínima, na Simplificada e na Completa vale o rótulo no idioma de quem está vendo (inclusive no link compartilhado), em todas as telas e exportações, sem exceção para nenhum grupo. Os grupos de escolha e texto vêm antes dos de escala (campo `orderGroup`) e, dentro de cada parte, mantêm a ordem própria. Checklists personalizados e modelos prontos seguem a ordem definida em `order` ([OrdenacaoAlfabeticaPerguntas](./Features/done/OrdenacaoAlfabeticaPerguntas/README.md)).
+12. **A edição sobe, mas não desce.** Migrar da Mínima ou da Simplificada para a Completa mantém as respostas, pede confirmação e não tem volta. Qualquer outra troca de edição exige iniciar um novo preenchimento, que substitui o atual e pede confirmação. Não há descida: para voltar à Mínima ou à Simplificada é preciso começar um novo preenchimento.
 13. **A busca no glossário não sai do navegador.** O texto digitado fica só em memória: não vai para a URL, para o servidor nem para telemetria; só a âncora do termo aparece no endereço.
 14. **Conteúdo não revisado é anunciado.** Enquanto o glossário não passar por revisão humana, a página mostra o aviso de conteúdo gerado por IA e a data de revisão em branco.
 
@@ -196,7 +197,7 @@ Cada conta e o visitante têm os próprios dados no navegador, sem um sobrescrev
 | **Entrar / Sair** | Inicia sessão autenticada com renovação ou encerra a sessão ativa; sair apaga deste navegador o rascunho e a cópia do perfil da conta |
 | **Salvar checklist** | Cria ou substitui a cópia sincronizada da conta na nuvem |
 | **Apagar checklist on-line** | Remove a cópia da nuvem preservando o rascunho local do navegador |
-| **Publicar link** | Gera URL somente leitura com prazo de validade |
+| **Publicar link** | Gera URL somente leitura com prazo de validade; o primeiro link exige o checklist completo e salvo |
 | **Revogar link** | Invalida o link na hora na réplica que atendeu (nas demais réplicas, pelo L1, em até 5 min) |
 
 O e-mail de ativação e o de senha temporária são os canais oficiais dessas duas jornadas. Detalhes funcionais em [Documento funcional de autenticação e sync](./others/Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md).
@@ -209,7 +210,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 ### Já Entregue (Base Atual — V1 & V2)
 
-- Checklist em duas edições (Mínima, com 51 perguntas, e Completa, com 185), escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
+- Checklist em três edições (Mínima, com 51 perguntas; Simplificada, com 223 perguntas de escala; Completa, com 242), escala de 6 níveis na Mínima e na Completa e Não/Talvez/Sim na Simplificada, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft) com vínculo de mais de um provedor na mesma conta pelo perfil (opcional, desligado por padrão; Microsoft via MSAL — [ContasVinculadasMultiplas](./Features/done/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
@@ -263,7 +264,7 @@ Por decisão de produto e governança adotada em `25/12/2026`, a Política de Pr
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Páginas de status (404, 403, erro grave, banner de rede e sessão expirada) | [Progresso](./Features/done/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/done/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
-| Edições do checklist (Mínima e Completa), Explore e escolha da edição | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
+| Edições do checklist (Mínima, Simplificada e Completa), Explore e escolha da edição | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) · [Simplificada](./Features/ModoSimTalvezNao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/done/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/done/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/done/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/done/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/done/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/done/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |

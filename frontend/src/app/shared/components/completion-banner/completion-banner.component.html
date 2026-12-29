@@ -18,7 +18,7 @@
         [attr.data-action]="secondaryActionId()"
         [attr.title]="secLabel"
         [attr.aria-label]="secLabel"
-        (click)="secondaryAction.emit()"
+        (click)="onSecondaryAction($event)"
       >
         <i [class]="secondaryActionIcon()" [attr.title]="secLabel" aria-hidden="true"></i>
         <span>{{ secLabel }}</span>
@@ -33,7 +33,7 @@
         [attr.data-action]="primaryActionId()"
         [attr.title]="primLabel"
         [attr.aria-label]="primLabel"
-        (click)="primaryAction.emit()"
+        (click)="onPrimaryAction($event)"
       >
         <i [class]="primaryActionIcon()" [attr.title]="primLabel" aria-hidden="true"></i>
         <span>{{ primLabel }}</span>

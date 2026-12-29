@@ -13,12 +13,19 @@ public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
     /// <summary>Identificador desta origem.</summary>
     public const string ProviderKind = ChecklistCatalogOptions.DefaultSource;
 
-    /// <summary>Registro versão do checklist -> recurso embutido. Cada versão ganha seu próprio arquivo; hoje a Mínima e a Completa.</summary>
+    /// <summary>Recurso embutido da edição Mínima.</summary>
+    private const string MinimalCatalogResource = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json";
+
+    /// <summary>Recurso embutido da edição Completa; a Simplificada reutiliza o mesmo arquivo.</summary>
+    private const string CompleteCatalogResource = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1-complete.json";
+
+    /// <summary>Registro versão do checklist -> recurso embutido. A Simplificada aponta para o arquivo da Completa.</summary>
     private static readonly Dictionary<ChecklistVersionType, string> ResourceByVersionType =
         new Dictionary<ChecklistVersionType, string>
         {
-            [ChecklistVersionType.Minimal] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json",
-            [ChecklistVersionType.Complete] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1-complete.json",
+            [ChecklistVersionType.Minimal] = MinimalCatalogResource,
+            [ChecklistVersionType.Complete] = CompleteCatalogResource,
+            [ChecklistVersionType.Simplified] = CompleteCatalogResource,
         };
 
     /// <inheritdoc />

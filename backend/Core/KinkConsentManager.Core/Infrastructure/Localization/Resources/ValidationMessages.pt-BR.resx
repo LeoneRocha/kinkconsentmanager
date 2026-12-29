@@ -130,7 +130,7 @@
     <value>Versão do checklist inválida.</value>
   </data>
   <data name="Validation.Checklist.VersionType.Downgrade" xml:space="preserve">
-    <value>Não é possível voltar um checklist Completo para a versão Mínima.</value>
+    <value>Este checklist não pode mudar para essa edição. Para usá-la, comece um novo preenchimento.</value>
   </data>
   <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
     <value>Você precisa aceitar os Termos de Uso para continuar.</value>

@@ -1,0 +1,12 @@
+<button
+  type="button"
+  class="skip-question-link"
+  [class.skip-question-link--skipped]="skipped()"
+  [attr.aria-label]="accessibleName()"
+  [attr.title]="accessibleTitle()"
+  [disabled]="disabled()"
+  (click)="onToggle($event)"
+  (keydown)="onKeydown($event)"
+>
+  {{ label() }}
+</button>

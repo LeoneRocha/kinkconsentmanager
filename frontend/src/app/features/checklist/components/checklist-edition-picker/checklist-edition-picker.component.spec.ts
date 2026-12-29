@@ -10,6 +10,7 @@ import {
 
 const MINIMAL = ChecklistVersionType.Minimal;
 const COMPLETE = ChecklistVersionType.Complete;
+const SIMPLIFIED = ChecklistVersionType.Simplified;
 
 const OPTIONS: readonly ChecklistEditionOption[] = [
   {
@@ -160,12 +161,18 @@ describe('ChecklistEditionPickerComponent', () => {
     expect(speak.mock.calls[0][0]).toContain('Checklist Completo. Suas respostas são mantidas');
   });
 
-  // Cenário: combinação de edição em uso e edição do cartão.
-  // Objetivo: aviso de migração na subida, de recomeço na volta e nenhum na própria edição (0 incluído).
+  // Cenário: combinação de edição em uso e edição do cartão, inclusive a Simplificada (4).
+  // Objetivo: nenhum aviso na própria edição nem na subida para a Completa; recomeço em qualquer outra troca.
   it.each([
-    [MINIMAL, COMPLETE, null],
-    [COMPLETE, MINIMAL, 'modePickerEditionRestartHint'],
     [MINIMAL, MINIMAL, null],
+    [MINIMAL, COMPLETE, null],
+    [MINIMAL, SIMPLIFIED, 'modePickerEditionRestartHint'],
+    [COMPLETE, MINIMAL, 'modePickerEditionRestartHint'],
+    [COMPLETE, COMPLETE, null],
+    [COMPLETE, SIMPLIFIED, 'modePickerEditionRestartHint'],
+    [SIMPLIFIED, MINIMAL, 'modePickerEditionRestartHint'],
+    [SIMPLIFIED, COMPLETE, null],
+    [SIMPLIFIED, SIMPLIFIED, null],
   ])('should pick the note for %s -> %s', (current, edition, expected) => {
     // Assert
     expect(editionNoteKey(current, edition)).toBe(expected);

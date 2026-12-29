@@ -739,6 +739,234 @@
     "item_fantasy_vore": {
       "label": "Vore",
       "tooltip": "Fantasía de tragar o de ser tragado por una criatura. Solo ficción."
+    },
+    "item_chamber_pot": {
+      "label": "Uso de orinal (Chamber pot use)",
+      "tooltip": "Usar un orinal en la escena, con o sin humillación acordada. Lava bien el recipiente y las manos."
+    },
+    "item_human_toilet": {
+      "label": "Inodoro humano (Human toilet)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): ser usado como inodoro, con acuerdo previo. Acuerden qué se permite y qué no (orina, heces); hay riesgo de infección."
+    },
+    "item_urine_drinking": {
+      "label": "Beber orina (Urine drinking)",
+      "tooltip": "Ingerir orina durante la escena. Hay riesgo de infección; acuerden pruebas de ITS antes y evítenlo con medicamentos o enfermedad renal."
+    },
+    "item_forced_bedwetting": {
+      "label": "Orinarse en la cama por orden (Agreed bedwetting)",
+      "tooltip": "Orinarse en la cama por orden, como escena acordada entre adultos, sin ninguna referencia a menores. Protejan el colchón."
+    },
+    "item_forced_pants_wetting": {
+      "label": "Orinarse en la ropa por orden (Agreed pants wetting)",
+      "tooltip": "Orinarse en la ropa por orden, como escena acordada entre adultos, en un lugar privado. No aguanten la orina hasta sentir dolor."
+    },
+    "item_watching_bathroom": {
+      "label": "Observar el uso del baño (Watching bathroom use)",
+      "tooltip": "Ver o ser visto(a) usando el baño, siempre con conocimiento y acuerdo de quien es observado. Nunca a escondidas."
+    },
+    "item_chains": {
+      "label": "Cadenas (Chains)",
+      "tooltip": "Contención con cadenas, por su peso, sonido y aspecto. Protejan la piel y las articulaciones y tengan cómo soltar rápido."
+    },
+    "item_hair_bondage": {
+      "label": "Bondage con el cabello (Hair bondage)",
+      "tooltip": "Atar el cabello a una cuerda o punto fijo para limitar la cabeza. Nunca sostengan el peso del cuerpo ni den tirones al cuello."
+    },
+    "item_predicament_bondage": {
+      "label": "Bondage de dilema (Predicament bondage)",
+      "tooltip": "Atadura en la que aliviar una molestia aumenta otra. Acuerden tiempo máximo, pausas y una señal para parar."
+    },
+    "item_public_visible_bondage": {
+      "label": "Bondage visible ante otras personas (Visible bondage in front of others)",
+      "tooltip": "Estar contenido(a) a la vista de otras personas en un evento o espacio donde todas aceptan. Sin involucrar a quien no consintió."
+    },
+    "item_tape_bondage": {
+      "label": "Bondage con cinta (Tape bondage)",
+      "tooltip": "Sujetar con cinta para bondage. No cubran nariz ni boca, eviten cabello y piel sensible y tengan tijeras de punta roma."
+    },
+    "item_zip_ties": {
+      "label": "Bridas de plástico (Zip ties)",
+      "tooltip": "Contención con bridas de plástico. No se aflojan y pueden cortar la piel y la circulación; tengan un cortador al alcance."
+    },
+    "item_bondage_escape": {
+      "label": "Desafío de escapar (Escape challenge)",
+      "tooltip": "Intentar soltarse de la contención como juego, con un tiempo acordado. Paren si hay adormecimiento, dolor agudo o falta de aire."
+    },
+    "item_sex_toy_objectification": {
+      "label": "Ser usado(a) como juguete sexual (Being used as a sex toy)",
+      "tooltip": "Una persona es tratada como juguete para el placer de la otra, dentro de lo acordado. La palabra de seguridad vale en todo momento."
+    },
+    "item_burping_control": {
+      "label": "Control de eructos (Burping control)",
+      "tooltip": "Reglas de etiqueta sobre eructar, con burla o corrección acordada."
+    },
+    "item_emasculation": {
+      "label": "Emasculación (Emasculation)",
+      "tooltip": "Humillación acordada sobre la masculinidad, solo con palabras y actuación. Eviten los detonantes indicados."
+    },
+    "item_isolation": {
+      "label": "Aislamiento (Isolation)",
+      "tooltip": "Quedarse aparte en una habitación por un tiempo acordado. Definan tiempo máximo, un medio de pedir ayuda y la salida libre."
+    },
+    "item_objectification": {
+      "label": "Cosificación (Objectification)",
+      "tooltip": "Ser tratado(a) como objeto o posesión en la escena, sin foco sexual obligatorio. Servir de mueble tiene su propia pregunta."
+    },
+    "item_exposure_poses": {
+      "label": "Poses de exposición o vergüenza (Exposing or embarrassing poses)",
+      "tooltip": "Mantener poses reveladoras o vergonzosas por orden. Las fotos y los videos requieren un acuerdo aparte."
+    },
+    "item_public_humiliation": {
+      "label": "Humillación en público (Public humiliation)",
+      "tooltip": "Tareas vergonzosas ante otras personas, sin desnudez ni actos sexuales a la vista de quien no consintió."
+    },
+    "item_privacy_removal": {
+      "label": "Renunciar a la privacidad (Giving up privacy)",
+      "tooltip": "Permitir acceso acordado al celular, la ubicación o la rutina. El acuerdo es revocable en cualquier momento y nunca incluye datos de terceros."
+    },
+    "item_ruined_orgasms": {
+      "label": "Orgasmo arruinado (Ruined orgasms)",
+      "tooltip": "Interrumpir el estímulo en el momento del orgasmo para reducir el placer. Acuérdenlo antes y revisen cómo queda la persona."
+    },
+    "item_sexual_humiliation": {
+      "label": "Humillación sexual (Sexual humiliation)",
+      "tooltip": "Humillación acordada sobre deseos, cuerpo o actos sexuales. Definan los temas prohibidos y cuiden el después de la escena."
+    },
+    "item_sexual_inadequacy_humiliation": {
+      "label": "Humillación por desempeño sexual (Sexual inadequacy humiliation)",
+      "tooltip": "Burlas acordadas sobre el desempeño o la habilidad sexual. Solo en la escena; no es una opinión real."
+    },
+    "item_slut_training": {
+      "label": "Entrenamiento de atrevimiento sexual (Slut training)",
+      "tooltip": "Tareas graduales, entre adultos, para explorar una actitud sexual más atrevida. Cada tarea requiere acuerdo y puede rechazarse."
+    },
+    "item_small_penis_humiliation": {
+      "label": "Humillación sobre el tamaño del pene (Small penis humiliation, SPH)",
+      "tooltip": "Burlas acordadas sobre el tamaño del pene. Puede tocar inseguridades reales: acuerden palabras y límites antes."
+    },
+    "item_subspace": {
+      "label": "Exploración del subspace (Subspace exploration)",
+      "tooltip": "Buscar el estado alterado de entrega durante la escena. La persona puede no notar dolor ni límites: no negocien nada nuevo y revisen a menudo."
+    },
+    "item_public_verbal_humiliation": {
+      "label": "Humillación verbal ante otras personas (Verbal humiliation in front of others)",
+      "tooltip": "Palabras degradantes acordadas, oídas por personas que aceptan presenciarlo."
+    },
+    "item_soap_mouth_washing": {
+      "label": "Jabón en la boca (Mouth soaping)",
+      "tooltip": "Castigo acordado entre adultos con jabón en la boca. Usen poco jabón suave, no lo traguen y enjuaguen enseguida."
+    },
+    "item_harem_service": {
+      "label": "Servir en un harén (Harem service)",
+      "tooltip": "Varias personas sumisas sirven a la misma persona dominante, con el acuerdo de todas."
+    },
+    "item_mantra_meditation": {
+      "label": "Mantras y meditación (Mantras and meditation)",
+      "tooltip": "Repetir frases o meditar para lograr foco, calma o entrega en la dinámica."
+    },
+    "item_personality_modification": {
+      "label": "Cambio de comportamiento (Behavior shaping)",
+      "tooltip": "Entrenar hábitos o formas de actuar elegidos en común. El acuerdo es revocable y no puede alejar a la persona de amigos, familia o trabajo."
+    },
+    "item_manicures": {
+      "label": "Manicura y cuidado de las uñas (Manicure and nail care)",
+      "tooltip": "Cuidar las uñas de la otra persona, como mimo o servicio. Usen instrumentos limpios."
+    },
+    "item_trust_building": {
+      "label": "Ejercicios de confianza (Trust-building exercises)",
+      "tooltip": "Actividades para fortalecer la confianza y la conexión, con o sin contenido sexual."
+    },
+    "item_bimbofication": {
+      "label": "Bimboficación (Bimbofication)",
+      "tooltip": "Adoptar el aspecto y el comportamiento del estereotipo \"bimbo\", como fantasía entre adultos. Acuerden qué es solo de la escena."
+    },
+    "item_revealing_clothing_public": {
+      "label": "Ropa provocativa en público (Revealing clothing in public)",
+      "tooltip": "Usar ropa sensual fuera de casa, dentro de lo que el lugar permite y sin exponer partes íntimas."
+    },
+    "item_spandex": {
+      "label": "Ropa de licra (Spandex)",
+      "tooltip": "Atracción por la ropa ajustada y lisa de elastano. El traje que cubre el rostro está en zentai."
+    },
+    "item_underwear_fetish": {
+      "label": "Fetiche por la ropa interior (Underwear fetish)",
+      "tooltip": "Atracción por usar, ver, tocar, oler o guardar ropa interior, siempre con el acuerdo de quien la usó."
+    },
+    "item_tail_plugs": {
+      "label": "Plug con cola (Tail plugs)",
+      "tooltip": "Plug anal con cola decorativa, común en el pet play entre personas. Solo con base ancha, lubricante y pausas."
+    },
+    "item_name_change": {
+      "label": "Nombre o personaje de escena (Scene name or persona)",
+      "tooltip": "Recibir o dar otro nombre o personaje durante la escena. El uso del nombre real tiene su propia pregunta."
+    },
+    "item_other_roleplay": {
+      "label": "Otros juegos de rol (Other roleplay)",
+      "tooltip": "Apertura a escenas que no están en esta lista. Marcarla no autoriza ninguna: cada una necesita su propio acuerdo."
+    },
+    "item_psych_ward_play": {
+      "label": "Escena en un pabellón psiquiátrico (Psychiatric ward scene)",
+      "tooltip": "Internación escenificada, con control y juego psicológico. Puede revivir experiencias reales: revisen los detonantes antes."
+    },
+    "item_light_roleplay": {
+      "label": "Juego de rol ligero (Light roleplay)",
+      "tooltip": "Personajes y situaciones simples, sin dolor ni humillación, buenos para empezar."
+    },
+    "item_switching_roles": {
+      "label": "Cambio de roles (Switching roles)",
+      "tooltip": "Invertir quién domina y quién se somete, en la misma escena o en otra. Acuerden cuándo y cómo cambiar."
+    },
+    "item_mono_poly_arrangement": {
+      "label": "Acuerdo mono/poli (Mono/poly arrangement)",
+      "tooltip": "Relación en la que una o más personas pueden tener otros vínculos, con reglas claras y el acuerdo de todas."
+    },
+    "item_play_with_other_subs": {
+      "label": "Escena con otras personas sumisas (Playing with other submissives)",
+      "tooltip": "Participar en una escena con más de una persona sumisa. Acuerden contacto, límites y protección entre todas."
+    },
+    "item_put_on_display": {
+      "label": "Ser puesto(a) en exhibición (Being put on display)",
+      "tooltip": "Ser exhibido(a) por otra persona, en privado o ante quien acepta ver. Las fotos requieren un acuerdo aparte."
+    },
+    "item_partner_swapping": {
+      "label": "Intercambio de parejas (Partner swapping)",
+      "tooltip": "Dos parejas intercambian integrantes, con el acuerdo de las cuatro personas. Acuerden protección y pruebas antes."
+    },
+    "item_swinging": {
+      "label": "Swinging con varias parejas (Swinging)",
+      "tooltip": "Encuentros sexuales entre varias parejas, en una fiesta o club. Acuerden límites, protección y pruebas antes."
+    },
+    "item_outdoor_sex": {
+      "label": "Sexo y escenas al aire libre (Outdoor sex and scenes)",
+      "tooltip": "Prácticas al aire libre en un lugar privado o permitido, sin nadie cerca que no haya consentido."
+    },
+    "item_belt_impact": {
+      "label": "Cinturón (Belt)",
+      "tooltip": "Golpes con cinturón en zonas musculosas, como nalgas y muslos. Doblen el cinturón, mantengan la hebilla en la mano y eviten riñones y columna."
+    },
+    "item_temporary_marking": {
+      "label": "Marcas temporales (Temporary marking)",
+      "tooltip": "Escribir o dibujar en la piel con labial o un rotulador apto para la piel. Acuerden qué escribir y dónde."
+    },
+    "item_catheterization": {
+      "label": "Cateterismo uretral (Catheterization)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): insertar un catéter en la uretra. Procedimiento médico con riesgo de infección y lesión; exige formación y material estéril de un solo uso."
+    },
+    "item_phone_sex_others": {
+      "label": "Sexo telefónico con otras personas (Phone sex with others)",
+      "tooltip": "Conversación erótica por teléfono o video con personas adultas de fuera de la relación, con el acuerdo de todas. No graben sin permiso."
+    },
+    "item_phone_sex_partner": {
+      "label": "Sexo telefónico en pareja (Phone sex with your partner)",
+      "tooltip": "Conversación erótica por teléfono o video con tu pareja. No graben sin permiso."
+    },
+    "item_prostate_stimulation": {
+      "label": "Estimulación de la próstata (Prostate stimulation)",
+      "tooltip": "Estimular la próstata con un dedo o un juguete de base ancha. Usen lubricante y vayan despacio."
+    },
+    "item_triple_penetration": {
+      "label": "Triple penetración (Triple penetration)",
+      "tooltip": "Tres penetraciones a la vez, con personas o juguetes. Usen lubricante, vayan despacio y acuerden una señal no verbal para parar."
     }
   },
   "options": {

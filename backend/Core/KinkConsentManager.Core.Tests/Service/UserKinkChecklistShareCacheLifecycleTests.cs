@@ -308,24 +308,18 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
     }
 
     [Test]
-    public async Task GenerateShareTokenAsync_WhenChecklistBecomesIncomplete_ShouldInvalidateActiveShareAndReturn422()
+    public async Task GenerateShareTokenAsync_WhenIncompleteWithoutShare_ShouldReturn422()
     {
-        // Cenário: BE-T07 — Checklist estava Completed e ficou incompleto ao reavaliar no POST share.
-        // Objetivo: Sincronizar status para InProgress, invalidar o link ativo e devolver 422.
-        var checklist = CreateCompletedChecklist(userKinkId: 10, out _);
-        checklist.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(
-            "{}",
-            EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, checklist.PayloadId, 10),
-            out var kekVersion);
-        checklist.KekVersion = kekVersion;
-        var token = Guid.NewGuid();
+        // Cenário: RN-13 — Checklist incompleto e ainda sem link ativo.
+        // Objetivo: Recusar o primeiro link com 422 e não criar registro de compartilhamento.
+        var checklist = CreateIncompleteChecklist(userKinkId: 10, out _);
 
         _checklistRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
             .ReturnsAsync(checklist);
         _checklistRepoMock.Setup(r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkCheclist e, CancellationToken _) => e);
         _shareRepoMock.Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new UserKinkChecklistShare { Id = 1, UserKinkCheclistId = checklist.Id, ShareToken = token, IsActive = true });
+            .ReturnsAsync((UserKinkChecklistShare?)null);
 
         var response = await _sut.GenerateShareTokenAsync(10, new GenerateChecklistShareRequestDto());
 
@@ -333,7 +327,90 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
         {
             response.Success.Should().BeFalse();
             response.StatusCode.Should().Be(422);
-            _cacheMock.Verify(c => c.InvalidateAsync(token, CancellationToken.None), Times.Once);
+            response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistIncompleteForShare);
+            _shareRepoMock.Verify(
+                r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenIncompleteWithActiveShare_ShouldUpdateOptions()
+    {
+        // Cenário: RN-12 — Checklist incompleto com link ativo; o dono altera a permissão de exportação.
+        // Objetivo: Atualizar as opções sem exigir completude e sem criar um token novo.
+        var checklist = CreateIncompleteChecklist(userKinkId: 10, out _);
+        var token = Guid.NewGuid();
+        var activeShare = new UserKinkChecklistShare
+        {
+            Id = 1,
+            UserKinkCheclistId = checklist.Id,
+            UserKinkId = 10,
+            ShareToken = token,
+            AllowPartnerExport = true,
+            IsActive = true
+        };
+
+        _checklistRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock.Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(activeShare);
+        _shareRepoMock.Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.GenerateShareTokenAsync(
+            10,
+            new GenerateChecklistShareRequestDto(AllowPartnerExport: false));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            response.Data!.ShareToken.Should().Be(token);
+            response.Data.AllowPartnerExport.Should().BeFalse();
+            _shareRepoMock.Verify(
+                r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+                Times.Once);
+            _cacheMock.Verify(
+                c => c.SetAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenIncompleteWithActiveShare_ShouldRegenerate()
+    {
+        // Cenário: RN-12 — Checklist incompleto com link ativo; o dono pede regeneração.
+        // Objetivo: Trocar o token sem exigir completude e invalidar o token anterior.
+        var checklist = CreateIncompleteChecklist(userKinkId: 10, out _);
+        var oldToken = Guid.NewGuid();
+        var activeShare = new UserKinkChecklistShare
+        {
+            Id = 1,
+            UserKinkCheclistId = checklist.Id,
+            UserKinkId = 10,
+            ShareToken = oldToken,
+            IsActive = true
+        };
+
+        _checklistRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock.Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(activeShare);
+        _shareRepoMock.Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.GenerateShareTokenAsync(10, new GenerateChecklistShareRequestDto(Regenerate: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            response.Data!.ShareToken.Should().NotBe(oldToken);
+            _cacheMock.Verify(c => c.InvalidateAsync(oldToken, CancellationToken.None), Times.Once);
+            _cacheMock.Verify(
+                c => c.SetAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
         }
     }
 
@@ -363,29 +440,26 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
     [TestCase("missing")]
     [TestCase("expired")]
     [TestCase("revoked")]
-    [TestCase("incomplete")]
     [TestCase("empty")]
     [TestCase("deleted")]
     public async Task GetSharedByTokenAsync_WhenUnavailableWithoutCache_ShouldReturnIdentical404(string scenario)
     {
-        // Cenário: BE-T11 / RN-11 — Todos os casos indisponíveis sem entrada no cache.
-        // Objetivo: Responder exatamente o mesmo 404 (status, MessageKey e Message).
+        // Cenário: BE-T11 — Casos indisponíveis sem entrada no cache: ausente, vencido, revogado, vazio e excluído.
+        // Objetivo: Responder exatamente o mesmo 404 (status, MessageKey e Message). Checklist incompleto com respostas não entra aqui (RN-11).
         var token = Guid.NewGuid();
         _cacheMock.Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkCheclist?)null);
 
-        if (scenario is "incomplete" or "empty")
+        if (scenario is "empty")
         {
             var checklist = CreateCompletedChecklist(userKinkId: 10, out _);
             checklist.Status = ChecklistCompletionStatusType.InProgress;
-            if (scenario == "empty")
-            {
-                checklist.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(
-                    "{}",
-                    EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, checklist.PayloadId, 10),
-                    out var kekVersion);
-                checklist.KekVersion = kekVersion;
-            }
+            checklist.CompletedAtUtc = null;
+            checklist.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(
+                "{\"formatVersion\":3,\"answers\":{}}",
+                EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, checklist.PayloadId, 10),
+                out var kekVersion);
+            checklist.KekVersion = kekVersion;
 
             _shareRepoMock.Setup(r => r.GetActiveWithChecklistByTokenAsync(token, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((new UserKinkChecklistShare { ShareToken = token, IsActive = true }, checklist));
@@ -404,6 +478,35 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
             response.StatusCode.Should().Be(404);
             response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharedNotFound);
             response.Message.Should().NotBeNullOrWhiteSpace();
+        }
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenChecklistIsIncomplete_ShouldReturnAnswers()
+    {
+        // Cenário: RN-11 — Link ativo de checklist incompleto, ainda com alguma resposta, sem entrada no cache.
+        // Objetivo: Abrir o link com 200 e devolver as respostas, mesmo com Status InProgress e CompletedAtUtc nulo.
+        var token = Guid.NewGuid();
+        var checklist = CreateIncompleteChecklist(userKinkId: 10, out var plainAnswersJson);
+        _cacheMock.Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist?)null);
+        _shareRepoMock.Setup(r => r.GetActiveWithChecklistByTokenAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new UserKinkChecklistShare { ShareToken = token, IsActive = true }, checklist));
+        _profileRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            response.Data!.CompletedAtUtc.Should().BeNull();
+            response.Data.AnswersJson.Should().Contain("answers");
+            JsonDocument.Parse(plainAnswersJson).RootElement.EnumerateObject().Should().NotBeEmpty();
+            _cacheMock.Verify(
+                c => c.SetAsync(checklist, token, It.IsAny<CancellationToken>()),
+                Times.Once);
         }
     }
 
@@ -721,5 +824,33 @@ public sealed class UserKinkChecklistShareCacheLifecycleTests
             IsCurrent = true,
             UserKink = owner
         };
+    }
+
+    private UserKinkCheclist CreateIncompleteChecklist(long userKinkId, out string plainAnswersJson)
+    {
+        var checklist = CreateCompletedChecklist(userKinkId, out _);
+        var schema = _schemaCatalog.GetSchema("1.0.0")!;
+        var firstItem = schema.Items[0];
+        var map = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            [firstItem.Id] = firstItem.Type switch
+            {
+                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new { selectedOption = firstItem.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { firstItem.Options[0].LegacyId } },
+                ChecklistQuestionType.RestrictedText => new { customText = "Safe" },
+                _ => new { primaryScale = "not_applicable" }
+            }
+        };
+
+        plainAnswersJson = JsonSerializer.Serialize(map);
+        checklist.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(
+            plainAnswersJson,
+            EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, checklist.PayloadId, userKinkId),
+            out var kekVersion);
+        checklist.KekVersion = kekVersion;
+        checklist.Status = ChecklistCompletionStatusType.InProgress;
+        checklist.CompletedAtUtc = null;
+        return checklist;
     }
 }

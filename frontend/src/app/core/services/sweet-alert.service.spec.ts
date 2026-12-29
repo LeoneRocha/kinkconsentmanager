@@ -96,4 +96,24 @@ describe('SweetAlertService', () => {
     await service.close();
     expect(Swal.close).toHaveBeenCalledTimes(1);
   });
+
+  // Cenário: confirmação que não pode ser fechada sem escolha.
+  // Objetivo: Esc e clique fora bloqueados e foco inicial no botão de confirmar, nunca no de cancelar.
+  it('should focus the confirm button when dismissal is blocked', async () => {
+    // Arrange
+    (Swal.fire as jest.Mock).mockResolvedValueOnce({ isConfirmed: true });
+
+    // Act
+    await service.confirm({ title: 'x', disableClose: true });
+
+    // Assert
+    expect(Swal.fire).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        focusConfirm: true,
+        focusCancel: false,
+      }),
+    );
+  });
 });
