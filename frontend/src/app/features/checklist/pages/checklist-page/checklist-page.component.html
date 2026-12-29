@@ -154,7 +154,7 @@
 
         <app-checklist-legend-section
           [scales]="activeSchema.scales"
-          [scaleLabels]="texts.scales"
+          [scaleLabels]="legendScaleLabels()"
           [labels]="legendSectionLabels()"
           [expanded]="legendExpanded()"
           (expandedChange)="onLegendExpandedChange($event)"

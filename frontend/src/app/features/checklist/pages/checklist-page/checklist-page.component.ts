@@ -335,6 +335,14 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Na Simplificada, a legenda chama o nível 0 pelo nome do botão: "Pular". */
+  protected readonly legendScaleLabels = computed<Readonly<Record<string, string>>>(() => {
+    const scaleLabels = this.resolvedTexts()?.scales ?? {};
+    return this.checklistState.versionType() === ChecklistVersionType.Simplified
+      ? { ...scaleLabels, not_applicable: this.i18n.translateUi('questionSkip') }
+      : scaleLabels;
+  });
+
   /** Rótulo de expandir todas as categorias. */
   protected readonly expandAllLabel = computed<string>(() => {
     this.i18n.currentLang();

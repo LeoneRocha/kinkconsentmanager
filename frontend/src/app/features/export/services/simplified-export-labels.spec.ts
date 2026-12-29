@@ -129,7 +129,7 @@ describe('Simplified edition export labels', () => {
       const hostEl = fixture.nativeElement as HTMLElement;
       expectSimplifiedLabels(hostEl.textContent ?? '');
       if (layout === 'classic') {
-        expect(hostEl.querySelectorAll('.classic-preview__legend-dot').length).toBe(5);
+        expect(hostEl.querySelectorAll('.classic-preview__legend-dot')).toHaveLength(5);
         expect(hostEl.querySelector('.classic-preview__legend-dot--empty')).not.toBeNull();
       }
     },

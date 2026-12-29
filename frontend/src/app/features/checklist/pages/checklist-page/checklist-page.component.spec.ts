@@ -135,6 +135,7 @@ const PT_BR_TRANSLATIONS = {
     legendTitle: 'Legenda',
     legendCuriousHint: 'Não é um sim',
     legendSimplifiedHint: 'Talvez não é um sim',
+    questionSkip: 'Pular',
     quickNavTitle: 'Categorias',
     clearSelection: 'Limpar seleção',
     importJson: 'Importar JSON',
@@ -1140,6 +1141,39 @@ describe('ChecklistPageComponent', () => {
     // Assert
     expect(minimalHint).toBe('Não é um sim');
     expect(hint()).toBe('Talvez não é um sim');
+  });
+
+  // Cenário: nível 0 na legenda.
+  // Objetivo: só a Simplificada mostra "Pular"; as outras edições mantêm "Não se aplica".
+  it('should label the skip level as "Pular" in the legend only in the Simplified edition', async () => {
+    // Arrange
+    const skipScale = {
+      ...MOCK_SCHEMA.scales[0],
+      id: ChecklistScaleLevelType.NotApplicable,
+      order: 0,
+    };
+    await createTestModule(() =>
+      of({ ...MOCK_SCHEMA, scales: [skipScale, ...MOCK_SCHEMA.scales] }),
+    );
+    await startInMode('stepper');
+    const legendTexts = (): string[] =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          'app-checklist-legend-section .legend-bar__label',
+        ),
+        (label) => label.textContent?.trim() ?? '',
+      );
+    const minimalTexts = legendTexts();
+
+    // Act
+    checklistState.setVersionType(ChecklistVersionType.Simplified);
+    await fixture.whenStable();
+
+    // Assert
+    expect(minimalTexts).toContain('Não se aplica');
+    expect(minimalTexts).not.toContain('Pular');
+    expect(legendTexts()).toContain('Pular');
+    expect(legendTexts()).not.toContain('Não se aplica');
   });
 
   describe('position on the progress bar', () => {

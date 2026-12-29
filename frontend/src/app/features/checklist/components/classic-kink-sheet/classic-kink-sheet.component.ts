@@ -18,7 +18,6 @@ import {
   ResolvedRolePairLabels,
   resolveItemScales,
   resolveScaleLabel,
-  ScaleField,
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';

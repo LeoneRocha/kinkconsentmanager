@@ -52,7 +52,7 @@ São duas entregas ligadas:
 - **RN-06.** Pergunta pulada conta como **respondida** no progresso e na conclusão, como já ocorre com "Não se aplica".
 - **RN-07.** Se a pergunta (no Rápido) ou tudo o que é visível (nos demais modos) já estiver pulado, Pular limpa e não avança. Escolher Não, Talvez ou Sim troca só aquele papel; o outro continua "Não se aplica".
 - **RN-08.** Escolher Não, Talvez ou Sim mantém o comportamento atual de cada modo, inclusive o avanço automático do Rápido quando todos os papéis têm resposta.
-- **RN-09.** Na Simplificada, legenda, prévia, exportações, link e leitura em voz alta dizem "Não", "Talvez", "Sim" e "Não se aplica". Nas outras edições os rótulos não mudam.
+- **RN-09.** Na Simplificada, legenda, prévia, exportações, link e leitura em voz alta dizem "Não", "Talvez", "Sim" e "Não se aplica". Exceção: a legenda da tela de preenchimento diz "Pular" no lugar de "Não se aplica", como o botão. Nas outras edições os rótulos não mudam.
 
 ### 3.2 Crescimento da Completa e link
 
