@@ -1,0 +1,84 @@
+# Passos de deploy do frontend no Azure Static Web App (token manual ou fallback OIDC).
+# Uso: conteúdo de `steps` do molde cd-azure-stage. Sem parâmetros.
+steps:
+  - checkout: none
+
+  - task: CmdLine@2
+    displayName: 'Verificar token de implantação no Variable Group'
+    env:
+      SWA_TOKEN: '$(azureStaticWebAppDeploymentToken)'
+    inputs:
+      script: |
+        if [ -n "${SWA_TOKEN:-}" ] && [ "${SWA_TOKEN}" != '$(azureStaticWebAppDeploymentToken)' ]; then
+          echo "Usando azureStaticWebAppDeploymentToken configurado em kinkconsentmanager-ci-vars."
+          echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${SWA_TOKEN}"
+          echo "##vso[task.setvariable variable=hasManualSwaToken]true"
+        else
+          echo "azureStaticWebAppDeploymentToken não informado; tentando fallback automático via OIDC ($(azureServiceConnection))..."
+          echo "##vso[task.setvariable variable=hasManualSwaToken]false"
+        fi
+
+  - task: AzureCLI@2
+    displayName: 'Obter token do Static Web App via Azure CLI (fallback OIDC)'
+    condition: and(succeeded(), ne(variables['hasManualSwaToken'], 'true'))
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        set -euo pipefail
+        TOKEN=$(az staticwebapp secrets list \
+          --name "$(azureStaticWebAppName)" \
+          --resource-group "$(azureStaticWebAppResourceGroup)" \
+          --query "properties.apiKey" \
+          -o tsv)
+        if [ -z "${TOKEN:-}" ]; then
+          echo "##[error]Não foi possível obter o token de $(azureStaticWebAppName) (RG: $(azureStaticWebAppResourceGroup)). Cadastre 'azureStaticWebAppDeploymentToken' (Secret) em kinkconsentmanager-ci-vars ou verifique a permissão OIDC."
+          exit 1
+        fi
+        echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${TOKEN}"
+
+  - download: current
+    artifact: 'drop-webapp'
+    displayName: 'Baixar pacote ZIP do frontend'
+
+  - task: ExtractFiles@1
+    displayName: 'Extrair bundle SPA para deploy no Static Web App'
+    inputs:
+      archiveFilePatterns: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
+      destinationFolder: '$(Pipeline.Workspace)/swa-app'
+      cleanDestinationFolder: true
+      overwriteExistingFiles: true
+
+  - task: CmdLine@2
+    displayName: 'Validar saída extraída (index.html e staticwebapp.config.json)'
+    inputs:
+      script: |
+        test -f "$(Pipeline.Workspace)/swa-app/index.html" || { echo "ERRO: index.html não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
+        test -f "$(Pipeline.Workspace)/swa-app/staticwebapp.config.json" || { echo "ERRO: staticwebapp.config.json não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
+        ls -lh "$(Pipeline.Workspace)/swa-app"
+
+  - task: AzureStaticWebApp@0
+    displayName: 'Deploy no Azure Static Web App ($(azureStaticWebAppName))'
+    inputs:
+      cwd: '$(Pipeline.Workspace)'
+      app_location: 'swa-app'
+      api_location: ''
+      output_location: ''
+      skip_app_build: true
+      skip_api_build: true
+      azure_static_web_apps_api_token: '$(resolvedSwaDeploymentToken)'
+
+  - task: CmdLine@2
+    displayName: 'Smoke test pós-deploy HTTPS (Static Web App)'
+    condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
+    continueOnError: true
+    inputs:
+      script: |
+        URL="${AZURE_STATIC_WEBAPP_URL:-$(azureStaticWebAppUrl)}"
+        if [ -z "$URL" ]; then
+          echo "Aviso: azureStaticWebAppUrl/AZURE_STATIC_WEBAPP_URL não informado; smoke test ignorado."
+          exit 0
+        fi
+        echo "Verificando disponibilidade em $URL ..."
+        curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"

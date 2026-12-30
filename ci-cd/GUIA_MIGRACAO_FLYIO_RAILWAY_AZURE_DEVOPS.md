@@ -27,6 +27,7 @@
 | Arquivo | Papel hoje |
 | ------- | ---------- |
 | `ci-cd/azure-devops/azure-pipelines.yml` | Pipeline multiestágio do Azure DevOps (arquivo cadastrado na pipeline). |
+| `ci-cd/azure-devops/templates/` | Templates chamados pelo pipeline (CI, imagem Docker, molde de deploy e passos). |
 | `ci-cd/azure-container-apps/containerapp.template.yaml` | Modelo declarativo do Container App (sem segredos). |
 | `ci-cd/azure-container-apps/deploy-containerapp.ps1` / `.sh` | Criação manual do Container App. |
 | `ci-cd/azure-container-apps/update-containerapp-image.sh` | Atualiza a imagem do Container App existente (`az containerapp update --image ...`) e, opcionalmente, faz smoke test em `/health`. Usado pelo estágio de deploy. |
@@ -37,7 +38,7 @@
 
 ### 1.2 Como o pipeline do Azure DevOps funciona hoje
 
-Arquivo: `ci-cd/azure-devops/azure-pipelines.yml`
+Arquivo: `ci-cd/azure-devops/azure-pipelines.yml`, com jobs, estágios e passos em `ci-cd/azure-devops/templates/`.
 
 - **Trigger:** `main`, quando mudam `frontend/**`, `backend/**` ou `ci-cd/**` (ignora `docs/**` e `**/*.md`). `pr: none`.
 - **Variable Group:** `kinkconsentmanager-ci-vars` (sobrepõe os defaults do YAML).
@@ -337,10 +338,10 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
    - name: flyAppName
      value: 'kinkconsentmanager-api'
    ```
-2. **Propagar a flag** no passo `ResolveBackendCdFlags` (mesmo padrão de `enableBackendContainerAppsDeploy`), se quiser controlar pelo Variable Group.
+2. **Propagar a flag** no passo `ResolveBackendCdFlags`, em `templates/ci-backend.yml` (mesmo padrão de `enableBackendContainerAppsDeploy`), se quiser controlar pelo Variable Group.
 3. **Incluir a nova flag** na condição do estágio `CD_Approval_Production` (no `or(...)`), para manter a aprovação única de produção.
 4. **Manter** o estágio `CD_Docker_Image_Backend` se for usar imagem do Docker Hub público (modo `image`).
-5. **Adicionar** o novo estágio abaixo, ao final do arquivo.
+5. **Adicionar** o novo estágio abaixo, ao final do `azure-pipelines.yml` (como alternativa, usar o molde `templates/cd-azure-stage.yml`, que já traz a regra de aprovação e da imagem; nesse caso, o passo 2 é obrigatório, e é preciso informar `enableOutput`, `dockerStage` e `dockerBuildOutput`).
 6. **Desativar o Container Apps:** definir `enableBackendContainerAppsDeploy = false` no Variable Group (não precisa apagar o estágio; ele fica pulado).
 
 #### 3.5.3 Snippet — estágio de deploy na Fly.io

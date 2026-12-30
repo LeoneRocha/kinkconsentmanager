@@ -47,6 +47,8 @@ Organizações novas do Azure DevOps vêm com **0 parallel jobs gratuitos** por 
 
 ## Arquitetura do Pipeline no Azure DevOps
 
+O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os arquivos de [`templates/`](./templates/) (jobs de CI, estágios de imagem Docker, molde de deploy e passos). O caminho cadastrado no Azure DevOps continua o mesmo. Detalhes em [`MELHORIA_PIPELINE_TEMPLATES.md`](../docs/MELHORIA_PIPELINE_TEMPLATES.md).
+
 ```text
   [Push em main (frontend/** · ci-cd/**) ou Disparo Manual]
                        │
@@ -255,7 +257,7 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 
 ### 5.2 Variáveis Internas Resolvidas em Runtime (Não cadastrar)
 
-Calculadas automaticamente no [`azure-pipelines.yml`](./azure-pipelines.yml) após `- group: kinkconsentmanager-ci-vars` e propagadas pelos steps `ResolveCdFlags` e `ResolveBackendCdFlags` (`isOutput=true`) para os estágios de CD (`CD_Docker_Image`, `CD_Docker_Image_Backend`, `CD_Deploy_Azure` e `CD_Deploy_Azure_Backend`):
+Calculadas automaticamente no [`azure-pipelines.yml`](./azure-pipelines.yml) após `- group: kinkconsentmanager-ci-vars` e propagadas pelos steps `ResolveCdFlags` ([`templates/ci-frontend.yml`](./templates/ci-frontend.yml)) e `ResolveBackendCdFlags` ([`templates/ci-backend.yml`](./templates/ci-backend.yml)) (`isOutput=true`) para os estágios de CD (`CD_Docker_Image`, `CD_Docker_Image_Backend`, `CD_Deploy_Azure` e `CD_Deploy_Azure_Backend`):
 
 | Nome da Variável | Regra de Resolução (Ambiente prevalece se existir) | Finalidade |
 | ---------------- | ---------------------------------------------------- | ---------- |

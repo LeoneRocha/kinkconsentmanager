@@ -1,0 +1,208 @@
+# Job de CI do backend: build .NET, testes NUnit, cobertura, publish e flags de CD.
+# Uso: item de `jobs` do estágio CI_Build_Quality. Sem parâmetros.
+jobs:
+  - job: BuildAndTestBackend
+    displayName: 'Build .NET 10, Testes NUnit & Cobertura (Backend)'
+    steps:
+      - checkout: self
+        fetchDepth: 0
+        clean: true
+        displayName: 'Checkout completo do repositório'
+
+      - task: UseDotNet@2
+        displayName: 'Instalar .NET SDK $(dotnetVersion)'
+        inputs:
+          packageType: 'sdk'
+          version: '$(dotnetVersion)'
+
+      - task: Cache@2
+        displayName: 'Cache de pacotes NuGet'
+        inputs:
+          key: 'nuget | "$(Agent.OS)" | backend/Directory.Packages.props'
+          restoreKeys: |
+            nuget | "$(Agent.OS)"
+          path: '$(nugetCacheFolder)'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Restore da Solution Backend (KinkConsentManager.sln)'
+        inputs:
+          command: 'restore'
+          projects: '$(backendSln)'
+        env:
+          NUGET_PACKAGES: '$(nugetCacheFolder)'
+
+      # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004). Sem projectName o .sln funciona.
+      # Nome no painel vem dos projetos da solution; FE continua com projectName no package.json.
+      - task: SnykSecurityScan@1
+        displayName: 'Snyk Scan de vulnerabilidades Open Source (Backend)'
+        condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
+        inputs:
+          serviceConnectionEndpoint: '$(snykServiceConnection)'
+          testType: 'app'
+          targetFile: '$(backendSln)'
+          monitorWhen: 'always'
+          additionalArguments: '--severity-threshold=high'
+          failOnIssues: $(snykFailOnIssues)
+
+      - task: SonarCloudPrepare@3
+        displayName: 'SonarCloud — Preparar análise Backend (.NET)'
+        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+        inputs:
+          SonarCloud: '$(sonarCloudServiceConnection)'
+          organization: '$(sonarOrganization)'
+          scannerMode: 'dotnet'
+          projectKey: '$(sonarBackendProjectKey)'
+          projectName: '$(sonarBackendProjectName)'
+          projectVersion: '$(sonarBackendProjectVersion)'
+          extraProperties: |
+            sonar.branch.name=$(sonarBranchName)
+            sonar.projectBaseDir=$(backendDir)
+            sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
+            sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
+            sonar.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs
+            sonar.coverage.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Build Release da Solution Backend'
+        inputs:
+          command: 'build'
+          projects: '$(backendSln)'
+          arguments: '-c Release --no-restore'
+        env:
+          NUGET_PACKAGES: '$(nugetCacheFolder)'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Executar testes NUnit e cobertura do Backend'
+        inputs:
+          command: 'test'
+          projects: '$(backendSln)'
+          arguments: '-c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory "$(Agent.TempDirectory)/backend-test-results" --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover'
+          publishTestResults: false
+
+      - task: SonarCloudAnalyze@3
+        displayName: 'SonarCloud — Executar análise de código e cobertura Backend'
+        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+
+      - task: SonarCloudPublish@3
+        displayName: 'SonarCloud — Publicar Quality Gate Backend'
+        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+        inputs:
+          pollingTimeoutSec: '300'
+
+      - task: PublishTestResults@2
+        displayName: 'Publicar resultados TRX dos testes NUnit (Backend)'
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: 'VSTest'
+          testResultsFiles: '**/*.trx'
+          searchFolder: '$(Agent.TempDirectory)/backend-test-results'
+          testRunTitle: 'NUnit Tests — KinkConsentManager Backend'
+          failTaskOnFailedTests: true
+
+      - task: ReportGenerator@5
+        displayName: 'Gerar relatório consolidado de cobertura Backend (Cobertura + HTML)'
+        condition: succeeded()
+        inputs:
+          reports: '$(Agent.TempDirectory)/backend-test-results/**/coverage.cobertura.xml'
+          targetdir: '$(Agent.TempDirectory)/backend-coverage-report'
+          reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
+
+      - task: PublishCodeCoverageResults@2
+        displayName: 'Publicar cobertura do Backend no Azure Pipelines'
+        condition: succeeded()
+        inputs:
+          summaryFileLocation: '$(Agent.TempDirectory)/backend-coverage-report/Cobertura.xml'
+          pathToSources: '$(backendDir)'
+          failIfCoverageEmpty: true
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Publish Release da API Backend (portável /p:UseAppHost=false)'
+        condition: succeeded()
+        inputs:
+          command: 'publish'
+          publishWebProjects: false
+          modifyOutputPath: false
+          projects: '$(backendApiProject)'
+          arguments: '-c Release --no-restore /p:UseAppHost=false -o "$(Build.ArtifactStagingDirectory)/backend-api-publish"'
+          zipAfterPublish: false
+        env:
+          NUGET_PACKAGES: '$(nugetCacheFolder)'
+
+      - task: CmdLine@2
+        displayName: 'Validar saída publicada da API Backend (KinkConsentManager.API.dll e web.config)'
+        condition: succeeded()
+        inputs:
+          script: |
+            if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/KinkConsentManager.API.dll" ]; then
+              echo "ERRO: KinkConsentManager.API.dll não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish"
+              ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
+              exit 1
+            fi
+            if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/web.config" ]; then
+              echo "ERRO: web.config não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish (necessário para Azure Web App Windows/IIS)"
+              ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
+              exit 1
+            fi
+            ls -lh "$(Build.ArtifactStagingDirectory)/backend-api-publish"
+
+      - task: ArchiveFiles@2
+        displayName: 'Compactar pacote tradicional da API Backend (.zip)'
+        condition: succeeded()
+        inputs:
+          rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend-api-publish'
+          includeRootFolder: false
+          archiveType: 'zip'
+          archiveFile: '$(Build.ArtifactStagingDirectory)/backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
+          replaceExistingArchive: true
+
+      - task: CopyFiles@2
+        displayName: 'Copiar docker-compose.prod.yml do Backend para artefato'
+        condition: succeeded()
+        inputs:
+          SourceFolder: '$(backendDir)/APIs/KinkConsentManager.API'
+          Contents: 'docker-compose.prod.yml'
+          TargetFolder: '$(Build.ArtifactStagingDirectory)/backend-docker-compose'
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publicar pacote ZIP tradicional da API Backend (drop-backend-api)'
+        condition: succeeded()
+        inputs:
+          targetPath: '$(Build.ArtifactStagingDirectory)/backend-api'
+          artifact: 'drop-backend-api'
+          publishLocation: 'pipeline'
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publicar artefato Docker Compose Backend (drop-backend-docker-compose)'
+        condition: succeeded()
+        inputs:
+          targetPath: '$(Build.ArtifactStagingDirectory)/backend-docker-compose'
+          artifact: 'drop-backend-docker-compose'
+          publishLocation: 'pipeline'
+
+      - task: CmdLine@2
+        name: ResolveBackendCdFlags
+        displayName: 'Exibir configuração efetiva e propagar flags para CD (Backend)'
+        condition: succeeded()
+        inputs:
+          script: |
+            NORMALIZED_BACKEND_DOCKER_BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+            NORMALIZED_BACKEND_DOCKER_PUBLISH=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
+            NORMALIZED_BACKEND_AZURE=$(echo "$(enableBackendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
+            NORMALIZED_BACKEND_ACA=$(echo "$(enableBackendContainerAppsDeploy)" | tr '[:upper:]' '[:lower:]')
+            echo "dotnetVersion=$(dotnetVersion)"
+            echo "sonarBranchName=$(sonarBranchName)"
+            echo "enableSnykScan=$(enableSnykScan)"
+            echo "enableBackendDockerBuildPush=$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
+            echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER_PUBLISH"
+            echo "enableBackendAzureDeploy=$NORMALIZED_BACKEND_AZURE"
+            echo "enableBackendContainerAppsDeploy=$NORMALIZED_BACKEND_ACA"
+            echo "azureBackendWebAppName=$(azureBackendWebAppName)"
+            echo "azureBackendWebAppType=$(azureBackendWebAppType)"
+            echo "azureBackendWebAppUrl=$(azureBackendWebAppUrl)"
+            echo "azureContainerAppName=$(azureContainerAppName)"
+            echo "azureContainerRegistryName=$(azureContainerRegistryName)"
+            echo "containerImageSource=$(containerImageSource)"
+            echo "##vso[task.setvariable variable=enableBackendDockerBuildPush;isOutput=true]$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
+            echo "##vso[task.setvariable variable=enableBackendDockerPublish;isOutput=true]$NORMALIZED_BACKEND_DOCKER_PUBLISH"
+            echo "##vso[task.setvariable variable=enableBackendAzureDeploy;isOutput=true]$NORMALIZED_BACKEND_AZURE"
+            echo "##vso[task.setvariable variable=enableBackendContainerAppsDeploy;isOutput=true]$NORMALIZED_BACKEND_ACA"

@@ -1,0 +1,25 @@
+# Passo de teste HTTP após o deploy; não falha o estágio (continueOnError).
+# Uso: item de `steps`. `url` recebe a expressão de shell completa e `path`, um caminho adicional como /health.
+parameters:
+  - name: displayName
+    type: string
+  - name: enabledVariable
+    type: string
+  - name: url
+    type: string
+  - name: path
+    type: string
+    default: ''
+  - name: curlOptions
+    type: string
+
+steps:
+  - task: CmdLine@2
+    displayName: '${{ parameters.displayName }}'
+    condition: and(succeeded(), eq(lower(variables['${{ parameters.enabledVariable }}']), 'true'))
+    continueOnError: true
+    inputs:
+      script: |
+        URL="${{ parameters.url }}"
+        echo "Verificando disponibilidade em $URL${{ parameters.path }} ..."
+        curl -fsS ${{ parameters.curlOptions }} "$URL${{ parameters.path }}"

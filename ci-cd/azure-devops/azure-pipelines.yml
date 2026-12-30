@@ -8,6 +8,10 @@
 #   (SonarCloud e Snyk) ficam desativados por padrão (`false`) via parâmetros e variáveis
 #   da pipeline, protegidos por branch `refs/heads/main` e Environment `production`.
 #
+# ORGANIZAÇÃO: este arquivo mostra o fluxo geral; os jobs, estágios e passos repetidos ou
+# extensos ficam em `ci-cd/azure-devops/templates/`, chamados por caminho absoluto do repositório.
+# Referência: `ci-cd/docs/MELHORIA_PIPELINE_TEMPLATES.md`.
+#
 # COMO CONFIGURAR:
 # 1. Cadastre este arquivo no Azure DevOps Pipelines apontando para:
 #    `ci-cd/azure-devops/azure-pipelines.yml`
@@ -200,557 +204,74 @@ stages:
     pool:
       vmImage: 'ubuntu-latest'
     jobs:
-      - job: BuildAndTestFrontend
-        displayName: 'Build Angular 22, Jest & SonarCloud'
-        steps:
-          - checkout: self
-            fetchDepth: 0
-            clean: true
-            displayName: 'Checkout completo (fetchDepth: 0 para SonarCloud)'
-
-          - task: UseNode@1
-            displayName: 'Instalar Node.js'
-            inputs:
-              version: '$(nodeVersion)'
-
-          - task: Cache@2
-            displayName: 'Cache de pacotes npm'
-            inputs:
-              key: 'npm | "$(Agent.OS)" | frontend/package-lock.json'
-              restoreKeys: |
-                npm | "$(Agent.OS)"
-              path: '$(npmCacheFolder)'
-
-          - task: Npm@1
-            displayName: 'npm ci --legacy-peer-deps (instalação determinística em frontend/)'
-            condition: and(succeeded(), eq(lower(variables['useLegacyPeerDeps']), 'true'))
-            inputs:
-              command: 'custom'
-              workingDir: '$(frontendDir)'
-              customCommand: 'ci --legacy-peer-deps'
-            env:
-              NPM_CONFIG_CACHE: '$(npmCacheFolder)'
-              NPM_CONFIG_PREFER_OFFLINE: 'true'
-
-          - task: Npm@1
-            displayName: 'npm ci (instalação determinística em frontend/)'
-            condition: and(succeeded(), ne(lower(variables['useLegacyPeerDeps']), 'true'))
-            inputs:
-              command: 'ci'
-              workingDir: '$(frontendDir)'
-            env:
-              NPM_CONFIG_CACHE: '$(npmCacheFolder)'
-              NPM_CONFIG_PREFER_OFFLINE: 'true'
-
-          - task: Npm@1
-            displayName: 'Auditoria de dependências npm (aviso high/critical)'
-            continueOnError: true
-            inputs:
-              command: 'custom'
-              workingDir: '$(frontendDir)'
-              customCommand: 'audit --audit-level=high --omit=dev'
-
-          - task: SnykSecurityScan@1
-            displayName: 'Snyk Scan de vulnerabilidades Open Source (Frontend)'
-            condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
-            inputs:
-              serviceConnectionEndpoint: '$(snykServiceConnection)'
-              testType: 'app'
-              targetFile: '$(frontendDir)/package.json'
-              projectName: '$(snykFrontendProjectName)'
-              monitorWhen: 'always'
-              additionalArguments: '--severity-threshold=high'
-              failOnIssues: $(snykFailOnIssues)
-
-          - task: Npm@1
-            displayName: 'Build de produção Angular (build:prod)'
-            inputs:
-              command: 'custom'
-              workingDir: '$(frontendDir)'
-              customCommand: 'run build:prod'
-            env:
-              BUILD_ID: '$(Build.BuildId)'
-              KCM_GOOGLE_ENABLED: '$(kcmGoogleEnabled)'
-              KCM_GOOGLE_CLIENT_ID: '$(kcmGoogleClientId)'
-              KCM_API_BASE_URL: '$(kcmApiBaseUrl)'
-              KCM_SITE_URL: '$(kcmSiteUrl)'
-              KCM_LOADING_MODE: '$(kcmLoadingMode)'
-              KCM_SUPPORT_FEEDBACK_ENABLED: '$(kcmSupportFeedbackEnabled)'
-              KCM_SUPPORT_FEEDBACK_INVITE_PASSWORD: '$(kcmSupportFeedbackInvitePassword)'
-              KCM_SUPPORT_FEEDBACK_SUGGESTION_ENABLED: '$(kcmSupportFeedbackSuggestionEnabled)'
-              KCM_SUPPORT_FEEDBACK_SUGGESTION_EMBED_URL: '$(kcmSupportFeedbackSuggestionEmbedUrl)'
-              KCM_SUPPORT_FEEDBACK_BUG_REPORT_ENABLED: '$(kcmSupportFeedbackBugReportEnabled)'
-              KCM_SUPPORT_FEEDBACK_BUG_REPORT_EMBED_URL: '$(kcmSupportFeedbackBugReportEmbedUrl)'
-
-          - task: Npm@1
-            displayName: 'Testes unitários e cobertura Jest (test:ci)'
-            inputs:
-              command: 'custom'
-              workingDir: '$(frontendDir)'
-              customCommand: 'run test:ci'
-
-          - task: PublishTestResults@2
-            displayName: 'Publicar resultados JUnit dos testes Jest'
-            condition: succeededOrFailed()
-            inputs:
-              testResultsFormat: 'JUnit'
-              testResultsFiles: 'frontend/coverage/junit/test-results.xml'
-              searchFolder: '$(Build.SourcesDirectory)'
-              testRunTitle: 'Jest Unit Tests — KinkConsentManager UI'
-              failTaskOnFailedTests: true
-
-          - task: ReportGenerator@5
-            displayName: 'Gerar relatório consolidado de cobertura (Cobertura + HTML)'
-            condition: succeeded()
-            inputs:
-              reports: '$(frontendDir)/coverage/cobertura-coverage.xml'
-              targetdir: '$(frontendDir)/coverage/reportgenerator'
-              reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
-
-          - task: PublishCodeCoverageResults@2
-            displayName: 'Publicar cobertura no Azure Pipelines (Cobertura XML)'
-            condition: succeeded()
-            inputs:
-              summaryFileLocation: '$(frontendDir)/coverage/cobertura-coverage.xml'
-              pathToSources: '$(frontendDir)/src'
-              failIfCoverageEmpty: true
-
-          - task: CmdLine@2
-            displayName: 'Validar saída SPA em dist/kinkconsentmanager/browser'
-            condition: succeeded()
-            inputs:
-              script: |
-                test -f "$(distBrowserDir)/index.html" || { echo "ERRO: index.html não encontrado em $(distBrowserDir)"; exit 1; }
-                ls -lh "$(distBrowserDir)"
-
-          - task: ArchiveFiles@2
-            displayName: 'Compactar pacote SPA para Azure Web App (.zip)'
-            condition: succeeded()
-            inputs:
-              rootFolderOrFile: '$(distBrowserDir)'
-              includeRootFolder: false
-              archiveType: 'zip'
-              archiveFile: '$(Build.ArtifactStagingDirectory)/webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
-              replaceExistingArchive: true
-
-          - task: CopyFiles@2
-            displayName: 'Copiar dockercompose.prod.yml para artefato'
-            condition: succeeded()
-            inputs:
-              SourceFolder: '$(frontendDir)'
-              Contents: 'dockercompose.prod.yml'
-              TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-compose'
-
-          - task: PublishPipelineArtifact@1
-            displayName: 'Publicar artefato WebApp (drop-webapp)'
-            condition: succeeded()
-            inputs:
-              targetPath: '$(Build.ArtifactStagingDirectory)/webapp'
-              artifact: 'drop-webapp'
-              publishLocation: 'pipeline'
-
-          - task: PublishPipelineArtifact@1
-            displayName: 'Publicar artefato Docker Compose (drop-docker-compose)'
-            condition: succeeded()
-            inputs:
-              targetPath: '$(Build.ArtifactStagingDirectory)/docker-compose'
-              artifact: 'drop-docker-compose'
-              publishLocation: 'pipeline'
-
-          - task: SonarCloudPrepare@3
-            displayName: 'SonarCloud — Preparar análise Frontend (CLI)'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-            inputs:
-              SonarCloud: '$(sonarCloudServiceConnection)'
-              organization: '$(sonarOrganization)'
-              scannerMode: 'CLI'
-              configMode: 'file'
-              configFile: 'frontend/sonar-project.properties'
-              extraProperties: |
-                sonar.projectKey=$(sonarFrontendProjectKey)
-                sonar.projectName=$(sonarFrontendProjectName)
-                sonar.projectVersion=$(sonarFrontendProjectVersion)
-                sonar.branch.name=$(sonarBranchName)
-                sonar.projectBaseDir=$(frontendDir)
-                sonar.sources=src
-                sonar.tests=src
-                sonar.inclusions=src/**/*.ts
-                sonar.exclusions=**/*.js,**/*.mjs,**/*.spec.ts,**/*.test.ts,**/*.css,**/*.scss,**/*.html,**/node_modules/**,**/dist/**,**/coverage/**,**/__tests__/**,**/scripts/**,src/setup-jest.ts
-                sonar.test.inclusions=src/**/*.spec.ts,src/**/*.test.ts
-                sonar.typescript.tsconfigPath=tsconfig.json
-                sonar.javascript.lcov.reportPaths=coverage/lcov.info
-                sonar.typescript.lcov.reportPaths=coverage/lcov.info
-                sonar.testExecutionReportPaths=coverage/sonar/sonar-report.xml
-                sonar.sourceEncoding=UTF-8
-
-          - task: SonarCloudAnalyze@3
-            displayName: 'SonarCloud — Executar análise de código e cobertura'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-
-          - task: SonarCloudPublish@3
-            displayName: 'SonarCloud — Publicar Quality Gate'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-            inputs:
-              pollingTimeoutSec: '300'
-
-          - task: CmdLine@2
-            name: ResolveCdFlags
-            displayName: 'Exibir configuração efetiva e propagar flags para CD (Frontend)'
-            condition: succeeded()
-            inputs:
-              script: |
-                NORMALIZED_DOCKER_BUILD_PUSH=$(echo "$(enableDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_DOCKER_PUBLISH=$(echo "$(enableDockerPublish)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_FRONTEND_AZURE_DEPLOY=$(echo "$(enableFrontendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_FRONTEND_SWA_DEPLOY=$(echo "$(enableFrontendStaticWebAppDeploy)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_REQUIRE_CD_APPROVAL=$(echo "$(requireCdApproval)" | tr '[:upper:]' '[:lower:]')
-                echo "nodeVersion=$(nodeVersion)"
-                echo "useLegacyPeerDeps=$(useLegacyPeerDeps)"
-                echo "enableSonarCloud=$(enableSonarCloud)"
-                echo "sonarBranchName=$(sonarBranchName)"
-                echo "enableSnykScan=$(enableSnykScan)"
-                echo "enableDockerBuildPush=$NORMALIZED_DOCKER_BUILD_PUSH"
-                echo "enableDockerPublish=$NORMALIZED_DOCKER_PUBLISH"
-                echo "enableFrontendAzureDeploy=$NORMALIZED_FRONTEND_AZURE_DEPLOY"
-                echo "enableFrontendStaticWebAppDeploy=$NORMALIZED_FRONTEND_SWA_DEPLOY"
-                echo "requireCdApproval=$NORMALIZED_REQUIRE_CD_APPROVAL"
-                echo "azureWebAppName=$(azureWebAppName)"
-                echo "azureWebAppType=$(azureWebAppType)"
-                echo "azureWebAppUrl=$(azureWebAppUrl)"
-                echo "azureStaticWebAppName=$(azureStaticWebAppName)"
-                echo "azureStaticWebAppResourceGroup=$(azureStaticWebAppResourceGroup)"
-                echo "azureStaticWebAppUrl=$(azureStaticWebAppUrl)"
-                echo "##vso[task.setvariable variable=enableDockerBuildPush;isOutput=true]$NORMALIZED_DOCKER_BUILD_PUSH"
-                echo "##vso[task.setvariable variable=enableDockerPublish;isOutput=true]$NORMALIZED_DOCKER_PUBLISH"
-                echo "##vso[task.setvariable variable=enableFrontendAzureDeploy;isOutput=true]$NORMALIZED_FRONTEND_AZURE_DEPLOY"
-                echo "##vso[task.setvariable variable=enableFrontendStaticWebAppDeploy;isOutput=true]$NORMALIZED_FRONTEND_SWA_DEPLOY"
-                echo "##vso[task.setvariable variable=requireCdApproval;isOutput=true]$NORMALIZED_REQUIRE_CD_APPROVAL"
-
-      - job: BuildAndTestBackend
-        displayName: 'Build .NET 10, Testes NUnit & Cobertura (Backend)'
-        steps:
-          - checkout: self
-            fetchDepth: 0
-            clean: true
-            displayName: 'Checkout completo do repositório'
-
-          - task: UseDotNet@2
-            displayName: 'Instalar .NET SDK $(dotnetVersion)'
-            inputs:
-              packageType: 'sdk'
-              version: '$(dotnetVersion)'
-
-          - task: Cache@2
-            displayName: 'Cache de pacotes NuGet'
-            inputs:
-              key: 'nuget | "$(Agent.OS)" | backend/Directory.Packages.props'
-              restoreKeys: |
-                nuget | "$(Agent.OS)"
-              path: '$(nugetCacheFolder)'
-
-          - task: DotNetCoreCLI@2
-            displayName: 'Restore da Solution Backend (KinkConsentManager.sln)'
-            inputs:
-              command: 'restore'
-              projects: '$(backendSln)'
-            env:
-              NUGET_PACKAGES: '$(nugetCacheFolder)'
-
-          # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004). Sem projectName o .sln funciona.
-          # Nome no painel vem dos projetos da solution; FE continua com projectName no package.json.
-          - task: SnykSecurityScan@1
-            displayName: 'Snyk Scan de vulnerabilidades Open Source (Backend)'
-            condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
-            inputs:
-              serviceConnectionEndpoint: '$(snykServiceConnection)'
-              testType: 'app'
-              targetFile: '$(backendSln)'
-              monitorWhen: 'always'
-              additionalArguments: '--severity-threshold=high'
-              failOnIssues: $(snykFailOnIssues)
-
-          - task: SonarCloudPrepare@3
-            displayName: 'SonarCloud — Preparar análise Backend (.NET)'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-            inputs:
-              SonarCloud: '$(sonarCloudServiceConnection)'
-              organization: '$(sonarOrganization)'
-              scannerMode: 'dotnet'
-              projectKey: '$(sonarBackendProjectKey)'
-              projectName: '$(sonarBackendProjectName)'
-              projectVersion: '$(sonarBackendProjectVersion)'
-              extraProperties: |
-                sonar.branch.name=$(sonarBranchName)
-                sonar.projectBaseDir=$(backendDir)
-                sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
-                sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
-                sonar.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs
-                sonar.coverage.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs
-
-          - task: DotNetCoreCLI@2
-            displayName: 'Build Release da Solution Backend'
-            inputs:
-              command: 'build'
-              projects: '$(backendSln)'
-              arguments: '-c Release --no-restore'
-            env:
-              NUGET_PACKAGES: '$(nugetCacheFolder)'
-
-          - task: DotNetCoreCLI@2
-            displayName: 'Executar testes NUnit e cobertura do Backend'
-            inputs:
-              command: 'test'
-              projects: '$(backendSln)'
-              arguments: '-c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory "$(Agent.TempDirectory)/backend-test-results" --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover'
-              publishTestResults: false
-
-          - task: SonarCloudAnalyze@3
-            displayName: 'SonarCloud — Executar análise de código e cobertura Backend'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-
-          - task: SonarCloudPublish@3
-            displayName: 'SonarCloud — Publicar Quality Gate Backend'
-            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-            inputs:
-              pollingTimeoutSec: '300'
-
-          - task: PublishTestResults@2
-            displayName: 'Publicar resultados TRX dos testes NUnit (Backend)'
-            condition: succeededOrFailed()
-            inputs:
-              testResultsFormat: 'VSTest'
-              testResultsFiles: '**/*.trx'
-              searchFolder: '$(Agent.TempDirectory)/backend-test-results'
-              testRunTitle: 'NUnit Tests — KinkConsentManager Backend'
-              failTaskOnFailedTests: true
-
-          - task: ReportGenerator@5
-            displayName: 'Gerar relatório consolidado de cobertura Backend (Cobertura + HTML)'
-            condition: succeeded()
-            inputs:
-              reports: '$(Agent.TempDirectory)/backend-test-results/**/coverage.cobertura.xml'
-              targetdir: '$(Agent.TempDirectory)/backend-coverage-report'
-              reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
-
-          - task: PublishCodeCoverageResults@2
-            displayName: 'Publicar cobertura do Backend no Azure Pipelines'
-            condition: succeeded()
-            inputs:
-              summaryFileLocation: '$(Agent.TempDirectory)/backend-coverage-report/Cobertura.xml'
-              pathToSources: '$(backendDir)'
-              failIfCoverageEmpty: true
-
-          - task: DotNetCoreCLI@2
-            displayName: 'Publish Release da API Backend (portável /p:UseAppHost=false)'
-            condition: succeeded()
-            inputs:
-              command: 'publish'
-              publishWebProjects: false
-              modifyOutputPath: false
-              projects: '$(backendApiProject)'
-              arguments: '-c Release --no-restore /p:UseAppHost=false -o "$(Build.ArtifactStagingDirectory)/backend-api-publish"'
-              zipAfterPublish: false
-            env:
-              NUGET_PACKAGES: '$(nugetCacheFolder)'
-
-          - task: CmdLine@2
-            displayName: 'Validar saída publicada da API Backend (KinkConsentManager.API.dll e web.config)'
-            condition: succeeded()
-            inputs:
-              script: |
-                if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/KinkConsentManager.API.dll" ]; then
-                  echo "ERRO: KinkConsentManager.API.dll não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish"
-                  ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
-                  exit 1
-                fi
-                if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/web.config" ]; then
-                  echo "ERRO: web.config não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish (necessário para Azure Web App Windows/IIS)"
-                  ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
-                  exit 1
-                fi
-                ls -lh "$(Build.ArtifactStagingDirectory)/backend-api-publish"
-
-          - task: ArchiveFiles@2
-            displayName: 'Compactar pacote tradicional da API Backend (.zip)'
-            condition: succeeded()
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend-api-publish'
-              includeRootFolder: false
-              archiveType: 'zip'
-              archiveFile: '$(Build.ArtifactStagingDirectory)/backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
-              replaceExistingArchive: true
-
-          - task: CopyFiles@2
-            displayName: 'Copiar docker-compose.prod.yml do Backend para artefato'
-            condition: succeeded()
-            inputs:
-              SourceFolder: '$(backendDir)/APIs/KinkConsentManager.API'
-              Contents: 'docker-compose.prod.yml'
-              TargetFolder: '$(Build.ArtifactStagingDirectory)/backend-docker-compose'
-
-          - task: PublishPipelineArtifact@1
-            displayName: 'Publicar pacote ZIP tradicional da API Backend (drop-backend-api)'
-            condition: succeeded()
-            inputs:
-              targetPath: '$(Build.ArtifactStagingDirectory)/backend-api'
-              artifact: 'drop-backend-api'
-              publishLocation: 'pipeline'
-
-          - task: PublishPipelineArtifact@1
-            displayName: 'Publicar artefato Docker Compose Backend (drop-backend-docker-compose)'
-            condition: succeeded()
-            inputs:
-              targetPath: '$(Build.ArtifactStagingDirectory)/backend-docker-compose'
-              artifact: 'drop-backend-docker-compose'
-              publishLocation: 'pipeline'
-
-          - task: CmdLine@2
-            name: ResolveBackendCdFlags
-            displayName: 'Exibir configuração efetiva e propagar flags para CD (Backend)'
-            condition: succeeded()
-            inputs:
-              script: |
-                NORMALIZED_BACKEND_DOCKER_BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_BACKEND_DOCKER_PUBLISH=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_BACKEND_AZURE=$(echo "$(enableBackendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
-                NORMALIZED_BACKEND_ACA=$(echo "$(enableBackendContainerAppsDeploy)" | tr '[:upper:]' '[:lower:]')
-                echo "dotnetVersion=$(dotnetVersion)"
-                echo "sonarBranchName=$(sonarBranchName)"
-                echo "enableSnykScan=$(enableSnykScan)"
-                echo "enableBackendDockerBuildPush=$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
-                echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER_PUBLISH"
-                echo "enableBackendAzureDeploy=$NORMALIZED_BACKEND_AZURE"
-                echo "enableBackendContainerAppsDeploy=$NORMALIZED_BACKEND_ACA"
-                echo "azureBackendWebAppName=$(azureBackendWebAppName)"
-                echo "azureBackendWebAppType=$(azureBackendWebAppType)"
-                echo "azureBackendWebAppUrl=$(azureBackendWebAppUrl)"
-                echo "azureContainerAppName=$(azureContainerAppName)"
-                echo "azureContainerRegistryName=$(azureContainerRegistryName)"
-                echo "containerImageSource=$(containerImageSource)"
-                echo "##vso[task.setvariable variable=enableBackendDockerBuildPush;isOutput=true]$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
-                echo "##vso[task.setvariable variable=enableBackendDockerPublish;isOutput=true]$NORMALIZED_BACKEND_DOCKER_PUBLISH"
-                echo "##vso[task.setvariable variable=enableBackendAzureDeploy;isOutput=true]$NORMALIZED_BACKEND_AZURE"
-                echo "##vso[task.setvariable variable=enableBackendContainerAppsDeploy;isOutput=true]$NORMALIZED_BACKEND_ACA"
+      - template: /ci-cd/azure-devops/templates/ci-frontend.yml
+      - template: /ci-cd/azure-devops/templates/ci-backend.yml
 
   # ============================================================================
   # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
-  - stage: CD_Docker_Image
-    displayName: 'CD Frontend — Build, Smoke Test & Push Docker Image'
-    dependsOn: CI_Build_Quality
-    condition: |
-      and(
-        succeeded(),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: BuildAndPushDocker
-        displayName: 'Docker Build (Nginx SPA), Healthcheck & Push'
-        steps:
-          - checkout: self
-            clean: true
-
-          - task: Docker@2
-            displayName: 'Docker Build da imagem $(dockerImageRepository)'
-            inputs:
-              command: 'build'
-              Dockerfile: '$(frontendDir)/Dockerfile'
-              buildContext: '$(frontendDir)'
-              repository: '$(dockerImageRepository)'
-              arguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId) --build-arg KCM_API_BASE_URL=$(kcmApiBaseUrl) --build-arg KCM_SITE_URL=$(kcmSiteUrl) --build-arg KCM_LOADING_MODE=$(kcmLoadingMode)'
-              tags: |
-                $(Build.BuildId)
-                latest
-
-          - task: CmdLine@2
-            displayName: 'Smoke test do container Nginx (/health e SPA)'
-            inputs:
-              script: |
-                set -euo pipefail
-                docker run -d --name kcm-smoke -p 18080:80 "$(dockerImageRepository):$(Build.BuildId)"
-                trap 'docker rm -f kcm-smoke >/dev/null 2>&1 || true' EXIT
-                sleep 3
-                curl -fsS http://127.0.0.1:18080/health
-                curl -fsS -o /dev/null http://127.0.0.1:18080/
-
-          - task: Docker@2
-            displayName: 'Docker Push para Container Registry'
-            inputs:
-              command: 'push'
-              containerRegistry: '$(dockerRegistryServiceConnection)'
-              repository: '$(dockerImageRepository)'
-              tags: |
-                $(Build.BuildId)
-                latest
+  - template: /ci-cd/azure-devops/templates/cd-docker-image-stage.yml
+    parameters:
+      name: CD_Docker_Image
+      displayName: 'CD Frontend — Build, Smoke Test & Push Docker Image'
+      enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'
+      jobName: BuildAndPushDocker
+      jobDisplayName: 'Docker Build (Nginx SPA), Healthcheck & Push'
+      repository: '$(dockerImageRepository)'
+      dockerfile: '$(frontendDir)/Dockerfile'
+      buildContext: '$(frontendDir)'
+      buildArguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId) --build-arg KCM_API_BASE_URL=$(kcmApiBaseUrl) --build-arg KCM_SITE_URL=$(kcmSiteUrl) --build-arg KCM_LOADING_MODE=$(kcmLoadingMode)'
+      pushDisplayName: 'Docker Push para Container Registry'
+      smokeSteps:
+        - task: CmdLine@2
+          displayName: 'Smoke test do container Nginx (/health e SPA)'
+          inputs:
+            script: |
+              set -euo pipefail
+              docker run -d --name kcm-smoke -p 18080:80 "$(dockerImageRepository):$(Build.BuildId)"
+              trap 'docker rm -f kcm-smoke >/dev/null 2>&1 || true' EXIT
+              sleep 3
+              curl -fsS http://127.0.0.1:18080/health
+              curl -fsS -o /dev/null http://127.0.0.1:18080/
 
   # ============================================================================
   # ESTÁGIO 2B — CD Backend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
-  - stage: CD_Docker_Image_Backend
-    displayName: 'CD Backend — Build, Smoke Test & Push Docker Image'
-    dependsOn: CI_Build_Quality
-    condition: |
-      and(
-        succeeded(),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: BuildAndPushBackendDocker
-        displayName: 'Docker Build (.NET 10 API), Healthcheck & Push'
-        steps:
-          - checkout: self
-            clean: true
-
-          - task: Docker@2
-            displayName: 'Docker Build da imagem $(backendDockerImageRepository)'
-            inputs:
-              command: 'build'
-              Dockerfile: '$(backendDir)/APIs/KinkConsentManager.API/Dockerfile'
-              buildContext: '$(backendDir)'
-              repository: '$(backendDockerImageRepository)'
-              tags: |
-                $(Build.BuildId)
-                latest
-
-          - task: CmdLine@2
-            displayName: 'Smoke test do container Backend (/health)'
-            inputs:
-              script: |
-                set -euo pipefail
-                docker run -d --name kcm-api-smoke -p 18081:8080 \
-                  -e ASPNETCORE_ENVIRONMENT=Development \
-                  -e DatabaseProvider=InMemory \
-                  -e Database__SkipInitialization=true \
-                  -e DataMigration__Enabled=false \
-                  -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 \
-                  -e KcmCrypto__Pepper__Keys__1=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE= \
-                  -e KcmCrypto__Kek__Keys__1=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI= \
-                  "$(backendDockerImageRepository):$(Build.BuildId)"
-                trap 'docker rm -f kcm-api-smoke >/dev/null 2>&1 || true' EXIT
-                for attempt in $(seq 1 15); do
-                  if curl -fsS http://127.0.0.1:18081/health; then
-                    exit 0
-                  fi
-                  sleep 2
-                done
-                docker logs kcm-api-smoke || true
-                exit 1
-
-          - task: Docker@2
-            displayName: 'Docker Push Backend para Container Registry'
-            inputs:
-              command: 'push'
-              containerRegistry: '$(dockerRegistryServiceConnection)'
-              repository: '$(backendDockerImageRepository)'
-              tags: |
-                $(Build.BuildId)
-                latest
+  - template: /ci-cd/azure-devops/templates/cd-docker-image-stage.yml
+    parameters:
+      name: CD_Docker_Image_Backend
+      displayName: 'CD Backend — Build, Smoke Test & Push Docker Image'
+      enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
+      jobName: BuildAndPushBackendDocker
+      jobDisplayName: 'Docker Build (.NET 10 API), Healthcheck & Push'
+      repository: '$(backendDockerImageRepository)'
+      dockerfile: '$(backendDir)/APIs/KinkConsentManager.API/Dockerfile'
+      buildContext: '$(backendDir)'
+      pushDisplayName: 'Docker Push Backend para Container Registry'
+      smokeSteps:
+        - task: CmdLine@2
+          displayName: 'Smoke test do container Backend (/health)'
+          inputs:
+            script: |
+              set -euo pipefail
+              docker run -d --name kcm-api-smoke -p 18081:8080 \
+                -e ASPNETCORE_ENVIRONMENT=Development \
+                -e DatabaseProvider=InMemory \
+                -e Database__SkipInitialization=true \
+                -e DataMigration__Enabled=false \
+                -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 \
+                -e KcmCrypto__Pepper__Keys__1=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE= \
+                -e KcmCrypto__Kek__Keys__1=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI= \
+                "$(backendDockerImageRepository):$(Build.BuildId)"
+              trap 'docker rm -f kcm-api-smoke >/dev/null 2>&1 || true' EXIT
+              for attempt in $(seq 1 15); do
+                if curl -fsS http://127.0.0.1:18081/health; then
+                  exit 0
+                fi
+                sleep 2
+              done
+              docker logs kcm-api-smoke || true
+              exit 1
 
   # ============================================================================
   # ESTÁGIO 3 — CD: Aprovação Única de Produção (somente para deploys no Azure: ZIP ou Docker)
@@ -796,455 +317,167 @@ stages:
   # ============================================================================
   # ESTÁGIO 4A — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
   # ============================================================================
-  - stage: CD_Deploy_Azure
-    displayName: 'CD Frontend — Deploy Azure Web App'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureWebApp
-        displayName: 'Deploy SPA para Azure Web App ($(azureWebAppName))'
-        steps:
-          - checkout: none
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure
+      displayName: 'CD Frontend — Deploy Azure Web App'
+      enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'
+      jobName: DeployAzureWebApp
+      jobDisplayName: 'Deploy SPA para Azure Web App ($(azureWebAppName))'
+      steps:
+        - checkout: none
 
-          - download: current
-            artifact: 'drop-webapp'
-            displayName: 'Baixar pacote ZIP do frontend'
+        - download: current
+          artifact: 'drop-webapp'
+          displayName: 'Baixar pacote ZIP do frontend'
 
-          - task: AzureWebApp@1
-            displayName: 'Deploy no Azure Web App ($(azureWebAppName))'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              appType: '$(azureWebAppType)'
-              appName: '$(azureWebAppName)'
-              package: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
-              runtimeStack: '$(azureWebAppRuntimeStack)'
-              startUpCommand: '$(azureStartupCommand)'
-              deploymentMethod: '$(azureWebAppDeploymentMethod)'
+        - task: AzureWebApp@1
+          displayName: 'Deploy no Azure Web App ($(azureWebAppName))'
+          inputs:
+            azureSubscription: '$(azureServiceConnection)'
+            appType: '$(azureWebAppType)'
+            appName: '$(azureWebAppName)'
+            package: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
+            runtimeStack: '$(azureWebAppRuntimeStack)'
+            startUpCommand: '$(azureStartupCommand)'
+            deploymentMethod: '$(azureWebAppDeploymentMethod)'
 
-          - task: CmdLine@2
+        - template: /ci-cd/azure-devops/templates/smoke-http.yml
+          parameters:
             displayName: 'Smoke test pós-deploy HTTPS'
-            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
-            continueOnError: true
-            inputs:
-              script: |
-                URL="${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}"
-                echo "Verificando disponibilidade em $URL ..."
-                curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+            enabledVariable: 'enableFrontendPostDeploySmokeTest'
+            url: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
+            curlOptions: '--retry 3 --retry-delay 5 -o /dev/null'
 
   # ============================================================================
   # ESTÁGIO 4B — CD Frontend: Deploy no Azure Static Web App (enableFrontendStaticWebAppDeploy)
   # ============================================================================
-  - stage: CD_Deploy_Azure_Static_Web_App
-    displayName: 'CD Frontend — Deploy Azure Static Web App'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureStaticWebApp
-        displayName: 'Deploy SPA para Azure Static Web App ($(azureStaticWebAppName))'
-        steps:
-          - checkout: none
-
-          - task: CmdLine@2
-            displayName: 'Verificar token de implantação no Variable Group'
-            env:
-              SWA_TOKEN: '$(azureStaticWebAppDeploymentToken)'
-            inputs:
-              script: |
-                if [ -n "${SWA_TOKEN:-}" ] && [ "${SWA_TOKEN}" != '$(azureStaticWebAppDeploymentToken)' ]; then
-                  echo "Usando azureStaticWebAppDeploymentToken configurado em kinkconsentmanager-ci-vars."
-                  echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${SWA_TOKEN}"
-                  echo "##vso[task.setvariable variable=hasManualSwaToken]true"
-                else
-                  echo "azureStaticWebAppDeploymentToken não informado; tentando fallback automático via OIDC ($(azureServiceConnection))..."
-                  echo "##vso[task.setvariable variable=hasManualSwaToken]false"
-                fi
-
-          - task: AzureCLI@2
-            displayName: 'Obter token do Static Web App via Azure CLI (fallback OIDC)'
-            condition: and(succeeded(), ne(variables['hasManualSwaToken'], 'true'))
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              scriptType: 'bash'
-              scriptLocation: 'inlineScript'
-              inlineScript: |
-                set -euo pipefail
-                TOKEN=$(az staticwebapp secrets list \
-                  --name "$(azureStaticWebAppName)" \
-                  --resource-group "$(azureStaticWebAppResourceGroup)" \
-                  --query "properties.apiKey" \
-                  -o tsv)
-                if [ -z "${TOKEN:-}" ]; then
-                  echo "##[error]Não foi possível obter o token de $(azureStaticWebAppName) (RG: $(azureStaticWebAppResourceGroup)). Cadastre 'azureStaticWebAppDeploymentToken' (Secret) em kinkconsentmanager-ci-vars ou verifique a permissão OIDC."
-                  exit 1
-                fi
-                echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${TOKEN}"
-
-          - download: current
-            artifact: 'drop-webapp'
-            displayName: 'Baixar pacote ZIP do frontend'
-
-          - task: ExtractFiles@1
-            displayName: 'Extrair bundle SPA para deploy no Static Web App'
-            inputs:
-              archiveFilePatterns: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
-              destinationFolder: '$(Pipeline.Workspace)/swa-app'
-              cleanDestinationFolder: true
-              overwriteExistingFiles: true
-
-          - task: CmdLine@2
-            displayName: 'Validar saída extraída (index.html e staticwebapp.config.json)'
-            inputs:
-              script: |
-                test -f "$(Pipeline.Workspace)/swa-app/index.html" || { echo "ERRO: index.html não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
-                test -f "$(Pipeline.Workspace)/swa-app/staticwebapp.config.json" || { echo "ERRO: staticwebapp.config.json não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
-                ls -lh "$(Pipeline.Workspace)/swa-app"
-
-          - task: AzureStaticWebApp@0
-            displayName: 'Deploy no Azure Static Web App ($(azureStaticWebAppName))'
-            inputs:
-              cwd: '$(Pipeline.Workspace)'
-              app_location: 'swa-app'
-              api_location: ''
-              output_location: ''
-              skip_app_build: true
-              skip_api_build: true
-              azure_static_web_apps_api_token: '$(resolvedSwaDeploymentToken)'
-
-          - task: CmdLine@2
-            displayName: 'Smoke test pós-deploy HTTPS (Static Web App)'
-            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
-            continueOnError: true
-            inputs:
-              script: |
-                URL="${AZURE_STATIC_WEBAPP_URL:-$(azureStaticWebAppUrl)}"
-                if [ -z "$URL" ]; then
-                  echo "Aviso: azureStaticWebAppUrl/AZURE_STATIC_WEBAPP_URL não informado; smoke test ignorado."
-                  exit 0
-                fi
-                echo "Verificando disponibilidade em $URL ..."
-                curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure_Static_Web_App
+      displayName: 'CD Frontend — Deploy Azure Static Web App'
+      enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'
+      jobName: DeployAzureStaticWebApp
+      jobDisplayName: 'Deploy SPA para Azure Static Web App ($(azureStaticWebAppName))'
+      steps:
+        - template: /ci-cd/azure-devops/templates/deploy-static-web-app.yml
 
   # ============================================================================
   # ESTÁGIO 3D — CD Backend: Deploy ZIP no Azure Web App (após aprovação única)
   # ============================================================================
-  - stage: CD_Deploy_Azure_Backend
-    displayName: 'CD Backend — Deploy ZIP Azure Web App'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureBackendWebApp
-        displayName: 'Deploy ZIP da API para Azure Web App ($(azureBackendWebAppName))'
-        steps:
-          - checkout: none
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure_Backend
+      displayName: 'CD Backend — Deploy ZIP Azure Web App'
+      enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'
+      jobName: DeployAzureBackendWebApp
+      jobDisplayName: 'Deploy ZIP da API para Azure Web App ($(azureBackendWebAppName))'
+      steps:
+        - checkout: none
 
-          - download: current
-            artifact: 'drop-backend-api'
-            displayName: 'Baixar pacote ZIP da API Backend'
+        - download: current
+          artifact: 'drop-backend-api'
+          displayName: 'Baixar pacote ZIP da API Backend'
 
-          - task: AzureCLI@2
-            displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
-            condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              scriptType: 'bash'
-              scriptLocation: 'inlineScript'
-              inlineScript: |
-                RG=$(az webapp list --query "[?name=='$(azureBackendWebAppName)'].resourceGroup | [0]" -o tsv)
-                if [ -n "$RG" ]; then
-                  echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $(azureBackendWebAppName) (RG: $RG)..."
-                  az webapp config appsettings delete \
-                    --resource-group "$RG" \
-                    --name "$(azureBackendWebAppName)" \
-                    --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
-                fi
+        - task: AzureCLI@2
+          displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
+          condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
+          inputs:
+            azureSubscription: '$(azureServiceConnection)'
+            scriptType: 'bash'
+            scriptLocation: 'inlineScript'
+            inlineScript: |
+              RG=$(az webapp list --query "[?name=='$(azureBackendWebAppName)'].resourceGroup | [0]" -o tsv)
+              if [ -n "$RG" ]; then
+                echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $(azureBackendWebAppName) (RG: $RG)..."
+                az webapp config appsettings delete \
+                  --resource-group "$RG" \
+                  --name "$(azureBackendWebAppName)" \
+                  --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
+              fi
 
-          - task: AzureWebApp@1
-            displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              appType: '$(azureBackendWebAppType)'
-              appName: '$(azureBackendWebAppName)'
-              package: '$(Pipeline.Workspace)/drop-backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
-              runtimeStack: '$(azureBackendRuntimeStack)'
-              startUpCommand: '$(azureBackendStartupCommand)'
-              deploymentMethod: '$(azureBackendDeploymentMethod)'
+        - task: AzureWebApp@1
+          displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'
+          inputs:
+            azureSubscription: '$(azureServiceConnection)'
+            appType: '$(azureBackendWebAppType)'
+            appName: '$(azureBackendWebAppName)'
+            package: '$(Pipeline.Workspace)/drop-backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
+            runtimeStack: '$(azureBackendRuntimeStack)'
+            startUpCommand: '$(azureBackendStartupCommand)'
+            deploymentMethod: '$(azureBackendDeploymentMethod)'
 
-          - task: CmdLine@2
+        - template: /ci-cd/azure-devops/templates/smoke-http.yml
+          parameters:
             displayName: 'Smoke test pós-deploy HTTPS (/health)'
-            condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
-            continueOnError: true
-            inputs:
-              script: |
-                URL="${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}"
-                echo "Verificando disponibilidade em $URL/health ..."
-                curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+            enabledVariable: 'enableBackendPostDeploySmokeTest'
+            url: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
+            path: '/health'
+            curlOptions: '--retry 5 --retry-delay 10'
 
   # ============================================================================
   # ESTÁGIO 3E — CD Frontend: Deploy no Azure Web App via Imagem Docker (enableDockerPublish)
   # ============================================================================
-  - stage: CD_Deploy_Azure_Docker_Frontend
-    displayName: 'CD Frontend — Deploy Azure Web App (Docker Image)'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-      - CD_Docker_Image
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        or(
-          eq(dependencies.CD_Docker_Image.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Docker_Image.result, 'Skipped'),
-            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'], 'true')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureDockerFrontend
-        displayName: 'Deploy Container Frontend para Azure Web App ($(azureWebAppName))'
-        steps:
-          - checkout: none
-
-          - task: CmdLine@2
-            displayName: 'Resolver tag da imagem Docker Frontend'
-            inputs:
-              script: |
-                BUILD_PUSH=$(echo "$(enableDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
-                if [ "$BUILD_PUSH" = "true" ]; then
-                  IMAGE="$(dockerImageRepository):$(Build.BuildId)"
-                else
-                  IMAGE="$(dockerImageRepository):latest"
-                fi
-                echo "Publicando imagem Docker Frontend no Azure: $IMAGE"
-                echo "##vso[task.setvariable variable=frontendContainerImage]$IMAGE"
-
-          - task: AzureWebAppContainer@1
-            displayName: 'Deploy Container Frontend no Azure Web App ($(azureWebAppName))'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              appName: '$(azureWebAppName)'
-              containers: '$(frontendContainerImage)'
-
-          - task: CmdLine@2
-            displayName: 'Smoke test pós-deploy HTTPS (Docker Frontend)'
-            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
-            continueOnError: true
-            inputs:
-              script: |
-                URL="${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}"
-                echo "Verificando disponibilidade em $URL ..."
-                curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure_Docker_Frontend
+      displayName: 'CD Frontend — Deploy Azure Web App (Docker Image)'
+      enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'
+      dockerStage: CD_Docker_Image
+      dockerBuildOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'
+      jobName: DeployAzureDockerFrontend
+      jobDisplayName: 'Deploy Container Frontend para Azure Web App ($(azureWebAppName))'
+      steps:
+        - template: /ci-cd/azure-devops/templates/deploy-webapp-container.yml
+          parameters:
+            component: 'Frontend'
+            appName: '$(azureWebAppName)'
+            repository: '$(dockerImageRepository)'
+            buildPushFlag: '$(enableDockerBuildPush)'
+            imageVariable: 'frontendContainerImage'
+            smokeDisplayName: 'Smoke test pós-deploy HTTPS (Docker Frontend)'
+            smokeEnabledVariable: 'enableFrontendPostDeploySmokeTest'
+            smokeUrl: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
+            smokeCurlOptions: '--retry 3 --retry-delay 5 -o /dev/null'
 
   # ============================================================================
   # ESTÁGIO 3F — CD Backend: Deploy no Azure Web App via Imagem Docker (enableBackendDockerPublish)
   # ============================================================================
-  - stage: CD_Deploy_Azure_Docker_Backend
-    displayName: 'CD Backend — Deploy Azure Web App (Docker Image)'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-      - CD_Docker_Image_Backend
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        or(
-          eq(dependencies.CD_Docker_Image_Backend.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Docker_Image_Backend.result, 'Skipped'),
-            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureDockerBackend
-        displayName: 'Deploy Container Backend para Azure Web App ($(azureBackendWebAppName))'
-        steps:
-          - checkout: none
-
-          - task: CmdLine@2
-            displayName: 'Resolver tag da imagem Docker Backend'
-            inputs:
-              script: |
-                BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
-                if [ "$BUILD_PUSH" = "true" ]; then
-                  IMAGE="$(backendDockerImageRepository):$(Build.BuildId)"
-                else
-                  IMAGE="$(backendDockerImageRepository):latest"
-                fi
-                echo "Publicando imagem Docker Backend no Azure: $IMAGE"
-                echo "##vso[task.setvariable variable=backendContainerImage]$IMAGE"
-
-          - task: AzureWebAppContainer@1
-            displayName: 'Deploy Container Backend no Azure Web App ($(azureBackendWebAppName))'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              appName: '$(azureBackendWebAppName)'
-              containers: '$(backendContainerImage)'
-
-          - task: CmdLine@2
-            displayName: 'Smoke test pós-deploy HTTPS (/health — Docker Backend)'
-            condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
-            continueOnError: true
-            inputs:
-              script: |
-                URL="${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}"
-                echo "Verificando disponibilidade em $URL/health ..."
-                curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure_Docker_Backend
+      displayName: 'CD Backend — Deploy Azure Web App (Docker Image)'
+      enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'
+      dockerStage: CD_Docker_Image_Backend
+      dockerBuildOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
+      jobName: DeployAzureDockerBackend
+      jobDisplayName: 'Deploy Container Backend para Azure Web App ($(azureBackendWebAppName))'
+      steps:
+        - template: /ci-cd/azure-devops/templates/deploy-webapp-container.yml
+          parameters:
+            component: 'Backend'
+            appName: '$(azureBackendWebAppName)'
+            repository: '$(backendDockerImageRepository)'
+            buildPushFlag: '$(enableBackendDockerBuildPush)'
+            imageVariable: 'backendContainerImage'
+            smokeDisplayName: 'Smoke test pós-deploy HTTPS (/health — Docker Backend)'
+            smokeEnabledVariable: 'enableBackendPostDeploySmokeTest'
+            smokeUrl: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
+            smokePath: '/health'
+            smokeCurlOptions: '--retry 5 --retry-delay 10'
 
   # ============================================================================
   # ESTÁGIO 3G — CD Backend: Deploy no Azure Container Apps (enableBackendContainerAppsDeploy)
-  # Não cria o Container App. Criação: docs/Features/ApiAzureContainerApps/
+  # Não cria o Container App. Criação: docs/Features/done/ApiAzureContainerApps/
   # ============================================================================
-  - stage: CD_Deploy_Azure_ContainerApps_Backend
-    displayName: 'CD Backend — Deploy Azure Container Apps'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-      - CD_Docker_Image_Backend
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        or(
-          eq(dependencies.CD_Docker_Image_Backend.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Docker_Image_Backend.result, 'Skipped'),
-            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendContainerAppsDeploy'], 'true'),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main')
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - job: DeployAzureContainerAppsBackend
-        displayName: 'Atualizar Container App ($(azureContainerAppName)) com imagem Docker Hub/ACR'
-        steps:
-          - checkout: self
-            clean: true
-
-          - task: Docker@2
-            displayName: 'Login Docker Hub via service connection'
-            condition: and(succeeded(), ne(lower(variables['containerImageSource']), 'acr'), ne(variables['dockerRegistryServiceConnection'], ''), or(eq(variables['dockerHubUsername'], ''), eq(variables['dockerHubPassword'], '')))
-            inputs:
-              command: 'login'
-              containerRegistry: '$(dockerRegistryServiceConnection)'
-
-          - task: AzureCLI@2
-            displayName: 'containerapp update (Docker Hub por padrão; ACR se containerImageSource=acr)'
-            inputs:
-              azureSubscription: '$(azureServiceConnection)'
-              scriptType: 'bash'
-              scriptLocation: 'inlineScript'
-              inlineScript: |
-                set -euo pipefail
-                az extension add --name containerapp --upgrade --only-show-errors >/dev/null
-                SOURCE=$(echo "$(containerImageSource)" | tr '[:upper:]' '[:lower:]')
-                IMAGE_TAG="$(Build.BuildId)"
-                BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
-                if [ "$SOURCE" = "acr" ]; then
-                  if [ -z "$(azureContainerRegistryName)" ]; then
-                    echo "azureContainerRegistryName é obrigatório quando containerImageSource=acr" >&2
-                    exit 1
-                  fi
-                  az acr build \
-                    --registry "$(azureContainerRegistryName)" \
-                    --image "kinkconsentmanager-api:${IMAGE_TAG}" \
-                    --image "kinkconsentmanager-api:latest" \
-                    --file "$(backendDir)/APIs/KinkConsentManager.API/Dockerfile" \
-                    "$(backendDir)"
-                  LOGIN_SERVER=$(az acr show --name "$(azureContainerRegistryName)" --query loginServer -o tsv)
-                  IMAGE_REF="${LOGIN_SERVER}/kinkconsentmanager-api:${IMAGE_TAG}"
-                else
-                  if [ "$BUILD_PUSH" = "true" ]; then
-                    IMAGE_REF="$(backendDockerImageRepository):${IMAGE_TAG}"
-                  else
-                    IMAGE_REF="$(backendDockerImageRepository):latest"
-                  fi
-                fi
-                export AZURE_RESOURCE_GROUP="$(azureResourceGroup)"
-                export AZURE_CONTAINERAPP_NAME="$(azureContainerAppName)"
-                export CONTAINER_IMAGE="${IMAGE_REF}"
-                export AZURE_CONTAINERAPP_URL="$(azureContainerAppUrl)"
-                export ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST="$(enableBackendPostDeploySmokeTest)"
-                export DOCKERHUB_USERNAME="$(dockerHubUsername)"
-                export DOCKERHUB_PASSWORD="$(dockerHubPassword)"
-                bash "$(Build.SourcesDirectory)/ci-cd/azure-container-apps/update-containerapp-image.sh"
-
+  - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
+    parameters:
+      name: CD_Deploy_Azure_ContainerApps_Backend
+      displayName: 'CD Backend — Deploy Azure Container Apps'
+      enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendContainerAppsDeploy'
+      dockerStage: CD_Docker_Image_Backend
+      dockerBuildOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
+      jobName: DeployAzureContainerAppsBackend
+      jobDisplayName: 'Atualizar Container App ($(azureContainerAppName)) com imagem Docker Hub/ACR'
+      steps:
+        - template: /ci-cd/azure-devops/templates/deploy-container-app.yml

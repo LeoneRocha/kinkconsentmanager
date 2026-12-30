@@ -1,0 +1,58 @@
+# Passos de deploy de imagem Docker no Azure Web App: resolve a tag, publica e executa o teste HTTP.
+# Uso: conteúdo de `steps` do molde cd-azure-stage, para Frontend ou Backend.
+parameters:
+  # Frontend ou Backend, usado nos nomes e mensagens
+  - name: component
+    type: string
+  - name: appName
+    type: string
+  - name: repository
+    type: string
+  # Flag que decide entre a tag do build e latest
+  - name: buildPushFlag
+    type: string
+  # Variável que guarda a imagem escolhida
+  - name: imageVariable
+    type: string
+  - name: smokeDisplayName
+    type: string
+  - name: smokeEnabledVariable
+    type: string
+  - name: smokeUrl
+    type: string
+  - name: smokePath
+    type: string
+    default: ''
+  - name: smokeCurlOptions
+    type: string
+
+steps:
+  - checkout: none
+
+  - task: CmdLine@2
+    displayName: 'Resolver tag da imagem Docker ${{ parameters.component }}'
+    inputs:
+      script: |
+        BUILD_PUSH=$(echo "${{ parameters.buildPushFlag }}" | tr '[:upper:]' '[:lower:]')
+        if [ "$BUILD_PUSH" = "true" ]; then
+          IMAGE="${{ parameters.repository }}:$(Build.BuildId)"
+        else
+          IMAGE="${{ parameters.repository }}:latest"
+        fi
+        echo "Publicando imagem Docker ${{ parameters.component }} no Azure: $IMAGE"
+        echo "##vso[task.setvariable variable=${{ parameters.imageVariable }}]$IMAGE"
+
+  - task: AzureWebAppContainer@1
+    displayName: 'Deploy Container ${{ parameters.component }} no Azure Web App (${{ parameters.appName }})'
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      appName: '${{ parameters.appName }}'
+      containers: '$(${{ parameters.imageVariable }})'
+
+  - template: /ci-cd/azure-devops/templates/smoke-http.yml
+    parameters:
+      displayName: '${{ parameters.smokeDisplayName }}'
+      enabledVariable: '${{ parameters.smokeEnabledVariable }}'
+      url: '${{ parameters.smokeUrl }}'
+      path: '${{ parameters.smokePath }}'
+      curlOptions: '${{ parameters.smokeCurlOptions }}'

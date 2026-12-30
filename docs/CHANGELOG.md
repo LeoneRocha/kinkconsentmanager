@@ -6,6 +6,13 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Pipeline do Azure DevOps dividida em templates (`2026-12-30`)
+
+- **Organização:** o `azure-pipelines.yml` passa a mostrar o fluxo geral e chama 8 templates em `ci-cd/azure-devops/templates/`. A regra de liberação dos seis deploys, o build e push de imagem Docker, o deploy de container no Web App e o teste HTTP após o deploy passam a ficar, cada um, em um único arquivo.
+- **Sem mudança de comportamento:** gatilhos, variáveis, nomes, dependências, condições, scripts e ordem dos passos são os mesmos; a equivalência foi conferida localmente contra a versão anterior. A validação no Azure DevOps ainda precisa ser feita antes do merge. Referência: [MELHORIA_PIPELINE_TEMPLATES.md](../ci-cd/docs/MELHORIA_PIPELINE_TEMPLATES.md).
+
+---
+
 ## Perguntas unificadas, retiradas e incluída, textos revistos e estilo da exportação lembrado (`2026-12-29`)
 
 - **Sexo por telefone unificado:** "Sexo por telefone na parceria" saiu do catálogo. "Sexo por telefone com outras pessoas" passou a se chamar "Sexo por telefone" e fica com as respostas dos dois. A resposta antiga da parceria vale nessa pergunta só se ela não tiver escala em nenhum papel; com as duas respondidas, vale a que permanece. Nunca se mistura papel, e a troca não conta como descarte. Sem migration (`schemaVersion` 3.1).

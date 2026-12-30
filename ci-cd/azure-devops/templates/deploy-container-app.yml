@@ -1,0 +1,53 @@
+# Passos de atualização do Azure Container Apps (não cria o Container App; ver docs/Features/done/ApiAzureContainerApps/).
+# Uso: conteúdo de `steps` do molde cd-azure-stage. Sem parâmetros; usa arquivos do repositório (checkout: self).
+steps:
+  - checkout: self
+    clean: true
+
+  - task: Docker@2
+    displayName: 'Login Docker Hub via service connection'
+    condition: and(succeeded(), ne(lower(variables['containerImageSource']), 'acr'), ne(variables['dockerRegistryServiceConnection'], ''), or(eq(variables['dockerHubUsername'], ''), eq(variables['dockerHubPassword'], '')))
+    inputs:
+      command: 'login'
+      containerRegistry: '$(dockerRegistryServiceConnection)'
+
+  - task: AzureCLI@2
+    displayName: 'containerapp update (Docker Hub por padrão; ACR se containerImageSource=acr)'
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        set -euo pipefail
+        az extension add --name containerapp --upgrade --only-show-errors >/dev/null
+        SOURCE=$(echo "$(containerImageSource)" | tr '[:upper:]' '[:lower:]')
+        IMAGE_TAG="$(Build.BuildId)"
+        BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+        if [ "$SOURCE" = "acr" ]; then
+          if [ -z "$(azureContainerRegistryName)" ]; then
+            echo "azureContainerRegistryName é obrigatório quando containerImageSource=acr" >&2
+            exit 1
+          fi
+          az acr build \
+            --registry "$(azureContainerRegistryName)" \
+            --image "kinkconsentmanager-api:${IMAGE_TAG}" \
+            --image "kinkconsentmanager-api:latest" \
+            --file "$(backendDir)/APIs/KinkConsentManager.API/Dockerfile" \
+            "$(backendDir)"
+          LOGIN_SERVER=$(az acr show --name "$(azureContainerRegistryName)" --query loginServer -o tsv)
+          IMAGE_REF="${LOGIN_SERVER}/kinkconsentmanager-api:${IMAGE_TAG}"
+        else
+          if [ "$BUILD_PUSH" = "true" ]; then
+            IMAGE_REF="$(backendDockerImageRepository):${IMAGE_TAG}"
+          else
+            IMAGE_REF="$(backendDockerImageRepository):latest"
+          fi
+        fi
+        export AZURE_RESOURCE_GROUP="$(azureResourceGroup)"
+        export AZURE_CONTAINERAPP_NAME="$(azureContainerAppName)"
+        export CONTAINER_IMAGE="${IMAGE_REF}"
+        export AZURE_CONTAINERAPP_URL="$(azureContainerAppUrl)"
+        export ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST="$(enableBackendPostDeploySmokeTest)"
+        export DOCKERHUB_USERNAME="$(dockerHubUsername)"
+        export DOCKERHUB_PASSWORD="$(dockerHubPassword)"
+        bash "$(Build.SourcesDirectory)/ci-cd/azure-container-apps/update-containerapp-image.sh"

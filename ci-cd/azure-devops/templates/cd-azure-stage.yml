@@ -1,0 +1,76 @@
+# Molde dos deploys no Azure: exige CI concluído, aprovação concedida ou dispensada, flag ligada e branch main.
+# Uso: item de `stages` do arquivo principal. Com `dockerStage`, exige também a imagem pronta ou o estágio pulado.
+parameters:
+  - name: name
+    type: string
+  - name: displayName
+    type: string
+  # Saída do CI que liga o deploy, no formato Job.Step.variavel
+  - name: enableOutput
+    type: string
+  # Estágio de imagem do qual o deploy depende
+  - name: dockerStage
+    type: string
+    default: ''
+  # Saída do CI que informa se a imagem é gerada neste run
+  - name: dockerBuildOutput
+    type: string
+    default: ''
+  - name: jobName
+    type: string
+  - name: jobDisplayName
+    type: string
+  # Passos do deploy, incluindo o checkout
+  - name: steps
+    type: stepList
+
+stages:
+  - stage: ${{ parameters.name }}
+    displayName: '${{ parameters.displayName }}'
+    dependsOn:
+      - CI_Build_Quality
+      - CD_Approval_Production
+      - ${{ if ne(parameters.dockerStage, '') }}:
+          - ${{ parameters.dockerStage }}
+    # A regra de aprovação aparece nas duas variantes abaixo (sem e com imagem Docker): altere as duas juntas.
+    ${{ if eq(parameters.dockerStage, '') }}:
+      condition: |
+        and(
+          eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+          or(
+            eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+            and(
+              eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+              eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+            )
+          ),
+          eq(dependencies.CI_Build_Quality.outputs['${{ parameters.enableOutput }}'], 'true'),
+          eq(variables['Build.SourceBranch'], 'refs/heads/main')
+        )
+    ${{ if ne(parameters.dockerStage, '') }}:
+      condition: |
+        and(
+          eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+          or(
+            eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+            and(
+              eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+              eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+            )
+          ),
+          or(
+            eq(dependencies.${{ parameters.dockerStage }}.result, 'Succeeded'),
+            and(
+              eq(dependencies.${{ parameters.dockerStage }}.result, 'Skipped'),
+              ne(dependencies.CI_Build_Quality.outputs['${{ parameters.dockerBuildOutput }}'], 'true')
+            )
+          ),
+          eq(dependencies.CI_Build_Quality.outputs['${{ parameters.enableOutput }}'], 'true'),
+          eq(variables['Build.SourceBranch'], 'refs/heads/main')
+        )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: ${{ parameters.jobName }}
+        displayName: '${{ parameters.jobDisplayName }}'
+        steps: ${{ parameters.steps }}

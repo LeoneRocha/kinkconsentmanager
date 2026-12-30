@@ -1,0 +1,71 @@
+# Estágio de imagem Docker: build, smoke test e push (sem aprovação, somente na branch main).
+# Uso: item de `stages` do arquivo principal; o smoke test do container é informado em `smokeSteps`.
+parameters:
+  - name: name
+    type: string
+  - name: displayName
+    type: string
+  # Saída do CI que liga o estágio, no formato Job.Step.variavel
+  - name: enableOutput
+    type: string
+  - name: jobName
+    type: string
+  - name: jobDisplayName
+    type: string
+  - name: repository
+    type: string
+  - name: dockerfile
+    type: string
+  - name: buildContext
+    type: string
+  - name: buildArguments
+    type: string
+    default: ''
+  - name: pushDisplayName
+    type: string
+  - name: smokeSteps
+    type: stepList
+
+stages:
+  - stage: ${{ parameters.name }}
+    displayName: '${{ parameters.displayName }}'
+    dependsOn: CI_Build_Quality
+    condition: |
+      and(
+        succeeded(),
+        eq(dependencies.CI_Build_Quality.outputs['${{ parameters.enableOutput }}'], 'true'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: ${{ parameters.jobName }}
+        displayName: '${{ parameters.jobDisplayName }}'
+        steps:
+          - checkout: self
+            clean: true
+
+          - task: Docker@2
+            displayName: 'Docker Build da imagem ${{ parameters.repository }}'
+            inputs:
+              command: 'build'
+              Dockerfile: '${{ parameters.dockerfile }}'
+              buildContext: '${{ parameters.buildContext }}'
+              repository: '${{ parameters.repository }}'
+              ${{ if ne(parameters.buildArguments, '') }}:
+                arguments: '${{ parameters.buildArguments }}'
+              tags: |
+                $(Build.BuildId)
+                latest
+
+          - ${{ parameters.smokeSteps }}
+
+          - task: Docker@2
+            displayName: '${{ parameters.pushDisplayName }}'
+            inputs:
+              command: 'push'
+              containerRegistry: '$(dockerRegistryServiceConnection)'
+              repository: '${{ parameters.repository }}'
+              tags: |
+                $(Build.BuildId)
+                latest
