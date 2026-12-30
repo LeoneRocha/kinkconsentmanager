@@ -1,7 +1,8 @@
 # Compacta o pacote de deploy, copia o docker compose de produção e publica os dois artefatos.
 # Uso: item de `steps`, após o build. O nome do artefato do pacote e o do ZIP são usados pelos templates de deploy.
 parameters:
-  - name: archiveDisplayName
+  # UI ou API, usado no título do passo de compactação
+  - name: component
     type: string
   - name: rootFolderOrFile
     type: string
@@ -11,10 +12,6 @@ parameters:
     type: string
   - name: packageArtifact
     type: string
-  - name: packagePublishDisplayName
-    type: string
-  - name: copyDisplayName
-    type: string
   - name: composeSourceFolder
     type: string
   - name: composeFile
@@ -23,12 +20,10 @@ parameters:
     type: string
   - name: composeArtifact
     type: string
-  - name: composePublishDisplayName
-    type: string
 
 steps:
   - task: ArchiveFiles@2
-    displayName: '${{ parameters.archiveDisplayName }}'
+    displayName: 'Zip - Compactar ${{ parameters.component }}'
     condition: succeeded()
     inputs:
       rootFolderOrFile: '${{ parameters.rootFolderOrFile }}'
@@ -38,7 +33,7 @@ steps:
       replaceExistingArchive: true
 
   - task: CopyFiles@2
-    displayName: '${{ parameters.copyDisplayName }}'
+    displayName: 'Artefato - Copiar docker compose de produção'
     condition: succeeded()
     inputs:
       SourceFolder: '${{ parameters.composeSourceFolder }}'
@@ -46,7 +41,7 @@ steps:
       TargetFolder: '${{ parameters.composeFolder }}'
 
   - task: PublishPipelineArtifact@1
-    displayName: '${{ parameters.packagePublishDisplayName }}'
+    displayName: 'Artefato - Publish ${{ parameters.packageArtifact }}'
     condition: succeeded()
     inputs:
       targetPath: '${{ parameters.packageFolder }}'
@@ -54,7 +49,7 @@ steps:
       publishLocation: 'pipeline'
 
   - task: PublishPipelineArtifact@1
-    displayName: '${{ parameters.composePublishDisplayName }}'
+    displayName: 'Artefato - Publish ${{ parameters.composeArtifact }}'
     condition: succeeded()
     inputs:
       targetPath: '${{ parameters.composeFolder }}'

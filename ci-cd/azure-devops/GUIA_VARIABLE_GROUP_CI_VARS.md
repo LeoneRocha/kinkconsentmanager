@@ -3,6 +3,8 @@
 Este documento descreve exclusivamente como criar, autorizar e manter o Variable Group **`kinkconsentmanager-ci-vars`** utilizado pelo pipeline [`azure-pipelines.yml`](./azure-pipelines.yml).
 
 > **Links rápidos:** [Guia Completo Azure DevOps -> Azure](./GUIA_AZURE_DEVOPS_AZURE.md) · [Pipeline `azure-pipelines.yml`](./azure-pipelines.yml) · [Visão Geral `ci-cd/README.md`](../README.md) · [SonarCloud Config](../../frontend/sonar-project.properties)
+>
+> Os nomes como `CD_Deploy_Azure` são internos. Os títulos que aparecem na tela seguem o [padrão dos títulos](../README.md#padrão-dos-títulos).
 
 ---
 
@@ -62,8 +64,8 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableFrontendStaticWebAppDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Static_Web_App` (Deploy SPA Frontend no Azure Static Web Apps `kinkconsentmanagerui` na branch `main` — sujeito a `requireCdApproval`) |
 | `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main` — sujeito a `requireCdApproval`) |
 | `enableBackendContainerAppsDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_ContainerApps_Backend` (atualiza a imagem do Container App — sujeito a `requireCdApproval`). Padrão: Docker Hub. **Não cria** o app; ver [passo a passo](../../docs/Features/ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md) |
-| `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS* no Frontend (ZIP, Docker e Static Web App) |
-| `enableBackendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS (`/health`)* no Backend (ZIP e Docker) |
+| `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o passo `Test - Aplicação publicada responde` no Frontend (ZIP, Docker e Static Web App) |
+| `enableBackendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o passo `Test - Aplicação publicada responde` (`/health`) no Backend (ZIP e Docker) |
 | `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP, Docker ou Static Web App); `false` pula a aprovação e faz deploy automático |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)

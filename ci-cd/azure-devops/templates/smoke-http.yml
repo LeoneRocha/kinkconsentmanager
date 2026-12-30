@@ -1,8 +1,6 @@
 # Passo de teste HTTP após o deploy; não falha o estágio (continueOnError).
 # Uso: item de `steps`. `url` recebe a expressão de shell completa e `path`, um caminho adicional como /health.
 parameters:
-  - name: displayName
-    type: string
   - name: enabledVariable
     type: string
   - name: url
@@ -15,7 +13,7 @@ parameters:
 
 steps:
   - task: CmdLine@2
-    displayName: '${{ parameters.displayName }}'
+    displayName: 'Test - Aplicação publicada responde'
     condition: and(succeeded(), eq(lower(variables['${{ parameters.enabledVariable }}']), 'true'))
     continueOnError: true
     inputs:

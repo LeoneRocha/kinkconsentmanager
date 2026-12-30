@@ -2,7 +2,7 @@
 # Uso: item de `steps`, após o passo de testes. Sem parâmetros.
 steps:
   - task: PublishTestResults@2
-    displayName: 'Publicar resultados TRX dos testes NUnit (Backend)'
+    displayName: 'Test - Publish resultados (API)'
     condition: succeededOrFailed()
     inputs:
       testResultsFormat: 'VSTest'
@@ -12,7 +12,7 @@ steps:
       failTaskOnFailedTests: true
 
   - task: ReportGenerator@5
-    displayName: 'Gerar relatório consolidado de cobertura Backend (Cobertura + HTML)'
+    displayName: 'ReportGenerator - Gerar relatório de cobertura (API)'
     condition: succeeded()
     inputs:
       reports: '$(Agent.TempDirectory)/backend-test-results/**/coverage.cobertura.xml'
@@ -20,7 +20,7 @@ steps:
       reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
 
   - task: PublishCodeCoverageResults@2
-    displayName: 'Publicar cobertura do Backend no Azure Pipelines'
+    displayName: 'ReportGenerator - Publish cobertura (API)'
     condition: succeeded()
     inputs:
       summaryFileLocation: '$(Agent.TempDirectory)/backend-coverage-report/Cobertura.xml'

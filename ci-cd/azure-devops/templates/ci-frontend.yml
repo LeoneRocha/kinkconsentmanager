@@ -2,17 +2,18 @@
 # Uso: item de `jobs` do estágio CI_Build_Quality. Sem parâmetros.
 jobs:
   - job: BuildAndTestFrontend
-    displayName: 'Build Angular 22, Jest & SonarCloud'
+    displayName: 'Build - UI (Angular)'
     steps:
+      # Histórico completo (fetchDepth: 0) exigido pelo SonarCloud.
       - checkout: self
         fetchDepth: 0
         clean: true
-        displayName: 'Checkout completo (fetchDepth: 0 para SonarCloud)'
+        displayName: 'Build - Obter código-fonte (histórico completo)'
 
       - template: /ci-cd/azure-devops/templates/npm-install.yml
 
       - task: Npm@1
-        displayName: 'Auditoria de dependências npm (aviso high/critical)'
+        displayName: 'npm - Auditar dependências (aviso)'
         continueOnError: true
         inputs:
           command: 'custom'
@@ -21,12 +22,11 @@ jobs:
 
       - template: /ci-cd/azure-devops/templates/snyk-scan.yml
         parameters:
-          displayName: 'Snyk Scan de vulnerabilidades Open Source (Frontend)'
           targetFile: '$(frontendDir)/package.json'
           projectName: '$(snykFrontendProjectName)'
 
       - task: Npm@1
-        displayName: 'Build de produção Angular (build:prod)'
+        displayName: 'Build - Compilar para produção'
         inputs:
           command: 'custom'
           workingDir: '$(frontendDir)'
@@ -48,7 +48,7 @@ jobs:
       - template: /ci-cd/azure-devops/templates/jest.yml
 
       - task: CmdLine@2
-        displayName: 'Validar saída SPA em dist/kinkconsentmanager/browser'
+        displayName: 'Build - Validar site gerado'
         condition: succeeded()
         inputs:
           script: |
@@ -57,24 +57,21 @@ jobs:
 
       - template: /ci-cd/azure-devops/templates/publish-package.yml
         parameters:
-          archiveDisplayName: 'Compactar pacote SPA para Azure Web App (.zip)'
+          component: 'UI'
           rootFolderOrFile: '$(distBrowserDir)'
           archiveName: 'kinkconsentmanager-ui-$(Build.BuildId).zip'
           packageFolder: '$(Build.ArtifactStagingDirectory)/webapp'
           packageArtifact: 'drop-webapp'
-          packagePublishDisplayName: 'Publicar artefato WebApp (drop-webapp)'
-          copyDisplayName: 'Copiar dockercompose.prod.yml para artefato'
           composeSourceFolder: '$(frontendDir)'
           composeFile: 'dockercompose.prod.yml'
           composeFolder: '$(Build.ArtifactStagingDirectory)/docker-compose'
           composeArtifact: 'drop-docker-compose'
-          composePublishDisplayName: 'Publicar artefato Docker Compose (drop-docker-compose)'
 
       - template: /ci-cd/azure-devops/templates/sonar-cli.yml
 
       - task: CmdLine@2
         name: ResolveCdFlags
-        displayName: 'Exibir configuração efetiva e propagar flags para CD (Frontend)'
+        displayName: 'Plano - Resolver flags de deploy (UI)'
         condition: succeeded()
         inputs:
           script: |

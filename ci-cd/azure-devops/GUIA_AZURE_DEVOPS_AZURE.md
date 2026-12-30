@@ -5,7 +5,7 @@ Este guia detalha tudo o que você precisa fazer no **Azure DevOps**, no **GitHu
 - Build Angular 22 (`npm run build:prod`) + Testes Jest 30 + Cobertura (`Cobertura`, `LCOV`, `JUnit`, `Sonar`) e relatório HTML via `ReportGenerator@5`;
 - Build .NET 10 (`KinkConsentManager.sln`) + Testes NUnit + Cobertura XPlat/Cobertura + publicação ZIP portável da API (`KinkConsentManager.API.dll` + `web.config`);
 - Análise e Quality Gate no **SonarCloud** (`SonarCloudPrepare@3`, `SonarCloudAnalyze@3`, `SonarCloudPublish@3`);
-- Estágios separados opcionais de **Docker Build + Smoke Test (`/health`) + Push** (`CD_Docker_Image` e `CD_Docker_Image_Backend`);
+- Estágios separados opcionais de **Docker Build + Smoke Test (`/health`) + Push** (`2. CI - Build - Imagem Docker UI` e `2. CI - Build - Imagem Docker API`);
 - Deploy no **Azure App Service Linux (`kinkconsentmanagerapp`)** e no **Azure App Service Windows (`kinkconsentmanagerappapi`)** via `AzureWebApp@1` com **Workload Identity Federation (OIDC)**, ou deploy opcional do Frontend no **Azure Static Web Apps (`kinkconsentmanagerui`)** via `AzureStaticWebApp@0` com **Token de Implantação**, ambos protegidos por **aprovação humana obrigatória** e controle de **branch única `main`** (`CD_Deploy_Azure`, `CD_Deploy_Azure_Static_Web_App` e `CD_Deploy_Azure_Backend`).
 
 > **Links rápidos:** [Guia Variable Group `kinkconsentmanager-ci-vars`](./GUIA_VARIABLE_GROUP_CI_VARS.md) · [Variáveis App Service Backend](./GUIA_VARIAVEIS_APP_SERVICE.md) · [Deploy Google OIDC Azure](../../docs/Features/AutenticacaoGoogle/GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md) · [Pipeline Azure DevOps](./azure-pipelines.yml) · [Guia GitHub Actions](../github/GUIA_GITHUB_ACTIONS_AZURE.md) · [SonarCloud Config](../../frontend/sonar-project.properties) · [Documentação Central](../../docs/README.md)
@@ -47,13 +47,13 @@ Organizações novas do Azure DevOps vêm com **0 parallel jobs gratuitos** por 
 
 ## Arquitetura do Pipeline no Azure DevOps
 
-O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os arquivos de [`templates/`](./templates/) (jobs e passos de CI, estágios de imagem Docker, molde e passos de deploy). O caminho cadastrado no Azure DevOps continua o mesmo. Detalhes em [`MELHORIA_PIPELINE_TEMPLATES.md`](../docs/MELHORIA_PIPELINE_TEMPLATES.md).
+O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os arquivos de [`templates/`](./templates/) (jobs e passos de CI, estágios de imagem Docker, molde e passos de deploy). O caminho cadastrado no Azure DevOps continua o mesmo. Detalhes em [`MELHORIA_PIPELINE_TEMPLATES.md`](../docs/MELHORIA_PIPELINE_TEMPLATES.md). Os títulos que aparecem na tela seguem o [padrão dos títulos](../README.md#padrão-dos-títulos).
 
 ```text
   [Push em main (frontend/** · ci-cd/**) ou Disparo Manual]
                        │
                        ▼
-  1. CI_Build_Quality (Job: BuildAndTestFrontend)
+  1. CI - Build e Test  [CI_Build_Quality, job BuildAndTestFrontend]
      ├── checkout: self (fetchDepth: 0 para SonarCloud)
      ├── NodeTool@0 (24.x) + Cache@2 + Npm@1 ci (em frontend/)
      ├── npm audit + SnykSecurityScan@1 (se enableSnykScan == true)
@@ -63,16 +63,17 @@ O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os
      ├── PublishTestResults@2 + ReportGenerator@5 + PublishCodeCoverageResults@2 (só após Quality Gate)
      └── ArchiveFiles@2 (.zip) + PublishPipelineArtifact@1 (drop-webapp · drop-docker-compose)
                        │
-                       ├──► 2. CD_Docker_Image (se branch == main E enableDockerPublish == true)
+                       ├──► 2. CI - Build - Imagem Docker UI  [CD_Docker_Image] (se branch == main E enableDockerPublish == true)
                        │       └── Docker Build -> Smoke Test (/health e /) -> Docker Push
                        │
-                       ├──► 3A. CD_Deploy_Azure (se branch == main E enableFrontendAzureDeploy == true)
-                       │       ├── Gate: Environment `production` (Approvals + Branch control `refs/heads/main`)
+                       ├──► 3. CD - Aprovação - Liberar publicação  [CD_Approval_Production] (se branch == main, requireCdApproval != false e algum deploy ligado)
+                       │       └── Environment `production` (Approvals + Branch control `refs/heads/main`); libera todos os deploys abaixo
+                       │
+                       ├──► 4. CD - Deploy - UI (App Service, ZIP)  [CD_Deploy_Azure] (se branch == main E enableFrontendAzureDeploy == true)
                        │       ├── download: current (drop-webapp)
                        │       └── AzureWebApp@1 -> kinkconsentmanagerapp (NODE|24-lts + --spa)
                        │
-                       └──► 3B. CD_Deploy_Azure_Static_Web_App (se branch == main E enableFrontendStaticWebAppDeploy == true)
-                               ├── Gate: Environment `production` (Approvals + Branch control `refs/heads/main`)
+                       └──► 4. CD - Deploy - UI (Static Web App)  [CD_Deploy_Azure_Static_Web_App] (se branch == main E enableFrontendStaticWebAppDeploy == true)
                                ├── download: current (drop-webapp) + ExtractFiles@1 (incl. staticwebapp.config.json)
                                └── AzureStaticWebApp@0 -> kinkconsentmanagerui (skip_app_build: true)
 ```
@@ -329,7 +330,7 @@ Como o repositório usa **branch única (`main`)**, o Environment `production` i
    - **Executar estágio CD — Deploy no Azure Web App (`enableFrontendAzureDeploy`):** desmarcado (`false`)
 4. Clique em **Run**.
 5. Se aparecer o aviso **"This pipeline needs permission to access a resource before this run can continue"**, clique em **View → Permit** para autorizar o Variable Group `kinkconsentmanager-ci-vars` e as Service Connections declaradas no pipeline.
-6. Ao finalizar o estágio `CI_Build_Quality`, confira:
+6. Ao finalizar o estágio `1. CI - Build e Test`, confira:
    - Aba **Tests:** resultados JUnit do Jest (`Jest Unit Tests — KinkConsentManager UI`);
    - Aba **Code Coverage:** cobertura Cobertura XML + relatório consolidado do `ReportGenerator@5`;
    - **SonarCloud:** *(quando `enableSonarCloud` estiver `true`)* métricas e Quality Gate de `lionscorp_kinkconsentmanager-ui`;
@@ -339,9 +340,9 @@ Como o repositório usa **branch única (`main`)**, o Environment `production` i
 1. Clique novamente em **Run pipeline** na branch **`main`** e marque:
    - `enableFrontendAzureDeploy`: **marcado (`true`)**
    - `enableDockerPublish`: **marcado (`true`)** *(apenas se configurou `dockerRegistryServiceConnection`)*
-2. Quando o estágio `CI_Build_Quality` concluir com sucesso, o estágio `CD_Deploy_Azure` ficará pausado aguardando revisão (**1 check pending**).
-3. Clique em **Review** no banner do estágio `CD_Deploy_Azure`, revise as informações e clique em **Approve**.
-4. Aguarde a conclusão do `AzureWebApp@1` e do **Smoke test pós-deploy HTTPS**.
+2. Quando o estágio `1. CI - Build e Test` concluir com sucesso, o estágio `3. CD - Aprovação - Liberar publicação` ficará pausado aguardando revisão (**1 check pending**).
+3. Clique em **Review** no banner do estágio `3. CD - Aprovação - Liberar publicação`, revise as informações e clique em **Approve**.
+4. Aguarde a conclusão do `AzureWebApp@1` e do passo `Test - Aplicação publicada responde` (se `enableFrontendPostDeploySmokeTest` estiver `true`).
 5. Acesse a URL configurada em `AZURE_WEBAPP_URL` e valide também o acesso direto às rotas SPA `/checklist` e `/export` (incluindo recarregamento `F5` no navegador).
 
 ---

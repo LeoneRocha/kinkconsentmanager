@@ -5,10 +5,10 @@ steps:
 
   - download: current
     artifact: 'drop-webapp'
-    displayName: 'Baixar pacote ZIP do frontend'
+    displayName: 'Artefato - Baixar pacote'
 
   - task: AzureWebApp@1
-    displayName: 'Deploy no Azure Web App ($(azureWebAppName))'
+    displayName: 'Deploy - ZIP em $(azureWebAppName)'
     inputs:
       azureSubscription: '$(azureServiceConnection)'
       appType: '$(azureWebAppType)'
@@ -20,7 +20,6 @@ steps:
 
   - template: /ci-cd/azure-devops/templates/smoke-http.yml
     parameters:
-      displayName: 'Smoke test pós-deploy HTTPS'
       enabledVariable: 'enableFrontendPostDeploySmokeTest'
       url: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
       curlOptions: '--retry 3 --retry-delay 5 -o /dev/null'

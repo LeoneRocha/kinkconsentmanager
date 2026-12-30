@@ -21,8 +21,6 @@ parameters:
   - name: buildArguments
     type: string
     default: ''
-  - name: pushDisplayName
-    type: string
   - name: smokeSteps
     type: stepList
 
@@ -46,7 +44,7 @@ stages:
             clean: true
 
           - task: Docker@2
-            displayName: 'Docker Build da imagem ${{ parameters.repository }}'
+            displayName: 'Docker - Gerar imagem'
             inputs:
               command: 'build'
               Dockerfile: '${{ parameters.dockerfile }}'
@@ -61,7 +59,7 @@ stages:
           - ${{ parameters.smokeSteps }}
 
           - task: Docker@2
-            displayName: '${{ parameters.pushDisplayName }}'
+            displayName: 'Docker - Enviar imagem $(Build.BuildId)'
             inputs:
               command: 'push'
               containerRegistry: '$(dockerRegistryServiceConnection)'

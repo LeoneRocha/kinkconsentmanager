@@ -2,7 +2,7 @@
 # Uso: item de `steps`, após o build. Sem parâmetros.
 steps:
   - task: DotNetCoreCLI@2
-    displayName: 'Publish Release da API Backend (portável /p:UseAppHost=false)'
+    displayName: 'Build - Gerar pacote da API'
     condition: succeeded()
     inputs:
       command: 'publish'
@@ -15,7 +15,7 @@ steps:
       NUGET_PACKAGES: '$(nugetCacheFolder)'
 
   - task: CmdLine@2
-    displayName: 'Validar saída publicada da API Backend (KinkConsentManager.API.dll e web.config)'
+    displayName: 'Build - Validar pacote da API'
     condition: succeeded()
     inputs:
       script: |

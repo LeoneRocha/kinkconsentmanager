@@ -4,7 +4,7 @@
 # ESTADO ATUAL: CI AUTOMÁTICO ATIVO NA BRANCH `main` (CD / DOCKER DESATIVADOS POR PADRÃO)
 # - `trigger` dispara automaticamente o estágio de CI em commits para `main`
 #   que alterem `frontend/**`, `backend/**` ou `ci-cd/**` (ignorando `docs/**` e `**/*.md`).
-# - Os estágios de CD (Docker Frontend, Docker Backend e Azure Deploy) e os scans opcionais
+# - Os estágios de imagem Docker, os deploys no Azure e os scans opcionais
 #   (SonarCloud e Snyk) ficam desativados por padrão (`false`) via parâmetros e variáveis
 #   da pipeline, protegidos por branch `refs/heads/main` e Environment `production`.
 #
@@ -200,7 +200,7 @@ stages:
   # ESTÁGIO 1 — CI: Build, Segurança, Testes e Cobertura (Frontend & Backend)
   # ============================================================================
   - stage: CI_Build_Quality
-    displayName: 'CI — Build, Testes, Cobertura & SonarCloud'
+    displayName: '1. CI - Build e Test'
     pool:
       vmImage: 'ubuntu-latest'
     jobs:
@@ -208,23 +208,22 @@ stages:
       - template: /ci-cd/azure-devops/templates/ci-backend.yml
 
   # ============================================================================
-  # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
+  # ESTÁGIO 2 — CI: Imagem Docker da UI: build, teste do contêiner e envio (sem aprovação)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-docker-image-stage.yml
     parameters:
       name: CD_Docker_Image
-      displayName: 'CD Frontend — Build, Smoke Test & Push Docker Image'
+      displayName: '2. CI - Build - Imagem Docker UI'
       enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'
       jobName: BuildAndPushDocker
-      jobDisplayName: 'Docker Build (Nginx SPA), Healthcheck & Push'
+      jobDisplayName: 'Docker - Imagem UI'
       repository: '$(dockerImageRepository)'
       dockerfile: '$(frontendDir)/Dockerfile'
       buildContext: '$(frontendDir)'
       buildArguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId) --build-arg KCM_API_BASE_URL=$(kcmApiBaseUrl) --build-arg KCM_SITE_URL=$(kcmSiteUrl) --build-arg KCM_LOADING_MODE=$(kcmLoadingMode)'
-      pushDisplayName: 'Docker Push para Container Registry'
       smokeSteps:
         - task: CmdLine@2
-          displayName: 'Smoke test do container Nginx (/health e SPA)'
+          displayName: 'Docker - Testar contêiner (/health e site)'
           inputs:
             script: |
               set -euo pipefail
@@ -235,22 +234,21 @@ stages:
               curl -fsS -o /dev/null http://127.0.0.1:18080/
 
   # ============================================================================
-  # ESTÁGIO 2B — CD Backend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
+  # ESTÁGIO 2 — CI: Imagem Docker da API: build, teste do contêiner e envio (sem aprovação)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-docker-image-stage.yml
     parameters:
       name: CD_Docker_Image_Backend
-      displayName: 'CD Backend — Build, Smoke Test & Push Docker Image'
+      displayName: '2. CI - Build - Imagem Docker API'
       enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
       jobName: BuildAndPushBackendDocker
-      jobDisplayName: 'Docker Build (.NET 10 API), Healthcheck & Push'
+      jobDisplayName: 'Docker - Imagem API'
       repository: '$(backendDockerImageRepository)'
       dockerfile: '$(backendDir)/APIs/KinkConsentManager.API/Dockerfile'
       buildContext: '$(backendDir)'
-      pushDisplayName: 'Docker Push Backend para Container Registry'
       smokeSteps:
         - task: CmdLine@2
-          displayName: 'Smoke test do container Backend (/health)'
+          displayName: 'Docker - Testar contêiner em /health'
           inputs:
             script: |
               set -euo pipefail
@@ -277,7 +275,7 @@ stages:
   # ESTÁGIO 3 — CD: Aprovação Única de Produção (somente para deploys no Azure: ZIP ou Docker)
   # ============================================================================
   - stage: CD_Approval_Production
-    displayName: 'CD — Aprovação Única de Produção (Azure Deploy)'
+    displayName: '3. CD - Aprovação - Liberar publicação'
     dependsOn: CI_Build_Quality
     condition: |
       and(
@@ -297,7 +295,7 @@ stages:
       vmImage: 'ubuntu-latest'
     jobs:
       - deployment: ApproveProductionRelease
-        displayName: 'Aprovação única para deploys no Azure em Produção'
+        displayName: 'Aprovação - Aguardar aprovação'
         # Configurar no Environment `production` do Azure DevOps:
         # 1) Approvals -> Aprovadores obrigatórios (apenas 1 aprovação libera todos os deploys Azure habilitados)
         # 2) Branch control -> Permitir apenas refs/heads/main
@@ -308,63 +306,63 @@ stages:
               steps:
                 - checkout: none
                 - task: CmdLine@2
-                  displayName: 'Registrar aprovação única de Produção'
+                  displayName: 'Aprovação - Registrar aprovação'
                   inputs:
                     script: |
                       echo "Aprovação única concedida para a branch $(Build.SourceBranch) — Build $(Build.BuildId)."
                       echo "Liberando estágios de Deploy no Azure habilitados."
 
   # ============================================================================
-  # ESTÁGIO 4A — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
+  # ESTÁGIO 4 — CD: Deploy da UI no Azure Web App Linux (após aprovação única)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure
-      displayName: 'CD Frontend — Deploy Azure Web App'
+      displayName: '4. CD - Deploy - UI (App Service, ZIP)'
       enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'
       jobName: DeployAzureWebApp
-      jobDisplayName: 'Deploy SPA para Azure Web App ($(azureWebAppName))'
+      jobDisplayName: 'Deploy - UI em $(azureWebAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-frontend-zip.yml
 
   # ============================================================================
-  # ESTÁGIO 4B — CD Frontend: Deploy no Azure Static Web App (enableFrontendStaticWebAppDeploy)
+  # ESTÁGIO 4 — CD: Deploy da UI no Azure Static Web App (enableFrontendStaticWebAppDeploy)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure_Static_Web_App
-      displayName: 'CD Frontend — Deploy Azure Static Web App'
+      displayName: '4. CD - Deploy - UI (Static Web App)'
       enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'
       jobName: DeployAzureStaticWebApp
-      jobDisplayName: 'Deploy SPA para Azure Static Web App ($(azureStaticWebAppName))'
+      jobDisplayName: 'Deploy - UI em $(azureStaticWebAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-static-web-app.yml
 
   # ============================================================================
-  # ESTÁGIO 3D — CD Backend: Deploy ZIP no Azure Web App (após aprovação única)
+  # ESTÁGIO 4 — CD: Deploy ZIP da API no Azure Web App (após aprovação única)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure_Backend
-      displayName: 'CD Backend — Deploy ZIP Azure Web App'
+      displayName: '4. CD - Deploy - API (App Service, ZIP)'
       enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'
       jobName: DeployAzureBackendWebApp
-      jobDisplayName: 'Deploy ZIP da API para Azure Web App ($(azureBackendWebAppName))'
+      jobDisplayName: 'Deploy - API em $(azureBackendWebAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-backend-zip.yml
 
   # ============================================================================
-  # ESTÁGIO 3E — CD Frontend: Deploy no Azure Web App via Imagem Docker (enableDockerPublish)
+  # ESTÁGIO 4 — CD: Deploy da UI no Azure Web App via imagem Docker (enableDockerPublish)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure_Docker_Frontend
-      displayName: 'CD Frontend — Deploy Azure Web App (Docker Image)'
+      displayName: '4. CD - Deploy - UI (App Service, Docker)'
       enableOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'
       dockerStage: CD_Docker_Image
       dockerBuildOutput: 'BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'
       jobName: DeployAzureDockerFrontend
-      jobDisplayName: 'Deploy Container Frontend para Azure Web App ($(azureWebAppName))'
+      jobDisplayName: 'Deploy - UI em $(azureWebAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-webapp-container.yml
           parameters:
@@ -373,23 +371,22 @@ stages:
             repository: '$(dockerImageRepository)'
             buildPushFlag: '$(enableDockerBuildPush)'
             imageVariable: 'frontendContainerImage'
-            smokeDisplayName: 'Smoke test pós-deploy HTTPS (Docker Frontend)'
             smokeEnabledVariable: 'enableFrontendPostDeploySmokeTest'
             smokeUrl: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
             smokeCurlOptions: '--retry 3 --retry-delay 5 -o /dev/null'
 
   # ============================================================================
-  # ESTÁGIO 3F — CD Backend: Deploy no Azure Web App via Imagem Docker (enableBackendDockerPublish)
+  # ESTÁGIO 4 — CD: Deploy da API no Azure Web App via imagem Docker (enableBackendDockerPublish)
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure_Docker_Backend
-      displayName: 'CD Backend — Deploy Azure Web App (Docker Image)'
+      displayName: '4. CD - Deploy - API (App Service, Docker)'
       enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'
       dockerStage: CD_Docker_Image_Backend
       dockerBuildOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
       jobName: DeployAzureDockerBackend
-      jobDisplayName: 'Deploy Container Backend para Azure Web App ($(azureBackendWebAppName))'
+      jobDisplayName: 'Deploy - API em $(azureBackendWebAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-webapp-container.yml
           parameters:
@@ -398,24 +395,23 @@ stages:
             repository: '$(backendDockerImageRepository)'
             buildPushFlag: '$(enableBackendDockerBuildPush)'
             imageVariable: 'backendContainerImage'
-            smokeDisplayName: 'Smoke test pós-deploy HTTPS (/health — Docker Backend)'
             smokeEnabledVariable: 'enableBackendPostDeploySmokeTest'
             smokeUrl: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
             smokePath: '/health'
             smokeCurlOptions: '--retry 5 --retry-delay 10'
 
   # ============================================================================
-  # ESTÁGIO 3G — CD Backend: Deploy no Azure Container Apps (enableBackendContainerAppsDeploy)
+  # ESTÁGIO 4 — CD: Deploy da API no Azure Container Apps (enableBackendContainerAppsDeploy)
   # Não cria o Container App. Criação: docs/Features/done/ApiAzureContainerApps/
   # ============================================================================
   - template: /ci-cd/azure-devops/templates/cd-azure-stage.yml
     parameters:
       name: CD_Deploy_Azure_ContainerApps_Backend
-      displayName: 'CD Backend — Deploy Azure Container Apps'
+      displayName: '4. CD - Deploy - API (Container App)'
       enableOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendContainerAppsDeploy'
       dockerStage: CD_Docker_Image_Backend
       dockerBuildOutput: 'BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'
       jobName: DeployAzureContainerAppsBackend
-      jobDisplayName: 'Atualizar Container App ($(azureContainerAppName)) com imagem Docker Hub/ACR'
+      jobDisplayName: 'Deploy - API em $(azureContainerAppName)'
       steps:
         - template: /ci-cd/azure-devops/templates/deploy-container-app.yml

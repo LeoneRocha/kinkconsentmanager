@@ -1,18 +1,19 @@
 # Passos de atualização do Azure Container Apps (não cria o Container App; ver docs/Features/done/ApiAzureContainerApps/).
 # Uso: conteúdo de `steps` do molde cd-azure-stage. Sem parâmetros; usa arquivos do repositório (checkout: self).
+# Imagem do Docker Hub por padrão; do ACR se containerImageSource=acr.
 steps:
   - checkout: self
     clean: true
 
   - task: Docker@2
-    displayName: 'Login Docker Hub via service connection'
+    displayName: 'Docker - Login no registro'
     condition: and(succeeded(), ne(lower(variables['containerImageSource']), 'acr'), ne(variables['dockerRegistryServiceConnection'], ''), or(eq(variables['dockerHubUsername'], ''), eq(variables['dockerHubPassword'], '')))
     inputs:
       command: 'login'
       containerRegistry: '$(dockerRegistryServiceConnection)'
 
   - task: AzureCLI@2
-    displayName: 'containerapp update (Docker Hub por padrão; ACR se containerImageSource=acr)'
+    displayName: 'Deploy - Imagem em $(azureContainerAppName)'
     inputs:
       azureSubscription: '$(azureServiceConnection)'
       scriptType: 'bash'

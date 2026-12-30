@@ -2,12 +2,13 @@
 # Uso: item de `jobs` do estágio CI_Build_Quality. Sem parâmetros.
 jobs:
   - job: BuildAndTestBackend
-    displayName: 'Build .NET 10, Testes NUnit & Cobertura (Backend)'
+    displayName: 'Build - API (.NET)'
     steps:
+      # Histórico completo (fetchDepth: 0) exigido pelo SonarCloud.
       - checkout: self
         fetchDepth: 0
         clean: true
-        displayName: 'Checkout completo do repositório'
+        displayName: 'Build - Obter código-fonte (histórico completo)'
 
       - template: /ci-cd/azure-devops/templates/dotnet-restore.yml
 
@@ -15,13 +16,12 @@ jobs:
       # Nome no painel vem dos projetos da solution; FE continua com projectName no package.json.
       - template: /ci-cd/azure-devops/templates/snyk-scan.yml
         parameters:
-          displayName: 'Snyk Scan de vulnerabilidades Open Source (Backend)'
           targetFile: '$(backendSln)'
 
       - template: /ci-cd/azure-devops/templates/sonar-dotnet-prepare.yml
 
       - task: DotNetCoreCLI@2
-        displayName: 'Build Release da Solution Backend'
+        displayName: 'Build - Compilar solution'
         inputs:
           command: 'build'
           projects: '$(backendSln)'
@@ -30,7 +30,7 @@ jobs:
           NUGET_PACKAGES: '$(nugetCacheFolder)'
 
       - task: DotNetCoreCLI@2
-        displayName: 'Executar testes NUnit e cobertura do Backend'
+        displayName: 'Test - NUnit e cobertura (API)'
         inputs:
           command: 'test'
           projects: '$(backendSln)'
@@ -38,9 +38,6 @@ jobs:
           publishTestResults: false
 
       - template: /ci-cd/azure-devops/templates/sonar-finish.yml
-        parameters:
-          analyzeDisplayName: 'SonarCloud — Executar análise de código e cobertura Backend'
-          publishDisplayName: 'SonarCloud — Publicar Quality Gate Backend'
 
       - template: /ci-cd/azure-devops/templates/nunit-results.yml
 
@@ -48,22 +45,19 @@ jobs:
 
       - template: /ci-cd/azure-devops/templates/publish-package.yml
         parameters:
-          archiveDisplayName: 'Compactar pacote tradicional da API Backend (.zip)'
+          component: 'API'
           rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend-api-publish'
           archiveName: 'kinkconsentmanager-api-$(Build.BuildId).zip'
           packageFolder: '$(Build.ArtifactStagingDirectory)/backend-api'
           packageArtifact: 'drop-backend-api'
-          packagePublishDisplayName: 'Publicar pacote ZIP tradicional da API Backend (drop-backend-api)'
-          copyDisplayName: 'Copiar docker-compose.prod.yml do Backend para artefato'
           composeSourceFolder: '$(backendDir)/APIs/KinkConsentManager.API'
           composeFile: 'docker-compose.prod.yml'
           composeFolder: '$(Build.ArtifactStagingDirectory)/backend-docker-compose'
           composeArtifact: 'drop-backend-docker-compose'
-          composePublishDisplayName: 'Publicar artefato Docker Compose Backend (drop-backend-docker-compose)'
 
       - task: CmdLine@2
         name: ResolveBackendCdFlags
-        displayName: 'Exibir configuração efetiva e propagar flags para CD (Backend)'
+        displayName: 'Plano - Resolver flags de deploy (API)'
         condition: succeeded()
         inputs:
           script: |

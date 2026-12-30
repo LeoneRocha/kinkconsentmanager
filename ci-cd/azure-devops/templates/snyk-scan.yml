@@ -1,8 +1,6 @@
 # Scan de dependências open source com Snyk; só roda com enableSnykScan=true.
 # Uso: item de `steps`. `projectName` é opcional: vazio, a chave não é enviada à task.
 parameters:
-  - name: displayName
-    type: string
   - name: targetFile
     type: string
   - name: projectName
@@ -11,7 +9,7 @@ parameters:
 
 steps:
   - task: SnykSecurityScan@1
-    displayName: '${{ parameters.displayName }}'
+    displayName: 'Snyk Scan - Verificar vulnerabilidades'
     condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
     inputs:
       serviceConnectionEndpoint: '$(snykServiceConnection)'

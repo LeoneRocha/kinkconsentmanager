@@ -9,7 +9,8 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 ## Pipeline do Azure DevOps dividida em templates (`2026-12-30`)
 
 - **Organização:** o `azure-pipelines.yml` passa a mostrar o fluxo geral e usa 20 templates em `ci-cd/azure-devops/templates/`, um por assunto. Os jobs de CI chamam passos separados de npm, testes, SonarCloud, .NET, pacote e artefatos, e os deploys ZIP têm arquivos próprios. A regra de liberação dos seis deploys, o build e push de imagem Docker, o deploy de container no Web App, o teste HTTP após o deploy, o scan do Snyk e a publicação dos artefatos passam a ficar, cada um, em um único arquivo.
-- **Sem mudança de comportamento:** gatilhos, variáveis, nomes, dependências, condições, scripts e ordem dos passos são os mesmos; a equivalência foi conferida localmente contra a versão anterior. O Azure DevOps aceitou os 8 templates da primeira etapa; os 12 da segunda ainda precisam ser validados nele. Referência: [MELHORIA_PIPELINE_TEMPLATES.md](../ci-cd/docs/MELHORIA_PIPELINE_TEMPLATES.md).
+- **Títulos padronizados:** estágios, jobs e passos passam a aparecer no formato `Prefixo - Ação`, com número e fase nos estágios, como `1. CI - Build e Test`. Só o `displayName` mudou; os nomes internos usados pelas condições de deploy continuam iguais. Regra: [padrão dos títulos](../ci-cd/README.md#padrão-dos-títulos). Falta validar os títulos no Azure DevOps.
+- **Sem mudança de comportamento:** gatilhos, variáveis, nomes internos, dependências, condições, scripts e ordem dos passos são os mesmos; a equivalência foi conferida localmente contra a versão anterior. O Azure DevOps executou a primeira etapa na `main` (run #20261230.1) e aceitou os templates da segunda (run #20261230.2), cujo resultado ainda está pendente. Referência: [MELHORIA_PIPELINE_TEMPLATES.md](../ci-cd/docs/MELHORIA_PIPELINE_TEMPLATES.md).
 
 ---
 

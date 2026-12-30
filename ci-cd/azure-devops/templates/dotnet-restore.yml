@@ -2,13 +2,13 @@
 # Uso: item de `steps`, após o checkout. Sem parâmetros.
 steps:
   - task: UseDotNet@2
-    displayName: 'Instalar .NET SDK $(dotnetVersion)'
+    displayName: '.NET - Instalar SDK $(dotnetVersion)'
     inputs:
       packageType: 'sdk'
       version: '$(dotnetVersion)'
 
   - task: Cache@2
-    displayName: 'Cache de pacotes NuGet'
+    displayName: 'NuGet - Cache de pacotes'
     inputs:
       key: 'nuget | "$(Agent.OS)" | backend/Directory.Packages.props'
       restoreKeys: |
@@ -16,7 +16,7 @@ steps:
       path: '$(nugetCacheFolder)'
 
   - task: DotNetCoreCLI@2
-    displayName: 'Restore da Solution Backend (KinkConsentManager.sln)'
+    displayName: 'Build - Restore'
     inputs:
       command: 'restore'
       projects: '$(backendSln)'

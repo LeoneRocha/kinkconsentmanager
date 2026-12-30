@@ -5,10 +5,10 @@ steps:
 
   - download: current
     artifact: 'drop-backend-api'
-    displayName: 'Baixar pacote ZIP da API Backend'
+    displayName: 'Artefato - Baixar pacote'
 
   - task: AzureCLI@2
-    displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
+    displayName: 'Azure - Remover WEBSITE_RUN_FROM_PACKAGE (zipDeploy)'
     condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
     inputs:
       azureSubscription: '$(azureServiceConnection)'
@@ -25,7 +25,7 @@ steps:
         fi
 
   - task: AzureWebApp@1
-    displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'
+    displayName: 'Deploy - ZIP em $(azureBackendWebAppName)'
     inputs:
       azureSubscription: '$(azureServiceConnection)'
       appType: '$(azureBackendWebAppType)'
@@ -37,7 +37,6 @@ steps:
 
   - template: /ci-cd/azure-devops/templates/smoke-http.yml
     parameters:
-      displayName: 'Smoke test pós-deploy HTTPS (/health)'
       enabledVariable: 'enableBackendPostDeploySmokeTest'
       url: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
       path: '/health'

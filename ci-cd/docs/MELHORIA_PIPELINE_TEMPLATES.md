@@ -29,7 +29,7 @@ A pipeline inteira está em um arquivo de 1250 linhas, com 10 estágios. Isso tr
 | Análise e Quality Gate do SonarCloud | 2 |
 | Empacotamento e publicação dos artefatos | 2 |
 
-Além das repetições, os jobs de CI reuniam muitos assuntos em um só arquivo. A segunda etapa separa cada assunto (npm, testes, SonarCloud, .NET, pacote e deploys ZIP) em um template próprio.
+Além das repetições, os jobs de CI reuniam muitos assuntos em um só arquivo. A segunda etapa separa cada assunto (npm, testes, SonarCloud, .NET, pacote e deploys ZIP) em um template próprio. A terceira padroniza os títulos que aparecem na tela do Azure DevOps.
 
 ## 2. O que muda e o que não muda
 
@@ -38,9 +38,12 @@ Além das repetições, os jobs de CI reuniam muitos assuntos em um só arquivo.
 **Não muda:**
 
 - gatilhos, filtros de path, parâmetros e variáveis;
-- nomes de estágios, jobs e steps, `displayName`, dependências e condições;
+- nomes internos de estágios, jobs e steps, dependências e condições;
+- o `displayName` dos parâmetros do **Run pipeline**;
 - service connections, environment `production` e Variable Group;
 - artefatos, caches, scripts e a ordem dos passos.
+
+Na primeira e na segunda etapa, o `displayName` também não mudou. Na terceira, só o `displayName` de estágios, jobs e passos muda, conforme o [padrão dos títulos](../README.md#padrão-dos-títulos).
 
 Correções de bugs e melhorias de comportamento ficam fora desta entrega (ver [seção 9](#9-problemas-que-já-existiam)).
 
@@ -108,18 +111,18 @@ CI_Build_Quality
 └── CD_Approval_Production ────┴── deploys
 ```
 
-| Estágio | Template | Depende também de |
-|---|---|---|
-| `CI_Build_Quality` | `ci-frontend` e `ci-backend` | nenhum |
-| `CD_Docker_Image` | `cd-docker-image-stage` | CI |
-| `CD_Docker_Image_Backend` | `cd-docker-image-stage` | CI |
-| `CD_Approval_Production` | nenhum | CI |
-| `CD_Deploy_Azure` | `cd-azure-stage` | CI e aprovação |
-| `CD_Deploy_Azure_Static_Web_App` | `cd-azure-stage` | CI e aprovação |
-| `CD_Deploy_Azure_Backend` | `cd-azure-stage` | CI e aprovação |
-| `CD_Deploy_Azure_Docker_Frontend` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image` |
-| `CD_Deploy_Azure_Docker_Backend` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image_Backend` |
-| `CD_Deploy_Azure_ContainerApps_Backend` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image_Backend` |
+| Estágio (nome interno) | Título visível | Template | Depende também de |
+|---|---|---|---|
+| `CI_Build_Quality` | `1. CI - Build e Test` | `ci-frontend` e `ci-backend` | nenhum |
+| `CD_Docker_Image` | `2. CI - Build - Imagem Docker UI` | `cd-docker-image-stage` | CI |
+| `CD_Docker_Image_Backend` | `2. CI - Build - Imagem Docker API` | `cd-docker-image-stage` | CI |
+| `CD_Approval_Production` | `3. CD - Aprovação - Liberar publicação` | nenhum | CI |
+| `CD_Deploy_Azure` | `4. CD - Deploy - UI (App Service, ZIP)` | `cd-azure-stage` | CI e aprovação |
+| `CD_Deploy_Azure_Static_Web_App` | `4. CD - Deploy - UI (Static Web App)` | `cd-azure-stage` | CI e aprovação |
+| `CD_Deploy_Azure_Backend` | `4. CD - Deploy - API (App Service, ZIP)` | `cd-azure-stage` | CI e aprovação |
+| `CD_Deploy_Azure_Docker_Frontend` | `4. CD - Deploy - UI (App Service, Docker)` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image` |
+| `CD_Deploy_Azure_Docker_Backend` | `4. CD - Deploy - API (App Service, Docker)` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image_Backend` |
+| `CD_Deploy_Azure_ContainerApps_Backend` | `4. CD - Deploy - API (Container App)` | `cd-azure-stage` | CI, aprovação e `CD_Docker_Image_Backend` |
 
 ## 5. Contrato dos templates
 
@@ -140,7 +143,6 @@ Origem: linhas 638-687 e 692-753.
 | `jobName`, `jobDisplayName` | Identificação do job |
 | `repository`, `dockerfile`, `buildContext` | Dados da imagem |
 | `buildArguments` (padrão `''`) | Só gera a chave `arguments` quando preenchido; o backend não usa |
-| `pushDisplayName` | Nome do passo de push |
 | `smokeSteps` (`stepList`) | Smoke test executado entre o build e o push |
 
 ### 5.3 `cd-azure-stage.yml` (stages)
@@ -164,11 +166,11 @@ Origem: linhas 1065-1095 e 1132-1162.
 
 | Parâmetro | Uso |
 |---|---|
-| `component` | `Frontend` ou `Backend`, usado nos nomes e mensagens |
+| `component` | `Frontend` ou `Backend` (não `UI`/`API`), usado só nas mensagens do log |
 | `appName`, `repository` | Web App de destino e imagem |
 | `buildPushFlag` | Flag que decide entre a tag do build e `latest` |
 | `imageVariable` | Variável que guarda a imagem escolhida |
-| `smokeDisplayName`, `smokeEnabledVariable`, `smokeUrl`, `smokePath` (padrão `''`), `smokeCurlOptions` | Repassados a `smoke-http.yml` |
+| `smokeEnabledVariable`, `smokeUrl`, `smokePath` (padrão `''`), `smokeCurlOptions` | Repassados a `smoke-http.yml` |
 
 ### 5.5 `smoke-http.yml` (steps)
 
@@ -176,7 +178,6 @@ Origem: linhas 840-848, 1020-1028, 1087-1095 e 1154-1162.
 
 | Parâmetro | Uso |
 |---|---|
-| `displayName` | Nome do passo |
 | `enabledVariable` | Nome da variável que liga o teste |
 | `url` | Endereço, com a expressão de shell completa |
 | `path` (padrão `''`) | Caminho adicional, como `/health` |
@@ -200,7 +201,6 @@ Usado no frontend e no backend. Só roda com `enableSnykScan=true`.
 
 | Parâmetro | Uso |
 |---|---|
-| `displayName` | Nome do passo |
 | `targetFile` | `package.json` ou solution analisada |
 | `projectName` (padrão `''`) | Só gera a chave `projectName` quando preenchido. O backend não informa, porque o Snyk rejeita `.sln` com `--project-name` (SNYK-CLI-0004) |
 
@@ -218,12 +218,7 @@ Sem parâmetros. Usado no backend, antes do build. Contém as exclusões de aná
 
 ### 5.12 `sonar-finish.yml`
 
-Executa a análise e publica o Quality Gate. Chamado por `sonar-cli.yml` e por `ci-backend.yml`, depois dos testes.
-
-| Parâmetro | Uso |
-|---|---|
-| `analyzeDisplayName` | Nome do passo de análise |
-| `publishDisplayName` | Nome do passo de Quality Gate |
+Sem parâmetros. Executa a análise e publica o Quality Gate. Chamado por `sonar-cli.yml` e por `ci-backend.yml`, depois dos testes.
 
 ### 5.13 `dotnet-restore.yml`
 
@@ -243,7 +238,7 @@ Usado no frontend e no backend. Compacta o pacote, copia o compose de produção
 
 | Parâmetro | Uso |
 |---|---|
-| `archiveDisplayName`, `copyDisplayName`, `packagePublishDisplayName`, `composePublishDisplayName` | Nomes dos quatro passos |
+| `component` | `UI` ou `API`, usado no título do passo de compactação. Os títulos de publicação usam o nome do artefato |
 | `rootFolderOrFile` | Pasta compactada |
 | `archiveName` | Nome do arquivo ZIP |
 | `packageFolder`, `packageArtifact` | Pasta de preparo e nome do artefato do ZIP |
@@ -269,6 +264,7 @@ Sem parâmetros. Origem: linhas dos estágios `CD_Deploy_Azure` e `CD_Deploy_Azu
 6. **Condições e scripts:** copie sem simplificar.
 7. **Comentários úteis** acompanham o trecho movido. Cada template começa com um comentário curto, em português, sobre finalidade e uso.
 8. **Formato:** UTF-8 sem BOM, sem âncoras YAML.
+9. **Títulos:** siga o [padrão dos títulos](../README.md#padrão-dos-títulos). O título fica fixo no template; só vira parâmetro quando muda de uma chamada para outra e não dá para derivar de outro parâmetro.
 
 ## 7. Riscos
 
@@ -287,14 +283,15 @@ Sem parâmetros. Origem: linhas dos estágios `CD_Deploy_Azure` e `CD_Deploy_Azu
 
 | Teste | O que verifica | Aceite |
 |---|---|---|
-| **T1. Equivalência** | Expande os templates e compara com a versão de base | Zero diferenças |
+| **T1. Equivalência** | Expande os templates e compara com a versão de base, com `--ignore-display-names` | Zero diferenças |
 | **T2. Contrato** | Parâmetros ausentes, desconhecidos ou de tipo errado; templates inexistentes ou sem uso | Nenhuma ocorrência |
 | **T3. Detecção** | Altera uma cópia de propósito (condição, script, nome de step e dependência) | O comparador acusa todas |
 | **T4. Regras de deploy** | Confere dependências e condições dos 6 deploys | Iguais à base |
 | **T5. Segredos** | Procura segredos em parâmetros ou valores novos no YAML | Nenhum |
 | **T6. Documentação** | Links e referências à nova estrutura | Todos válidos |
+| **T10. Títulos** | `check-titles.mjs` expande a pipeline, lista os títulos e confere o padrão, os passos sem título, o uso de travessão e os nomes internos contra a base | Nenhum problema |
 
-O comparador lê a base com `git show fc879200:ci-cd/azure-devops/azure-pipelines.yml` e ignora apenas comentários, ordem de chaves e tipo de quebra de linha. A ordem das listas e o texto de scripts e condições precisam ser idênticos.
+O comparador lê a base com `git show fc879200:ci-cd/azure-devops/azure-pipelines.yml` e ignora apenas comentários, ordem de chaves e tipo de quebra de linha. Com `--ignore-display-names`, ignora também a chave `displayName` de estágio, job e passo, e nenhuma outra; sem a opção, a terceira etapa acusa as trocas de título. A ordem das listas e o texto de scripts e condições precisam ser idênticos.
 
 Esses testes provam que a estrutura é a mesma. Eles **não** provam que o Azure DevOps aceita os arquivos; isso depende dos testes abaixo.
 
@@ -337,7 +334,9 @@ Encontrados na leitura do código e ainda não confirmados em um run. Não fazem
 | 6 | Validação local (T1 a T6) | Concluído |
 | 7 | Revisão final | Concluído |
 | 8 | Azure DevOps: templates aceitos (T7) | Concluído no run #20261230.1, que montou os 10 estágios |
-| 9 | Azure DevOps: resultado do run (T8 e T9) | Pendente, com o responsável |
+| 9 | Azure DevOps: resultado do run (T9) | Concluído no run #20261230.1 na `main`: CI, imagens Docker, Static Web App e Container Apps verdes; demais estágios pulados |
+
+O T8 (run em branch) não foi feito: o run foi direto na `main`.
 
 ### Segunda etapa: mais 12 templates
 
@@ -351,4 +350,15 @@ A situação acima refere-se à primeira etapa. A segunda reaproveita a mesma ba
 | 4 | Guias atualizados | Concluído |
 | 5 | Validação local (T1 a T6) | Concluído |
 | 6 | Revisão | Concluído |
-| 7 | Validação no Azure DevOps (T7 a T9) | Pendente, com o responsável |
+| 7 | Azure DevOps: templates aceitos (T7) | Concluído no run #20261230.2 |
+| 8 | Azure DevOps: resultado do run (T9) | Pendente, com o responsável |
+
+### Terceira etapa: padrão dos títulos
+
+| Bloco | Entrega | Situação |
+|---|---|---|
+| 1 | Títulos de estágios, jobs e passos | Concluído |
+| 2 | Padrão documentado e guias atualizados | Concluído |
+| 3 | Validação local | Concluído |
+| 4 | Revisão | Concluído |
+| 5 | Azure DevOps (T7 a T9) | Pendente, com o responsável |

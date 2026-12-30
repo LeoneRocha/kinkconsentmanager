@@ -2,7 +2,7 @@
 # Uso: item de `steps`, antes do build; finalize com sonar-finish.yml após os testes. Sem parâmetros.
 steps:
   - task: SonarCloudPrepare@3
-    displayName: 'SonarCloud — Preparar análise Backend (.NET)'
+    displayName: 'SonarCloud - Preparar análise'
     condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
     inputs:
       SonarCloud: '$(sonarCloudServiceConnection)'

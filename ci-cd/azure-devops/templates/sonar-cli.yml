@@ -2,7 +2,7 @@
 # Uso: item de `steps`, após os testes. Sem parâmetros.
 steps:
   - task: SonarCloudPrepare@3
-    displayName: 'SonarCloud — Preparar análise Frontend (CLI)'
+    displayName: 'SonarCloud - Preparar análise'
     condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
     inputs:
       SonarCloud: '$(sonarCloudServiceConnection)'
@@ -28,6 +28,3 @@ steps:
         sonar.sourceEncoding=UTF-8
 
   - template: /ci-cd/azure-devops/templates/sonar-finish.yml
-    parameters:
-      analyzeDisplayName: 'SonarCloud — Executar análise de código e cobertura'
-      publishDisplayName: 'SonarCloud — Publicar Quality Gate'

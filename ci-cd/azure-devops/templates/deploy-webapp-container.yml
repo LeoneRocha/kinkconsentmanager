@@ -1,7 +1,7 @@
 # Passos de deploy de imagem Docker no Azure Web App: resolve a tag, publica e executa o teste HTTP.
 # Uso: conteúdo de `steps` do molde cd-azure-stage, para Frontend ou Backend.
 parameters:
-  # Frontend ou Backend, usado nos nomes e mensagens
+  # Frontend ou Backend (não UI/API), usado só nas mensagens do log
   - name: component
     type: string
   - name: appName
@@ -13,8 +13,6 @@ parameters:
     type: string
   # Variável que guarda a imagem escolhida
   - name: imageVariable
-    type: string
-  - name: smokeDisplayName
     type: string
   - name: smokeEnabledVariable
     type: string
@@ -30,7 +28,7 @@ steps:
   - checkout: none
 
   - task: CmdLine@2
-    displayName: 'Resolver tag da imagem Docker ${{ parameters.component }}'
+    displayName: 'Docker - Resolver tag da imagem'
     inputs:
       script: |
         BUILD_PUSH=$(echo "${{ parameters.buildPushFlag }}" | tr '[:upper:]' '[:lower:]')
@@ -43,7 +41,7 @@ steps:
         echo "##vso[task.setvariable variable=${{ parameters.imageVariable }}]$IMAGE"
 
   - task: AzureWebAppContainer@1
-    displayName: 'Deploy Container ${{ parameters.component }} no Azure Web App (${{ parameters.appName }})'
+    displayName: 'Deploy - Imagem em ${{ parameters.appName }}'
     inputs:
       azureSubscription: '$(azureServiceConnection)'
       appName: '${{ parameters.appName }}'
@@ -51,7 +49,6 @@ steps:
 
   - template: /ci-cd/azure-devops/templates/smoke-http.yml
     parameters:
-      displayName: '${{ parameters.smokeDisplayName }}'
       enabledVariable: '${{ parameters.smokeEnabledVariable }}'
       url: '${{ parameters.smokeUrl }}'
       path: '${{ parameters.smokePath }}'

@@ -2,14 +2,14 @@
 # Uso: item de `steps`, após npm-install.yml. Sem parâmetros.
 steps:
   - task: Npm@1
-    displayName: 'Testes unitários e cobertura Jest (test:ci)'
+    displayName: 'Test - Jest (UI)'
     inputs:
       command: 'custom'
       workingDir: '$(frontendDir)'
       customCommand: 'run test:ci'
 
   - task: PublishTestResults@2
-    displayName: 'Publicar resultados JUnit dos testes Jest'
+    displayName: 'Test - Publish resultados (UI)'
     condition: succeededOrFailed()
     inputs:
       testResultsFormat: 'JUnit'
@@ -19,7 +19,7 @@ steps:
       failTaskOnFailedTests: true
 
   - task: ReportGenerator@5
-    displayName: 'Gerar relatório consolidado de cobertura (Cobertura + HTML)'
+    displayName: 'ReportGenerator - Gerar relatório de cobertura (UI)'
     condition: succeeded()
     inputs:
       reports: '$(frontendDir)/coverage/cobertura-coverage.xml'
@@ -27,7 +27,7 @@ steps:
       reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
 
   - task: PublishCodeCoverageResults@2
-    displayName: 'Publicar cobertura no Azure Pipelines (Cobertura XML)'
+    displayName: 'ReportGenerator - Publish cobertura (UI)'
     condition: succeeded()
     inputs:
       summaryFileLocation: '$(frontendDir)/coverage/cobertura-coverage.xml'

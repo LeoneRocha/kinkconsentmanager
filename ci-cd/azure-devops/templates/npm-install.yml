@@ -2,12 +2,12 @@
 # Uso: item de `steps`, após o checkout. Sem parâmetros.
 steps:
   - task: UseNode@1
-    displayName: 'Instalar Node.js'
+    displayName: 'Node.js - Instalar $(nodeVersion)'
     inputs:
       version: '$(nodeVersion)'
 
   - task: Cache@2
-    displayName: 'Cache de pacotes npm'
+    displayName: 'npm - Cache de pacotes'
     inputs:
       key: 'npm | "$(Agent.OS)" | frontend/package-lock.json'
       restoreKeys: |
@@ -15,7 +15,7 @@ steps:
       path: '$(npmCacheFolder)'
 
   - task: Npm@1
-    displayName: 'npm ci --legacy-peer-deps (instalação determinística em frontend/)'
+    displayName: 'npm - Instalar dependências (legacy-peer-deps)'
     condition: and(succeeded(), eq(lower(variables['useLegacyPeerDeps']), 'true'))
     inputs:
       command: 'custom'
@@ -26,7 +26,7 @@ steps:
       NPM_CONFIG_PREFER_OFFLINE: 'true'
 
   - task: Npm@1
-    displayName: 'npm ci (instalação determinística em frontend/)'
+    displayName: 'npm - Instalar dependências'
     condition: and(succeeded(), ne(lower(variables['useLegacyPeerDeps']), 'true'))
     inputs:
       command: 'ci'

@@ -351,7 +351,7 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
   # CD Backend — Deploy na Fly.io (substitui CD_Deploy_Azure_ContainerApps_Backend)
   # ==========================================================================
   - stage: CD_Deploy_FlyIo_Backend
-    displayName: 'CD Backend — Deploy Fly.io'
+    displayName: '4. CD - Deploy - API (Fly.io)'
     dependsOn:
       - CI_Build_Quality
       - CD_Approval_Production
@@ -374,13 +374,13 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
       vmImage: 'ubuntu-latest'
     jobs:
       - job: DeployFlyIoBackend
-        displayName: 'Deploy da API na Fly.io ($(flyAppName))'
+        displayName: 'Deploy - API em $(flyAppName)'
         steps:
           - checkout: self
             clean: true
 
           - task: CmdLine@2
-            displayName: 'Instalar flyctl'
+            displayName: 'Deploy - Instalar flyctl'
             inputs:
               script: |
                 set -euo pipefail
@@ -390,14 +390,14 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
           # Modo image: reaproveita a imagem publicada por CD_Docker_Image_Backend
           # e a envia para o registry privado da Fly.io (registry.fly.io).
           - task: Docker@2
-            displayName: 'Login no Docker Hub (se a imagem exigir)'
+            displayName: 'Docker - Login no registro (se a imagem exigir)'
             condition: and(succeeded(), eq(lower(variables['flyDeployMode']), 'image'), ne(variables['dockerRegistryServiceConnection'], ''))
             inputs:
               command: 'login'
               containerRegistry: '$(dockerRegistryServiceConnection)'
 
           - task: CmdLine@2
-            displayName: 'Publicar imagem no registry.fly.io e fazer deploy'
+            displayName: 'Deploy - Imagem em $(flyAppName)'
             condition: and(succeeded(), eq(lower(variables['flyDeployMode']), 'image'))
             env:
               FLY_API_TOKEN: $(FLY_API_TOKEN)
@@ -418,7 +418,7 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
 
           # Modo remote: a Fly.io constrói a imagem a partir do Dockerfile (dispensa Docker Hub).
           - task: CmdLine@2
-            displayName: 'Deploy com build remoto (fly deploy --remote-only)'
+            displayName: 'Deploy - Build remoto em $(flyAppName)'
             condition: and(succeeded(), eq(lower(variables['flyDeployMode']), 'remote'))
             env:
               FLY_API_TOKEN: $(FLY_API_TOKEN)
@@ -434,7 +434,7 @@ Os secrets da aplicação **não** vão para o Azure DevOps: ficam na Fly.io (`f
                   --strategy rolling
 
           - task: CmdLine@2
-            displayName: 'Smoke test pós-deploy (/health e /ready)'
+            displayName: 'Test - Aplicação publicada responde'
             condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
             inputs:
               script: |
@@ -526,7 +526,7 @@ A Railway permite marcar variáveis como *sealed* para impedir leitura posterior
   # CD Backend — Deploy na Railway (substitui CD_Deploy_Azure_ContainerApps_Backend)
   # ==========================================================================
   - stage: CD_Deploy_Railway_Backend
-    displayName: 'CD Backend — Deploy Railway'
+    displayName: '4. CD - Deploy - API (Railway)'
     dependsOn:
       - CI_Build_Quality
       - CD_Approval_Production
@@ -549,13 +549,13 @@ A Railway permite marcar variáveis como *sealed* para impedir leitura posterior
       vmImage: 'ubuntu-latest'
     jobs:
       - job: DeployRailwayBackend
-        displayName: 'Deploy da API na Railway ($(RAILWAY_SERVICE_NAME))'
+        displayName: 'Deploy - API em $(RAILWAY_SERVICE_NAME)'
         steps:
           - checkout: self
             clean: true
 
           - task: CmdLine@2
-            displayName: 'Instalar Railway CLI'
+            displayName: 'Deploy - Instalar Railway CLI'
             inputs:
               script: |
                 set -euo pipefail
@@ -565,7 +565,7 @@ A Railway permite marcar variáveis como *sealed* para impedir leitura posterior
           # Hobby (US$ 5): envia o código; a Railway constrói pelo Dockerfile.
           # Evita precisar do plano Pro para Docker Hub privado.
           - task: CmdLine@2
-            displayName: 'railway up --ci (build a partir do código em backend/)'
+            displayName: 'Deploy - Código em $(RAILWAY_SERVICE_NAME)'
             condition: and(succeeded(), eq(lower(variables['railwayDeployMode']), 'source'))
             env:
               RAILWAY_TOKEN: $(RAILWAY_TOKEN)
@@ -582,7 +582,7 @@ A Railway permite marcar variáveis como *sealed* para impedir leitura posterior
           # o serviço precisa estar configurado com origem "Docker Image".
           # railway redeploy reimplanta o último deployment SEM enviar código novo.
           - task: CmdLine@2
-            displayName: 'railway redeploy (origem = imagem Docker)'
+            displayName: 'Deploy - Imagem em $(RAILWAY_SERVICE_NAME)'
             condition: and(succeeded(), eq(lower(variables['railwayDeployMode']), 'image'))
             env:
               RAILWAY_TOKEN: $(RAILWAY_TOKEN)
@@ -594,7 +594,7 @@ A Railway permite marcar variáveis como *sealed* para impedir leitura posterior
                   --yes
 
           - task: CmdLine@2
-            displayName: 'Smoke test pós-deploy (/health e /ready)'
+            displayName: 'Test - Aplicação publicada responde'
             condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
             inputs:
               script: |

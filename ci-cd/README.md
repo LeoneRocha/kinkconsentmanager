@@ -24,6 +24,54 @@ Esta pasta centraliza os pipelines e scripts de **Integração Contínua (CI)** 
 
 ---
 
+## Padrão dos títulos
+
+Este é o padrão dos títulos (`displayName`) da pipeline do Azure DevOps. Os demais documentos apontam para esta seção.
+
+Todo estágio, job e passo segue **`Prefixo - Ação`**, com hífen simples. Nos estágios, vêm antes o número da ordem e a fase, `CI` ou `CD`: `N. FASE - Prefixo - Ação`. A exceção é o estágio que só compila e testa, `1. CI - Build e Test`.
+
+| Número | Fase | Estágios |
+| ------ | ---- | -------- |
+| 1 | CI | `1. CI - Build e Test` |
+| 2 | CI | `2. CI - Build - Imagem Docker UI` e `... API` |
+| 3 | CD | `3. CD - Aprovação - Liberar publicação` |
+| 4 | CD | Deploys, como `4. CD - Deploy - API (Container App)` |
+
+Estágios com o mesmo número estão no mesmo ponto do fluxo.
+
+**Se o passo usa uma ferramenta da lista, o prefixo é o dela.** Sem ferramenta própria, use o da etapa.
+
+| Prefixo da ferramenta | Quando usar | Exemplo |
+| --------------------- | ----------- | ------- |
+| `SonarCloud -` | Análise de qualidade | `SonarCloud - Executar análise de código e cobertura` |
+| `Snyk Scan -` | Análise de vulnerabilidades | `Snyk Scan - Verificar vulnerabilidades` |
+| `ReportGenerator -` | Relatório de cobertura | `ReportGenerator - Publish cobertura (UI)` |
+| `Docker -` | Login no registro, escolha da tag, gerar, testar ou enviar imagem | `Docker - Gerar imagem` |
+| `Zip -` | Compactar ou extrair arquivos | `Zip - Compactar API` |
+| `NuGet -` | Cache de pacotes NuGet | `NuGet - Cache de pacotes` |
+| `npm -` | Dependências e cache do frontend | `npm - Instalar dependências` |
+| `.NET -`, `Node.js -` | Instalar o SDK ou o runtime | `Node.js - Instalar $(nodeVersion)` |
+| `Azure -` | Consultar ou ajustar recurso do Azure | `Azure - Obter token de deploy (OIDC)` |
+
+| Prefixo da etapa | Quando usar | Exemplo |
+| ---------------- | ----------- | ------- |
+| `Plano -` | Decidir o que publicar | `Plano - Resolver flags de deploy (UI)` |
+| `Build -` | Obter o código, restaurar, compilar e validar a saída | `Build - Compilar solution` |
+| `Test -` | Executar testes, publicar resultados e testar a aplicação publicada | `Test - Jest (UI)` |
+| `Artefato -` | Guardar ou baixar artefato da execução | `Artefato - Publish drop-webapp` |
+| `Aprovação -` | Esperar e registrar a liberação | `Aprovação - Aguardar aprovação` |
+| `Deploy -` | Colocar uma aplicação no ar | `Deploy - ZIP em $(azureWebAppName)` |
+
+No nome do componente, use `UI` para front-end e `API` para back-end.
+
+`Build e Test` só quando o mesmo passo ou estágio faz os dois e não dá para separar.
+
+O `checkout` simples dos estágios de imagem, aprovação e deploy fica sem título; o Azure DevOps mostra o nome padrão dele.
+
+Os **nomes internos** (`stage`, `job`, `deployment` e o `name:` dos passos) **não seguem o padrão nem mudam**, porque as dependências e as condições de deploy dependem deles. Por isso estágios como `CD_Docker_Image` aparecem na tela como `2. CI - ...`.
+
+---
+
 ## Alvo Atual de Infraestrutura (Azure & Docker)
 
 Baseado no App Service provisionado e nos arquivos de container em [`frontend/`](../frontend):

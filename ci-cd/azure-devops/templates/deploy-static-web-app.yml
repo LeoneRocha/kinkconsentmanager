@@ -4,7 +4,7 @@ steps:
   - checkout: none
 
   - task: CmdLine@2
-    displayName: 'Verificar token de implantação no Variable Group'
+    displayName: 'Azure - Verificar token de deploy no Variable Group'
     env:
       SWA_TOKEN: '$(azureStaticWebAppDeploymentToken)'
     inputs:
@@ -19,7 +19,7 @@ steps:
         fi
 
   - task: AzureCLI@2
-    displayName: 'Obter token do Static Web App via Azure CLI (fallback OIDC)'
+    displayName: 'Azure - Obter token de deploy (OIDC)'
     condition: and(succeeded(), ne(variables['hasManualSwaToken'], 'true'))
     inputs:
       azureSubscription: '$(azureServiceConnection)'
@@ -40,10 +40,10 @@ steps:
 
   - download: current
     artifact: 'drop-webapp'
-    displayName: 'Baixar pacote ZIP do frontend'
+    displayName: 'Artefato - Baixar pacote'
 
   - task: ExtractFiles@1
-    displayName: 'Extrair bundle SPA para deploy no Static Web App'
+    displayName: 'Zip - Extrair site'
     inputs:
       archiveFilePatterns: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
       destinationFolder: '$(Pipeline.Workspace)/swa-app'
@@ -51,7 +51,7 @@ steps:
       overwriteExistingFiles: true
 
   - task: CmdLine@2
-    displayName: 'Validar saída extraída (index.html e staticwebapp.config.json)'
+    displayName: 'Build - Validar site extraído'
     inputs:
       script: |
         test -f "$(Pipeline.Workspace)/swa-app/index.html" || { echo "ERRO: index.html não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
@@ -59,7 +59,7 @@ steps:
         ls -lh "$(Pipeline.Workspace)/swa-app"
 
   - task: AzureStaticWebApp@0
-    displayName: 'Deploy no Azure Static Web App ($(azureStaticWebAppName))'
+    displayName: 'Deploy - Site em $(azureStaticWebAppName)'
     inputs:
       cwd: '$(Pipeline.Workspace)'
       app_location: 'swa-app'
@@ -70,7 +70,7 @@ steps:
       azure_static_web_apps_api_token: '$(resolvedSwaDeploymentToken)'
 
   - task: CmdLine@2
-    displayName: 'Smoke test pós-deploy HTTPS (Static Web App)'
+    displayName: 'Test - Aplicação publicada responde'
     condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
     continueOnError: true
     inputs:
