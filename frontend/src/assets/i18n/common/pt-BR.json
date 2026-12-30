@@ -152,6 +152,7 @@
     "checklistImportSameEditionConfirmTitle": "Importar e trocar as respostas atuais?",
     "checklistImportSameEditionConfirmMessage": "As respostas atuais serão apagadas e trocadas pelas do arquivo. Se você estiver conectado à sua conta, a cópia salva on-line também será trocada, e o link compartilhado, se houver, passará a mostrar as respostas do arquivo. Para guardar uma cópia, baixe um backup (JSON) antes de continuar.",
     "checklistImportEmptyRefused": "Este arquivo não tem respostas que possam ser importadas. Nada foi importado.",
+    "checklistImportWaitTimeout": "O salvamento anterior ainda não terminou. Nada foi importado. Aguarde um pouco e tente de novo.",
     "checklistImportEditionUnsupported": "Este arquivo é de uma edição que o app ainda não abre. Nada foi importado.",
     "checklistImportUpgradeConfirmMessage": "Este arquivo é da Edição Completa. Ao importar, as respostas atuais serão trocadas pelas do arquivo e não será possível voltar para a {{sourceEdition}}. Se você estiver conectado à sua conta, a cópia salva on-line também será trocada, e o link compartilhado, se houver, passará a mostrar as respostas do arquivo. Para guardar uma cópia, baixe um backup (JSON) antes de continuar.",
     "checklistStartNewConfirmMessage": "O preenchimento atual será apagado deste aparelho. Se você estiver conectado à sua conta, a cópia salva on-line também será apagada, e o link compartilhado deixará de funcionar. Para guardar uma cópia, baixe um backup (JSON) antes de continuar.",

@@ -55,6 +55,7 @@ Obrigatório em mudanças do checklist, do formato de resposta, de import/export
 | C6 | Completar o restante, salvar e recarregar a página. | As respostas persistem. |
 | C7 | Conferir pela API o registro salvo, informando só contagens. | Registro em `formatVersion` 3 numérico. |
 | C8 | Exportar em todos os formatos. | JSON com escalas numéricas e contagem igual a 51 mais as perguntas completadas. |
+| C9 | Com login, deixar um salvamento on-line preso (rede muito lenta ou bloqueada no navegador) e importar um arquivo, confirmando. | Em cerca de 15 s aparece o aviso de que o salvamento anterior não terminou; nada é importado e a tela volta a aceitar cliques. Liberada a rede, o arquivo não entra depois. |
 
 ## Verificações transversais
 

@@ -35,8 +35,17 @@ export type ChecklistStartNewResult = 'started' | 'cancelled' | 'failed' | 'unsy
  */
 export type ChecklistImportResult = 'imported' | 'cancelled' | 'refused' | 'discarded';
 
-/** Espera máxima, em milissegundos, pela gravação do arquivo importado antes de liberar a tela. */
+/**
+ * Espera máxima, em milissegundos, da importação: pela trava do autosave (sem ela, desiste sem mudar nada) e, depois,
+ * pela gravação do arquivo (passado o limite, só libera a tela).
+ */
 export const IMPORT_SAVE_WAIT_MS = 15_000;
+
+/** Início de preenchimento dentro da importação; `busy` = a trava não veio a tempo e nada mudou. */
+type LockedStartResult = ChecklistStartNewResult | 'busy';
+
+/** O arquivo pode ser aplicado sobre o preenchimento atual (`ready`) ou sobre o que acabou de começar (`restarted`). */
+type ImportTarget = 'ready' | 'restarted';
 
 /** Respostas da pessoa na conta, consultadas antes de substituir o registro. */
 type AccountAnswers =
@@ -105,18 +114,24 @@ export class ChecklistSessionService {
   async startNewWithConfirmation(
     versionType: ChecklistVersionType,
   ): Promise<ChecklistStartNewResult> {
-    return this.startNewConfirmingLoss(versionType, {
+    const result = await this.startNewConfirmingLoss(versionType, {
       title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
       message: this.startNewMessage(versionType),
       confirmLabel: this.i18n.translateUi('checklistStartNewConfirmYes'),
     });
+    // Sem limite de espera pela trava, `busy` não acontece.
+    return result === 'busy' ? 'failed' : result;
   }
 
-  /** Corpo de `startNewWithConfirmation`, com os textos da primeira confirmação informados por quem chama. */
+  /**
+   * Corpo de `startNewWithConfirmation`, com os textos da primeira confirmação informados por quem chama. `lockLimitMs`
+   * limita a espera pela trava (ver `startSession`).
+   */
   private async startNewConfirmingLoss(
     versionType: ChecklistVersionType,
     confirmation: LossConfirmation,
-  ): Promise<ChecklistStartNewResult> {
+    lockLimitMs?: number,
+  ): Promise<LockedStartResult> {
     if (this.autosave.syncError()) {
       return 'unsynced';
     }
@@ -136,9 +151,10 @@ export class ChecklistSessionService {
     const hasSeenAccount = hadContent && this.autosave.isAccountChecked();
     const reloadsBefore = this.autosave.accountReloadCount();
     let refusal: ReplaceRefusal | null = null;
-    const started = await this.startSession(
-      versionType,
-      async () => {
+    const outcome = await this.startSession(versionType, {
+      session,
+      lockLimitMs,
+      canReplace: async () => {
         // Versão da conta que a pessoa viu; lida já com a trava, para o envio desta própria aba não contar como mudança
         // alheia. Sem conteúdo na tela, ou com a conta recarregada depois da confirmação, ela não viu a atual.
         const seenVersion =
@@ -148,10 +164,9 @@ export class ChecklistSessionService {
         refusal = await this.refuseReplace(seenVersion);
         return refusal === null;
       },
-      session,
-    );
-    if (started) {
-      return 'started';
+    });
+    if (outcome !== 'failed') {
+      return outcome;
     }
     if (session !== this.auth.sessionVersion) {
       return 'cancelled';
@@ -207,25 +222,30 @@ export class ChecklistSessionService {
    * @returns `true` quando a sessão ficou pronta para um novo preenchimento.
    */
   async startNew(versionType: ChecklistVersionType): Promise<boolean> {
-    return this.startSession(versionType);
+    return (await this.startSession(versionType)) === 'started';
   }
 
   /**
    * Corpo de `startNew`. `canReplace`, quando informado, roda sob a trava, imediatamente antes de criar o novo
-   * preenchimento; `false` cancela sem mudar nada.
+   * preenchimento; `false` cancela sem mudar nada. Com `lockLimitMs`, desiste (`busy`) se a trava não vier a tempo;
+   * o limite não vale para o que roda depois de obtê-la.
    */
   private async startSession(
     versionType: ChecklistVersionType,
-    canReplace?: () => Promise<boolean>,
-    session: number = this.auth.sessionVersion,
-  ): Promise<boolean> {
+    options: {
+      readonly canReplace?: () => Promise<boolean>;
+      readonly session?: number;
+      readonly lockLimitMs?: number;
+    } = {},
+  ): Promise<'started' | 'failed' | 'busy'> {
+    const { canReplace, lockLimitMs, session = this.auth.sessionVersion } = options;
     // Só carrega o catálogo quando a edição muda; falha de carga não altera nada.
     const switching = versionType !== this.checklistState.versionType();
     const targetSchema = switching ? await this.loadSchema(versionType) : null;
     if (switching && targetSchema === null) {
-      return false;
+      return 'failed';
     }
-    return this.autosave.runExclusive(async () => {
+    const replace = async (): Promise<boolean> => {
       // Sessão trocada durante a confirmação ou a espera: nada de POST em nome da conta seguinte.
       if (session !== this.auth.sessionVersion) {
         return false;
@@ -234,7 +254,15 @@ export class ChecklistSessionService {
         return false;
       }
       return session === this.auth.sessionVersion && this.replaceSession(versionType, targetSchema);
-    });
+    };
+    const run =
+      lockLimitMs === undefined
+        ? { done: this.autosave.runExclusive(replace) }
+        : await this.autosave.runExclusiveWithin(lockLimitMs, replace);
+    if (run === null) {
+      return 'busy';
+    }
+    return (await run.done) ? 'started' : 'failed';
   }
 
   /** Troca a sessão atual por uma vazia; só roda dentro de `runExclusive`. */
@@ -341,7 +369,8 @@ export class ChecklistSessionService {
    * subida; nas demais trocas, a de perda do preenchimento atual, que começa um novo na edição do arquivo e o aplica
    * (se ele não puder começar, nada muda e o motivo é avisado). Sem respostas da pessoa (o pré-preenchimento do perfil
    * não conta), não há confirmação: a subida 0→1 ou 4→1 é direta e as demais trocas começam um novo preenchimento na
-   * edição do arquivo.
+   * edição do arquivo. Se um envio anterior segurar a trava do autosave por mais de `IMPORT_SAVE_WAIT_MS`, desiste de
+   * vez, sem aplicar nem enviar nada; depois de um novo preenchimento já criado, espera o quanto for preciso.
    */
   async importDraft(draft: ChecklistDraft): Promise<ChecklistImportResult> {
     const draftVersion = resolveVersionType(draft.versionType);
@@ -360,26 +389,33 @@ export class ChecklistSessionService {
     const currentVersion = this.checklistState.versionType();
     const isUpgradeImport = isEditionUpgrade(currentVersion, draftVersion);
     const preparation = await this.prepareImport(currentVersion, draftVersion);
-    if (preparation !== 'ready') {
+    if (preparation === 'cancelled' || preparation === 'refused') {
       return preparation;
     }
     // Sessão trocada no diálogo ou na espera: o arquivo não entra nos dados da conta seguinte.
     if (session !== this.auth.sessionVersion) {
       return 'cancelled';
     }
-    return this.applyImported(draft, draftVersion, isUpgradeImport, session);
+    return this.applyImported(draft, draftVersion, session, {
+      isUpgradeImport,
+      target: preparation,
+    });
   }
 
   /**
    * Aplica o arquivo e o grava sob a trava do autosave: um envio em voo termina antes (e um conflito dele é respondido
    * antes), senão a resposta dele trocaria o conteúdo recém-importado. Se esse conflito mantiver as respostas da conta,
-   * o arquivo não é aplicado. A espera pela gravação é limitada (`waitForSave`); a espera pelo envio anterior, não.
+   * o arquivo não é aplicado. As duas esperas têm limite: sem a trava, desiste sem aplicar (salvo com o preenchimento
+   * novo já criado, `restarted`); pela gravação, só libera a tela (`waitForSave`).
    */
   private async applyImported(
     draft: ChecklistDraft,
     fileEdition: ChecklistVersionType,
-    isUpgradeImport: boolean,
     session: number,
+    {
+      isUpgradeImport,
+      target,
+    }: { readonly isUpgradeImport: boolean; readonly target: ImportTarget },
   ): Promise<ChecklistImportResult> {
     const reloadsBefore = this.autosave.accountReloadCount();
     let result: ChecklistImportResult = 'imported';
@@ -387,7 +423,7 @@ export class ChecklistSessionService {
     const applied = new Promise<void>((resolve) => {
       markApplied = resolve;
     });
-    const save = this.autosave.runExclusive(async (persist) => {
+    const apply = async (persist: () => Promise<boolean>): Promise<void> => {
       try {
         if (session !== this.auth.sessionVersion) {
           result = 'cancelled';
@@ -410,10 +446,23 @@ export class ChecklistSessionService {
       if (this.reportIfAccountKept(reloadsBeforeSave)) {
         result = 'discarded';
       }
-    });
-    await Promise.race([applied, save]);
-    await this.waitForSave(save);
+    };
+    const run =
+      target === 'restarted'
+        ? { done: this.autosave.runExclusive(apply) }
+        : await this.autosave.runExclusiveWithin(IMPORT_SAVE_WAIT_MS, apply);
+    if (run === null) {
+      return this.refuseBusyImport();
+    }
+    await Promise.race([applied, run.done]);
+    await this.waitForSave(run.done);
     return result;
+  }
+
+  /** Avisa que o salvamento anterior não terminou a tempo e que nada foi importado. */
+  private refuseBusyImport(): 'refused' {
+    this.feedbackHost.error(this.i18n.translateUi('checklistImportWaitTimeout'));
+    return 'refused';
   }
 
   /**
@@ -450,13 +499,13 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Confirma a troca do que está na tela e, quando a edição do arquivo exige, começa o novo preenchimento; `ready`
-   * quando o arquivo já pode ser aplicado.
+   * Confirma a troca do que está na tela e, quando a edição do arquivo exige, começa o novo preenchimento; `ready` ou
+   * `restarted` quando o arquivo já pode ser aplicado.
    */
   private async prepareImport(
     sourceEdition: ChecklistVersionType,
     fileEdition: ChecklistVersionType,
-  ): Promise<'ready' | 'cancelled' | 'refused'> {
+  ): Promise<ImportTarget | 'cancelled' | 'refused'> {
     const hasContent = this.checklistState.hasUserContent();
     if (sourceEdition === fileEdition) {
       return !hasContent || (await this.confirmImportSameEdition()) ? 'ready' : 'cancelled';
@@ -475,24 +524,31 @@ export class ChecklistSessionService {
    * Troca o preenchimento sem respostas da pessoa por um novo na edição do arquivo. Com a sincronização em erro,
    * recusa (como em `startNewWithConfirmation`); avisa o motivo quando nada muda.
    */
-  private async restartAs(edition: ChecklistVersionType): Promise<'ready' | 'refused'> {
+  private async restartAs(edition: ChecklistVersionType): Promise<'restarted' | 'refused'> {
     if (this.autosave.syncError()) {
       this.feedbackHost.error(this.i18n.translateUi('checklistStartNewSyncError'));
       return 'refused';
     }
     let isBlockedByAccount = false;
-    const started = await this.startSession(edition, async () => {
-      isBlockedByAccount = (await this.lookupAccountAnswers()).status !== 'empty';
-      return !isBlockedByAccount;
+    const outcome = await this.startSession(edition, {
+      lockLimitMs: IMPORT_SAVE_WAIT_MS,
+      canReplace: async () => {
+        isBlockedByAccount = (await this.lookupAccountAnswers()).status !== 'empty';
+        return !isBlockedByAccount;
+      },
     });
-    if (!started) {
+    if (outcome === 'busy') {
+      return this.refuseBusyImport();
+    }
+    if (outcome === 'failed') {
       this.feedbackHost.error(
         this.i18n.translateUi(
           isBlockedByAccount ? 'checklistStartNewSyncError' : 'modePickerStartNewError',
         ),
       );
+      return 'refused';
     }
-    return started ? 'ready' : 'refused';
+    return 'restarted';
   }
 
   /**
@@ -502,20 +558,27 @@ export class ChecklistSessionService {
   private async restartReplacingAnswers(
     sourceEdition: ChecklistVersionType,
     fileEdition: ChecklistVersionType,
-  ): Promise<'ready' | 'cancelled' | 'refused'> {
-    const result = await this.startNewConfirmingLoss(fileEdition, {
-      title: this.i18n.translateUi('checklistImportReplaceConfirmTitle'),
-      message: this.i18n.translateUi('checklistImportReplaceConfirmMessage', {
-        fileEdition: this.editionName(fileEdition),
-        sourceEdition: this.editionName(sourceEdition),
-      }),
-      confirmLabel: this.i18n.translateUi('checklistImportReplaceConfirmYes'),
-    });
+  ): Promise<'restarted' | 'cancelled' | 'refused'> {
+    const result = await this.startNewConfirmingLoss(
+      fileEdition,
+      {
+        title: this.i18n.translateUi('checklistImportReplaceConfirmTitle'),
+        message: this.i18n.translateUi('checklistImportReplaceConfirmMessage', {
+          fileEdition: this.editionName(fileEdition),
+          sourceEdition: this.editionName(sourceEdition),
+        }),
+        confirmLabel: this.i18n.translateUi('checklistImportReplaceConfirmYes'),
+      },
+      IMPORT_SAVE_WAIT_MS,
+    );
     if (result === 'started') {
-      return 'ready';
+      return 'restarted';
     }
     if (result === 'cancelled') {
       return result;
+    }
+    if (result === 'busy') {
+      return this.refuseBusyImport();
     }
     this.feedbackHost.error(
       this.i18n.translateUi(

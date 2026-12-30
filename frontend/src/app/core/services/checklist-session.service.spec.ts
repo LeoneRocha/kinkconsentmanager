@@ -1918,6 +1918,234 @@ describe('ChecklistSessionService', () => {
       });
     });
 
+    describe('import while a previous save holds the lock', () => {
+      const fileWith = (versionType: ChecklistVersionType): ChecklistDraft => ({
+        ...completeDraft(),
+        versionType,
+        answers: {
+          [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.HardLimit },
+        },
+      });
+
+      const sharedScale = (): ChecklistScaleLevelType | undefined =>
+        state.answers()[EDITION_SHARED_ITEM_ID].primaryScale;
+
+      /** Autosave desta aba preso no PUT, com a resposta atual. */
+      const startHungSave = async (): Promise<{
+        readonly saving: Promise<boolean>;
+        readonly put: TestRequest;
+        readonly release: () => Promise<void>;
+      }> => {
+        answerRope();
+        const cloud = TestBed.inject(ChecklistCloudAutosaveService);
+        cloud['hasAttemptedRestoreSignal'].set(true);
+        cloud['remoteVersionSignal'].set(3);
+        const saving = autosave.saveNow();
+        await settle();
+        const put = httpMock.expectOne(CURRENT_URL);
+        const release = async (): Promise<void> => {
+          put.flush(createdDto(put.request.body.answersJson as string));
+          await saving;
+          await settle();
+        };
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+        return { saving, put, release };
+      };
+
+      /** Ocupa a trava até `release`. */
+      const holdLock = (): { readonly release: () => void; readonly done: Promise<void> } => {
+        let release!: () => void;
+        const blocker = new Promise<void>((resolve) => (release = resolve));
+        return { release, done: autosave.runExclusive(() => blocker) };
+      };
+
+      const elapse = async (ms: number): Promise<void> => {
+        await settle();
+        await jest.advanceTimersByTimeAsync(ms);
+        await settle();
+      };
+
+      // Cenário: o PUT anterior não responde e a pessoa confirma a importação.
+      // Objetivo: depois do limite, recusa com aviso; liberada a trava, nada é aplicado nem enviado, e o que a pessoa
+      // digitou depois continua.
+      it('should give up for good when the lock is not released in time', async () => {
+        // Arrange
+        const { release } = await startHungSave();
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Minimal));
+        await elapse(IMPORT_SAVE_WAIT_MS);
+        const result = await promise;
+        state.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+          primaryScale: ChecklistScaleLevelType.SoftLimit,
+        });
+        await release();
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+        expect(errorSpy.mock.calls[0][0]).toContain('checklistImportWaitTimeout');
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.SoftLimit);
+        expect(state.versionType()).toBe(ChecklistVersionType.Minimal);
+        httpMock.expectNone(CURRENT_URL);
+      });
+
+      // Cenário: a primeira tentativa desiste, o envio anterior termina e a pessoa tenta de novo.
+      // Objetivo: a nova tentativa importa normalmente.
+      it('should import on a new attempt after giving up', async () => {
+        // Arrange
+        const { release } = await startHungSave();
+        const first = service.importDraft(fileWith(ChecklistVersionType.Minimal));
+        await elapse(IMPORT_SAVE_WAIT_MS);
+        await first;
+        await release();
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Minimal));
+        await settle();
+        const put = httpMock.expectOne(CURRENT_URL);
+        put.flush(createdDto(put.request.body.answersJson as string));
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: o envio anterior termina pouco antes do limite.
+      // Objetivo: importa e envia o arquivo, sem aviso de desistência.
+      it('should import when the lock is released before the limit', async () => {
+        // Arrange
+        const { release } = await startHungSave();
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Minimal));
+        await elapse(IMPORT_SAVE_WAIT_MS - 1);
+        await release();
+        const put = httpMock.expectOne(CURRENT_URL);
+        put.flush(createdDto(put.request.body.answersJson as string));
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(errorSpy).not.toHaveBeenCalled();
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: a aplicação começa, mas demora mais que o limite.
+      // Objetivo: não é interrompida nem gera aviso de desistência.
+      it('should not interrupt an application that has already started', async () => {
+        // Arrange
+        isAuthenticated = false;
+        answerRope();
+        const apply = state.importDraftWithEdition.bind(state);
+        jest.spyOn(state, 'importDraftWithEdition').mockImplementation(async (draft) => {
+          await new Promise<void>((resolve) => setTimeout(resolve, IMPORT_SAVE_WAIT_MS * 2));
+          await apply(draft);
+        });
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Minimal));
+        await elapse(IMPORT_SAVE_WAIT_MS * 2);
+        const result = await promise;
+
+        // Assert
+        expect(result).toBe('imported');
+        expect(errorSpy).not.toHaveBeenCalled();
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: troca de edição, com ou sem respostas, com a trava presa.
+      // Objetivo: desiste antes do start-new, e a liberação posterior não o dispara.
+      it.each([
+        ['with answers', true],
+        ['without answers', false],
+      ])('should not start a new checklist %s after giving up', async (_label, hasAnswers) => {
+        // Arrange
+        if (hasAnswers) {
+          answerRope();
+        }
+        const lock = holdLock();
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Simplified));
+        await elapse(IMPORT_SAVE_WAIT_MS);
+        const result = await promise;
+        lock.release();
+        await lock.done;
+        await settle();
+
+        // Assert
+        expect(result).toBe('refused');
+        expect(errorSpy.mock.calls[0][0]).toContain('checklistImportWaitTimeout');
+        expect(state.versionType()).toBe(ChecklistVersionType.Minimal);
+        httpMock.expectNone(COLLECTION_URL);
+        httpMock.expectNone(CURRENT_URL);
+      });
+
+      // Cenário: o start-new já foi aceito e outra gravação toma a trava antes de o arquivo entrar.
+      // Objetivo: a conta já foi trocada, então a importação espera o quanto for preciso.
+      it('should keep waiting for the lock after the new checklist was created', async () => {
+        // Arrange
+        answerRope();
+        const cloud = TestBed.inject(ChecklistCloudAutosaveService);
+        cloud['hasAttemptedRestoreSignal'].set(true);
+        cloud['remoteVersionSignal'].set(3);
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+        const saveSpy = spyOnImportSave();
+
+        // Act
+        const promise = service.importDraft(fileWith(ChecklistVersionType.Simplified));
+        await settle();
+        const account = createdDto('{"item_rope":{"primaryScale":"enjoy"}}');
+        httpMock.expectOne(CURRENT_URL).flush({
+          ...account,
+          data: { ...(account['data'] as Record<string, unknown>), version: 3 },
+        });
+        await settle();
+        const post = httpMock.expectOne(COLLECTION_URL);
+        const lock = holdLock();
+        post.flush(createdDto('{}'));
+        await elapse(IMPORT_SAVE_WAIT_MS * 4);
+        const savesWhileHeld = saveSpy.mock.calls.length;
+        lock.release();
+        const result = await promise;
+
+        // Assert
+        expect(savesWhileHeld).toBe(0);
+        expect(result).toBe('imported');
+        expect(errorSpy).not.toHaveBeenCalled();
+        expect(sharedScale()).toBe(ChecklistScaleLevelType.HardLimit);
+      });
+
+      // Cenário: "Iniciar novo" com a trava presa.
+      // Objetivo: continua sem limite de espera, como antes.
+      it('should not limit the lock wait of start new', async () => {
+        // Arrange
+        isAuthenticated = false;
+        answerRope();
+        const lock = holdLock();
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+        let outcome: string | null = null;
+
+        // Act
+        const promise = service
+          .startNewWithConfirmation(ChecklistVersionType.Minimal)
+          .then((result) => (outcome = result));
+        await elapse(IMPORT_SAVE_WAIT_MS * 4);
+        const outcomeWhileHeld = outcome;
+        lock.release();
+        await promise;
+
+        // Assert
+        expect(outcomeWhileHeld).toBeNull();
+        expect(outcome).toBe('started');
+        expect(errorSpy).not.toHaveBeenCalled();
+      });
+    });
+
     describe('import of a file without usable answers', () => {
       const draftWith = (answers: ChecklistDraft['answers']): ChecklistDraft => ({
         ...completeDraft(),

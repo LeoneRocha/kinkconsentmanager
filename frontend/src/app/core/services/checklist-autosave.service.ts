@@ -369,6 +369,39 @@ export class ChecklistAutosaveService {
     while (this.activeRun !== null) {
       await this.activeRun.catch(() => undefined);
     }
+    return this.lockAndRun(task);
+  }
+
+  /**
+   * `runExclusive` que desiste se a trava não vier em `limitMs`: devolve `null` e a tarefa nunca roda. Obtida a trava, a
+   * tarefa não é interrompida e o resultado vem em `done`, para a desistência ser conhecida sem esperar o fim dela.
+   */
+  async runExclusiveWithin<T>(
+    limitMs: number,
+    task: (persist: () => Promise<boolean>) => Promise<T>,
+  ): Promise<{ readonly done: Promise<T> } | null> {
+    let handle: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<boolean>((resolve) => {
+      handle = setTimeout(() => resolve(false), limitMs);
+    });
+    try {
+      while (this.activeRun !== null) {
+        const released = this.activeRun.then(
+          () => true,
+          () => true,
+        );
+        if (!(await Promise.race([released, limit]))) {
+          return null;
+        }
+      }
+      return { done: this.lockAndRun(task) };
+    } finally {
+      clearTimeout(handle);
+    }
+  }
+
+  /** Ocupa a trava com `task`; só chamado com ela livre, e a ocupa antes da primeira espera. */
+  private async lockAndRun<T>(task: (persist: () => Promise<boolean>) => Promise<T>): Promise<T> {
     this.clearDebounceTimer();
     this.isSavingSignal.set(true);
     try {

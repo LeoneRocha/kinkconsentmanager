@@ -152,6 +152,7 @@
     "checklistImportSameEditionConfirmTitle": "Import and replace your current answers?",
     "checklistImportSameEditionConfirmMessage": "Your current answers will be erased and replaced by the ones in the file. If you are signed in to your account, the copy saved online will be replaced too, and your share link, if you have one, will show the answers from the file. To keep a copy, download a backup (JSON) before you continue.",
     "checklistImportEmptyRefused": "This file has no answers that can be imported. Nothing was imported.",
+    "checklistImportWaitTimeout": "The previous save hasn't finished yet. Nothing was imported. Wait a moment and try again.",
     "checklistImportEditionUnsupported": "This file is from an edition the app can't open yet. Nothing was imported.",
     "checklistImportUpgradeConfirmMessage": "This file is from the Complete Edition. When you import it, your current answers will be replaced by the ones in the file, and you won't be able to go back to the {{sourceEdition}} edition. If you are signed in to your account, the copy saved online will be replaced too, and your share link, if you have one, will show the answers from the file. To keep a copy, download a backup (JSON) before you continue.",
     "checklistStartNewConfirmMessage": "Your current answers will be erased from this device. If you are signed in to your account, the copy saved online will be erased too, and your share link will stop working. To keep a copy, download a backup (JSON) before you continue.",

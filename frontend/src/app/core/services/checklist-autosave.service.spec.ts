@@ -583,6 +583,104 @@ describe('ChecklistAutosaveService', () => {
     await expect(service.runExclusive(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
 
+  describe('exclusive task with a wait limit', () => {
+    const LIMIT_MS = 1_000;
+
+    /** Ocupa a trava até `finish` ou `fail`. */
+    const holdLock = (): { finish: () => void; fail: () => void; ended: Promise<unknown> } => {
+      let finish!: () => void;
+      let fail!: () => void;
+      const held = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        fail = () => reject(new Error('boom'));
+      });
+      const ended = service.runExclusive(() => held).catch(() => undefined);
+      return { finish, fail, ended };
+    };
+
+    // Cenário: a tarefa anterior não termina dentro do limite e só é liberada depois.
+    // Objetivo: desistir com `null` e nunca rodar a tarefa.
+    it('should give up and never run the task when the lock is not released in time', async () => {
+      // Arrange
+      const holder = holdLock();
+      const task = jest.fn().mockResolvedValue('late');
+
+      // Act
+      const waiting = service.runExclusiveWithin(LIMIT_MS, task);
+      await jest.advanceTimersByTimeAsync(LIMIT_MS);
+      const result = await waiting;
+      holder.finish();
+      await holder.ended;
+      await jest.advanceTimersByTimeAsync(LIMIT_MS);
+
+      // Assert
+      expect(result).toBeNull();
+      expect(task).not.toHaveBeenCalled();
+      expect(service.isSaving()).toBe(false);
+    });
+
+    // Cenário: a tarefa anterior termina, bem ou com erro, antes do limite.
+    // Objetivo: rodar a tarefa e não deixar temporizador pendente.
+    it.each(['finish', 'fail'] as const)(
+      'should run the task and clear the timer when the previous one ends with %s',
+      async (ending) => {
+        // Arrange
+        const holder = holdLock();
+        const timersBefore = jest.getTimerCount();
+
+        // Act
+        const waiting = service.runExclusiveWithin(LIMIT_MS, () => Promise.resolve('ok'));
+        holder[ending]();
+        const result = await waiting;
+
+        // Assert
+        await expect(result?.done).resolves.toBe('ok');
+        expect(jest.getTimerCount()).toBe(timersBefore);
+      },
+    );
+
+    // Cenário: a própria tarefa falha.
+    // Objetivo: entregar o erro em `done` e soltar a trava.
+    it('should release the lock when the limited task rejects', async () => {
+      // Act
+      const result = await service.runExclusiveWithin(LIMIT_MS, () =>
+        Promise.reject(new Error('boom')),
+      );
+
+      // Assert
+      await expect(result?.done).rejects.toThrow('boom');
+      expect(service.isSaving()).toBe(false);
+    });
+
+    // Cenário: várias tarefas, com e sem limite, esperam a mesma trava.
+    // Objetivo: todas rodam, nunca duas ao mesmo tempo.
+    it('should never run two waiting tasks at once', async () => {
+      // Arrange
+      const holder = holdLock();
+      let active = 0;
+      let maxActive = 0;
+      const task = jest.fn(async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await Promise.resolve();
+        active -= 1;
+      });
+      const waiting = [
+        service.runExclusiveWithin(LIMIT_MS, task).then((result) => result?.done),
+        service.runExclusive(task),
+        service.runExclusiveWithin(LIMIT_MS, task).then((result) => result?.done),
+      ];
+
+      // Act
+      holder.finish();
+      await Promise.all(waiting);
+
+      // Assert
+      expect(task).toHaveBeenCalledTimes(3);
+      expect(maxActive).toBe(1);
+    });
+  });
+
   const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
 
   const remoteChecklist = (answersJson: string, version: number): CloudChecklistDto => ({
