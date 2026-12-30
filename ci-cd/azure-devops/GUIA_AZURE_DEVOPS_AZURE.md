@@ -47,7 +47,7 @@ Organizações novas do Azure DevOps vêm com **0 parallel jobs gratuitos** por 
 
 ## Arquitetura do Pipeline no Azure DevOps
 
-O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os arquivos de [`templates/`](./templates/) (jobs de CI, estágios de imagem Docker, molde de deploy e passos). O caminho cadastrado no Azure DevOps continua o mesmo. Detalhes em [`MELHORIA_PIPELINE_TEMPLATES.md`](../docs/MELHORIA_PIPELINE_TEMPLATES.md).
+O [`azure-pipelines.yml`](./azure-pipelines.yml) mostra o fluxo geral e chama os arquivos de [`templates/`](./templates/) (jobs e passos de CI, estágios de imagem Docker, molde e passos de deploy). O caminho cadastrado no Azure DevOps continua o mesmo. Detalhes em [`MELHORIA_PIPELINE_TEMPLATES.md`](../docs/MELHORIA_PIPELINE_TEMPLATES.md).
 
 ```text
   [Push em main (frontend/** · ci-cd/**) ou Disparo Manual]
@@ -128,7 +128,7 @@ Sem o parâmetro `--spa`, o Azure App Service Linux (Node) executa `node /opt/st
    ```
 4. Clique em **Salvar (Save)** e confirme o reinício.
 
-> **Nota sobre o pipeline:** A task `AzureWebApp@1` no [`azure-pipelines.yml`](./azure-pipelines.yml) também envia explicitamente `runtimeStack: 'NODE|24-lts'` e `startUpCommand: '$(azureStartupCommand)'` (`pm2 serve /home/site/wwwroot --no-daemon --spa`) durante o deploy, reforçando essa configuração a cada publicação.
+> **Nota sobre o pipeline:** A task `AzureWebApp@1` em [`templates/deploy-frontend-zip.yml`](./templates/deploy-frontend-zip.yml) também envia explicitamente `runtimeStack: 'NODE|24-lts'` e `startUpCommand: '$(azureStartupCommand)'` (`pm2 serve /home/site/wwwroot --no-daemon --spa`) durante o deploy, reforçando essa configuração a cada publicação.
 >
 > **Alternativa Azure Static Web Apps (`kinkconsentmanagerui`):** se optar por publicar o Frontend no **Azure Static Web Apps** (RG `kinkconsentmanagerrg`, SKU `Free`) usando `enableFrontendStaticWebAppDeploy=true`, o fallback SPA não usa `pm2`, mas sim o arquivo [frontend/public/staticwebapp.config.json](../../frontend/public/staticwebapp.config.json) (copiado automaticamente para a raiz do bundle pelo `angular.json`). Nesse modo, você pode cadastrar `azureStaticWebAppDeploymentToken` (**Secret**) no Variable Group `kinkconsentmanager-ci-vars` ou omitir o token para o pipeline buscá-lo automaticamente via `azureServiceConnection` (`az staticwebapp secrets list`).
 

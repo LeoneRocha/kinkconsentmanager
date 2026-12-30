@@ -25,10 +25,15 @@ A pipeline inteira está em um arquivo de 1250 linhas, com 10 estágios. Isso tr
 | Build e push de imagem Docker | 2 |
 | Deploy de container no Web App | 2 |
 | Teste HTTP após o deploy | 4 |
+| Scan do Snyk | 2 |
+| Análise e Quality Gate do SonarCloud | 2 |
+| Empacotamento e publicação dos artefatos | 2 |
+
+Além das repetições, os jobs de CI reuniam muitos assuntos em um só arquivo. A segunda etapa separa cada assunto (npm, testes, SonarCloud, .NET, pacote e deploys ZIP) em um template próprio.
 
 ## 2. O que muda e o que não muda
 
-**Muda:** o conteúdo é distribuído em 8 templates, e o arquivo principal passa a mostrar o fluxo geral.
+**Muda:** o conteúdo é distribuído em 20 templates (8 na primeira etapa e 12 na segunda), o arquivo principal passa a mostrar o fluxo geral e os jobs de CI passam a mostrar a sequência de assuntos.
 
 **Não muda:**
 
@@ -44,24 +49,55 @@ Correções de bugs e melhorias de comportamento ficam fora desta entrega (ver [
 ```text
 ci-cd/azure-devops/
 ├── azure-pipelines.yml              # fluxo geral
-└── templates/
+└── templates/                       # pasta plana
+    │   # jobs de CI
     ├── ci-frontend.yml              # job de CI do frontend
     ├── ci-backend.yml               # job de CI do backend
+    │   # passos do CI do frontend
+    ├── npm-install.yml              # Node.js, cache e npm ci
+    ├── jest.yml                     # testes e cobertura
+    ├── sonar-cli.yml                # SonarCloud do frontend
+    │   # passos do CI do backend
+    ├── dotnet-restore.yml           # .NET SDK, cache e restore
+    ├── sonar-dotnet-prepare.yml     # preparação do SonarCloud
+    ├── nunit-results.yml            # resultados e cobertura
+    ├── dotnet-publish.yml           # publish e validação da API
+    │   # passos usados pelos dois jobs de CI
+    ├── snyk-scan.yml                # scan de dependências
+    ├── sonar-finish.yml             # análise e Quality Gate
+    ├── publish-package.yml          # pacote ZIP, compose e artefatos
+    │   # estágios de CD
     ├── cd-docker-image-stage.yml    # estágio: build, smoke test e push de imagem
     ├── cd-azure-stage.yml           # estágio: molde dos deploys no Azure
-    ├── deploy-webapp-container.yml  # passos: container no Web App
-    ├── deploy-static-web-app.yml    # passos: Static Web App
-    ├── deploy-container-app.yml     # passos: Container Apps
-    └── smoke-http.yml               # passo: teste HTTP após o deploy
+    │   # passos dos deploys
+    ├── deploy-frontend-zip.yml      # ZIP do frontend no Web App
+    ├── deploy-backend-zip.yml       # ZIP da API no Web App
+    ├── deploy-webapp-container.yml  # container no Web App
+    ├── deploy-static-web-app.yml    # Static Web App
+    ├── deploy-container-app.yml     # Container Apps
+    └── smoke-http.yml               # teste HTTP após o deploy
 ```
+
+Sequência de cada job de CI (nomes dos templates sem extensão; os demais itens são passos escritos no próprio arquivo):
+
+| Job | Ordem |
+|---|---|
+| Frontend | checkout, `npm-install`, auditoria npm, `snyk-scan`, build Angular, `jest`, validação da SPA, `publish-package`, `sonar-cli`, `ResolveCdFlags` |
+| Backend | checkout, `dotnet-restore`, `snyk-scan`, `sonar-dotnet-prepare`, build, testes, `sonar-finish`, `nunit-results`, `dotnet-publish`, `publish-package`, `ResolveBackendCdFlags` |
 
 **Permanece no arquivo principal:**
 
 - cabeçalho, `trigger`, `pr`, `parameters` e `variables`, com o Variable Group por último, pois ele sobrescreve os valores padrão;
 - o estágio `CI_Build_Quality`, que chama os dois templates de CI;
 - o estágio `CD_Approval_Production` completo, que é único e mostra todas as flags;
-- os passos dos dois deploys ZIP, curtos e diferentes entre si;
 - os smoke tests de container, passados ao template em `smokeSteps`.
+
+**Permanece nos arquivos de CI:**
+
+- `checkout`;
+- no frontend, a auditoria npm, o build Angular e a validação da saída da SPA;
+- no backend, o build e os testes .NET;
+- os steps `ResolveCdFlags` e `ResolveBackendCdFlags`, cujos nomes não podem mudar.
 
 ## 4. Fluxo dos estágios
 
@@ -91,7 +127,7 @@ Os parâmetros são `string` e obrigatórios, salvo indicação. As linhas de or
 
 ### 5.1 `ci-frontend.yml` e `ci-backend.yml` (jobs)
 
-Sem parâmetros. Origem: linhas 203-427 e 429-633. Preservam os jobs `BuildAndTestFrontend` e `BuildAndTestBackend` e os steps `ResolveCdFlags` e `ResolveBackendCdFlags`, cujas saídas controlam todo o CD.
+Sem parâmetros. Origem: linhas 203-427 e 429-633. Chamam os templates de passos das seções 5.7 a 5.16. Preservam os jobs `BuildAndTestFrontend` e `BuildAndTestBackend` e os steps `ResolveCdFlags` e `ResolveBackendCdFlags`, cujas saídas controlam todo o CD.
 
 ### 5.2 `cd-docker-image-stage.yml` (stages)
 
@@ -151,6 +187,77 @@ O teste do Static Web App não usa este template, porque ignora URL vazia.
 ### 5.6 `deploy-static-web-app.yml` e `deploy-container-app.yml` (steps)
 
 Sem parâmetros. Origem: linhas 877-957 e 1200-1249. O segundo mantém `checkout: self`, porque usa arquivos do repositório.
+
+Os templates das seções 5.7 a 5.17 são todos de `steps`.
+
+### 5.7 `npm-install.yml`
+
+Sem parâmetros. Usado no frontend. Instala o Node.js (`$(nodeVersion)`), restaura o cache do npm e executa o `npm ci`, com ou sem `--legacy-peer-deps`, conforme `useLegacyPeerDeps`.
+
+### 5.8 `snyk-scan.yml`
+
+Usado no frontend e no backend. Só roda com `enableSnykScan=true`.
+
+| Parâmetro | Uso |
+|---|---|
+| `displayName` | Nome do passo |
+| `targetFile` | `package.json` ou solution analisada |
+| `projectName` (padrão `''`) | Só gera a chave `projectName` quando preenchido. O backend não informa, porque o Snyk rejeita `.sln` com `--project-name` (SNYK-CLI-0004) |
+
+### 5.9 `jest.yml`
+
+Sem parâmetros. Usado no frontend. Executa `test:ci`, publica o JUnit, gera o relatório com o ReportGenerator e publica a cobertura.
+
+### 5.10 `sonar-cli.yml`
+
+Sem parâmetros. Usado no frontend. Faz o `SonarCloudPrepare` no modo CLI, com as propriedades e exclusões do frontend, e chama `sonar-finish.yml`.
+
+### 5.11 `sonar-dotnet-prepare.yml`
+
+Sem parâmetros. Usado no backend, antes do build. Contém as exclusões de análise e de cobertura do SonarCloud do backend.
+
+### 5.12 `sonar-finish.yml`
+
+Executa a análise e publica o Quality Gate. Chamado por `sonar-cli.yml` e por `ci-backend.yml`, depois dos testes.
+
+| Parâmetro | Uso |
+|---|---|
+| `analyzeDisplayName` | Nome do passo de análise |
+| `publishDisplayName` | Nome do passo de Quality Gate |
+
+### 5.13 `dotnet-restore.yml`
+
+Sem parâmetros. Usado no backend. Instala o .NET SDK, restaura o cache do NuGet e faz o restore da solution.
+
+### 5.14 `nunit-results.yml`
+
+Sem parâmetros. Usado no backend, depois do SonarCloud. Publica os TRX, gera o relatório e publica a cobertura.
+
+### 5.15 `dotnet-publish.yml`
+
+Sem parâmetros. Usado no backend. Publica a API e valida a existência da DLL e do `web.config`.
+
+### 5.16 `publish-package.yml`
+
+Usado no frontend e no backend. Compacta o pacote, copia o compose de produção e publica os dois artefatos.
+
+| Parâmetro | Uso |
+|---|---|
+| `archiveDisplayName`, `copyDisplayName`, `packagePublishDisplayName`, `composePublishDisplayName` | Nomes dos quatro passos |
+| `rootFolderOrFile` | Pasta compactada |
+| `archiveName` | Nome do arquivo ZIP |
+| `packageFolder`, `packageArtifact` | Pasta de preparo e nome do artefato do ZIP |
+| `composeSourceFolder`, `composeFile` | Origem e nome do arquivo compose |
+| `composeFolder`, `composeArtifact` | Pasta de preparo e nome do artefato do compose |
+
+Os templates de deploy usam o nome do artefato e o do ZIP. Ao mudar `packageArtifact` ou `archiveName`, altere também quem os lê:
+
+- `drop-webapp`: `deploy-frontend-zip.yml` e `deploy-static-web-app.yml`;
+- `drop-backend-api`: `deploy-backend-zip.yml`.
+
+### 5.17 `deploy-frontend-zip.yml` e `deploy-backend-zip.yml`
+
+Sem parâmetros. Origem: linhas dos estágios `CD_Deploy_Azure` e `CD_Deploy_Azure_Backend` da versão de base. Contêm `checkout: none`, o download do artefato, o deploy e a chamada a `smoke-http.yml`. O de backend também remove `WEBSITE_RUN_FROM_PACKAGE` quando o método é `zipDeploy`.
 
 ## 6. Regras de implementação
 
@@ -229,4 +336,19 @@ Encontrados na leitura do código e ainda não confirmados em um run. Não fazem
 | 5 | Guias atualizados | Concluído |
 | 6 | Validação local (T1 a T6) | Concluído |
 | 7 | Revisão final | Concluído |
-| 8 | Validação no Azure DevOps (T7 a T9) | Pendente, com o responsável |
+| 8 | Azure DevOps: templates aceitos (T7) | Concluído no run #20261230.1, que montou os 10 estágios |
+| 9 | Azure DevOps: resultado do run (T8 e T9) | Pendente, com o responsável |
+
+### Segunda etapa: mais 12 templates
+
+A situação acima refere-se à primeira etapa. A segunda reaproveita a mesma base (`fc879200`) e os mesmos testes da seção 8.
+
+| Bloco | Entrega | Situação |
+|---|---|---|
+| 1 | Templates do CI do frontend | Concluído |
+| 2 | Templates do CI do backend | Concluído |
+| 3 | Templates dos deploys ZIP | Concluído |
+| 4 | Guias atualizados | Concluído |
+| 5 | Validação local (T1 a T6) | Concluído |
+| 6 | Revisão | Concluído |
+| 7 | Validação no Azure DevOps (T7 a T9) | Pendente, com o responsável |

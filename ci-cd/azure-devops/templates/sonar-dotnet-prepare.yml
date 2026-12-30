@@ -1,0 +1,20 @@
+# Prepara a análise SonarCloud do backend (scanner .NET), com as exclusões de código e de cobertura.
+# Uso: item de `steps`, antes do build; finalize com sonar-finish.yml após os testes. Sem parâmetros.
+steps:
+  - task: SonarCloudPrepare@3
+    displayName: 'SonarCloud — Preparar análise Backend (.NET)'
+    condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+    inputs:
+      SonarCloud: '$(sonarCloudServiceConnection)'
+      organization: '$(sonarOrganization)'
+      scannerMode: 'dotnet'
+      projectKey: '$(sonarBackendProjectKey)'
+      projectName: '$(sonarBackendProjectName)'
+      projectVersion: '$(sonarBackendProjectVersion)'
+      extraProperties: |
+        sonar.branch.name=$(sonarBranchName)
+        sonar.projectBaseDir=$(backendDir)
+        sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
+        sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
+        sonar.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs
+        sonar.coverage.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs

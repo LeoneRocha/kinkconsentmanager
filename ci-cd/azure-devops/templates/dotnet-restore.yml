@@ -1,0 +1,24 @@
+# .NET SDK, cache do NuGet e restore da solution do backend.
+# Uso: item de `steps`, após o checkout. Sem parâmetros.
+steps:
+  - task: UseDotNet@2
+    displayName: 'Instalar .NET SDK $(dotnetVersion)'
+    inputs:
+      packageType: 'sdk'
+      version: '$(dotnetVersion)'
+
+  - task: Cache@2
+    displayName: 'Cache de pacotes NuGet'
+    inputs:
+      key: 'nuget | "$(Agent.OS)" | backend/Directory.Packages.props'
+      restoreKeys: |
+        nuget | "$(Agent.OS)"
+      path: '$(nugetCacheFolder)'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore da Solution Backend (KinkConsentManager.sln)'
+    inputs:
+      command: 'restore'
+      projects: '$(backendSln)'
+    env:
+      NUGET_PACKAGES: '$(nugetCacheFolder)'

@@ -325,29 +325,7 @@ stages:
       jobName: DeployAzureWebApp
       jobDisplayName: 'Deploy SPA para Azure Web App ($(azureWebAppName))'
       steps:
-        - checkout: none
-
-        - download: current
-          artifact: 'drop-webapp'
-          displayName: 'Baixar pacote ZIP do frontend'
-
-        - task: AzureWebApp@1
-          displayName: 'Deploy no Azure Web App ($(azureWebAppName))'
-          inputs:
-            azureSubscription: '$(azureServiceConnection)'
-            appType: '$(azureWebAppType)'
-            appName: '$(azureWebAppName)'
-            package: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
-            runtimeStack: '$(azureWebAppRuntimeStack)'
-            startUpCommand: '$(azureStartupCommand)'
-            deploymentMethod: '$(azureWebAppDeploymentMethod)'
-
-        - template: /ci-cd/azure-devops/templates/smoke-http.yml
-          parameters:
-            displayName: 'Smoke test pós-deploy HTTPS'
-            enabledVariable: 'enableFrontendPostDeploySmokeTest'
-            url: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
-            curlOptions: '--retry 3 --retry-delay 5 -o /dev/null'
+        - template: /ci-cd/azure-devops/templates/deploy-frontend-zip.yml
 
   # ============================================================================
   # ESTÁGIO 4B — CD Frontend: Deploy no Azure Static Web App (enableFrontendStaticWebAppDeploy)
@@ -373,47 +351,7 @@ stages:
       jobName: DeployAzureBackendWebApp
       jobDisplayName: 'Deploy ZIP da API para Azure Web App ($(azureBackendWebAppName))'
       steps:
-        - checkout: none
-
-        - download: current
-          artifact: 'drop-backend-api'
-          displayName: 'Baixar pacote ZIP da API Backend'
-
-        - task: AzureCLI@2
-          displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
-          condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
-          inputs:
-            azureSubscription: '$(azureServiceConnection)'
-            scriptType: 'bash'
-            scriptLocation: 'inlineScript'
-            inlineScript: |
-              RG=$(az webapp list --query "[?name=='$(azureBackendWebAppName)'].resourceGroup | [0]" -o tsv)
-              if [ -n "$RG" ]; then
-                echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $(azureBackendWebAppName) (RG: $RG)..."
-                az webapp config appsettings delete \
-                  --resource-group "$RG" \
-                  --name "$(azureBackendWebAppName)" \
-                  --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
-              fi
-
-        - task: AzureWebApp@1
-          displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'
-          inputs:
-            azureSubscription: '$(azureServiceConnection)'
-            appType: '$(azureBackendWebAppType)'
-            appName: '$(azureBackendWebAppName)'
-            package: '$(Pipeline.Workspace)/drop-backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
-            runtimeStack: '$(azureBackendRuntimeStack)'
-            startUpCommand: '$(azureBackendStartupCommand)'
-            deploymentMethod: '$(azureBackendDeploymentMethod)'
-
-        - template: /ci-cd/azure-devops/templates/smoke-http.yml
-          parameters:
-            displayName: 'Smoke test pós-deploy HTTPS (/health)'
-            enabledVariable: 'enableBackendPostDeploySmokeTest'
-            url: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
-            path: '/health'
-            curlOptions: '--retry 5 --retry-delay 10'
+        - template: /ci-cd/azure-devops/templates/deploy-backend-zip.yml
 
   # ============================================================================
   # ESTÁGIO 3E — CD Frontend: Deploy no Azure Web App via Imagem Docker (enableDockerPublish)

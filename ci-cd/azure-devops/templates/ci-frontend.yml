@@ -9,39 +9,7 @@ jobs:
         clean: true
         displayName: 'Checkout completo (fetchDepth: 0 para SonarCloud)'
 
-      - task: UseNode@1
-        displayName: 'Instalar Node.js'
-        inputs:
-          version: '$(nodeVersion)'
-
-      - task: Cache@2
-        displayName: 'Cache de pacotes npm'
-        inputs:
-          key: 'npm | "$(Agent.OS)" | frontend/package-lock.json'
-          restoreKeys: |
-            npm | "$(Agent.OS)"
-          path: '$(npmCacheFolder)'
-
-      - task: Npm@1
-        displayName: 'npm ci --legacy-peer-deps (instalação determinística em frontend/)'
-        condition: and(succeeded(), eq(lower(variables['useLegacyPeerDeps']), 'true'))
-        inputs:
-          command: 'custom'
-          workingDir: '$(frontendDir)'
-          customCommand: 'ci --legacy-peer-deps'
-        env:
-          NPM_CONFIG_CACHE: '$(npmCacheFolder)'
-          NPM_CONFIG_PREFER_OFFLINE: 'true'
-
-      - task: Npm@1
-        displayName: 'npm ci (instalação determinística em frontend/)'
-        condition: and(succeeded(), ne(lower(variables['useLegacyPeerDeps']), 'true'))
-        inputs:
-          command: 'ci'
-          workingDir: '$(frontendDir)'
-        env:
-          NPM_CONFIG_CACHE: '$(npmCacheFolder)'
-          NPM_CONFIG_PREFER_OFFLINE: 'true'
+      - template: /ci-cd/azure-devops/templates/npm-install.yml
 
       - task: Npm@1
         displayName: 'Auditoria de dependências npm (aviso high/critical)'
@@ -51,17 +19,11 @@ jobs:
           workingDir: '$(frontendDir)'
           customCommand: 'audit --audit-level=high --omit=dev'
 
-      - task: SnykSecurityScan@1
-        displayName: 'Snyk Scan de vulnerabilidades Open Source (Frontend)'
-        condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
-        inputs:
-          serviceConnectionEndpoint: '$(snykServiceConnection)'
-          testType: 'app'
+      - template: /ci-cd/azure-devops/templates/snyk-scan.yml
+        parameters:
+          displayName: 'Snyk Scan de vulnerabilidades Open Source (Frontend)'
           targetFile: '$(frontendDir)/package.json'
           projectName: '$(snykFrontendProjectName)'
-          monitorWhen: 'always'
-          additionalArguments: '--severity-threshold=high'
-          failOnIssues: $(snykFailOnIssues)
 
       - task: Npm@1
         displayName: 'Build de produção Angular (build:prod)'
@@ -83,38 +45,7 @@ jobs:
           KCM_SUPPORT_FEEDBACK_BUG_REPORT_ENABLED: '$(kcmSupportFeedbackBugReportEnabled)'
           KCM_SUPPORT_FEEDBACK_BUG_REPORT_EMBED_URL: '$(kcmSupportFeedbackBugReportEmbedUrl)'
 
-      - task: Npm@1
-        displayName: 'Testes unitários e cobertura Jest (test:ci)'
-        inputs:
-          command: 'custom'
-          workingDir: '$(frontendDir)'
-          customCommand: 'run test:ci'
-
-      - task: PublishTestResults@2
-        displayName: 'Publicar resultados JUnit dos testes Jest'
-        condition: succeededOrFailed()
-        inputs:
-          testResultsFormat: 'JUnit'
-          testResultsFiles: 'frontend/coverage/junit/test-results.xml'
-          searchFolder: '$(Build.SourcesDirectory)'
-          testRunTitle: 'Jest Unit Tests — KinkConsentManager UI'
-          failTaskOnFailedTests: true
-
-      - task: ReportGenerator@5
-        displayName: 'Gerar relatório consolidado de cobertura (Cobertura + HTML)'
-        condition: succeeded()
-        inputs:
-          reports: '$(frontendDir)/coverage/cobertura-coverage.xml'
-          targetdir: '$(frontendDir)/coverage/reportgenerator'
-          reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
-
-      - task: PublishCodeCoverageResults@2
-        displayName: 'Publicar cobertura no Azure Pipelines (Cobertura XML)'
-        condition: succeeded()
-        inputs:
-          summaryFileLocation: '$(frontendDir)/coverage/cobertura-coverage.xml'
-          pathToSources: '$(frontendDir)/src'
-          failIfCoverageEmpty: true
+      - template: /ci-cd/azure-devops/templates/jest.yml
 
       - task: CmdLine@2
         displayName: 'Validar saída SPA em dist/kinkconsentmanager/browser'
@@ -124,75 +55,22 @@ jobs:
             test -f "$(distBrowserDir)/index.html" || { echo "ERRO: index.html não encontrado em $(distBrowserDir)"; exit 1; }
             ls -lh "$(distBrowserDir)"
 
-      - task: ArchiveFiles@2
-        displayName: 'Compactar pacote SPA para Azure Web App (.zip)'
-        condition: succeeded()
-        inputs:
+      - template: /ci-cd/azure-devops/templates/publish-package.yml
+        parameters:
+          archiveDisplayName: 'Compactar pacote SPA para Azure Web App (.zip)'
           rootFolderOrFile: '$(distBrowserDir)'
-          includeRootFolder: false
-          archiveType: 'zip'
-          archiveFile: '$(Build.ArtifactStagingDirectory)/webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
-          replaceExistingArchive: true
+          archiveName: 'kinkconsentmanager-ui-$(Build.BuildId).zip'
+          packageFolder: '$(Build.ArtifactStagingDirectory)/webapp'
+          packageArtifact: 'drop-webapp'
+          packagePublishDisplayName: 'Publicar artefato WebApp (drop-webapp)'
+          copyDisplayName: 'Copiar dockercompose.prod.yml para artefato'
+          composeSourceFolder: '$(frontendDir)'
+          composeFile: 'dockercompose.prod.yml'
+          composeFolder: '$(Build.ArtifactStagingDirectory)/docker-compose'
+          composeArtifact: 'drop-docker-compose'
+          composePublishDisplayName: 'Publicar artefato Docker Compose (drop-docker-compose)'
 
-      - task: CopyFiles@2
-        displayName: 'Copiar dockercompose.prod.yml para artefato'
-        condition: succeeded()
-        inputs:
-          SourceFolder: '$(frontendDir)'
-          Contents: 'dockercompose.prod.yml'
-          TargetFolder: '$(Build.ArtifactStagingDirectory)/docker-compose'
-
-      - task: PublishPipelineArtifact@1
-        displayName: 'Publicar artefato WebApp (drop-webapp)'
-        condition: succeeded()
-        inputs:
-          targetPath: '$(Build.ArtifactStagingDirectory)/webapp'
-          artifact: 'drop-webapp'
-          publishLocation: 'pipeline'
-
-      - task: PublishPipelineArtifact@1
-        displayName: 'Publicar artefato Docker Compose (drop-docker-compose)'
-        condition: succeeded()
-        inputs:
-          targetPath: '$(Build.ArtifactStagingDirectory)/docker-compose'
-          artifact: 'drop-docker-compose'
-          publishLocation: 'pipeline'
-
-      - task: SonarCloudPrepare@3
-        displayName: 'SonarCloud — Preparar análise Frontend (CLI)'
-        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-        inputs:
-          SonarCloud: '$(sonarCloudServiceConnection)'
-          organization: '$(sonarOrganization)'
-          scannerMode: 'CLI'
-          configMode: 'file'
-          configFile: 'frontend/sonar-project.properties'
-          extraProperties: |
-            sonar.projectKey=$(sonarFrontendProjectKey)
-            sonar.projectName=$(sonarFrontendProjectName)
-            sonar.projectVersion=$(sonarFrontendProjectVersion)
-            sonar.branch.name=$(sonarBranchName)
-            sonar.projectBaseDir=$(frontendDir)
-            sonar.sources=src
-            sonar.tests=src
-            sonar.inclusions=src/**/*.ts
-            sonar.exclusions=**/*.js,**/*.mjs,**/*.spec.ts,**/*.test.ts,**/*.css,**/*.scss,**/*.html,**/node_modules/**,**/dist/**,**/coverage/**,**/__tests__/**,**/scripts/**,src/setup-jest.ts
-            sonar.test.inclusions=src/**/*.spec.ts,src/**/*.test.ts
-            sonar.typescript.tsconfigPath=tsconfig.json
-            sonar.javascript.lcov.reportPaths=coverage/lcov.info
-            sonar.typescript.lcov.reportPaths=coverage/lcov.info
-            sonar.testExecutionReportPaths=coverage/sonar/sonar-report.xml
-            sonar.sourceEncoding=UTF-8
-
-      - task: SonarCloudAnalyze@3
-        displayName: 'SonarCloud — Executar análise de código e cobertura'
-        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-
-      - task: SonarCloudPublish@3
-        displayName: 'SonarCloud — Publicar Quality Gate'
-        condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
-        inputs:
-          pollingTimeoutSec: '300'
+      - template: /ci-cd/azure-devops/templates/sonar-cli.yml
 
       - task: CmdLine@2
         name: ResolveCdFlags

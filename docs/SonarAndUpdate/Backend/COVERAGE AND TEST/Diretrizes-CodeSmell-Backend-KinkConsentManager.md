@@ -2,7 +2,7 @@
 
 **Documento:** Guia operacional específico da solução backend  
 **Solução:** [KinkConsentManager.sln](../../../backend/KinkConsentManager.sln)  
-**Configuração Sonar:** exclusões definidas no CI (`ci-cd/azure-devops/templates/ci-backend.yml`, `ci-cd/gitlab/.gitlab-ci.yml`)  
+**Configuração Sonar:** exclusões definidas no CI (`ci-cd/azure-devops/templates/sonar-dotnet-prepare.yml`, `ci-cd/gitlab/.gitlab-ci.yml`)  
 **Target Framework:** `.NET 10` (`net10.0`, SDK `10.0.300`)  
 **SDK Corporativo:** `SmartCoreHub.Core.SDK` `20261120.2351.0` (NuGet)  
 **Guia-Base Genérico:** [Diretrizes-CodeSmell-Backend-Generico.md](./Diretrizes-CodeSmell-Backend-Generico.md)  

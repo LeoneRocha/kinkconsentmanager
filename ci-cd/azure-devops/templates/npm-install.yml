@@ -1,0 +1,36 @@
+# Node.js, cache do npm e instalação determinística do frontend (com ou sem --legacy-peer-deps).
+# Uso: item de `steps`, após o checkout. Sem parâmetros.
+steps:
+  - task: UseNode@1
+    displayName: 'Instalar Node.js'
+    inputs:
+      version: '$(nodeVersion)'
+
+  - task: Cache@2
+    displayName: 'Cache de pacotes npm'
+    inputs:
+      key: 'npm | "$(Agent.OS)" | frontend/package-lock.json'
+      restoreKeys: |
+        npm | "$(Agent.OS)"
+      path: '$(npmCacheFolder)'
+
+  - task: Npm@1
+    displayName: 'npm ci --legacy-peer-deps (instalação determinística em frontend/)'
+    condition: and(succeeded(), eq(lower(variables['useLegacyPeerDeps']), 'true'))
+    inputs:
+      command: 'custom'
+      workingDir: '$(frontendDir)'
+      customCommand: 'ci --legacy-peer-deps'
+    env:
+      NPM_CONFIG_CACHE: '$(npmCacheFolder)'
+      NPM_CONFIG_PREFER_OFFLINE: 'true'
+
+  - task: Npm@1
+    displayName: 'npm ci (instalação determinística em frontend/)'
+    condition: and(succeeded(), ne(lower(variables['useLegacyPeerDeps']), 'true'))
+    inputs:
+      command: 'ci'
+      workingDir: '$(frontendDir)'
+    env:
+      NPM_CONFIG_CACHE: '$(npmCacheFolder)'
+      NPM_CONFIG_PREFER_OFFLINE: 'true'

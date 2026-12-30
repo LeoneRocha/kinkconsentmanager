@@ -1,0 +1,26 @@
+# Deploy do pacote ZIP do frontend no Azure Web App e teste HTTP após o deploy.
+# Uso: `steps` do estágio CD_Deploy_Azure, via cd-azure-stage.yml. Sem parâmetros.
+steps:
+  - checkout: none
+
+  - download: current
+    artifact: 'drop-webapp'
+    displayName: 'Baixar pacote ZIP do frontend'
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy no Azure Web App ($(azureWebAppName))'
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      appType: '$(azureWebAppType)'
+      appName: '$(azureWebAppName)'
+      package: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
+      runtimeStack: '$(azureWebAppRuntimeStack)'
+      startUpCommand: '$(azureStartupCommand)'
+      deploymentMethod: '$(azureWebAppDeploymentMethod)'
+
+  - template: /ci-cd/azure-devops/templates/smoke-http.yml
+    parameters:
+      displayName: 'Smoke test pós-deploy HTTPS'
+      enabledVariable: 'enableFrontendPostDeploySmokeTest'
+      url: '${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}'
+      curlOptions: '--retry 3 --retry-delay 5 -o /dev/null'

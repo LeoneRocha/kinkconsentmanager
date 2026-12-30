@@ -1,0 +1,18 @@
+# Executa a análise do SonarCloud e publica o Quality Gate; só roda com enableSonarCloud=true.
+# Uso: item de `steps`, após o passo de preparação e os testes.
+parameters:
+  - name: analyzeDisplayName
+    type: string
+  - name: publishDisplayName
+    type: string
+
+steps:
+  - task: SonarCloudAnalyze@3
+    displayName: '${{ parameters.analyzeDisplayName }}'
+    condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+
+  - task: SonarCloudPublish@3
+    displayName: '${{ parameters.publishDisplayName }}'
+    condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+    inputs:
+      pollingTimeoutSec: '300'

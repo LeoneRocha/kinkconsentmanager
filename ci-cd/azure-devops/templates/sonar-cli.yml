@@ -1,0 +1,33 @@
+# SonarCloud do frontend (scanner CLI): prepara, analisa e publica. Lê a cobertura gerada pelo jest.yml.
+# Uso: item de `steps`, após os testes. Sem parâmetros.
+steps:
+  - task: SonarCloudPrepare@3
+    displayName: 'SonarCloud — Preparar análise Frontend (CLI)'
+    condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+    inputs:
+      SonarCloud: '$(sonarCloudServiceConnection)'
+      organization: '$(sonarOrganization)'
+      scannerMode: 'CLI'
+      configMode: 'file'
+      configFile: 'frontend/sonar-project.properties'
+      extraProperties: |
+        sonar.projectKey=$(sonarFrontendProjectKey)
+        sonar.projectName=$(sonarFrontendProjectName)
+        sonar.projectVersion=$(sonarFrontendProjectVersion)
+        sonar.branch.name=$(sonarBranchName)
+        sonar.projectBaseDir=$(frontendDir)
+        sonar.sources=src
+        sonar.tests=src
+        sonar.inclusions=src/**/*.ts
+        sonar.exclusions=**/*.js,**/*.mjs,**/*.spec.ts,**/*.test.ts,**/*.css,**/*.scss,**/*.html,**/node_modules/**,**/dist/**,**/coverage/**,**/__tests__/**,**/scripts/**,src/setup-jest.ts
+        sonar.test.inclusions=src/**/*.spec.ts,src/**/*.test.ts
+        sonar.typescript.tsconfigPath=tsconfig.json
+        sonar.javascript.lcov.reportPaths=coverage/lcov.info
+        sonar.typescript.lcov.reportPaths=coverage/lcov.info
+        sonar.testExecutionReportPaths=coverage/sonar/sonar-report.xml
+        sonar.sourceEncoding=UTF-8
+
+  - template: /ci-cd/azure-devops/templates/sonar-finish.yml
+    parameters:
+      analyzeDisplayName: 'SonarCloud — Executar análise de código e cobertura'
+      publishDisplayName: 'SonarCloud — Publicar Quality Gate'

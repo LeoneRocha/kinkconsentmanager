@@ -1,0 +1,62 @@
+# Compacta o pacote de deploy, copia o docker compose de produção e publica os dois artefatos.
+# Uso: item de `steps`, após o build. O nome do artefato do pacote e o do ZIP são usados pelos templates de deploy.
+parameters:
+  - name: archiveDisplayName
+    type: string
+  - name: rootFolderOrFile
+    type: string
+  - name: archiveName
+    type: string
+  - name: packageFolder
+    type: string
+  - name: packageArtifact
+    type: string
+  - name: packagePublishDisplayName
+    type: string
+  - name: copyDisplayName
+    type: string
+  - name: composeSourceFolder
+    type: string
+  - name: composeFile
+    type: string
+  - name: composeFolder
+    type: string
+  - name: composeArtifact
+    type: string
+  - name: composePublishDisplayName
+    type: string
+
+steps:
+  - task: ArchiveFiles@2
+    displayName: '${{ parameters.archiveDisplayName }}'
+    condition: succeeded()
+    inputs:
+      rootFolderOrFile: '${{ parameters.rootFolderOrFile }}'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '${{ parameters.packageFolder }}/${{ parameters.archiveName }}'
+      replaceExistingArchive: true
+
+  - task: CopyFiles@2
+    displayName: '${{ parameters.copyDisplayName }}'
+    condition: succeeded()
+    inputs:
+      SourceFolder: '${{ parameters.composeSourceFolder }}'
+      Contents: '${{ parameters.composeFile }}'
+      TargetFolder: '${{ parameters.composeFolder }}'
+
+  - task: PublishPipelineArtifact@1
+    displayName: '${{ parameters.packagePublishDisplayName }}'
+    condition: succeeded()
+    inputs:
+      targetPath: '${{ parameters.packageFolder }}'
+      artifact: '${{ parameters.packageArtifact }}'
+      publishLocation: 'pipeline'
+
+  - task: PublishPipelineArtifact@1
+    displayName: '${{ parameters.composePublishDisplayName }}'
+    condition: succeeded()
+    inputs:
+      targetPath: '${{ parameters.composeFolder }}'
+      artifact: '${{ parameters.composeArtifact }}'
+      publishLocation: 'pipeline'

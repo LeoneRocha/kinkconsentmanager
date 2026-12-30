@@ -4,7 +4,7 @@
 **Solução:** [KinkConsentManager.sln](../../../backend/KinkConsentManager.sln)  
 **Total de Testes:** **1274 testes automatizados** (1121 Core + 153 API) — verificado em `2026-12-24`  
 **Configuração Central de Asserções:** [backend/build/TestAssertions.props](../../../backend/build/TestAssertions.props)  
-**Configuração Sonar:** exclusões no CI (`ci-cd/azure-devops/templates/ci-backend.yml`, `ci-cd/gitlab/.gitlab-ci.yml`)  
+**Configuração Sonar:** exclusões no CI (`ci-cd/azure-devops/templates/sonar-dotnet-prepare.yml`, `ci-cd/gitlab/.gitlab-ci.yml`)  
 **Guia-Base Genérico:** [Diretrizes-Coverage-Backend-Generico.md](./Diretrizes-Coverage-Backend-Generico.md)  
 **Data:** 2026-12-23  
 

@@ -1,0 +1,44 @@
+# Deploy do pacote ZIP da API no Azure Web App e teste HTTP (/health) após o deploy.
+# Uso: `steps` do estágio CD_Deploy_Azure_Backend, via cd-azure-stage.yml. Sem parâmetros.
+steps:
+  - checkout: none
+
+  - download: current
+    artifact: 'drop-backend-api'
+    displayName: 'Baixar pacote ZIP da API Backend'
+
+  - task: AzureCLI@2
+    displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
+    condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        RG=$(az webapp list --query "[?name=='$(azureBackendWebAppName)'].resourceGroup | [0]" -o tsv)
+        if [ -n "$RG" ]; then
+          echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $(azureBackendWebAppName) (RG: $RG)..."
+          az webapp config appsettings delete \
+            --resource-group "$RG" \
+            --name "$(azureBackendWebAppName)" \
+            --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
+        fi
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      appType: '$(azureBackendWebAppType)'
+      appName: '$(azureBackendWebAppName)'
+      package: '$(Pipeline.Workspace)/drop-backend-api/kinkconsentmanager-api-$(Build.BuildId).zip'
+      runtimeStack: '$(azureBackendRuntimeStack)'
+      startUpCommand: '$(azureBackendStartupCommand)'
+      deploymentMethod: '$(azureBackendDeploymentMethod)'
+
+  - template: /ci-cd/azure-devops/templates/smoke-http.yml
+    parameters:
+      displayName: 'Smoke test pós-deploy HTTPS (/health)'
+      enabledVariable: 'enableBackendPostDeploySmokeTest'
+      url: '${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}'
+      path: '/health'
+      curlOptions: '--retry 5 --retry-delay 10'

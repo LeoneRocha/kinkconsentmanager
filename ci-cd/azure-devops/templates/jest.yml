@@ -1,0 +1,35 @@
+# Testes Jest (test:ci) e publicação dos resultados JUnit e da cobertura do frontend.
+# Uso: item de `steps`, após npm-install.yml. Sem parâmetros.
+steps:
+  - task: Npm@1
+    displayName: 'Testes unitários e cobertura Jest (test:ci)'
+    inputs:
+      command: 'custom'
+      workingDir: '$(frontendDir)'
+      customCommand: 'run test:ci'
+
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados JUnit dos testes Jest'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'JUnit'
+      testResultsFiles: 'frontend/coverage/junit/test-results.xml'
+      searchFolder: '$(Build.SourcesDirectory)'
+      testRunTitle: 'Jest Unit Tests — KinkConsentManager UI'
+      failTaskOnFailedTests: true
+
+  - task: ReportGenerator@5
+    displayName: 'Gerar relatório consolidado de cobertura (Cobertura + HTML)'
+    condition: succeeded()
+    inputs:
+      reports: '$(frontendDir)/coverage/cobertura-coverage.xml'
+      targetdir: '$(frontendDir)/coverage/reportgenerator'
+      reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
+
+  - task: PublishCodeCoverageResults@2
+    displayName: 'Publicar cobertura no Azure Pipelines (Cobertura XML)'
+    condition: succeeded()
+    inputs:
+      summaryFileLocation: '$(frontendDir)/coverage/cobertura-coverage.xml'
+      pathToSources: '$(frontendDir)/src'
+      failIfCoverageEmpty: true

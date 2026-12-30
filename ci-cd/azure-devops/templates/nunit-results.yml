@@ -1,0 +1,28 @@
+# Publica os resultados TRX dos testes NUnit e a cobertura do backend.
+# Uso: item de `steps`, após o passo de testes. Sem parâmetros.
+steps:
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados TRX dos testes NUnit (Backend)'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'VSTest'
+      testResultsFiles: '**/*.trx'
+      searchFolder: '$(Agent.TempDirectory)/backend-test-results'
+      testRunTitle: 'NUnit Tests — KinkConsentManager Backend'
+      failTaskOnFailedTests: true
+
+  - task: ReportGenerator@5
+    displayName: 'Gerar relatório consolidado de cobertura Backend (Cobertura + HTML)'
+    condition: succeeded()
+    inputs:
+      reports: '$(Agent.TempDirectory)/backend-test-results/**/coverage.cobertura.xml'
+      targetdir: '$(Agent.TempDirectory)/backend-coverage-report'
+      reporttypes: 'HtmlInline_AzurePipelines;Cobertura'
+
+  - task: PublishCodeCoverageResults@2
+    displayName: 'Publicar cobertura do Backend no Azure Pipelines'
+    condition: succeeded()
+    inputs:
+      summaryFileLocation: '$(Agent.TempDirectory)/backend-coverage-report/Cobertura.xml'
+      pathToSources: '$(backendDir)'
+      failIfCoverageEmpty: true

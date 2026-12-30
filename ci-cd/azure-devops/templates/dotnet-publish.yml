@@ -1,0 +1,32 @@
+# Publica a API em Release e valida a saída (DLL e web.config).
+# Uso: item de `steps`, após o build. Sem parâmetros.
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: 'Publish Release da API Backend (portável /p:UseAppHost=false)'
+    condition: succeeded()
+    inputs:
+      command: 'publish'
+      publishWebProjects: false
+      modifyOutputPath: false
+      projects: '$(backendApiProject)'
+      arguments: '-c Release --no-restore /p:UseAppHost=false -o "$(Build.ArtifactStagingDirectory)/backend-api-publish"'
+      zipAfterPublish: false
+    env:
+      NUGET_PACKAGES: '$(nugetCacheFolder)'
+
+  - task: CmdLine@2
+    displayName: 'Validar saída publicada da API Backend (KinkConsentManager.API.dll e web.config)'
+    condition: succeeded()
+    inputs:
+      script: |
+        if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/KinkConsentManager.API.dll" ]; then
+          echo "ERRO: KinkConsentManager.API.dll não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish"
+          ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
+          exit 1
+        fi
+        if [ ! -f "$(Build.ArtifactStagingDirectory)/backend-api-publish/web.config" ]; then
+          echo "ERRO: web.config não encontrado em $(Build.ArtifactStagingDirectory)/backend-api-publish (necessário para Azure Web App Windows/IIS)"
+          ls -la "$(Build.ArtifactStagingDirectory)/backend-api-publish" || true
+          exit 1
+        fi
+        ls -lh "$(Build.ArtifactStagingDirectory)/backend-api-publish"
