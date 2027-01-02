@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Detalhe da Prática — KCM (Escuro Vermelho (suave))</title>
+<style>
+  :root {
+    --bg: #0b0f16; --card: #121826; --elevated: #182033; --subtle: #1c2536;
+    --border: rgba(229, 138, 148, 0.20); --border-strong: rgba(229, 138, 148, 0.42);
+    --text: #f1f5f9; --text-sec: #cbd5e1; --text-muted: #94a3b8;
+    --accent: #e07a84; --accent-strong: #d4636f; --accent-soft: rgba(224, 122, 132, 0.14);
+    --accent-grad: linear-gradient(135deg, #e07a84 0%, #b55464 100%); --super-grad: linear-gradient(135deg, #e69aa3 0%, #c76b7b 100%); --super-glow: 0 0 24px rgba(224, 122, 132, 0.30);
+    --on-accent: #ffffff;
+    --c0: #e07a84; --c1: #b497d6; --c2: #7cb8a8; --c3: #7ea8d4;
+    --c4: #d49a89; --c5: #9ab5c9; --c6: #c88ea7; --c7: #87b599;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(640px 420px at 14% 8%, rgba(224, 122, 132, 0.16), transparent 70%),
+      radial-gradient(560px 380px at 88% 84%, rgba(155, 135, 198, 0.10), transparent 70%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,15,22,0.78);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--super-glow); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .badge-neutral { background: var(--subtle); color: var(--text-sec); border: 1px solid var(--border); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--super-glow); }
+  .btn-ghost { background: var(--elevated); color: var(--text); border-color: var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--elevated); color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--subtle); color: var(--text-sec);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tap-l1 { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-l2 { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+  .tap-l3 { background: var(--super-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--super-glow); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-sec); }
+  @media (max-width: 640px) {
+    .topbar { padding: 12px 14px; }
+    .wrap { padding: 16px 12px 32px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .hide-mobile { display: none !important; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+  }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span> Kink Consent Manager <span class="badge">Modo Mapeamento</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge badge-neutral hide-mobile">Tema: Escuro Vermelho (suave)</span>
+    <span class="badge badge-neutral">100% local · Zero rastreio</span>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div class="grid-2" style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:18px;align-items:start;">
+      <div class="card" style="opacity:0.55;" class="hide-mobile">
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Dominação, Submissão e Poder (D/s)</div>
+        <h2 style="font-size:18px;margin-bottom:14px;">Protocolos e Serviço</h2>
+        <div style="display:grid;gap:10px;">
+          <div style="padding:13px;border-radius:12px;background:var(--elevated);border:1px solid var(--border);display:flex;justify-content:space-between;"><span>Submissão de serviço</span><span class="tap-btn tap-l1">Dominar · Curto ●</span></div>
+          <div style="padding:13px;border-radius:12px;background:var(--elevated);border:1px solid var(--border-strong);display:flex;justify-content:space-between;"><strong>Dominação financeira (Findom)</strong><span class="badge">Selecionado</span></div>
+          <div style="padding:13px;border-radius:12px;background:var(--elevated);border:1px solid var(--border);display:flex;justify-content:space-between;"><span>Collar / coleira simbólica</span><span class="tap-btn tap-l2">Colocar · Curto muito ●●</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:var(--border-strong);box-shadow:var(--super-glow);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="badge">Dominação e Poder · Protocolos</span>
+          <span class="muted" style="font-size:18px;">✕</span>
+        </div>
+        <h2 style="font-size:21px;margin-bottom:8px;">Dominação financeira (Findom)</h2>
+        <p class="sec" style="font-size:13.5px;line-height:1.58;margin-bottom:14px;">
+          Dinâmica consensual em que a parte submissa oferece presentes ou contribuições financeiras à parte dominante como expressão de devoção e troca de poder.
+        </p>
+
+        <div style="padding:13px 14px;border-radius:12px;background:rgba(224,122,132,0.12);border:1px solid var(--border-strong);margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">⚠ Aviso de risco financeiro</div>
+          <div class="sec" style="font-size:12.5px;line-height:1.48;">
+            Envolve dinheiro real e risco de abuso econômico. Defina previamente um teto sustentável fora da cena e nunca comprometa necessidades básicas.
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div class="muted" style="font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:7px;">Sinônimos e termos relacionados</div>
+          <div class="chips">
+            <span class="chip">Financial Domination</span>
+            <span class="chip">Findom</span>
+            <span class="chip">Tributos</span>
+            <span class="chip">Crematistofilia</span>
+          </div>
+        </div>
+
+        <div style="padding-top:14px;border-top:1px solid var(--border);">
+          <div class="muted" style="font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:10px;">Toque para alternar intensidade (Curto → Curto muito → Super)</div>
+          <div style="display:grid;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:12px;background:var(--elevated);border:1px solid var(--border);">
+              <div><div style="font-weight:600;font-size:13.5px;">Receber tributos</div><div class="muted" style="font-size:11.5px;">Lado dominante</div></div>
+              <span class="tap-btn tap-l1">Curto ●</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:12px;background:var(--elevated);border:1px solid var(--border);">
+              <div><div style="font-weight:600;font-size:13.5px;">Oferecer tributos</div><div class="muted" style="font-size:11.5px;">Lado submisso</div></div>
+              <span class="tap-btn">Não marcado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

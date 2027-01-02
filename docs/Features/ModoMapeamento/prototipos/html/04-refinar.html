@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Refinar Preferências — KCM (Escuro Vermelho (suave))</title>
+<style>
+  :root {
+    --bg: #0b0f16; --card: #121826; --elevated: #182033; --subtle: #1c2536;
+    --border: rgba(229, 138, 148, 0.20); --border-strong: rgba(229, 138, 148, 0.42);
+    --text: #f1f5f9; --text-sec: #cbd5e1; --text-muted: #94a3b8;
+    --accent: #e07a84; --accent-strong: #d4636f; --accent-soft: rgba(224, 122, 132, 0.14);
+    --accent-grad: linear-gradient(135deg, #e07a84 0%, #b55464 100%); --super-grad: linear-gradient(135deg, #e69aa3 0%, #c76b7b 100%); --super-glow: 0 0 24px rgba(224, 122, 132, 0.30);
+    --on-accent: #ffffff;
+    --c0: #e07a84; --c1: #b497d6; --c2: #7cb8a8; --c3: #7ea8d4;
+    --c4: #d49a89; --c5: #9ab5c9; --c6: #c88ea7; --c7: #87b599;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(640px 420px at 14% 8%, rgba(224, 122, 132, 0.16), transparent 70%),
+      radial-gradient(560px 380px at 88% 84%, rgba(155, 135, 198, 0.10), transparent 70%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,15,22,0.78);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--super-glow); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .badge-neutral { background: var(--subtle); color: var(--text-sec); border: 1px solid var(--border); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--super-glow); }
+  .btn-ghost { background: var(--elevated); color: var(--text); border-color: var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--elevated); color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--subtle); color: var(--text-sec);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tap-l1 { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-l2 { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+  .tap-l3 { background: var(--super-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--super-glow); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-sec); }
+  @media (max-width: 640px) {
+    .topbar { padding: 12px 14px; }
+    .wrap { padding: 16px 12px 32px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .hide-mobile { display: none !important; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+  }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span> Kink Consent Manager <span class="badge">Modo Mapeamento</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge badge-neutral hide-mobile">Tema: Escuro Vermelho (suave)</span>
+    <span class="badge badge-neutral">100% local · Zero rastreio</span>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div class="card" style="max-width:760px;margin:14px auto;padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="badge">Refinar · Lado Dominante / Dar</span>
+        <span class="muted" style="font-size:13px;">Rodada 4 de 12</span>
+      </div>
+      <div style="height:6px;border-radius:999px;background:var(--subtle);overflow:hidden;margin-bottom:22px;">
+        <div style="width:34%;height:100%;background:var(--accent-grad);border-radius:999px;"></div>
+      </div>
+      <h1 style="font-size:23px;margin-bottom:6px;">Destas 4 práticas, qual você curte mais — e qual menos?</h1>
+      <p class="muted" style="font-size:13.5px;margin-bottom:20px;">Suas escolhas ordenam seu mapa pessoal e deixam os percentuais de papéis mais precisos.</p>
+
+      <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+        <div style="padding:18px;border-radius:15px;background:var(--elevated);border:2px solid var(--accent);box-shadow:var(--super-glow);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="badge">Mais curto ★</span><span class="muted" style="font-size:12px;">Bondage</span></div>
+          <div style="font-size:17px;font-weight:700;">Shibari / Kinbaku</div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px;">Amarrar com cordas (estilo japonês)</div>
+        </div>
+        <div style="padding:18px;border-radius:15px;background:var(--elevated);border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="badge badge-neutral">Neutro</span><span class="muted" style="font-size:12px;">Impact Play</span></div>
+          <div style="font-size:17px;font-weight:700;">Spanking</div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px;">Palmadas com a mão ou acessórios</div>
+        </div>
+        <div style="padding:18px;border-radius:15px;background:var(--elevated);border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="badge badge-neutral">Neutro</span><span class="muted" style="font-size:12px;">Poder</span></div>
+          <div style="font-size:17px;font-weight:700;">Controle de orgasmo</div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px;">Edging, permissão e ritmo</div>
+        </div>
+        <div style="padding:18px;border-radius:15px;background:var(--subtle);border:1px dashed var(--border-strong);opacity:0.82;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="badge badge-neutral">Menos curto ↓</span><span class="muted" style="font-size:12px;">Sensação</span></div>
+          <div style="font-size:17px;font-weight:700;">Cera quente</div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px;">Velas próprias de baixa temperatura</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;">
+        <span class="btn btn-ghost">Não consigo escolher</span>
+        <div style="display:flex;gap:10px;">
+          <span class="btn btn-ghost">Pausar</span>
+          <span class="btn btn-primary">Confirmar rodada →</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

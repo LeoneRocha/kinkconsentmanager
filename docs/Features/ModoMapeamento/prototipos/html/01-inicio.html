@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Início — Modo Mapeamento — KCM (Escuro Vermelho (suave))</title>
+<style>
+  :root {
+    --bg: #0b0f16; --card: #121826; --elevated: #182033; --subtle: #1c2536;
+    --border: rgba(229, 138, 148, 0.20); --border-strong: rgba(229, 138, 148, 0.42);
+    --text: #f1f5f9; --text-sec: #cbd5e1; --text-muted: #94a3b8;
+    --accent: #e07a84; --accent-strong: #d4636f; --accent-soft: rgba(224, 122, 132, 0.14);
+    --accent-grad: linear-gradient(135deg, #e07a84 0%, #b55464 100%); --super-grad: linear-gradient(135deg, #e69aa3 0%, #c76b7b 100%); --super-glow: 0 0 24px rgba(224, 122, 132, 0.30);
+    --on-accent: #ffffff;
+    --c0: #e07a84; --c1: #b497d6; --c2: #7cb8a8; --c3: #7ea8d4;
+    --c4: #d49a89; --c5: #9ab5c9; --c6: #c88ea7; --c7: #87b599;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(640px 420px at 14% 8%, rgba(224, 122, 132, 0.16), transparent 70%),
+      radial-gradient(560px 380px at 88% 84%, rgba(155, 135, 198, 0.10), transparent 70%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,15,22,0.78);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--super-glow); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .badge-neutral { background: var(--subtle); color: var(--text-sec); border: 1px solid var(--border); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--super-glow); }
+  .btn-ghost { background: var(--elevated); color: var(--text); border-color: var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--elevated); color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--subtle); color: var(--text-sec);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tap-l1 { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-l2 { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+  .tap-l3 { background: var(--super-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--super-glow); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-sec); }
+  @media (max-width: 640px) {
+    .topbar { padding: 12px 14px; }
+    .wrap { padding: 16px 12px 32px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .hide-mobile { display: none !important; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+  }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span> Kink Consent Manager <span class="badge">Modo Mapeamento</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge badge-neutral hide-mobile">Tema: Escuro Vermelho (suave)</span>
+    <span class="badge badge-neutral">100% local · Zero rastreio</span>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div class="card" style="max-width:860px;margin:18px auto;padding:34px 30px;position:relative;overflow:hidden;">
+      <span class="badge" style="margin-bottom:14px;">Nova edição · Exploração progressiva</span>
+      <h1 style="font-size:32px;line-height:1.18;letter-spacing:-0.02em;margin-bottom:12px;">Monte seu mapa de interesses no seu ritmo</h1>
+      <p class="sec" style="font-size:15.5px;line-height:1.6;max-width:660px;margin-bottom:24px;">
+        Toque apenas no que você curte. Quando marcar uma prática principal com interesse forte, as variações da família aparecem automaticamente. Depois, refine seus favoritos para gerar seu mapa e compare apenas o que houver em comum.
+      </p>
+      <div class="grid-2" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;">
+        <div style="background:var(--elevated);border:1px solid var(--border);border-radius:14px;padding:15px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">1. EXPLORAR</div>
+          <div style="font-weight:600;margin-bottom:4px;">3 níveis por toque</div>
+          <div class="muted" style="font-size:12.5px;line-height:1.45;">Curto → Curto muito → Super (até 20 recomendados por lado). O que não tocar fica em branco.</div>
+        </div>
+        <div style="background:var(--elevated);border:1px solid var(--border);border-radius:14px;padding:15px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">2. REFINAR</div>
+          <div style="font-weight:600;margin-bottom:4px;">Rodadas rápidas</div>
+          <div class="muted" style="font-size:12.5px;line-height:1.45;">Compare 4 práticas por vez escolhendo a que mais curte e a que menos curte para ordenar seu topo.</div>
+        </div>
+        <div style="background:var(--elevated);border:1px solid var(--border);border-radius:14px;padding:15px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">3. MAPA E MATCH</div>
+          <div style="font-weight:600;margin-bottom:4px;">Privacidade primeiro</div>
+          <div class="muted" style="font-size:12.5px;line-height:1.45;">Criptografado no aparelho, sem telemetria. Na comparação, só aparecem interesses em comum.</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:14px;background:var(--elevated);border:1px solid var(--border);margin-bottom:24px;">
+        <div>
+          <div style="font-weight:600;font-size:14px;">Somente práticas não sexuais</div>
+          <div class="muted" style="font-size:12.5px;">Oculta atos sexuais explícitos e foca em troca de poder, sensorial, bondage e roleplay.</div>
+        </div>
+        <div style="width:46px;height:26px;border-radius:999px;background:var(--subtle);border:1px solid var(--border-strong);position:relative;">
+          <div style="width:20px;height:20px;border-radius:50%;background:var(--text-muted);position:absolute;top:2px;left:3px;"></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+        <span class="btn btn-primary">Começar mapeamento →</span>
+        <span class="btn btn-ghost">Importar base da Edição Completa</span>
+        <span class="muted" style="font-size:12.5px;margin-left:auto;">Salva automaticamente · Pause quando quiser</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

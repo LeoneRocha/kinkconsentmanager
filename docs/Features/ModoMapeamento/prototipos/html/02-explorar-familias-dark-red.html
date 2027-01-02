@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Explorar com Famílias — KCM (Escuro Vermelho (suave))</title>
+<style>
+  :root {
+    --bg: #0b0f16; --card: #121826; --elevated: #182033; --subtle: #1c2536;
+    --border: rgba(229, 138, 148, 0.20); --border-strong: rgba(229, 138, 148, 0.42);
+    --text: #f1f5f9; --text-sec: #cbd5e1; --text-muted: #94a3b8;
+    --accent: #e07a84; --accent-strong: #d4636f; --accent-soft: rgba(224, 122, 132, 0.14);
+    --accent-grad: linear-gradient(135deg, #e07a84 0%, #b55464 100%); --super-grad: linear-gradient(135deg, #e69aa3 0%, #c76b7b 100%); --super-glow: 0 0 24px rgba(224, 122, 132, 0.30);
+    --on-accent: #ffffff;
+    --c0: #e07a84; --c1: #b497d6; --c2: #7cb8a8; --c3: #7ea8d4;
+    --c4: #d49a89; --c5: #9ab5c9; --c6: #c88ea7; --c7: #87b599;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(640px 420px at 14% 8%, rgba(224, 122, 132, 0.16), transparent 70%),
+      radial-gradient(560px 380px at 88% 84%, rgba(155, 135, 198, 0.10), transparent 70%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,15,22,0.78);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--super-glow); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .badge-neutral { background: var(--subtle); color: var(--text-sec); border: 1px solid var(--border); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--super-glow); }
+  .btn-ghost { background: var(--elevated); color: var(--text); border-color: var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--elevated); color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--subtle); color: var(--text-sec);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tap-l1 { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-l2 { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+  .tap-l3 { background: var(--super-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--super-glow); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-sec); }
+  @media (max-width: 640px) {
+    .topbar { padding: 12px 14px; }
+    .wrap { padding: 16px 12px 32px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .hide-mobile { display: none !important; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+  }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span> Kink Consent Manager <span class="badge">Modo Mapeamento</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge badge-neutral hide-mobile">Tema: Escuro Vermelho (suave)</span>
+    <span class="badge badge-neutral">100% local · Zero rastreio</span>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <h1 style="font-size:22px;letter-spacing:-0.01em;">Explorar práticas</h1>
+        <p class="muted" style="font-size:13px;">48 marcadas · 6 Super (Dar) · 2 Super (Receber) · Progresso salvo localmente</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="padding:9px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);font-size:13px;color:var(--text-muted);min-width:230px;">Buscar prática ou sinônimo (ex.: shibari, spanking)...</div>
+        <span class="btn btn-primary" style="padding:9px 14px;font-size:13px;">Ir para Refinar →</span>
+      </div>
+    </div>
+
+    <div class="chips" style="margin-bottom:18px;">
+      <span class="chip active"><span class="dot" style="background:var(--c0)"></span> Impact Play · 6/14</span>
+      <span class="chip"><span class="dot" style="background:var(--c1)"></span> Dominação e Poder · 18/56</span>
+      <span class="chip"><span class="dot" style="background:var(--c2)"></span> Bondage · 9/25</span>
+      <span class="chip"><span class="dot" style="background:var(--c3)"></span> Sensação e Dor · 7/27</span>
+      <span class="chip"><span class="dot" style="background:var(--c4)"></span> Atos Sexuais · 5/39</span>
+      <span class="chip"><span class="dot" style="background:var(--c5)"></span> Cenas de Roleplay · 3/31</span>
+      <span class="chip hide-mobile"><span class="dot" style="background:var(--c6)"></span> Vestimenta e Brinquedos</span>
+      <span class="chip hide-mobile"><span class="dot" style="background:var(--c7)"></span> Afeto e Preliminares</span>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;border-color:var(--border-strong);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span class="badge">Família · Nível 1 (Pai)</span>
+            <span class="muted" style="font-size:12px;">Filhas reveladas por marcar Nível ≥ 2</span>
+          </div>
+          <h2 style="font-size:19px;">Impact Play (Prática geral)</h2>
+          <p class="sec" style="font-size:13px;margin-top:2px;">Estímulos de impacto físico consensual com as mãos ou instrumentos.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="tap-btn tap-l2">Aplicar · Curto muito ●●</span>
+          <span class="tap-btn tap-l1">Receber · Curto ●</span>
+          <span class="tap-btn">ⓘ</span>
+        </div>
+      </div>
+
+      <div style="padding-top:14px;display:grid;gap:10px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:0.04em;text-transform:uppercase;">Variações reveladas nesta família (5 de 14)</div>
+        
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--elevated);border:1px solid var(--border);margin-left:14px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Spanking (palmadas)</div>
+              <div class="muted" style="font-size:12px;">Mão aberta ou objetos leves nas nádegas</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="tap-btn tap-l3">Aplicar · Super ★</span>
+              <span class="tap-btn tap-l1">Receber · Curto ●</span>
+              <span class="tap-btn">ⓘ</span>
+            </div>
+          </div>
+        
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--elevated);border:1px solid var(--border);margin-left:14px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Paddle / palmatória</div>
+              <div class="muted" style="font-size:12px;">Impacto plano com couro, madeira ou silicone</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="tap-btn tap-l2">Aplicar · Curto muito ●●</span>
+              <span class="tap-btn ">Receber</span>
+              <span class="tap-btn">ⓘ</span>
+            </div>
+          </div>
+        
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--elevated);border:1px solid var(--border);margin-left:14px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Chicote de tiras (flogger)</div>
+              <div class="muted" style="font-size:12px;">Múltiplas tiras, do sensorial ao intenso</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="tap-btn tap-l2">Aplicar · Curto muito ●●</span>
+              <span class="tap-btn tap-l1">Receber · Curto ●</span>
+              <span class="tap-btn">ⓘ</span>
+            </div>
+          </div>
+        
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--elevated);border:1px solid var(--border);margin-left:14px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Cane / vara (caning)</div>
+              <div class="muted" style="font-size:12px;">Impacto linear de alta intensidade · Risco de marca</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="tap-btn tap-l1">Aplicar · Curto ●</span>
+              <span class="tap-btn ">Receber</span>
+              <span class="tap-btn">ⓘ</span>
+            </div>
+          </div>
+        
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:13px;background:var(--elevated);border:1px solid var(--border);margin-left:14px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Tapas no rosto (face slapping)</div>
+              <div class="muted" style="font-size:12px;">Requer combinação prévia de intensidade</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="tap-btn ">Aplicar</span>
+              <span class="tap-btn ">Receber</span>
+              <span class="tap-btn">ⓘ</span>
+            </div>
+          </div>
+        
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;opacity:0.9;">
+      <div>
+        <span class="badge badge-neutral" style="margin-bottom:4px;">Família recolhida · Marque Nível ≥ 2 para abrir variações</span>
+        <h3 style="font-size:16px;">Privação de Respiração e Borda (RACK)</h3>
+        <p class="muted" style="font-size:12.5px;">8 práticas filhas ocultas até você indicar interesse forte.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span class="tap-btn">Aplicar</span>
+        <span class="tap-btn">Receber</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

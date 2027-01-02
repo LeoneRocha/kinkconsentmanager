@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Resultados Visuais — Áreas e Papéis — KCM (Claro B&W (suave))</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --elevated: #f1f4f8; --subtle: #e9edf3;
+    --border: rgba(51, 65, 85, 0.16); --border-strong: rgba(51, 65, 85, 0.36);
+    --text: #111827; --text-sec: #374151; --text-muted: #6b7280;
+    --accent: #3b4758; --accent-strong: #1f2937; --accent-soft: rgba(59, 71, 88, 0.10);
+    --accent-grad: linear-gradient(135deg, #4b586b 0%, #273242 100%); --super-grad: linear-gradient(135deg, #3f4c5e 0%, #1e293b 100%); --super-glow: 0 4px 16px rgba(30, 41, 59, 0.18);
+    --on-accent: #ffffff;
+    --c0: #3b4758; --c1: #526073; --c2: #64748b; --c3: #475569;
+    --c4: #5b6778; --c5: #6b7280; --c6: #4b5563; --c7: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(640px 420px at 14% 8%, rgba(71, 85, 105, 0.08), transparent 70%),
+      radial-gradient(560px 380px at 88% 84%, rgba(100, 116, 139, 0.06), transparent 70%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--super-glow); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); }
+  .badge-neutral { background: var(--subtle); color: var(--text-sec); border: 1px solid var(--border); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; box-shadow: 0 10px 28px rgba(15,23,42,0.06);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent-grad); color: var(--on-accent); box-shadow: var(--super-glow); }
+  .btn-ghost { background: var(--elevated); color: var(--text); border-color: var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; background: var(--elevated); color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--subtle); color: var(--text-sec);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tap-l1 { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .tap-l2 { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+  .tap-l3 { background: var(--super-grad); color: var(--on-accent); border-color: transparent; box-shadow: var(--super-glow); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-sec); }
+  @media (max-width: 640px) {
+    .topbar { padding: 12px 14px; }
+    .wrap { padding: 16px 12px 32px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .hide-mobile { display: none !important; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+  }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span> Kink Consent Manager <span class="badge">Modo Mapeamento</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="badge badge-neutral hide-mobile">Tema: Claro B&W (suave)</span>
+    <span class="badge badge-neutral">100% local · Zero rastreio</span>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
+      <div>
+        <span class="badge" style="margin-bottom:6px;">Fase Posterior · Famílias e Níveis</span>
+        <h1 style="font-size:23px;">Resultados visuais do seu perfil</h1>
+      </div>
+      <span class="btn btn-ghost">Exportar card PNG (gerado localmente)</span>
+    </div>
+
+    <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h2 style="font-size:18px;">Minhas áreas</h2>
+          <span class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Compartilhar</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-around;gap:16px;">
+          <div style="display:grid;gap:18px;">
+            <div>
+              <div style="font-size:38px;font-weight:800;line-height:1;">173</div>
+              <div class="muted" style="font-size:13px;margin-top:4px;">práticas que curto</div>
+            </div>
+            <div>
+              <div style="font-size:38px;font-weight:800;line-height:1;color:var(--accent);">17</div>
+              <div class="muted" style="font-size:13px;margin-top:4px;">no topo (Super)</div>
+            </div>
+          </div>
+          <svg width="280" height="280" viewBox="0 0 280 280">
+            <defs>
+              <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <path d="M 140.0 32.0 A 108 108 0 0 1 236.0 189.5 L 180.9 161.1 A 46 46 0 0 0 140.0 94.0 Z" fill="#3b4758" opacity="0.94" filter="url(#softGlow)" /><path d="M 224.1 186.2 A 96 96 0 0 1 101.4 227.9 L 121.5 182.1 A 46 46 0 0 0 180.3 162.2 Z" fill="#526073" opacity="0.8"  /><path d="M 100.0 225.1 A 94 94 0 0 1 48.2 160.0 L 95.1 149.8 A 46 46 0 0 0 120.4 181.6 Z" fill="#64748b" opacity="0.8"  /><path d="M 49.6 157.2 A 92 92 0 0 1 55.8 103.0 L 97.9 121.5 A 46 46 0 0 0 94.8 148.6 Z" fill="#475569" opacity="0.8"  /><path d="M 58.6 101.7 A 90 90 0 0 1 85.2 68.6 L 112.0 103.5 A 46 46 0 0 0 98.4 120.4 Z" fill="#5b6778" opacity="0.8"  /><path d="M 88.3 68.8 A 88 88 0 0 1 115.9 55.4 L 127.4 95.8 A 46 46 0 0 0 113.0 102.8 Z" fill="#6b7280" opacity="0.8"  /><path d="M 118.6 56.7 A 86 86 0 0 1 137.7 54.0 L 138.8 94.0 A 46 46 0 0 0 128.6 95.4 Z" fill="#4b5563" opacity="0.8"  />
+            <circle cx="140" cy="140" r="44" fill="var(--card)" />
+            <text x="140" y="134" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">33%</text>
+            <text x="140" y="152" text-anchor="middle" fill="var(--text-sec)" font-size="11" font-weight="600">Poder (D/s)</text>
+          </svg>
+        </div>
+        <div class="chips" style="margin-top:14px;">
+          <span class="chip"><span class="dot" style="background:#3b4758"></span> Poder (D/s) · 33%</span><span class="chip"><span class="dot" style="background:#526073"></span> Dor e Impacto · 24%</span><span class="chip"><span class="dot" style="background:#64748b"></span> Atos Sexuais · 15%</span><span class="chip"><span class="dot" style="background:#475569"></span> Corpo e Sentidos · 10%</span><span class="chip"><span class="dot" style="background:#5b6778"></span> Roleplay · 8%</span><span class="chip"><span class="dot" style="background:#6b7280"></span> Afeto · 6%</span><span class="chip"><span class="dot" style="background:#4b5563"></span> Outros · 4%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h2 style="font-size:18px;">Meus papéis</h2>
+          <span class="btn btn-ghost" style="padding:6px 12px;font-size:12px;">Compartilhar</span>
+        </div>
+        <div style="display:grid;gap:6px;">
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:100%;background:var(--accent-grad);opacity:0.72;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Degradador(a)</span>
+              <strong style="position:relative;">100%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:93%;background:var(--accent-grad);opacity:0.6892;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Rigger (Amarrador)</span>
+              <strong style="position:relative;">93%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:83%;background:var(--accent-grad);opacity:0.6452;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Sádico(a)</span>
+              <strong style="position:relative;">83%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:81%;background:var(--accent-grad);opacity:0.6364000000000001;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Restrainer (Contenção)</span>
+              <strong style="position:relative;">81%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:71%;background:var(--accent-grad);opacity:0.5924;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Dominante</span>
+              <strong style="position:relative;">71%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:48%;background:var(--accent-grad);opacity:0.4912;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Dono(a) / Owner</span>
+              <strong style="position:relative;">48%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:40%;background:var(--accent-grad);opacity:0.45600000000000007;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Brat Tamer</span>
+              <strong style="position:relative;">40%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:27%;background:var(--accent-grad);opacity:0.39880000000000004;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Primal (Caçador)</span>
+              <strong style="position:relative;">27%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:22%;background:var(--accent-grad);opacity:0.3768;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Vanilla</span>
+              <strong style="position:relative;">22%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:19%;background:var(--accent-grad);opacity:0.36360000000000003;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Voyeur</span>
+              <strong style="position:relative;">19%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:9%;background:var(--accent-grad);opacity:0.3196;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Exibicionista</span>
+              <strong style="position:relative;">9%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:5%;background:var(--accent-grad);opacity:0.30200000000000005;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Submisso(a)</span>
+              <strong style="position:relative;">5%</strong>
+            </div>
+          
+            <div style="position:relative;height:32px;border-radius:9px;background:var(--elevated);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;">
+              <div style="position:absolute;inset:0 auto 0 0;width:1%;background:var(--accent-grad);opacity:0.28440000000000004;border-radius:9px;"></div>
+              <span style="position:relative;font-weight:600;">Little</span>
+              <strong style="position:relative;">1%</strong>
+            </div>
+          
+        </div>
+        <p class="muted" style="font-size:12px;margin-top:12px;">Estimativa calculada localmente: refinar no Modo Mapeamento deixa o perfil mais preciso.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
